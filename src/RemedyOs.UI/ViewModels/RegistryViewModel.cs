@@ -78,7 +78,14 @@ public sealed partial class RegistryViewModel(AppState state, AppSettings settin
     }
 
     public Task UpAsync() => GoAsync(Path.LastIndexOf('\\') is > 0 and var at ? Path[..at] : Path);
-    public Task ReloadAsync() => GoAsync(Path);
+
+    /// <summary>Reads the open key again. Goes up when it is gone, for example because making it was undone.</summary>
+    public async Task ReloadAsync()
+    {
+        var path = Path;
+        while (path.LastIndexOf('\\') is > 0 and var at && !await Task.Run(() => Browser.Exists(path))) path = path[..at];
+        await GoAsync(path);
+    }
 
     public void ToggleBookmark()
     {

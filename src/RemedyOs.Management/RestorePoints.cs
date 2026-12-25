@@ -16,7 +16,8 @@ public static class RestorePoints
     /// <summary>Null when Windows does not say.</summary>
     public static bool? IsProtectionOn()
     {
-        using var key = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64).OpenSubKey(Key);
+        using var hive = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
+        using var key = hive.OpenSubKey(Key);
         return key?.GetValue("RPSessionInterval") is int on ? on != 0 : null;
     }
 

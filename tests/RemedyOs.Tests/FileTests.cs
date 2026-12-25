@@ -114,6 +114,18 @@ public sealed class OverviewTests
 
 public sealed class ComparisonTests
 {
+    [Fact]
+    public void Tests_of_one_core_stay_on_the_fast_cores_if_there_are_two_kinds()
+    {
+        Assert.Equal([256u, 257u], Benchmark.FastCores.Pick([(256, 1), (257, 1), (258, 0)]));
+        Assert.Equal([258u], Benchmark.FastCores.Pick([(256, 0), (257, 1), (258, 2)]));   // three kinds, as in newer laptops
+        Assert.Empty(Benchmark.FastCores.Pick([(256, 0), (257, 0)]));
+        Assert.Empty(Benchmark.FastCores.Pick([]));
+        var kinds = Hardware.Native.CoresByClass();
+        Assert.Equal(kinds.Count > 1, Benchmark.FastCores.Ids.Length > 0);
+        Assert.Equal(5, Benchmark.FastCores.Run(() => 5));
+    }
+
     private static string Compare(double now, double? before, bool higher = true) => Benchmark.BenchmarkHistory.Compare(new("x", "x", now, "ms", 0, higher), before is { } b ? new("x", "x", b, "ms", 0, higher) : null);
 
     [Fact]

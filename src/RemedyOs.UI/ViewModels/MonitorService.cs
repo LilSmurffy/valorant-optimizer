@@ -20,7 +20,12 @@ public sealed partial class MonitorService(AppSettings settings, FileLog log) : 
 
     private void Update()
     {
-        if (_wantedBy.Count > 0 && _visible && _running is null) { _running = new(); _ = Task.Run(() => LoopAsync(_running.Token)); }
+        if (_wantedBy.Count > 0 && _visible && _running is null)
+        {
+            _running = new();
+            var token = _running.Token;   // read here: by the time the loop starts, the field can already belong to the next one
+            _ = Task.Run(() => LoopAsync(token), CancellationToken.None);
+        }
         else if (!(_wantedBy.Count > 0 && _visible) && _running is not null) { _running.Cancel(); _running = null; }
     }
 

@@ -21,6 +21,10 @@ public static unsafe class Synthetic
     private const int Repeats = 3;
     private static double _sink;
 
+    private static bool HasSlowCores => FastCores.Ids.Length > 0;
+    /// <summary>Part of the id, so that a result from the fast cores is never compared with one from any core.</summary>
+    private static string Fast => HasSlowCores ? "-fast" : "";
+
     private static Task<T> Run<T>(Func<T> work, CancellationToken cancel) => Task.Factory.StartNew(work, cancel, TaskCreationOptions.LongRunning, TaskScheduler.Default);
 
     /// <summary>The middle one of three, so that a single hiccup does not count.</summary>
@@ -67,8 +71,11 @@ public static unsafe class Synthetic
 
     public static Task<IReadOnlyList<Measurement>> CpuAsync(TimeSpan perRun, CancellationToken cancel) => Run<IReadOnlyList<Measurement>>(() =>
     {
-        CpuBlocks(perRun);   // warm-up, not counted
-        var single = Repeat("cpu-single", "One core", "blocks/s", () => { cancel.ThrowIfCancellationRequested(); return CpuBlocks(perRun) / perRun.TotalSeconds; });
+        var single = FastCores.Run(() =>
+        {
+            CpuBlocks(perRun);   // warm-up, not counted
+            return Repeat($"cpu-single{Fast}", HasSlowCores ? "One fast core" : "One core", "blocks/s", () => { cancel.ThrowIfCancellationRequested(); return CpuBlocks(perRun) / perRun.TotalSeconds; });
+        });
         var all = Repeat("cpu-all", $"All {Environment.ProcessorCount} threads", "blocks/s", () =>
         {
             cancel.ThrowIfCancellationRequested();
@@ -117,14 +124,14 @@ public static unsafe class Synthetic
             new Random(1).Shuffle(order);
             for (var i = 0; i < lines; i++) *(int*)(buffer + (long)order[i] * line) = order[(i + 1) % lines];
             var at = 0;
-            var delay = Repeat("memory-latency", "Delay of one access", "ns", () =>
+            var delay = FastCores.Run(() => Repeat($"memory-latency{Fast}", "Delay of one access", "ns", () =>
             {
                 cancel.ThrowIfCancellationRequested();
                 var clock = Stopwatch.StartNew();
                 for (var i = 0; i < steps; i++) at = *(int*)(buffer + (long)at * line);
                 Volatile.Write(ref _sink, at);
                 return clock.Elapsed.TotalNanoseconds / steps;
-            }, higher: false);
+            }, higher: false));
             return [speed, delay];
         }
         finally { NativeMemory.AlignedFree(buffer); }

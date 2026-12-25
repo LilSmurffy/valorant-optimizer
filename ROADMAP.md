@@ -17,7 +17,7 @@ Last updated: 26 December 2026 (after phase 7), version 3.0.0-alpha.1, branch `w
 | 5 | All application modules | **Done, with the limits below.** Every module has an engine and a page |
 | 6 | Connect the interface to Windows | **Done.** Everything on screen comes from this PC. Seven real changes were made and undone through the app, see "Tried for real" |
 | 7 | Backup, recovery, safeguards | **Done, with the limits below.** Guide: [docs/RECOVERY.md](docs/RECOVERY.md). Single restores were tried for real. Everything else was tried in memory only, see "Not tested" |
-| 8 | Test and measure | Done in the sandbox, on one PC. See "Not tested" |
+| 8 | Test and measure | **Partly done.** Clean build, code analysis, new window tests and measurements are done. Still open: all window tests and new packages with the last fixes, the graphics test, `bench --compare`, and the real changes under "Not tested" |
 | 9 | Documentation, packages, GitHub workflows | Portable ZIP and docs done. No installer. Workflows were written but have never run |
 | 10 | Pull request | Not started |
 
@@ -133,6 +133,22 @@ Exports of these settings before and after are the same, with one exception: Win
 for IPv6 after DNS goes back to automatic. It means "automatic". Windows declined a restore point, because one from the
 last 24 hours was there, and RemedyOs said so.
 
+## Measured
+
+On 26 December 2026 on the PC below, packaged x64 build, in the sandbox. Other programs used about half of the processor
+meanwhile, so these are not best-case numbers.
+
+| What | Target | Measured |
+| --- | --- | --- |
+| Processor use, dashboard open with live charts | under 1 % | 0.34 % |
+| Processor use, minimized | under 1 % | 0.02 % |
+| Memory of its own (private working set) | under 150 MB | 69 MB. With Windows files shared with other programs: 190 MB |
+| Window is there | fast | 1.2 s, live readings after 2.2 s (middle of 5 starts) |
+| All pages opened four times | no growth | handles stay at about 1,510. Private memory 205, 228, 241, 243 MB |
+
+The one-core test varied by about 20 % between runs on the busy PC. It now stays on the fast cores of processors with two
+kinds, but that did not make it steadier here. Repeat it on a quiet PC.
+
 ## Not tested
 
 Tested on real hardware: one laptop (GIGABYTE G6 KF, Core i7-13620H, RTX 4060, Windows 11 26H2, x64).
@@ -149,8 +165,6 @@ Every other PC in the tests is **made up** and only checks the rules.
 - The graphics test, and `bench --compare`. The processor, memory and storage tests ran once, while a game was running
 - The Export recovery files button, which is off in the sandbox, and the Open log folder button. Writing the files is
   covered by unit tests
-- Three buttons that open a file window: adding a game, importing a .reg file, opening a profile. The code behind them is
-  covered by unit tests. The two on the Recovery page are tested in the window
 - Buttons that open a part of Windows, such as Task Manager or System Restore
 - Windows 10, ARM64, AMD processors, AMD graphics, Intel Arc cards, desktop PCs
 - The GitHub workflows. They run the unit tests and build the packages, but not the interface tests
