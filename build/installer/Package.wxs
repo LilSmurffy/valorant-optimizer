@@ -1,0 +1,58 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <!-- UpgradeCode ties all versions together. Never change it -->
+  <Package Name="RemedyOs" Manufacturer="LilSmurffy" Version="$(ProductNumber)" UpgradeCode="BB31A28E-55F4-47FB-AAEC-6D313C3A4BC1" Scope="perMachine" InstallerVersion="500">
+    <SummaryInformation Description="RemedyOs $(FullVersion)" />
+    <MajorUpgrade Schedule="afterInstallInitialize" AllowSameVersionUpgrades="yes" DowngradeErrorMessage="!(loc.NewerInstalled)" />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="medium" />
+
+    <!-- Windows tells installers an old version number, so the real one comes from the registry -->
+    <Property Id="WINDOWSBUILD"><RegistrySearch Id="WindowsBuild" Root="HKLM" Key="SOFTWARE\Microsoft\Windows NT\CurrentVersion" Name="CurrentBuildNumber" Type="raw" /></Property>
+    <Launch Condition="Installed OR WINDOWSBUILD &gt;= 19041" Message="!(loc.WindowsTooOld)" />
+
+    <Icon Id="RemedyOs.ico" SourceFile="$(AppFolder)\Assets\RemedyOs.ico" />
+    <Property Id="ARPPRODUCTICON" Value="RemedyOs.ico" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/LilSmurffy/valorant-optimizer" />
+    <Property Id="ARPCOMMENTS" Value="!(loc.BeforeRemoving)" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+
+    <!-- No other folder can be chosen: only administrators can write to Program Files, and that protects the helper with
+         administrator rights from being swapped. There are no scripts, services, scheduled tasks or startup entries -->
+    <StandardDirectory Id="ProgramFiles64Folder"><Directory Id="INSTALLFOLDER" Name="RemedyOs" /></StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder" />
+
+    <Component Directory="INSTALLFOLDER">
+      <File Source="$(AppFolder)\RemedyOs.exe" KeyPath="yes">
+        <Shortcut Id="StartMenu" Name="RemedyOs" Directory="ProgramMenuFolder" WorkingDirectory="INSTALLFOLDER" Icon="RemedyOs.ico" Advertise="yes" />
+      </File>
+    </Component>
+    <Files Directory="INSTALLFOLDER" Include="$(AppFolder)\**"><Exclude Files="$(AppFolder)\RemedyOs.exe" /></Files>
+
+    <WixVariable Id="WixUIBannerBmp" Value="$(Images)\banner.bmp" />
+    <WixVariable Id="WixUIDialogBmp" Value="$(Images)\dialog.bmp" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALTEXT" Value="!(loc.WhereToFind)" />
+    <UIRef Id="RemedyOsPages" />
+  </Package>
+
+  <!-- Welcome, confirm, progress, done. Later: repair or remove -->
+  <Fragment>
+    <UI Id="RemedyOsPages">
+      <TextStyle Id="WixUI_Font_Normal" FaceName="Segoe UI" Size="8" />
+      <TextStyle Id="WixUI_Font_Bigger" FaceName="Segoe UI" Size="12" />
+      <TextStyle Id="WixUI_Font_Title" FaceName="Segoe UI" Size="9" Bold="yes" />
+      <Property Id="DefaultUIFont" Value="WixUI_Font_Normal" />
+
+      <DialogRef Id="ErrorDlg" /><DialogRef Id="FatalError" /><DialogRef Id="FilesInUse" /><DialogRef Id="MsiRMFilesInUse" />
+      <DialogRef Id="PrepareDlg" /><DialogRef Id="ProgressDlg" /><DialogRef Id="ResumeDlg" /><DialogRef Id="UserExit" />
+
+      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="VerifyReadyDlg" Condition="NOT Installed" />
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="WelcomeDlg" Order="1" Condition="NOT Installed" />
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="MaintenanceTypeDlg" Order="2" Condition="Installed" />
+      <Publish Dialog="MaintenanceWelcomeDlg" Control="Next" Event="NewDialog" Value="MaintenanceTypeDlg" />
+      <Publish Dialog="MaintenanceTypeDlg" Control="RepairButton" Event="NewDialog" Value="VerifyReadyDlg" />
+      <Publish Dialog="MaintenanceTypeDlg" Control="RemoveButton" Event="NewDialog" Value="VerifyReadyDlg" />
+      <Publish Dialog="MaintenanceTypeDlg" Control="Back" Event="NewDialog" Value="MaintenanceWelcomeDlg" />
+      <Publish Dialog="ExitDialog" Control="Finish" Event="EndDialog" Value="Return" Order="999" />
+    </UI>
+    <UIRef Id="WixUI_Common" />
+  </Fragment>
+</Wix>

@@ -29,7 +29,8 @@ Open **Recovery**.
   This also takes back what Windows and other programs changed since then.
 - **Removed apps:** press Install again. That works while Windows still has the files. Otherwise use the Microsoft Store.
 
-The same on the command line, in a PowerShell window as administrator, in the folder of RemedyOs:
+The same on the command line, in a PowerShell window as administrator, in the folder of RemedyOs. After using the
+installer, that is `cd "$env:ProgramFiles\RemedyOs"`:
 
 ```powershell
 .\remedyos-cli.exe check

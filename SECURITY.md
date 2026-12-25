@@ -29,12 +29,13 @@ the newest version gets fixes.
 - **Almost no network.** There is no telemetry and no download code. RemedyOs connects only for a delay test that you
   start, and for the update check, which asks GitHub for the newest version number. The check at the start is off unless
   you switch it on. Links open in your browser.
-- **Releases** have SHA-256 checksums and a signed statement of where they were built.
+- **Releases** have SHA-256 checksums and a signed statement of where they were built. The installer only copies files and
+  adds a Start menu entry. It runs no code of its own.
 
 ## Known limits
 
 - The portable version lies in a folder that your other programs can change. Someone who already runs code on your PC
-  could replace the helper before you approve the administrator prompt. Put RemedyOs in a folder that only
-  administrators can write to if this matters to you.
+  could replace the helper before you approve the administrator prompt. Use the installer if this matters to you: it puts
+  RemedyOs in `Program Files`, where only administrators can write.
 - The programs are not code-signed yet, so Windows SmartScreen may warn about them.
 - When User Account Control is off, every program has full rights, RemedyOs too. The dashboard tells you.

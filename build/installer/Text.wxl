@@ -1,0 +1,11 @@
+<WixLocalization Culture="en-US" xmlns="http://wixtoolset.org/schemas/v4/wxl">
+  <String Id="NewerInstalled" Value="A newer version of RemedyOs is already installed. To go back to this one, remove the newer one first." />
+  <String Id="WindowsTooOld" Value="RemedyOs needs Windows 10 version 2004 or newer." />
+  <String Id="BeforeRemoving" Value="Before you remove RemedyOs: settings you changed with it stay changed. To put them back, open RemedyOs, then Recovery." />
+  <String Id="WhereToFind" Value="You find RemedyOs in the Start menu. Nothing in Windows was changed. RemedyOs changes only what you approve." />
+
+  <!-- These replace texts of the standard pages -->
+  <String Id="WelcomeDlgDescription" Value="This installs RemedyOs for all users of this PC, in the Program Files folder. It starts nothing in the background and changes no Windows settings. Click Next to continue, or Cancel to stop." />
+  <String Id="VerifyReadyDlgInstallText" Value="Click Install to start. Windows then asks for administrator rights, because Program Files is protected. RemedyOs itself runs without them." />
+  <String Id="VerifyReadyDlgRemoveText" Value="Settings you changed with RemedyOs stay changed, and the saved originals stay on this PC. To put your settings back first, click Cancel, open RemedyOs, and go to Recovery. Click Remove to remove RemedyOs now." />
+</WixLocalization>

@@ -11,6 +11,7 @@ texts are in the `licenses` folder of each release.
 | WebView2 SDK (comes with WinUI 3, RemedyOs does not use it) | 1.0.3719.77 | Microsoft, BSD style |
 
 Used for building and testing only, not part of a release: xunit.v3 (Apache-2.0), Windows SDK Build Tools (Microsoft).
+The installer is made with the WiX Toolset 5.0.2 (MS-RL). It contains WiX's standard pages and texts, but no program of it.
 
 The Windows App SDK terms do not allow its files to become subject to a licence that requires source disclosure.
 Please keep this in mind before adding code under the GPL or a similar licence.

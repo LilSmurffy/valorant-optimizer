@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Builds the portable ZIP and its SHA-256 checksum. Publishes nothing online.
+  Builds the portable ZIP, the installer, and their SHA-256 checksums. Publishes nothing online.
 .EXAMPLE
   .\build\Publish.ps1
 .EXAMPLE
@@ -44,6 +44,19 @@ $zip = Join-Path $out "RemedyOs-$version-win-$Architecture-portable.zip"
 if (Test-Path $zip) { Remove-Item $zip }
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 [IO.Compression.ZipFile]::CreateFromDirectory($app, $zip, 'Optimal', $false)
-$hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
-"$hash  $(Split-Path $zip -Leaf)" | Set-Content (Join-Path $out "SHA256SUMS-$Architecture.txt") -Encoding ascii
-'{0}  {1:N0} MB  {2}' -f (Split-Path $zip -Leaf), ((Get-Item $zip).Length / 1MB), $hash
+
+# The installer has the same files as the ZIP
+$images = Join-Path $out 'installer'
+$built = Join-Path $images $Architecture
+if (Test-Path $built) { Remove-Item $built -Recurse }
+& (Join-Path $PSScriptRoot 'installer\New-Images.ps1') -OutputFolder $images
+Invoke-DotNet build (Join-Path $PSScriptRoot 'installer\RemedyOs.Installer.wixproj') -c Release -v quiet -nologo '-p:RestoreLockedMode=true' "-p:InstallerPlatform=$Architecture" "-p:AppFolder=$app" "-p:Images=$images" "-p:ProductNumber=$($version.Split('-')[0])" "-p:FullVersion=$version" '-p:OutputName=setup' -o $built
+$installer = Join-Path $out "RemedyOs-$version-win-$Architecture-setup.msi"
+Copy-Item (Join-Path $built 'en-US\setup.msi') $installer -Force
+
+$lines = foreach ($file in $installer, $zip) {
+    $hash = (Get-FileHash $file -Algorithm SHA256).Hash.ToLower()
+    "$hash  $(Split-Path $file -Leaf)"
+    Write-Host ('{0}  {1:N0} MB  {2}' -f (Split-Path $file -Leaf), ((Get-Item $file).Length / 1MB), $hash)
+}
+$lines | Set-Content (Join-Path $out "SHA256SUMS-$Architecture.txt") -Encoding ascii

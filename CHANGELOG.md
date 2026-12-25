@@ -10,6 +10,8 @@ New
 - App with 14 pages, in dark and light: Dashboard, Optimize, Games, Processor and memory, Graphics, Storage, Network, Apps,
   Startup and services, Privacy, Registry (advanced mode), Benchmark, Recovery and Settings
 - Command line tool `remedyos-cli.exe`, and a sandbox mode that changes nothing
+- An installer, and a portable version with the same files. See the [user guide](docs/GUIDE.md) and the
+  [list of all tweaks](docs/TWEAKS.md)
 - Profiles: Balanced, Gaming, Aggressive, Custom. Every change is shown before it happens
 - Each tweak can be restored by itself. RemedyOs notices when something else changed a value later
 - Finds Steam, Epic Games, Battle.net, Minecraft and Roblox games next to Valorant, also Roblox started through launchers

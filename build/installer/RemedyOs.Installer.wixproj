@@ -1,0 +1,13 @@
+<!-- Started by build\Publish.ps1, which also passes InstallerPlatform, AppFolder, ProductNumber, FullVersion and OutputName.
+     WiX 5 on purpose: version 6 and newer come with a maintenance fee agreement -->
+<Project Sdk="WixToolset.Sdk/5.0.2">
+  <PropertyGroup>
+    <DefineConstants>AppFolder=$(AppFolder);Images=$(Images);ProductNumber=$(ProductNumber);FullVersion=$(FullVersion)</DefineConstants>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <DebugType>none</DebugType>
+    <!-- ICE61: a newer alpha has the same three numbers as the one before, and must still replace it.
+         ICE03: eight language files of WinUI have language codes that Windows Installer does not know. It ignores them -->
+    <SuppressIces>ICE61;ICE03</SuppressIces>
+  </PropertyGroup>
+  <ItemGroup><PackageReference Include="WixToolset.UI.wixext" /></ItemGroup>
+</Project>

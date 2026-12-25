@@ -52,17 +52,22 @@ for a new version.
 
 ## Install
 
-There is no RemedyOs release yet. For now, [build it yourself](docs/BUILDING.md). Once there is one:
+There is no RemedyOs release yet. For now, [build it yourself](docs/BUILDING.md). Once there is one, take it from
+[Releases](https://github.com/LilSmurffy/valorant-optimizer/releases):
 
-1. Download the portable ZIP and `SHA256SUMS.txt` from
-   [Releases](https://github.com/LilSmurffy/valorant-optimizer/releases).
-2. Compare the checksum with the line in `SHA256SUMS.txt`:
+| File | For |
+| --- | --- |
+| `RemedyOs-<version>-win-x64-setup.msi` | Most people. Installs in `Program Files`, where other programs cannot change it |
+| `RemedyOs-<version>-win-x64-portable.zip` | Runs from any folder. Extract all of it, then start `RemedyOs.exe` |
 
-   ```powershell
-   Get-FileHash .\RemedyOs-*-portable.zip
-   ```
+.NET is included in both. Before you open the file, compare its checksum with the line in `SHA256SUMS.txt`:
 
-3. Extract it and start `RemedyOs.exe`. .NET is included.
+```powershell
+Get-FileHash .\RemedyOs-*
+```
+
+The programs are not signed yet, so Windows SmartScreen may warn about them. The [user guide](docs/GUIDE.md) explains that,
+updating, removing, and every page.
 
 Start it normally, not as administrator. It asks for administrator rights only for a change that needs them.
 
@@ -116,11 +121,13 @@ With a busy PC, it took up to 1.2 s until the window was there, and 0.34 % CPU.
 Honestly: it depends on the PC, and there is little proof. Two of the CPU tweaks together gave 5 to 16 % more in a
 *synthetic* test on one laptop. On the same laptop, comparing the whole old Valorant Optimizer power plan with Balanced
 showed only 2 %, which is less than two runs of the same plan differ. No gain in a real game has been measured. Each
-tweak shows its own evidence, and the app never promises a number. To test it yourself, play the same game mode before and after, and compare the FPS table.
+tweak shows its own evidence, and the app never promises a number. To test it yourself, play the same game
+mode before and after, and compare the FPS table.
 
 ## More
 
-[Undo and recover](docs/RECOVERY.md) · [Build and release](docs/BUILDING.md) · [Contribute](CONTRIBUTING.md) · [Security](SECURITY.md) ·
+[User guide](docs/GUIDE.md) · [All tweaks](docs/TWEAKS.md) · [Undo and recover](docs/RECOVERY.md) ·
+[Build and release](docs/BUILDING.md) · [Contribute](CONTRIBUTING.md) · [Security](SECURITY.md) ·
 [Changelog](CHANGELOG.md) · [Licence: MIT](LICENSE) · [Third-party notices](THIRD-PARTY-NOTICES.md)
 
 RemedyOs is not affiliated with Microsoft, Riot Games or any other company named here.

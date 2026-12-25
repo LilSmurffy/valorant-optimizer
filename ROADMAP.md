@@ -4,7 +4,7 @@ The state of RemedyOs against its project brief. Update this file with every cha
 
 `[x]` works and was tested · `[~]` partly · `[ ]` not built. The app has no buttons for things that are not built.
 
-Last updated: 26 December 2026 (after phase 7), version 3.0.0-alpha.1, branch `winpulse-v2`.
+Last updated: 26 December 2026 (after phase 9), version 3.0.0-alpha.1, branch `winpulse-v2`.
 
 ## Phases
 
@@ -18,7 +18,7 @@ Last updated: 26 December 2026 (after phase 7), version 3.0.0-alpha.1, branch `w
 | 6 | Connect the interface to Windows | **Done.** Everything on screen comes from this PC. Seven real changes were made and undone through the app, see "Tried for real" |
 | 7 | Backup, recovery, safeguards | **Done, with the limits below.** Guide: [docs/RECOVERY.md](docs/RECOVERY.md). Single restores were tried for real. Everything else was tried in memory only, see "Not tested" |
 | 8 | Test and measure | **Done on one PC.** Clean build, code analysis, all unit and window tests on the packaged build, all benchmarks, and measurements. What was not tried for real is under "Not tested" |
-| 9 | Documentation, packages, GitHub workflows | Portable ZIP and docs done. No installer. Workflows were written but have never run |
+| 9 | Documentation, packages, GitHub workflows | **Done, with the limits below.** Portable ZIP, installer, checksums, release drafts, user guide. The workflows can only run after a push, so they have never run |
 | 10 | Pull request | Not started |
 
 ## Modules
@@ -104,16 +104,16 @@ Last updated: 26 December 2026 (after phase 7), version 3.0.0-alpha.1, branch `w
 **Packages**
 - [x] Portable ZIP for x64, with SHA-256 checksum and licence texts
 - [~] ARM64 builds, but was never started
-- [ ] Installer or MSIX, code signing
+- [x] Installer (MSI) for x64 and ARM64: `Program Files`, Start menu, repair, update, remove. No MSIX, see [docs/BUILDING.md](docs/BUILDING.md)
+- [ ] Code signing. It needs a certificate in the owner's name
 
 ## Next, in this order
 
 1. Decisions by the owner: licence, pushing the branches
 2. Try for real, with approval: removing an app, a Windows feature, the power plan and importing one, repairing a damaged
    record, "Restore everything". And the administrator prompt, on a PC where it is on
-3. Installer in `Program Files`, code signing
-4. First run of the GitHub workflows
-5. Pull request to `main`
+3. Pull request to `main`, which is also the first run of the GitHub workflows
+4. Code signing
 
 ## Tried for real
 
@@ -153,8 +153,9 @@ How far runs of the same benchmark were apart:
 - **Graphics:** the three runs of one test are at most 1.1 % apart. The NVIDIA chip got 8 % less when other benchmarks ran
   right before. Before a fix in this phase, the first test after an update rated the Intel chip four times too low, and
   every later one gave more than that chip can do
-- **Two power plans,** in the synthetic frame pacing test: Balanced 470 and 495 frames/s, the old Valorant Optimizer plan 467 and 519. The averages, 483 and
-  493, are 2 % apart, which is only noise. Afterwards, the active plan and all values of both plans were as before
+- **Two power plans,** in the synthetic frame pacing test: Balanced 470 and 495 frames/s, the old
+  Valorant Optimizer plan 467 and 519. The averages, 483 and 493, are 2 % apart, which is only noise. Afterwards, the
+  active plan and all values of both plans were as before
 
 ## Not tested
 
@@ -175,7 +176,7 @@ Every other PC in the tests is **made up** and only checks the rules.
   covered by unit tests
 - Buttons that open a part of Windows, such as Task Manager or System Restore
 - Windows 10, ARM64, AMD processors, AMD graphics, Intel Arc cards, desktop PCs
-- The GitHub workflows. They run the unit tests and build the packages, but not the interface tests
+- The GitHub workflows. Their scripts were run on this PC, but not the workflows themselves
 - Screen readers by ear. The interface test uses the same Windows interface they use
 
 ## Limits
@@ -190,7 +191,8 @@ Every other PC in the tests is **made up** and only checks the rules.
 - **Recovery files are not signed.** RemedyOs cannot tell whether someone edited one. It takes only settings it could change
   itself, and shows them first.
 - **Portable version:** its folder can be changed by any program you run, and the helper that gets administrator
-  rights is in it. An installer in `Program Files` will close this gap.
+  rights is in it. The installer does not have this gap.
+- **Installer tool:** WiX 5 gets no more fixes since February 2026. Newer versions come with a maintenance fee agreement.
 - On Windows `RemedyOs.exe` and `remedyos.exe` are the same name, so the command line tool is `remedyos-cli.exe`.
 
 ## Name
