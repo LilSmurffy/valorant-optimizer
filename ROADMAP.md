@@ -134,6 +134,12 @@ Exports of these settings before and after are the same, with one exception: Win
 for IPv6 after DNS goes back to automatic. It means "automatic". Windows declined a restore point, because one from the
 last 24 hours was there, and RemedyOs said so.
 
+The installer was tried for real on the same day, with the owner's approval and
+[tests/Test-Installer.ps1](tests/Test-Installer.ps1) `-Install`: install, start the app in the sandbox, repair, update to a
+higher version, refuse the older one, remove. Its folder can only be changed by administrators. After removing it, the
+folder, the shortcut and the entry in the list of apps were gone. Saved originals, preferences and startup entries were as
+before. The pages of the installer were opened up to the last click before installing.
+
 ## Measured
 
 On 26 December 2026 on the PC below, packaged x64 build, in the sandbox. "Busy" means that a game and other programs used
@@ -175,6 +181,7 @@ Every other PC in the tests is **made up** and only checks the rules.
 - The Export recovery files button, which is off in the sandbox, and the Open log folder button. Writing the files is
   covered by unit tests
 - Buttons that open a part of Windows, such as Task Manager or System Restore
+- The installer for ARM64: its files were compared with the build, but it was never installed
 - Windows 10, ARM64, AMD processors, AMD graphics, Intel Arc cards, desktop PCs
 - The GitHub workflows. Their scripts were run on this PC, but not the workflows themselves
 - Screen readers by ear. The interface test uses the same Windows interface they use

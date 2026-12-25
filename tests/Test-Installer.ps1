@@ -97,7 +97,7 @@ try {
                 Get-Service | Where-Object Name -like '*Remedy*' | ForEach-Object Name
                 Get-ScheduledTask | Where-Object TaskName -like '*Remedy*' | ForEach-Object TaskName) -join "`n"
         }
-        Assert (-not (Get-Entry) -and -not (Test-Path $target)) 'RemedyOs is installed on this PC already. This test would remove it.'
+        Assert (-not @(Get-Entry).Count -and -not (Test-Path $target)) 'RemedyOs is installed on this PC already. This test would remove it.'
         $marker = $env:GITHUB_ACTIONS -eq 'true' -and -not (Test-Path 'HKLM:\SOFTWARE\RemedyOs')
         if ($marker) { New-Item 'HKLM:\SOFTWARE\RemedyOs' -Force | Set-ItemProperty -Name InstallerTest -Value 'must stay' }
         $before = Get-Untouched
@@ -113,7 +113,7 @@ try {
         }
         Step 'It is in the Start menu and in the list of installed apps' {
             Assert (Test-Path $shortcut) 'The shortcut is missing.'
-            $entry = Get-Entry
+            $entry = @(Get-Entry)
             Assert ($entry.Count -eq 1 -and $entry[0].Publisher -eq 'LilSmurffy' -and $entry[0].DisplayVersion -eq $properties.ProductVersion) 'The entry is missing or wrong.'
         }
         Step 'The installed app works' {
@@ -127,15 +127,17 @@ try {
         if ($Newer) {
             Step 'A newer version replaces it, and the old one cannot come back' {
                 Invoke-Installer '/i', "`"$((Resolve-Path $Newer).Path)`""
-                Assert ((Get-Entry).Count -eq 1 -and (Get-Entry)[0].DisplayVersion -ne $properties.ProductVersion) 'The old version is still there.'
+                $entry = @(Get-Entry)
+                Assert ($entry.Count -eq 1 -and $entry[0].DisplayVersion -ne $properties.ProductVersion) 'The old version is still there.'
                 Invoke-Installer @('/i', "`"$Msi`"") 1603
-                Assert ((Get-Entry).Count -eq 1 -and (Test-Path "$target\RemedyOs.exe")) 'The newer version was damaged.'
+                $entry = @(Get-Entry)
+                Assert ($entry.Count -eq 1 -and $entry[0].DisplayVersion -ne $properties.ProductVersion -and (Test-Path "$target\RemedyOs.exe")) 'The newer version was damaged.'
             }
         }
         Step 'It is removed completely, and saved originals and preferences stay' {
-            Invoke-Installer '/x', "$((Get-Entry)[0].PSChildName)"
+            Invoke-Installer '/x', "$(@(Get-Entry)[0].PSChildName)"
             Assert (-not (Test-Path $target)) 'The folder is still there.'
-            Assert (-not (Test-Path $shortcut) -and -not (Get-Entry)) 'The shortcut or the entry is still there.'
+            Assert (-not (Test-Path $shortcut) -and -not @(Get-Entry).Count) 'The shortcut or the entry is still there.'
             Assert ((Get-Untouched) -eq $before) 'Something else changed.'
         }
         if ($marker) { Remove-Item 'HKLM:\SOFTWARE\RemedyOs' -Recurse }
