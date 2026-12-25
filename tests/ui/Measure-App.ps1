@@ -8,6 +8,7 @@
 .PARAMETER Exe
   RemedyOs.exe to measure. Use the published build: a normal build starts slower.
 #>
+#Requires -PSEdition Desktop
 param([Parameter(Mandatory)][string]$Exe, [int]$Starts = 5, [int]$Seconds = 15)
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'AppDriver.ps1')

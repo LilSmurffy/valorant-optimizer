@@ -11,12 +11,13 @@ namespace RemedyOs.Benchmark;
 public static unsafe class GpuCompute
 {
     private const int Groups = 256, GroupSize = 256, Iterations = 512, Chains = 4;
+    // "precise" matters: without it, Intel's driver merges steps of the loop, and the result is higher than the chip can do
     private const string Shader = """
         RWStructuredBuffer<float4> result : register(u0);
         [numthreads(256, 1, 1)]
         void main(uint3 id : SV_DispatchThreadID)
         {
-            float4 a = id.x * 1e-7 + float4(1, 2, 3, 4), b = a + 0.1, c = a + 0.2, d = a + 0.3;
+            precise float4 a = id.x * 1e-7 + float4(1, 2, 3, 4), b = a + 0.1, c = a + 0.2, d = a + 0.3;
             const float4 m = 0.999, n = 0.001;
             [loop] for (uint i = 0; i < 512; i++) { a = mad(a, m, n); b = mad(b, m, n); c = mad(c, m, n); d = mad(d, m, n); }
             result[id.x & 1023] = a + b + c + d;
@@ -80,10 +81,13 @@ public static unsafe class GpuCompute
 
     private static Measurement Measure(nint adapter, string name, CancellationToken cancel)
     {
+        // Without this, some drivers start with a quick, slow version of the program and keep the good one for the next start.
+        // The first test after an update was then up to four times too low
+        const uint noBackgroundOptimizing = 8;   // D3D11_CREATE_DEVICE_PREVENT_INTERNAL_THREADING_OPTIMIZATIONS
         const uint sdk = 7, unorderedAccess = 0x80, structured = 0x40;
         nint context = 0, code = 0, errors = 0, shader = 0, buffer = 0, view = 0, query = 0;
         var level = 0xb000;
-        Check(D3D11CreateDevice(adapter, 0, 0, 0, &level, 1, sdk, out var device, out _, out context));
+        Check(D3D11CreateDevice(adapter, 0, 0, noBackgroundOptimizing, &level, 1, sdk, out var device, out _, out context));
         try
         {
             var source = Encoding.ASCII.GetBytes(Shader);
@@ -126,7 +130,7 @@ public static unsafe class GpuCompute
                 speeds[run] = pieces * size * (double)Groups * GroupSize * Iterations * Chains * 4 * 2 / seconds / 1e9;
             }
             Array.Sort(speeds);
-            return new($"gpu-{name}", name, speeds[1], "billion operations/s", 100 * (speeds[2] - speeds[0]) / speeds[1]);
+            return new($"gpu-exact-{name}", name, speeds[1], "billion operations/s", 100 * (speeds[2] - speeds[0]) / speeds[1]);
         }
         finally { foreach (var obj in new[] { query, view, buffer, shader, errors, code, context, device }) Release(obj); }
     }

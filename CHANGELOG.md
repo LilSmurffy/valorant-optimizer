@@ -25,7 +25,8 @@ New
 - Recovery files can be imported again, and list the commands to go back without RemedyOs. A saved power plan can be imported
 - A damaged or deleted record of originals is noticed, blocks changes, and can be repaired
 - A check whether every saved original can go back, and a tick for a restore point before risky changes
-- Tests for processor, memory, storage, graphics, connection and idle use, which say so when a difference is only noise
+- Tests for processor, memory, storage, graphics, connection and idle use, which say so when a difference is only noise.
+  The graphics test does exact arithmetic, so that a driver cannot shorten it
 - Advice when User Account Control is off
 
 Changed

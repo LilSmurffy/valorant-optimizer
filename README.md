@@ -99,23 +99,24 @@ Everything works, but changes happen in memory only. The command line tool can d
 ## How fast is RemedyOs itself?
 
 Measured with [tests/ui/Measure-App.ps1](tests/ui/Measure-App.ps1) on the packaged build of 3.0.0-alpha.1. PC: Core
-i7-13620H, 16 GB, Windows 11 26H2. A game was running meanwhile, and the window was on an
-invisible desktop. An earlier build with fewer pages took 0.5 s and 1.4 s to start on the quiet PC.
+i7-13620H, 16 GB, Windows 11 26H2, on 26 December 2026. No game was running, and the window was on an invisible desktop.
+With a busy PC, it took up to 1.2 s until the window was there, and 0.34 % CPU.
 
 | | Result | Goal |
 | --- | --- | --- |
-| Window is there | 0.8 s (median of 5 starts) | |
-| Live readings show | 1.7 s (median of 5 starts) | |
-| CPU, dashboard open | 0.2 % | under 1 % |
-| CPU, minimized | below 0.01 % | under 1 % |
-| Memory of its own, as in Task Manager | 67 MB | under 150 MB |
-| Memory including shared Windows files | 187 to 188 MB | |
+| Window is there | 0.5 s (median of 5 starts) | |
+| Live readings show | 1.4 s (median of 5 starts) | |
+| CPU, dashboard open | 0.08 % | under 1 % |
+| CPU, minimized | 0.02 % | under 1 % |
+| Memory of its own, as in Task Manager | 68 MB | under 150 MB |
+| Memory including shared Windows files | 187 to 196 MB | |
 
 ## Do the tweaks make games faster?
 
 Honestly: it depends on the PC, and there is little proof. Two of the CPU tweaks together gave 5 to 16 % more in a
-*synthetic* test on one laptop. No gain in a real game has been measured. Each tweak shows its own evidence, and the
-app never promises a number. To test it yourself, play the same game mode before and after, and compare the FPS table.
+*synthetic* test on one laptop. On the same laptop, comparing the whole old Valorant Optimizer power plan with Balanced
+showed only 2 %, which is less than two runs of the same plan differ. No gain in a real game has been measured. Each
+tweak shows its own evidence, and the app never promises a number. To test it yourself, play the same game mode before and after, and compare the FPS table.
 
 ## More
 

@@ -32,7 +32,7 @@ window.
 undoes it. Without `-ChangeThisPC` it only rehearses in the sandbox. Read its description first, and run it only on a PC
 whose owner agreed. It needs an administrator terminal that does not belong to an app package: Windows can give such a
 terminal, and everything started from it, a private copy of the user's registry. Changes there look real and are not.
-Because of that, the script refuses to run in one, and asks a Windows service for a second opinion. It takes 3 minutes.
+Because of that, the script refuses to run in one, and asks a Windows service for a second opinion. It takes 5 minutes.
 
 ```powershell
 .\tests\ui\Test-Real.ps1 -ChangeThisPC -Startup "<startup app>" -Adapter "<adapter that is not connected>"
@@ -52,10 +52,10 @@ It publishes nothing online.
 ## Measure
 
 ```powershell
-.\tests\ui\Measure-App.ps1 -Exe .\artifacts\RemedyOs-x64\RemedyOs.exe
+powershell -ExecutionPolicy Bypass -File tests\ui\Measure-App.ps1 -Exe artifacts\RemedyOs-x64\RemedyOs.exe
 ```
 
-Always measure the packaged build and close other programs first. Put new numbers in the README together with the PC
+The script needs Windows PowerShell, which is why the command names it. Always measure the packaged build and close other programs first. Put new numbers in the README together with the PC
 they came from.
 
 ## Projects

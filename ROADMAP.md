@@ -17,7 +17,7 @@ Last updated: 26 December 2026 (after phase 7), version 3.0.0-alpha.1, branch `w
 | 5 | All application modules | **Done, with the limits below.** Every module has an engine and a page |
 | 6 | Connect the interface to Windows | **Done.** Everything on screen comes from this PC. Seven real changes were made and undone through the app, see "Tried for real" |
 | 7 | Backup, recovery, safeguards | **Done, with the limits below.** Guide: [docs/RECOVERY.md](docs/RECOVERY.md). Single restores were tried for real. Everything else was tried in memory only, see "Not tested" |
-| 8 | Test and measure | **Partly done.** Clean build, code analysis, new window tests and measurements are done. Still open: all window tests and new packages with the last fixes, the graphics test, `bench --compare`, and the real changes under "Not tested" |
+| 8 | Test and measure | **Done on one PC.** Clean build, code analysis, all unit and window tests on the packaged build, all benchmarks, and measurements. What was not tried for real is under "Not tested" |
 | 9 | Documentation, packages, GitHub workflows | Portable ZIP and docs done. No installer. Workflows were written but have never run |
 | 10 | Pull request | Not started |
 
@@ -136,19 +136,25 @@ last 24 hours was there, and RemedyOs said so.
 
 ## Measured
 
-On 26 December 2026 on the PC below, packaged x64 build, in the sandbox. Other programs used about half of the processor
-meanwhile, so these are not best-case numbers.
+On 26 December 2026 on the PC below, packaged x64 build, in the sandbox. "Busy" means that a game and other programs used
+about half of the processor.
 
-| What | Target | Measured |
-| --- | --- | --- |
-| Processor use, dashboard open with live charts | under 1 % | 0.34 % |
-| Processor use, minimized | under 1 % | 0.02 % |
-| Memory of its own (private working set) | under 150 MB | 69 MB. With Windows files shared with other programs: 190 MB |
-| Window is there | fast | 1.2 s, live readings after 2.2 s (middle of 5 starts) |
-| All pages opened four times | no growth | handles stay at about 1,510. Private memory 205, 228, 241, 243 MB |
+| What | Target | Quiet PC | Busy PC |
+| --- | --- | --- | --- |
+| Processor use, dashboard open with live charts | under 1 % | 0.08 % | 0.34 % |
+| Processor use, minimized | under 1 % | 0.02 % | 0.02 % |
+| Memory of its own (private working set) | under 150 MB | 68 MB. With Windows files shared with other programs: 196 MB | 69 MB and 190 MB |
+| Window is there (middle of 5 starts) | fast | 0.5 s, live readings after 1.4 s | 1.2 s and 2.2 s |
+| All pages opened four times | no growth | not repeated | handles stay at about 1,510. Private memory 201, 225, 229, 245 MB |
 
-The one-core test varied by about 20 % between runs on the busy PC. It now stays on the fast cores of processors with two
-kinds, but that did not make it steadier here. Repeat it on a quiet PC.
+How far runs of the same benchmark were apart:
+
+- **One core:** 4 to 8 % on the quiet PC, about 20 % on the busy one. So close games before you compare
+- **Graphics:** the three runs of one test are at most 1.1 % apart. The NVIDIA chip got 8 % less when other benchmarks ran
+  right before. Before a fix in this phase, the first test after an update rated the Intel chip four times too low, and
+  every later one gave more than that chip can do
+- **Two power plans,** in the synthetic frame pacing test: Balanced 470 and 495 frames/s, the old Valorant Optimizer plan 467 and 519. The averages, 483 and
+  493, are 2 % apart, which is only noise. Afterwards, the active plan and all values of both plans were as before
 
 ## Not tested
 
@@ -163,7 +169,8 @@ Every other PC in the tests is **made up** and only checks the rules.
 - Whether a disabled service stays off after a restart. Windows showed the new state, but the PC was not restarted
 - The administrator prompt. User Account Control is off on the test PC, so Windows never shows it there. Starting
   the helper and reading its result is tested
-- The graphics test, and `bench --compare`. The processor, memory and storage tests ran once, while a game was running
+- The button and command that compare two power plans. The code behind them switched two real plans, also when stopped
+  in the middle, but the button needs a power tweak that was applied for real first
 - The Export recovery files button, which is off in the sandbox, and the Open log folder button. Writing the files is
   covered by unit tests
 - Buttons that open a part of Windows, such as Task Manager or System Restore
