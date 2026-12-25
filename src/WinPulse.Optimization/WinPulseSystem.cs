@@ -14,6 +14,9 @@ public sealed class WinPulseSystem
     public IPowerPlans Power { get; }
     public OptimizationEngine Engine { get; }
 
+    /// <summary>The plan Windows is really using. In the sandbox that is not the plan the sandbox pretends to use.</summary>
+    public string RealPlanName { get { var real = new WindowsPowerPlans(); return real.NameOf(real.GetActive()); } }
+
     public WinPulseSystem(bool sandbox)
     {
         IsSandbox = sandbox;

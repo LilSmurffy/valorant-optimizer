@@ -20,7 +20,23 @@ $common = '-c', 'Release', '-v', 'quiet', '-nologo', '-p:PublishReadyToRun=true'
 # Both programs share one copy of .NET, so they must go to the same folder
 Invoke-DotNet publish (Join-Path $root 'src\WinPulse.CLI') -r "win-$Architecture" --self-contained @common
 Invoke-DotNet publish (Join-Path $root 'src\WinPulse.UI') -r "win-$Architecture" "-p:Platform=$Architecture" -p:SelfContained=true @common
-foreach ($file in 'LICENSE', 'THIRD-PARTY-NOTICES.md', 'README.md') { $path = Join-Path $root $file; if (Test-Path $path) { Copy-Item $path $app } }
+foreach ($file in 'LICENSE', 'THIRD-PARTY-NOTICES.md', 'CHANGELOG.md') { Copy-Item (Join-Path $root $file) $app }
+
+# Every package that is shipped comes with its licence and notices
+$packages = @{}
+foreach ($project in 'WinPulse.CLI', 'WinPulse.UI') {
+    $assets = Get-Content (Join-Path $root "src\$project\obj\project.assets.json") -Raw | ConvertFrom-Json
+    $cache = $assets.packageFolders.PSObject.Properties.Name | Select-Object -First 1
+    foreach ($library in $assets.libraries.PSObject.Properties | Where-Object { $_.Value.type -eq 'package' }) { $packages[$library.Name] = Join-Path $cache $library.Value.path }
+}
+$runtime = (Get-Content (Join-Path $app 'winpulse-cli.runtimeconfig.json') -Raw | ConvertFrom-Json).runtimeOptions.includedFrameworks[0]
+$packages["Microsoft.NETCore.App.Runtime/$($runtime.version)"] = Join-Path $cache "microsoft.netcore.app.runtime.win-$Architecture\$($runtime.version)"
+foreach ($name in $packages.Keys) {
+    $texts = Get-ChildItem $packages[$name] -File | Where-Object Name -match '^(licen[sc]e|notice|third-?party-?notices)'
+    if ($texts) { $to = New-Item -ItemType Directory -Force (Join-Path $app "licenses\$($name.Split('/')[0])"); $texts | Copy-Item -Destination $to }
+}
+if (-not (Test-Path (Join-Path $app 'licenses\Microsoft.NETCore.App.Runtime'))) { throw 'The licence of .NET is missing from the build.' }
+
 foreach ($needed in 'WinPulse.exe', 'winpulse-cli.exe', 'WinPulse.pri') { if (-not (Test-Path (Join-Path $app $needed))) { throw "$needed is missing from the build." } }
 
 $version = (Get-Item (Join-Path $app 'WinPulse.exe')).VersionInfo.ProductVersion

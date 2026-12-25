@@ -241,10 +241,11 @@ public static class Program
         {
             var run = await FramePacing.RunAsync(TimeSpan.FromSeconds(seconds));
             if (json) return PrintJson(run);
-            Console.WriteLine($"  {system.Power.NameOf(system.Power.GetActive())}: average {run.AverageFps:0}, 1% low {run.OnePercentLow:0}, 0.1% low {run.PointOnePercentLow:0} ({run.Frames} frames)");
+            Console.WriteLine($"  {system.RealPlanName}: average {run.AverageFps:0}, 1% low {run.OnePercentLow:0}, 0.1% low {run.PointOnePercentLow:0} ({run.Frames} frames)");
         }
         else
         {
+            if (system.IsSandbox) throw new InvalidOperationException("The sandbox does not really switch power plans, so there is nothing to compare.");
             if (system.Engine.LoadState(SettingScope.Machine).Power is not { } power || !system.Power.Exists(power.ManagedPlan) || !system.Power.Exists(power.SourcePlan))
                 throw new InvalidOperationException("Apply a power tweak first. This test compares your own plan with the WinPulse one.");
             var results = await new PowerPlanComparison(system.Power).RunAsync(power.SourcePlan, power.ManagedPlan, TimeSpan.FromSeconds(seconds), json ? null : new Progress<string>(Console.WriteLine));

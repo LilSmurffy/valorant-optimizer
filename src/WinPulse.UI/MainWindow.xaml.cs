@@ -70,8 +70,9 @@ public sealed partial class MainWindow : Window
 
     private void OnPaneToggle(TitleBar sender, object e) => Navigation.IsPaneOpen = !Navigation.IsPaneOpen;
 
-    private void ShowNotice(Notice notice)
+    private void ShowNotice(Notice? notice)
     {
+        if (notice is null) { Notice.IsOpen = false; return; }
         Notice.Severity = notice.Kind switch { NoticeKind.Success => InfoBarSeverity.Success, NoticeKind.Warning => InfoBarSeverity.Warning, NoticeKind.Error => InfoBarSeverity.Error, _ => InfoBarSeverity.Informational };
         Notice.Title = notice.Title;
         Notice.Message = notice.Message;

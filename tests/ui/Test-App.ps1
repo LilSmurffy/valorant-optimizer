@@ -118,6 +118,9 @@ try {
     }
     Step 'Benchmark runs and shows a result' {
         [void](Wait-For { (Find-Id 'BenchRun').Current.IsEnabled } 'the Run button'); Invoke-Element (Find-Id 'BenchRun'); Wait-Text 'Run it again after a change*' 25; Shot 'Benchmark'
+        # The sandbox only pretends to switch plans, so the result must name the plan that was really measured
+        $real = (powercfg.exe /getactivescheme) -replace '^.*?\((.*)\).*$', '$1'; Wait-Text "Power plan: $real"
+        Assert (-not (Find-Name 'Cancelled')) 'The old notice is still there.'
         Assert (-not (Find-Id 'BenchCompare').Current.IsEnabled) 'Compare must be off in the sandbox.'
     }
     Step 'Themes, refresh time and log switch work' {

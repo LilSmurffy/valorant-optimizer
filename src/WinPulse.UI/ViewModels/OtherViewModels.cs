@@ -130,7 +130,7 @@ public sealed partial class BenchmarkViewModel : ObservableObject
             {
                 Progress = $"Measuring for {Seconds} seconds";
                 var run = await FramePacing.RunAsync(perRun, cancel.Token);
-                Results = [new(plans.NameOf(plans.GetActive()), $"{run.AverageFps:0}", $"{run.AverageFps:0}", $"{run.OnePercentLow:0}")];
+                Results = [new($"Power plan: {_state.System.RealPlanName}", $"{run.AverageFps:0}", $"{run.AverageFps:0}", $"{run.OnePercentLow:0}")];
                 Verdict = "Run it again after a change to compare. One result alone says little.";
             }
             HasResults = true;

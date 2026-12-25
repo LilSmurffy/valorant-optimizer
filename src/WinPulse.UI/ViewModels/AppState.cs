@@ -17,7 +17,8 @@ public sealed partial class AppState(WinPulseSystem system, ChangeCoordinator ch
 
     /// <summary>Raised after every fresh look at Windows.</summary>
     public event Action? Refreshed;
-    public event Action<Notice>? Noticed;
+    /// <summary>Null takes the last notice away, because it is about something older.</summary>
+    public event Action<Notice?>? Noticed;
 
     public WinPulseSystem System => system;
 
@@ -41,6 +42,7 @@ public sealed partial class AppState(WinPulseSystem system, ChangeCoordinator ch
     {
         if (IsBusy) return;
         IsBusy = true;
+        Noticed?.Invoke(null);
         try { await action(); }
         catch (OperationCanceledException) { Notify(NoticeKind.Info, "Cancelled", "The operation was stopped."); }
         catch (Exception e) when (e is not OutOfMemoryException) { log.Write($"{failureTitle}: {e}"); Notify(NoticeKind.Error, failureTitle, e.Message); }

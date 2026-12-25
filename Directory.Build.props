@@ -11,6 +11,8 @@
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
 
     <TargetFramework>net10.0-windows</TargetFramework>
+    <!-- Both are listed so that the lock files are the same whichever one is being built -->
+    <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>

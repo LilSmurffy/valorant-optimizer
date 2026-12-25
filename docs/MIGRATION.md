@@ -18,7 +18,8 @@ Not done without the owner's approval: merging to `main`, renaming the repositor
 Old instructions run `get.ps1` from `main`, which downloads `Valorant-Optimizer.zip` from the *latest*
 release. Two things follow:
 
-1. When WinPulse 3.0.0 becomes the latest release, copies of the old `get.ps1` would get a 404. Either attach
+1. Pre-releases change nothing, because GitHub does not count them as the latest release.
+   When WinPulse 3.0.0 becomes the latest release, copies of the old `get.ps1` would get a 404. Either attach
    `Valorant-Optimizer.zip` (2.1.0) to the release as well, or accept the error message.
 2. After the merge, `get.ps1` only prints where to download WinPulse. It downloads and runs nothing.
 

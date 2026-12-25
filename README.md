@@ -1,117 +1,109 @@
-# Valorant Optimizer
+<img src="assets/WinPulse-256.png" width="96" alt="">
 
-Works on Windows 10 and 11, laptop or desktop. It detects the PC, applies only the
-tweaks that fit it, checks that they stuck, and can undo everything.
+# WinPulse
 
-It never touches Valorant's files, Vanguard, Secure Boot, TPM or drivers.
+**Performance. Precision. Control.**
 
-## Use it on any PC
+An open-source, hardware-aware Windows performance, privacy, and optimization suite. It looks at your PC, shows what
+Windows is really set to, changes only what you approve, checks every change, and can undo each one.
 
-1. Open PowerShell and paste this line. It always gets the newest version:
+> **Alpha.** This is the first working milestone of the successor to Valorant Optimizer. Several planned modules are
+> not built yet. The [roadmap](ROADMAP.md) lists what works, what does not, and what was not tested.
 
-```powershell
-irm https://raw.githubusercontent.com/LilSmurffy/valorant-optimizer/main/get.ps1 | iex
-```
+![Dashboard with live readings](docs/images/dashboard.png)
 
-2. Allow administrator rights.
-3. Choose **1** to check the PC, then **2** to apply the recommended tweaks.
-4. Restart Windows once.
+## What it does
 
-To undo, paste the same line and choose **6**. The original settings are saved inside
-Windows on each PC.
+- **Dashboard:** live processor, graphics, memory, storage, network and battery readings. If Windows does not provide
+  a value, it says "not available".
+- **Optimize:** eight tweaks in the profiles Balanced, Gaming, Aggressive and Custom. Each one shows its risk, the
+  evidence for it, and a link to the vendor's documentation.
+- **Games:** finds Riot, Steam, Epic Games and Roblox games, lets known games use the fast graphics card, and shows
+  your real Valorant FPS from the game's own logs.
+- **Benchmark:** a synthetic CPU frame-pacing test, and a fair comparison of two power plans.
+- **Recovery:** original values are saved before the first change and are never overwritten. Restore one tweak or all,
+  export recovery files, or take over a Valorant Optimizer backup.
 
-Same thing without the menu:
-
-```powershell
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/LilSmurffy/valorant-optimizer/main/get.ps1))) -Action Apply -Yes
-```
-
-No internet on that PC? Download the ZIP from
-[Releases](https://github.com/LilSmurffy/valorant-optimizer/releases/latest), extract it, and
-double-click `Start.cmd`.
-
-## Options without the menu
-
-Run these in PowerShell, in this folder:
-
-```powershell
-.\Start.cmd -Action Check
-```
-
-```powershell
-.\Start.cmd -Action Apply -Yes
-```
-
-```powershell
-.\Start.cmd -Action Apply -Only cpu-idle,game-first
-```
-
-```powershell
-.\Start.cmd -Action Undo -Yes
-```
-
-| Option | What it does |
+| You see every change first | Each tweak can be undone |
 | --- | --- |
-| `-Action Check` | Shows the PC, the tweaks and advice. Changes nothing |
-| `-Action Apply` | Applies the recommended tweaks |
-| `-Action Undo` | Puts every original setting back |
-| `-Action Fps` | Shows your real FPS from Valorant's own logs |
-| `-Action Test` | Compares the old and new power plan in about 35 seconds |
-| `-Only a,b` | Applies only these tweaks. Others from an earlier run are put back |
-| `-Yes` | Skips the Y/N question |
+| ![The review dialog](docs/images/review.png) | ![An applied tweak](docs/images/optimize.png) |
 
-## Tweaks
+The pictures show the sandbox mode, which changes nothing in Windows.
 
-| Id | Used on | Evidence |
-| --- | --- | --- |
-| `cpu-idle` | Laptops (optional on desktops) | 5-16% higher average in 4 of 4 synthetic tests on a G6 KF, tested together with `p-cores-awake` |
-| `p-cores-awake` | Intel laptops with P-cores and E-cores (optional on such desktops) | No clear gain alone |
-| `pcie-full-speed` | All PCs | Not measured, same as Windows' High performance plan |
-| `game-first` | All PCs, only if set to favor background services | Documented by Microsoft, not measured |
-| `use-fast-gpu` | PCs with two graphics chips | Makes sure Valorant does not use the slow one |
-| `no-background-recording` | All PCs, only if it was on | Recording uses performance |
-| `game-mode` | All PCs, only if it was off | Windows default |
+## What it never does
 
-AMD CPUs keep their own core parking, because some Ryzen X3D chips need it for games.
+It does not touch Defender, the firewall, Windows Update, Secure Boot, TPM, Memory Integrity or Vanguard. The code
+enforces this: it refuses to write to those registry areas, even if a tweak asked for it. It does not read or change a
+game's memory, change a game's files, install or change drivers, overclock, or change voltages. It has no account, ads, tracking or background service, and it
+works offline.
 
-Power tweaks go into a new plan called "Valorant Optimizer", copied from the plan the
-PC was using. They only work while plugged in.
+## Install
 
-## What to expect
+There is no WinPulse release yet. For now, [build it yourself](docs/BUILDING.md). Once there is one:
 
-Tested on one real PC (GIGABYTE G6 KF) and on made-up PC profiles for the rules. Results on
-other PCs will differ. A PC that is already set up well may gain nothing.
+1. Download the portable ZIP and `SHA256SUMS.txt` from
+   [Releases](https://github.com/LilSmurffy/valorant-optimizer/releases).
+2. Compare the checksum with the line in `SHA256SUMS.txt`:
 
-These usually matter more than any tweak, and **Check** points out most of them:
+   ```powershell
+   Get-FileHash .\WinPulse-*-portable.zip
+   ```
 
-- The screen runs below its highest refresh rate
-- The laptop is hot, on battery, or not in its performance mode
-- Only one memory stick, or XMP/EXPO is off
-- The monitor is plugged into the motherboard instead of the graphics card
-- A browser or recorder is running during the game
+3. Extract it and start `WinPulse.exe`. .NET is included.
 
-In Valorant: Multithreaded Rendering on, Reflex On + Boost, VSync off, and a Max FPS
-you can hold.
+Start it normally, not as administrator. It asks for administrator rights only for a change that needs them.
 
-## Make a new version
+**Coming from Valorant Optimizer?** Your saved originals are taken over before the first change, and the old backup is
+left as it is. See [docs/MIGRATION.md](docs/MIGRATION.md). The last PowerShell version is in [legacy](legacy/README.md).
 
-1. Edit `tweaks.json`. Raise `version`, then add or change one tweak.
-   - `recommendedFor`: `any`, `laptop` or `desktop`. Leave it empty for optional.
-   - `needs`: `intelHybrid`, `twoGpus`, `valorant`, or nothing.
-2. Apply it, play the same game mode, and compare with `-Action Fps`.
-3. Write the result in `CHANGELOG.md`.
-4. Publish it. This runs the tests, saves the version in Git, and puts it on GitHub, where
-   everyone can see it:
+## Try it without changing anything
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\tools\Publish.ps1 -Message "What you changed"
+.\WinPulse.exe --sandbox
 ```
 
-After that, the one-line command gives every PC the new version.
+Everything works, but changes happen in memory only. The command line tool can do the same:
 
-## Sources
+```powershell
+.\winpulse-cli.exe status
+.\winpulse-cli.exe plan --profile Gaming
+.\winpulse-cli.exe apply --profile Gaming --sandbox --yes
+.\winpulse-cli.exe restore
+```
 
-- [Riot: micro-freezing or stuttering](https://support.riotgames.com/en-us/valorant/performance/micro-freezing-or-stuttering-in-valorant)
-- [Microsoft: Win32PrioritySeparation values](https://learn.microsoft.com/en-us/archive/blogs/embedded/master-your-quantum)
-- [NVIDIA: Valorant and Reflex](https://www.nvidia.com/en-us/geforce/campaigns/frames-win-games/valorant/)
-- [Blur Busters: G-SYNC settings](https://www.blurbusters.com/gsync/gsync101-input-lag-tests-and-settings/14/)
+`.\winpulse-cli.exe --help` lists all commands. Add `--json` for output a script can read.
+
+## Compatibility
+
+| | State |
+| --- | --- |
+| Windows 11, x64 | Developed and tested on one laptop |
+| Windows 10 version 2004 or newer, x64 | Should work, not tested |
+| ARM64 | Builds, never started |
+
+## How fast is WinPulse itself?
+
+Measured with [tests/ui/Measure-App.ps1](tests/ui/Measure-App.ps1) on the packaged build of 3.0.0-alpha.1. PC: Core
+i7-13620H, 16 GB, Windows 11 26H2.
+
+| | Result | Goal |
+| --- | --- | --- |
+| Window is there | 0.5 s (median of 5 starts) | |
+| Live readings show | 1.4 s (median of 5 starts) | |
+| CPU, dashboard open | 0.1 to 0.2 % | under 1 % |
+| CPU, minimized | 0.01 to 0.03 % | under 1 % |
+| Memory of its own, as in Task Manager | 65 to 68 MB | under 150 MB |
+| Memory including shared Windows files | 184 to 187 MB | |
+
+## Do the tweaks make games faster?
+
+Honestly: it depends on the PC, and there is little proof. Two of the CPU tweaks together gave 5 to 16 % more in a
+*synthetic* test on one laptop. No gain in a real game has been measured. Each tweak shows its own evidence, and the
+app never promises a number. To test it yourself, play the same game mode before and after, and compare the FPS table.
+
+## More
+
+[Build and release](docs/BUILDING.md) · [Contribute](CONTRIBUTING.md) · [Security](SECURITY.md) ·
+[Changelog](CHANGELOG.md) · [Licence: MIT](LICENSE) · [Third-party notices](THIRD-PARTY-NOTICES.md)
+
+WinPulse is not affiliated with Microsoft, Riot Games or any other company named here.
