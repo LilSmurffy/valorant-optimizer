@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <AssemblyName>winpulse</AssemblyName>
+    <AssemblyName>winpulse-cli</AssemblyName>
     <RootNamespace>WinPulse.CLI</RootNamespace>
     <ApplicationIcon>..\..\assets\WinPulse.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>

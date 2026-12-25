@@ -1,0 +1,54 @@
+<Page x:Class="WinPulse.UI.Pages.RecoveryPage" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:WinPulse.UI.ViewModels" xmlns:c="using:WinPulse.UI.Controls">
+  <ScrollViewer Style="{StaticResource PageScroll}">
+    <Grid Padding="32,20,32,32">
+    <StackPanel Spacing="12" MaxWidth="{StaticResource PageMaxWidth}">
+      <TextBlock Text="Recovery" Style="{StaticResource PageTitle}" />
+      <TextBlock Text="WinPulse saves each original before it changes anything, inside Windows itself, so uninstalling WinPulse does not lose them." Style="{StaticResource Secondary}" />
+
+      <Border Style="{StaticResource Card}" Visibility="{x:Bind Model.CanImport, Mode=OneWay}">
+        <StackPanel Spacing="8">
+          <TextBlock Text="A Valorant Optimizer backup is on this PC" />
+          <TextBlock Text="Import it so WinPulse can take you back to how Windows was before Valorant Optimizer. This changes no setting and leaves the old backup as it is." Style="{StaticResource Secondary}" />
+          <Button Content="Import" Click="OnImport" Style="{StaticResource AccentButtonStyle}" AutomationProperties.AutomationId="ImportLegacy" />
+        </StackPanel>
+      </Border>
+
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <Button Content="Restore everything" Click="OnRestoreAll" IsEnabled="{x:Bind Model.HasOriginals, Mode=OneWay}" AutomationProperties.AutomationId="RestoreAll" />
+        <Button Content="Export recovery files" Click="OnExport" IsEnabled="{x:Bind Model.CanExport, Mode=OneWay}" AutomationProperties.AutomationId="Export" />
+      </StackPanel>
+
+      <TextBlock Text="Saved originals" Style="{StaticResource SectionTitle}" />
+      <TextBlock Text="None. WinPulse has nothing to put back." Style="{StaticResource Secondary}" Visibility="{x:Bind Model.HasNoOriginals, Mode=OneWay}" />
+      <ItemsControl ItemsSource="{x:Bind Model.Originals, Mode=OneWay}" IsTabStop="False">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:OriginalViewModel">
+            <Border Style="{StaticResource Card}" Margin="0,0,0,8" Padding="16,12">
+              <StackPanel>
+                <TextBlock Text="{x:Bind Setting}" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                <TextBlock Style="{StaticResource Secondary}"><Run Text="Original: " /><Run Text="{x:Bind Original}" /><Run Text="  ·  " /><Run Text="{x:Bind Origin}" /></TextBlock>
+              </StackPanel>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+
+      <TextBlock Text="History" Style="{StaticResource SectionTitle}" />
+      <TextBlock Text="WinPulse has not changed anything yet." Style="{StaticResource Secondary}" Visibility="{x:Bind Model.HasNoHistory, Mode=OneWay}" />
+      <ItemsControl ItemsSource="{x:Bind Model.History, Mode=OneWay}" IsTabStop="False">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:HistoryViewModel">
+            <Grid ColumnSpacing="12" Margin="0,0,0,10">
+              <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition /></Grid.ColumnDefinitions>
+              <FontIcon Glyph="{x:Bind Glyph}" FontSize="14" VerticalAlignment="Top" Margin="0,3,0,0" />
+              <StackPanel Grid.Column="1">
+                <TextBlock Text="{x:Bind Title}" TextWrapping="Wrap" />
+                <TextBlock Style="{StaticResource Secondary}"><Run Text="{x:Bind Time}" /><Run Text="  ·  " /><Run Text="{x:Bind Detail}" /></TextBlock>
+              </StackPanel>
+            </Grid>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel></Grid>
+  </ScrollViewer>
+</Page>

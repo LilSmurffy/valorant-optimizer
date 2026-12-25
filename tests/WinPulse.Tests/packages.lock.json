@@ -134,7 +134,7 @@
           "xunit.v3.runner.common": "[4.0.4]"
         }
       },
-      "winpulse": {
+      "winpulse-cli": {
         "type": "Project",
         "dependencies": {
           "System.CommandLine": "[2.0.16, )",

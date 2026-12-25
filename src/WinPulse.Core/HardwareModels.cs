@@ -43,6 +43,8 @@ public sealed record SystemContext(HardwareProfile Hardware, IReadOnlyList<Detec
     public bool OnBattery { get; init; }
     /// <summary>Null when Windows does not say.</summary>
     public bool? AntivirusOn { get; init; }
+    /// <summary>Off means Windows never asks, and every program an administrator starts has full rights.</summary>
+    public bool UserAccountControlOn { get; init; } = true;
 }
 
 public sealed record BatteryStatus(int? Percent, bool PluggedIn, bool SaverOn);

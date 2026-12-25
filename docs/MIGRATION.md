@@ -34,8 +34,8 @@ Its saved originals are the only record of how Windows was set up, so these rule
 - The old "Valorant Optimizer" power plan is adopted, not duplicated. Restoring returns to the plan that was
   active before Valorant Optimizer, then removes the copy.
 
-Do it by hand with `winpulse import-legacy`, or **Recovery > Import** in the app. For a version 1 backup file:
-`winpulse import-legacy --file <path to state.json>`. Because a file can be edited by anyone, only the registry
+Do it by hand with `winpulse-cli import-legacy`, or **Recovery > Import** in the app. For a version 1 backup file:
+`winpulse-cli import-legacy --file <path to state.json>`. Because a file can be edited by anyone, only the registry
 values that Valorant Optimizer really used are accepted from it.
 
 The old tool's Undo keeps working after an import, because its state is untouched.

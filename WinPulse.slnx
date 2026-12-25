@@ -8,6 +8,9 @@
     <Project Path="src/WinPulse.Optimization/WinPulse.Optimization.csproj" />
     <Project Path="src/WinPulse.Recovery/WinPulse.Recovery.csproj" />
     <Project Path="src/WinPulse.Security/WinPulse.Security.csproj" />
+    <Project Path="src/WinPulse.UI/WinPulse.UI.csproj">
+      <Platform Project="x64" />
+    </Project>
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/WinPulse.Tests/WinPulse.Tests.csproj" />

@@ -130,7 +130,7 @@ public static class Program
     private static string[] Select(WinPulseSystem system, SystemContext context, string[]? ids, Profile? profile)
     {
         string[] chosen = [.. Split(ids), .. profile is { } p ? system.Engine.SelectProfile(p, context) : []];
-        return chosen.Length > 0 ? chosen : throw new InvalidOperationException("Choose tweaks with --profile or --id. 'winpulse status' lists the ids.");
+        return chosen.Length > 0 ? chosen : throw new InvalidOperationException("Choose tweaks with --profile or --id. 'winpulse-cli status' lists the ids.");
     }
 
     private static async Task<int> PlanAsync(ParseResult parsed, WinPulseSystem system, string[]? ids, Profile? profile)

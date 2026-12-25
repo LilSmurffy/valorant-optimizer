@@ -7,6 +7,7 @@ using WinPulse.Gaming;
 using WinPulse.Hardware;
 using WinPulse.Optimization;
 using WinPulse.Recovery;
+using WinPulse.Security;
 
 namespace WinPulse.Tests;
 
@@ -137,6 +138,19 @@ public class DetectionTests
         Assert.Equal(0, SystemMonitor.BusiestEngine(engines, "luid_0x0_0xC"));
     }
 
+    /// <summary>
+    /// Starts the real helper the way the app does. Only in the sandbox, and only where Windows would not show a
+    /// prompt, because nobody is there to answer it.
+    /// </summary>
+    [Fact]
+    public async Task The_administrator_helper_starts_and_reports_back()
+    {
+        Assert.SkipUnless(Elevation.IsAdministrator, "Needs an administrator, so that no prompt appears.");
+        var helper = Path.Combine(AppContext.BaseDirectory, "winpulse-cli.exe");
+        Assert.Equal(0, await Elevation.RunElevatedAsync(helper, ["worker", "restore", "--sandbox"], TestContext.Current.CancellationToken));
+        Assert.Equal(1, await Elevation.RunElevatedAsync(helper, ["worker", "apply", "--id", "not-a-tweak & calc.exe", "--sandbox"], TestContext.Current.CancellationToken));
+    }
+
     [Fact]
     public void Advice_covers_what_the_old_check_covered()
     {
@@ -144,6 +158,7 @@ public class DetectionTests
         pc = pc with { Hardware = pc.Hardware with {
             Displays = [new("Intel(R) UHD Graphics 770", 2560, 1440, 60, 165, true)], Memory = new(16L << 30, [new(16L << 30, 6000, 4800)]) } };
         Assert.Equal(6, Advice.For(pc).Count);
+        Assert.Contains(Advice.For(World.Pc() with { UserAccountControlOn = false }), a => a.Title == "User Account Control is off");
         Assert.Empty(Advice.For(World.Pc()));
     }
 }

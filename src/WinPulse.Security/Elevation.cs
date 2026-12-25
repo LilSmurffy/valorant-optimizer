@@ -11,6 +11,10 @@ public static class Elevation
 
     public static bool IsAdministrator { get; } = Check();
 
+    /// <summary>Whether Windows asks before a program gets administrator rights. Read only: WinPulse never changes it.</summary>
+    public static bool IsPromptOn { get; } =
+        Microsoft.Win32.Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System", "EnableLUA", 1) is not 0;
+
     private static bool Check()
     {
         using var me = WindowsIdentity.GetCurrent();
@@ -38,7 +42,7 @@ public static class Elevation
     }
 
     /// <summary>
-    /// Runs winpulse.exe through the Windows administrator prompt and waits for it. Arguments are passed as a
+    /// Runs winpulse-cli.exe through the Windows administrator prompt and waits for it. Arguments are passed as a
     /// list, never as a command string. Returns null when the user declines.
     /// </summary>
     public static async Task<int?> RunElevatedAsync(string executable, IEnumerable<string> arguments, CancellationToken cancel = default)

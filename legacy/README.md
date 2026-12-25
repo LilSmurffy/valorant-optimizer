@@ -1,4 +1,7 @@
-# Valorant Optimizer
+# Valorant Optimizer 2.1.0 (legacy)
+
+> This is the PowerShell version that [WinPulse](../README.md) grew out of. It still works and its tests still
+> run, but new work happens in WinPulse. How a PC moves over: [docs/MIGRATION.md](../docs/MIGRATION.md).
 
 Works on Windows 10 and 11, laptop or desktop. It detects the PC, applies only the
 tweaks that fit it, checks that they stuck, and can undo everything.
@@ -7,28 +10,15 @@ It never touches Valorant's files, Vanguard, Secure Boot, TPM or drivers.
 
 ## Use it on any PC
 
-1. Open PowerShell and paste this line. It always gets the newest version:
-
-```powershell
-irm https://raw.githubusercontent.com/LilSmurffy/valorant-optimizer/main/get.ps1 | iex
-```
-
-2. Allow administrator rights.
+1. Download `Valorant-Optimizer.zip` from the
+   [2.1.0 release](https://github.com/LilSmurffy/valorant-optimizer/releases/tag/v2.1.0) and extract it.
+2. Double-click `Start.cmd` and allow administrator rights.
 3. Choose **1** to check the PC, then **2** to apply the recommended tweaks.
 4. Restart Windows once.
 
-To undo, paste the same line and choose **6**. The original settings are saved inside
-Windows on each PC.
+To undo, start it again and choose **6**. The original settings are saved inside Windows on each PC.
 
-Same thing without the menu:
-
-```powershell
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/LilSmurffy/valorant-optimizer/main/get.ps1))) -Action Apply -Yes
-```
-
-No internet on that PC? Download the ZIP from
-[Releases](https://github.com/LilSmurffy/valorant-optimizer/releases/latest), extract it, and
-double-click `Start.cmd`.
+The old line that downloaded and started it from PowerShell now only shows where to download.
 
 ## Options without the menu
 
@@ -92,22 +82,6 @@ These usually matter more than any tweak, and **Check** points out most of them:
 
 In Valorant: Multithreaded Rendering on, Reflex On + Boost, VSync off, and a Max FPS
 you can hold.
-
-## Make a new version
-
-1. Edit `tweaks.json`. Raise `version`, then add or change one tweak.
-   - `recommendedFor`: `any`, `laptop` or `desktop`. Leave it empty for optional.
-   - `needs`: `intelHybrid`, `twoGpus`, `valorant`, or nothing.
-2. Apply it, play the same game mode, and compare with `-Action Fps`.
-3. Write the result in `CHANGELOG.md`.
-4. Publish it. This runs the tests, saves the version in Git, and puts it on GitHub, where
-   everyone can see it:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\tools\Publish.ps1 -Message "What you changed"
-```
-
-After that, the one-line command gives every PC the new version.
 
 ## Sources
 

@@ -32,14 +32,14 @@ public sealed class WinPulseSystem
         var antivirus = Task.Run(AntivirusStatus.IsOn);
         return new SystemContext(await hardware, await games)
         {
-            IsSignedInUser = await signedIn, AntivirusOn = await antivirus, OnBattery = SystemMonitor.ReadBattery() is { PluggedIn: false },
+            IsSignedInUser = await signedIn, AntivirusOn = await antivirus, UserAccountControlOn = Elevation.IsPromptOn, OnBattery = SystemMonitor.ReadBattery() is { PluggedIn: false },
         };
     }
 }
 
 /// <summary>
 /// Makes changes with as few rights as possible: per-user settings in this process, machine-wide ones in an
-/// elevated winpulse.exe that only accepts tweak ids from its own built-in catalog.
+/// elevated winpulse-cli.exe that only accepts tweak ids from its own built-in catalog.
 /// </summary>
 public sealed class ChangeCoordinator(WinPulseSystem system, string helperPath)
 {
