@@ -1,4 +1,4 @@
-# Drives the WinPulse window through UI Automation, the interface screen readers use. Dot-source this file.
+# Drives the RemedyOs window through UI Automation, the interface screen readers use. Dot-source this file.
 # It never moves the mouse, and starts the app in sandbox mode, so nothing in Windows is changed.
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Drawing
 Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @'
@@ -31,7 +31,7 @@ function Start-App([string]$Exe, [string[]]$Arguments = @('--sandbox')) {
     [void]$script:App.Handle  # without this, Windows PowerShell cannot read the exit code later
     $script:Root = Wait-For { $script:App.Refresh(); if ($script:App.MainWindowHandle -ne 0) { $script:Ae::FromHandle($script:App.MainWindowHandle) } } 'the window'
 }
-function Assert-Running { if (-not $script:Stopped -and $script:App.HasExited) { throw 'WinPulse is no longer running.' } }
+function Assert-Running { if (-not $script:Stopped -and $script:App.HasExited) { throw 'RemedyOs is no longer running.' } }
 function Wait-For([scriptblock]$Get, [string]$What, [int]$Seconds = 20) {
     $until = (Get-Date).AddSeconds($Seconds)
     do { Assert-Running; $r = & $Get; if ($r) { return $r }; Start-Sleep -Milliseconds 100 } while ((Get-Date) -lt $until)
@@ -53,6 +53,6 @@ function Stop-App {
     Assert-Running
     $script:Stopped = $true
     [void]$script:App.CloseMainWindow()
-    if (-not $script:App.WaitForExit(8000)) { Stop-Process -Id $script:App.Id; throw 'WinPulse did not close by itself.' }
-    if ($script:App.ExitCode -ne 0) { throw ('WinPulse crashed while closing. Exit code 0x{0:X8}.' -f $script:App.ExitCode) }
+    if (-not $script:App.WaitForExit(8000)) { Stop-Process -Id $script:App.Id; throw 'RemedyOs did not close by itself.' }
+    if ($script:App.ExitCode -ne 0) { throw ('RemedyOs crashed while closing. Exit code 0x{0:X8}.' -f $script:App.ExitCode) }
 }

@@ -1,15 +1,15 @@
 <#
 .SYNOPSIS
-  Uses every page, button and switch of WinPulse once and checks the result. Runs in sandbox mode only.
+  Uses every page, button and switch of RemedyOs once and checks the result. Runs in sandbox mode only.
 .DESCRIPTION
   Needs a signed-in desktop. The window appears on screen; do not click in it while the test runs.
 .PARAMETER Exe
-  WinPulse.exe to test. The default is the Release build.
+  RemedyOs.exe to test. The default is the Release build.
 .PARAMETER Screenshots
   Also saves a picture of each page to this folder.
 #>
 param(
-    [string]$Exe = (Join-Path $PSScriptRoot '..\..\src\WinPulse.UI\bin\x64\Release\net10.0-windows10.0.26100.0\win-x64\WinPulse.exe'),
+    [string]$Exe = (Join-Path $PSScriptRoot '..\..\src\RemedyOs.UI\bin\x64\Release\net10.0-windows10.0.26100.0\win-x64\RemedyOs.exe'),
     [string]$Screenshots
 )
 $ErrorActionPreference = 'Stop'
@@ -21,7 +21,7 @@ function Step([string]$Name, [scriptblock]$Do, [switch]$Always) {
     if ($script:Crashed -and -not $Always) { return }
     try { & $Do; Assert-Running; "  pass  $Name" } catch {
         $script:Failed++; "  FAIL  $Name`n        $($_.Exception.Message)"
-        if ($script:App.HasExited -and -not $script:Stopped) { $script:Crashed = $true; "        WinPulse crashed, so the other steps were skipped. Exit code 0x{0:X8}." -f $script:App.ExitCode }
+        if ($script:App.HasExited -and -not $script:Stopped) { $script:Crashed = $true; "        RemedyOs crashed, so the other steps were skipped. Exit code 0x{0:X8}." -f $script:App.ExitCode }
     }
 }
 function Wait-Text([string]$Like, [int]$Seconds = 15) { [void](Wait-For { Get-Texts | Where-Object { $_ -like $Like } } "the text '$Like'" $Seconds) }
@@ -40,7 +40,12 @@ function Click-Dialog([ValidateSet('PrimaryButton', 'CloseButton')][string]$Id) 
     Invoke-Element (Wait-For { if ($d = Find-Id 'Dialog') { Find-Id $Id $d } } "the dialog's $Id" 6)
     [void](Wait-For { -not (Find-Id 'Dialog') } 'the dialog to close' 6)
 }
-function Get-State { foreach ($k in 'HKLM:\SOFTWARE\WinPulse', 'HKCU:\Software\WinPulse') { if (Test-Path $k) { (Get-ItemProperty $k).State } else { "no $k" } }; powercfg.exe /list }
+function Get-State { foreach ($k in 'HKLM:\SOFTWARE\RemedyOs', 'HKCU:\Software\RemedyOs') { if (Test-Path $k) { (Get-ItemProperty $k).State } else { "no $k" } }
+    powercfg.exe /list; powercfg.exe /qh   # every value of the active plan, hidden ones too
+    foreach ($v in ('HKLM:\SYSTEM\CurrentControlSet\Control\PriorityControl', 'Win32PrioritySeparation'), ('HKCU:\Software\Microsoft\GameBar', 'AutoGameModeEnabled'),
+        ('HKCU:\Software\Microsoft\Windows\CurrentVersion\GameDVR', 'HistoricalCaptureEnabled'), ('HKCU:\Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo', 'Enabled')) { "$($v[1]) = $((Get-ItemProperty $v[0] -ErrorAction SilentlyContinue).$($v[1]))" }
+    $gpu = Get-Item 'HKCU:\Software\Microsoft\DirectX\UserGpuPreferences' -ErrorAction SilentlyContinue; if ($gpu) { $gpu.GetValueNames() | Sort-Object | ForEach-Object { "$_ = $($gpu.GetValue($_))" } }
+}
 
 $before = (Get-State) -join "`n"
 Start-App (Resolve-Path $Exe).Path
@@ -67,7 +72,7 @@ try {
             Open-Dialog $all; Click-Dialog 'CloseButton'; Assert (Find-Id 'RestoreAll').Current.IsEnabled 'Cancel restored something.'
             Open-Dialog (Find-Id 'RestoreAll'); Click-Dialog 'PrimaryButton'; Wait-Text 'Restored * change*'
         }
-        Wait-Text 'None. WinPulse has nothing to put back.'
+        Wait-Text 'None. RemedyOs has nothing to put back.'
     }
     Step 'Asking for a second dialog while one is open is harmless' {
         Open-Page 'Optimize'; Select-Element (Find-Id 'ProfileGaming'); Start-Sleep -Milliseconds 300
@@ -87,18 +92,18 @@ try {
     Step 'Review shows before and after, and Cancel changes nothing' {
         $review = Find-Id 'Review'; Assert $review.Current.IsEnabled 'Nothing to review: this PC already has every Gaming setting.'
         Open-Dialog $review; Wait-Text 'Highest risk: *'; Assert ([bool]((Get-Texts) -match [char]0x2192)) 'No before and after values.'
-        Shot 'Review'; Click-Dialog 'CloseButton'; Assert (-not (Find-Name 'Applied by WinPulse')) 'Cancel applied something.'
+        Shot 'Review'; Click-Dialog 'CloseButton'; Assert (-not (Find-Name 'Applied by RemedyOs')) 'Cancel applied something.'
     }
     Step 'Apply, then the page shows it as applied' {
-        Open-Dialog (Find-Id 'Review'); Click-Dialog 'PrimaryButton'; Wait-Text 'Applied * change*'; Wait-Text 'Applied by WinPulse'
+        Open-Dialog (Find-Id 'Review'); Click-Dialog 'PrimaryButton'; Wait-Text 'Applied * change*'; Wait-Text 'Applied by RemedyOs'
         Assert (-not (Find-Id 'Review').Current.IsEnabled) 'There is still something to apply.'
     }
     Step 'One tweak can be restored by itself' {
         Expand-Element (Find-Name 'Let the CPU rest*' 'Button'); Expand-Element (Find-Name 'Turn off power saving*' 'Button')
         Start-Sleep -Milliseconds 700; Shot 'Optimize'
-        $applied = @(Get-Texts | Where-Object { $_ -eq 'Applied by WinPulse' }).Count
+        $applied = @(Get-Texts | Where-Object { $_ -eq 'Applied by RemedyOs' }).Count
         Open-Dialog (Wait-For { Find-Name 'Restore Turn off*' 'Button' } 'a Restore button'); Click-Dialog 'PrimaryButton'; Wait-Text 'Restored 1 change'
-        Assert (@(Get-Texts | Where-Object { $_ -eq 'Applied by WinPulse' }).Count -eq $applied - 1) 'The wrong number of tweaks was restored.'
+        Assert (@(Get-Texts | Where-Object { $_ -eq 'Applied by RemedyOs' }).Count -eq $applied - 1) 'The wrong number of tweaks was restored.'
     }
     Step 'Changing a checkbox switches to Custom' {
         Select-Element (Find-Id 'ProfileGaming'); Start-Sleep -Milliseconds 300
@@ -139,6 +144,9 @@ try {
     }
 }
 finally { Step 'Closes by itself and leaves no process behind' { Stop-App } }
-Step -Always 'Windows is exactly as it was' { $script:Stopped = $true; Assert (((Get-State) -join "`n") -eq $before) 'WinPulse state or power plans changed.' }
+Step -Always 'Windows is exactly as it was' { $script:Stopped = $true; 
+    $now = @(Get-State); $changed = @(Compare-Object ($before -split "`n") $now | Where-Object SideIndicator -eq '=>' | ForEach-Object { "$($_.InputObject)".Trim() })
+    Assert (($now -join "`n") -eq $before) "Windows settings changed while the test ran, by RemedyOs or by another program: $($changed -join '; ')"
+}
 if ($script:Failed) { "`n$($script:Failed) step(s) failed."; exit 1 }
 "`nAll steps passed."

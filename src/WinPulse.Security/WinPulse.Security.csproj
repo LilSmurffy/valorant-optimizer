@@ -1,6 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk">
-  <ItemGroup>
-    <ProjectReference Include="..\WinPulse.Core\WinPulse.Core.csproj" />
-    <PackageReference Include="System.Management" />
-  </ItemGroup>
-</Project>

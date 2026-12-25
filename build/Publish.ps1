@@ -10,26 +10,26 @@ param([ValidateSet('x64', 'arm64')][string]$Architecture = 'x64', [switch]$Relea
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 $out = Join-Path $root 'artifacts'
-$app = Join-Path $out "WinPulse-$Architecture"
+$app = Join-Path $out "RemedyOs-$Architecture"
 
 function Invoke-DotNet { & dotnet @args; if ($LASTEXITCODE -ne 0) { throw "dotnet $($args[0]) failed (code $LASTEXITCODE)." } }
 
-if (-not $SkipTests) { Invoke-DotNet test --project (Join-Path $root 'tests\WinPulse.Tests') -c Release }
+if (-not $SkipTests) { Invoke-DotNet test --project (Join-Path $root 'tests\RemedyOs.Tests') -c Release }
 if (Test-Path $app) { Remove-Item $app -Recurse }
 $common = '-c', 'Release', '-v', 'quiet', '-nologo', '-p:PublishReadyToRun=true', '-p:DebugType=none', "-p:ReleaseBuild=$($Release.IsPresent.ToString().ToLower())", '-o', $app
 # Both programs share one copy of .NET, so they must go to the same folder
-Invoke-DotNet publish (Join-Path $root 'src\WinPulse.CLI') -r "win-$Architecture" --self-contained @common
-Invoke-DotNet publish (Join-Path $root 'src\WinPulse.UI') -r "win-$Architecture" "-p:Platform=$Architecture" -p:SelfContained=true @common
+Invoke-DotNet publish (Join-Path $root 'src\RemedyOs.CLI') -r "win-$Architecture" --self-contained @common
+Invoke-DotNet publish (Join-Path $root 'src\RemedyOs.UI') -r "win-$Architecture" "-p:Platform=$Architecture" -p:SelfContained=true @common
 foreach ($file in 'LICENSE', 'THIRD-PARTY-NOTICES.md', 'CHANGELOG.md') { Copy-Item (Join-Path $root $file) $app }
 
 # Every package that is shipped comes with its licence and notices
 $packages = @{}
-foreach ($project in 'WinPulse.CLI', 'WinPulse.UI') {
+foreach ($project in 'RemedyOs.CLI', 'RemedyOs.UI') {
     $assets = Get-Content (Join-Path $root "src\$project\obj\project.assets.json") -Raw | ConvertFrom-Json
     $cache = $assets.packageFolders.PSObject.Properties.Name | Select-Object -First 1
     foreach ($library in $assets.libraries.PSObject.Properties | Where-Object { $_.Value.type -eq 'package' }) { $packages[$library.Name] = Join-Path $cache $library.Value.path }
 }
-$runtime = (Get-Content (Join-Path $app 'winpulse-cli.runtimeconfig.json') -Raw | ConvertFrom-Json).runtimeOptions.includedFrameworks[0]
+$runtime = (Get-Content (Join-Path $app 'remedyos-cli.runtimeconfig.json') -Raw | ConvertFrom-Json).runtimeOptions.includedFrameworks[0]
 $packages["Microsoft.NETCore.App.Runtime/$($runtime.version)"] = Join-Path $cache "microsoft.netcore.app.runtime.win-$Architecture\$($runtime.version)"
 foreach ($name in $packages.Keys) {
     $texts = Get-ChildItem $packages[$name] -File | Where-Object Name -match '^(licen[sc]e|notice|third-?party-?notices)'
@@ -37,10 +37,10 @@ foreach ($name in $packages.Keys) {
 }
 if (-not (Test-Path (Join-Path $app 'licenses\Microsoft.NETCore.App.Runtime'))) { throw 'The licence of .NET is missing from the build.' }
 
-foreach ($needed in 'WinPulse.exe', 'winpulse-cli.exe', 'WinPulse.pri') { if (-not (Test-Path (Join-Path $app $needed))) { throw "$needed is missing from the build." } }
+foreach ($needed in 'RemedyOs.exe', 'remedyos-cli.exe', 'RemedyOs.pri') { if (-not (Test-Path (Join-Path $app $needed))) { throw "$needed is missing from the build." } }
 
-$version = (Get-Item (Join-Path $app 'WinPulse.exe')).VersionInfo.ProductVersion
-$zip = Join-Path $out "WinPulse-$version-win-$Architecture-portable.zip"
+$version = (Get-Item (Join-Path $app 'RemedyOs.exe')).VersionInfo.ProductVersion
+$zip = Join-Path $out "RemedyOs-$version-win-$Architecture-portable.zip"
 if (Test-Path $zip) { Remove-Item $zip }
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 [IO.Compression.ZipFile]::CreateFromDirectory($app, $zip, 'Optimal', $false)

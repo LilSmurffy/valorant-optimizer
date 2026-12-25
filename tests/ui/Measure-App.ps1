@@ -1,12 +1,12 @@
 <#
 .SYNOPSIS
-  Measures startup time, idle memory and idle CPU of WinPulse on this PC. Takes about a minute.
+  Measures startup time, idle memory and idle CPU of RemedyOs on this PC. Takes about a minute.
 .DESCRIPTION
   Sandbox mode only. Close other heavy programs first and do not touch the window. CPU is a share of the whole
   processor, as Task Manager shows it. Memory is given twice: the private working set, which Task Manager shows,
   and the full working set, which also counts Windows files shared with other programs.
 .PARAMETER Exe
-  WinPulse.exe to measure. Use the published build: a normal build starts slower.
+  RemedyOs.exe to measure. Use the published build: a normal build starts slower.
 #>
 param([Parameter(Mandatory)][string]$Exe, [int]$Starts = 5, [int]$Seconds = 15)
 $ErrorActionPreference = 'Stop'

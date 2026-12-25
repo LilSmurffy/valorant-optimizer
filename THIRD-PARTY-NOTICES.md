@@ -1,6 +1,6 @@
 # Third-party notices
 
-WinPulse itself is under the [MIT License](LICENSE). A release also contains the software below. The full licence
+RemedyOs itself is under the [MIT License](LICENSE). A release also contains the software below. The full licence
 texts are in the `licenses` folder of each release.
 
 | Software | Version | Licence |
@@ -8,7 +8,7 @@ texts are in the `licenses` folder of each release.
 | .NET runtime, System.Management, System.CodeDom, System.CommandLine, Microsoft.Extensions.DependencyInjection | 10.0 (System.CommandLine 2.0) | MIT |
 | CommunityToolkit.Mvvm | 8.4.2 | MIT |
 | Windows App SDK (WinUI 3, Base, Foundation, InteractiveExperiences) | 2.7.2 | Microsoft Software License Terms. Its files may be distributed with an application |
-| WebView2 SDK (comes with WinUI 3, WinPulse does not use it) | 1.0.3719.77 | Microsoft, BSD style |
+| WebView2 SDK (comes with WinUI 3, RemedyOs does not use it) | 1.0.3719.77 | Microsoft, BSD style |
 
 Used for building and testing only, not part of a release: xunit.v3 (Apache-2.0), Windows SDK Build Tools (Microsoft).
 
@@ -18,7 +18,7 @@ Please keep this in mind before adding code under the GPL or a similar licence.
 ## Projects that were studied
 
 These were read as technical references. **No code, text or data was copied from them**, and each setting in
-WinPulse cites the original vendor documentation instead.
+RemedyOs cites the original vendor documentation instead.
 
 | Project | Licence |
 | --- | --- |
@@ -29,4 +29,4 @@ WinPulse cites the original vendor documentation instead.
 | [ChrisTitusTech/winutil](https://github.com/ChrisTitusTech/winutil), [Raphire/Win11Debloat](https://github.com/Raphire/Win11Debloat) | MIT |
 | [PresentMon](https://github.com/GameTechDev/PresentMon) | MIT |
 
-Windows, Valorant, Steam and all other product names belong to their owners. WinPulse is not affiliated with them.
+Windows, Valorant, Steam and all other product names belong to their owners. RemedyOs is not affiliated with them.

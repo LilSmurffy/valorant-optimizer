@@ -2,7 +2,7 @@
   <PropertyGroup>
     <VersionPrefix>3.0.0</VersionPrefix>
     <VersionSuffix Condition="'$(ReleaseBuild)' != 'true'">alpha.1</VersionSuffix>
-    <Product>WinPulse</Product>
+    <Product>RemedyOs</Product>
     <Company>LilSmurffy</Company>
     <Authors>LilSmurffy</Authors>
     <Copyright>Copyright (c) 2026 LilSmurffy</Copyright>

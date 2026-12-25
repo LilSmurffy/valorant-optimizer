@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Draws the WinPulse icon and writes assets\WinPulse.ico, the PNG sizes and the SVG from one set of points.
+  Draws the RemedyOs icon and writes assets\RemedyOs.ico, the PNG sizes and the SVG from one set of points.
 .DESCRIPTION
   Original artwork: a pulse line on a rounded graphite tile. Run it again only to change the design.
 #>
@@ -41,7 +41,7 @@ function New-Tile([int]$Size) {
 New-Item -ItemType Directory -Force $OutputFolder | Out-Null
 $sizes = 16, 20, 24, 32, 40, 48, 64, 128, 256
 $images = $sizes | ForEach-Object { , (New-Tile $_) }
-$out = [IO.BinaryWriter]::new([IO.File]::Create((Join-Path $OutputFolder 'WinPulse.ico')))
+$out = [IO.BinaryWriter]::new([IO.File]::Create((Join-Path $OutputFolder 'RemedyOs.ico')))
 $out.Write([uint16]0); $out.Write([uint16]1); $out.Write([uint16]$sizes.Count)
 $offset = 6 + 16 * $sizes.Count
 for ($i = 0; $i -lt $sizes.Count; $i++) {
@@ -51,14 +51,14 @@ for ($i = 0; $i -lt $sizes.Count; $i++) {
 }
 foreach ($image in $images) { $out.Write([byte[]]$image) }
 $out.Dispose()
-[IO.File]::WriteAllBytes((Join-Path $OutputFolder 'WinPulse-256.png'), $images[-1])
+[IO.File]::WriteAllBytes((Join-Path $OutputFolder 'RemedyOs-256.png'), $images[-1])
 
 $text = ($points | ForEach-Object { "$($_[0]),$($_[1])" }) -join ' '
 @"
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="WinPulse">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="RemedyOs">
   <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop stop-color="$top"/><stop offset="1" stop-color="$bottom"/></linearGradient></defs>
   <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#g)"/>
   <polyline points="$text" fill="none" stroke="$line" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
   <circle cx="$($points[-1][0])" cy="$($points[-1][1])" r="3.6" fill="$dot"/>
 </svg>
-"@ | Set-Content -LiteralPath (Join-Path $OutputFolder 'WinPulse.svg') -Encoding utf8
+"@ | Set-Content -LiteralPath (Join-Path $OutputFolder 'RemedyOs.svg') -Encoding utf8

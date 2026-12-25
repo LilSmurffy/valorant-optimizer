@@ -1,7 +1,7 @@
 # Valorant Optimizer 2.1.0 (legacy)
 
-> This is the PowerShell version that [WinPulse](../README.md) grew out of. It still works and its tests still
-> run, but new work happens in WinPulse. How a PC moves over: [docs/MIGRATION.md](../docs/MIGRATION.md).
+> This is the PowerShell version that [RemedyOs](../README.md) grew out of. It still works and its tests still
+> run, but new work happens in RemedyOs. How a PC moves over: [docs/MIGRATION.md](../docs/MIGRATION.md).
 
 Works on Windows 10 and 11, laptop or desktop. It detects the PC, applies only the
 tweaks that fit it, checks that they stuck, and can undo everything.

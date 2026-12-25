@@ -1,6 +1,6 @@
 # Roadmap
 
-The state of WinPulse against its project brief. Update this file with every change, so work can continue from here.
+The state of RemedyOs against its project brief. Update this file with every change, so work can continue from here.
 
 `[x]` works and was tested · `[~]` partly · `[ ]` not built. The app has no buttons for things that are not built.
 
@@ -11,7 +11,7 @@ Last updated: 25 December 2026, version 3.0.0-alpha.1, branch `winpulse-v2`.
 | | Phase | State |
 | --- | --- | --- |
 | 1 | Audit the old project | Done: [docs/LEGACY-AUDIT.md](docs/LEGACY-AUDIT.md) |
-| 2 | Brand and migration strategy | Done: [docs/MIGRATION.md](docs/MIGRATION.md). The name still needs a decision, see below |
+| 2 | Brand and migration strategy | Done: [docs/MIGRATION.md](docs/MIGRATION.md) |
 | 3 | Optimization engine | Done for registry and power-plan tweaks. Services, tasks and apps need new kinds of steps |
 | 4 | Desktop interface | Done for the six pages that exist |
 | 5 | All application modules | **About a third.** See the list below |
@@ -79,7 +79,7 @@ Last updated: 25 December 2026, version 3.0.0-alpha.1, branch `winpulse-v2`.
 
 ## Next, in this order
 
-1. Decisions by the owner: name, licence, pushing the branches
+1. Decisions by the owner: licence, pushing the branches
 2. Try one real apply and restore on a PC, with approval, and the administrator prompt on a PC where it is on
 3. Temporary game sessions and games added by hand
 4. Services and Startup (the engine gets service, task and startup steps, with backup)
@@ -105,16 +105,22 @@ Every other PC in the tests is **made up** and only checks the rules.
 ## Limits
 
 - **No processor temperature.** Windows gives it only to kernel drivers. The usual ones are blocked by Memory
-  Integrity or by anti-cheat, so WinPulse does not install one and says "not available".
+  Integrity or by anti-cheat, so RemedyOs does not install one and says "not available".
 - **Roblox** has no program path that stays the same, so it gets no graphics card preference. No FastFlags are offered.
 - **Portable version:** its folder can be changed by any program you run, and the helper that gets administrator
   rights is in it. An installer in `Program Files` will close this gap.
-- On Windows `WinPulse.exe` and `winpulse.exe` are the same name, so the command line tool is `winpulse-cli.exe`.
+- On Windows `RemedyOs.exe` and `remedyos.exe` are the same name, so the command line tool is `remedyos-cli.exe`.
+
+## Name
+
+The project was planned as WinPulse. It became **RemedyOs** on 25 December 2026, because about 15 GitHub projects are
+called WinPulse and two of them are Windows optimizers. The branch `winpulse-v2` kept its name.
+
+RemedyOs on that day: no Windows tool with this name was found. A small project called "Remedy OS" (Android and home
+concept) exists on GitHub, and "Remedy" is used by Remedy Entertainment and BMC. No trademark register was searched.
 
 ## Open decisions
 
-- **Name.** About 15 GitHub projects are already called WinPulse, two of them Windows optimizers. So is a package
-  manager on SourceForge. No trademark register was searched.
 - **Licence.** MIT is proposed. The Windows App SDK terms do not go together with the GPL.
-- **Old install line.** Copies of the old `get.ps1` break when WinPulse becomes the *latest* release, see
+- **Old install line.** Copies of the old `get.ps1` break when RemedyOs becomes the *latest* release, see
   [docs/MIGRATION.md](docs/MIGRATION.md).

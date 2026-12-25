@@ -2,15 +2,15 @@
 
 ## 3.0.0-alpha.1 - not released
 
-Valorant Optimizer becomes **WinPulse**: a native Windows app for more than one game. See [ROADMAP.md](ROADMAP.md) for
+Valorant Optimizer becomes **RemedyOs** (planned as WinPulse): a native Windows app for more than one game. See [ROADMAP.md](ROADMAP.md) for
 what is still missing.
 
 New
 
 - App with Dashboard, Optimize, Games, Benchmark, Recovery and Settings, in dark and light
-- Command line tool `winpulse-cli.exe`, and a sandbox mode that changes nothing
+- Command line tool `remedyos-cli.exe`, and a sandbox mode that changes nothing
 - Profiles: Balanced, Gaming, Aggressive, Custom. Every change is shown before it happens
-- Each tweak can be restored by itself. WinPulse notices when something else changed a value later
+- Each tweak can be restored by itself. RemedyOs notices when something else changed a value later
 - Finds Steam, Epic Games and Roblox games next to Valorant
 - New tweak: advertising id off
 - Advice when User Account Control is off

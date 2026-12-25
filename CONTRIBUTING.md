@@ -11,7 +11,7 @@ an issue first.
 4. It names the Windows builds and the hardware it is for, and is not offered elsewhere.
 5. It never touches what [SECURITY.md](SECURITY.md) lists as protected.
 
-Tweaks are data, in `src/WinPulse.Optimization/catalog.json`. Never change the id of an existing one: saved originals
+Tweaks are data, in `src/RemedyOs.Optimization/catalog.json`. Never change the id of an existing one: saved originals
 point to it. Placebo tweaks, registry cleaners, memory cleaners and timer hacks are not accepted.
 
 ## Code

@@ -1,6 +1,6 @@
-<img src="assets/WinPulse-256.png" width="96" alt="">
+<img src="assets/RemedyOs-256.png" width="96" alt="">
 
-# WinPulse
+# RemedyOs
 
 **Performance. Precision. Control.**
 
@@ -39,17 +39,17 @@ works offline.
 
 ## Install
 
-There is no WinPulse release yet. For now, [build it yourself](docs/BUILDING.md). Once there is one:
+There is no RemedyOs release yet. For now, [build it yourself](docs/BUILDING.md). Once there is one:
 
 1. Download the portable ZIP and `SHA256SUMS.txt` from
    [Releases](https://github.com/LilSmurffy/valorant-optimizer/releases).
 2. Compare the checksum with the line in `SHA256SUMS.txt`:
 
    ```powershell
-   Get-FileHash .\WinPulse-*-portable.zip
+   Get-FileHash .\RemedyOs-*-portable.zip
    ```
 
-3. Extract it and start `WinPulse.exe`. .NET is included.
+3. Extract it and start `RemedyOs.exe`. .NET is included.
 
 Start it normally, not as administrator. It asks for administrator rights only for a change that needs them.
 
@@ -59,19 +59,19 @@ left as it is. See [docs/MIGRATION.md](docs/MIGRATION.md). The last PowerShell v
 ## Try it without changing anything
 
 ```powershell
-.\WinPulse.exe --sandbox
+.\RemedyOs.exe --sandbox
 ```
 
 Everything works, but changes happen in memory only. The command line tool can do the same:
 
 ```powershell
-.\winpulse-cli.exe status
-.\winpulse-cli.exe plan --profile Gaming
-.\winpulse-cli.exe apply --profile Gaming --sandbox --yes
-.\winpulse-cli.exe restore
+.\remedyos-cli.exe status
+.\remedyos-cli.exe plan --profile Gaming
+.\remedyos-cli.exe apply --profile Gaming --sandbox --yes
+.\remedyos-cli.exe restore
 ```
 
-`.\winpulse-cli.exe --help` lists all commands. Add `--json` for output a script can read.
+`.\remedyos-cli.exe --help` lists all commands. Add `--json` for output a script can read.
 
 ## Compatibility
 
@@ -81,7 +81,7 @@ Everything works, but changes happen in memory only. The command line tool can d
 | Windows 10 version 2004 or newer, x64 | Should work, not tested |
 | ARM64 | Builds, never started |
 
-## How fast is WinPulse itself?
+## How fast is RemedyOs itself?
 
 Measured with [tests/ui/Measure-App.ps1](tests/ui/Measure-App.ps1) on the packaged build of 3.0.0-alpha.1. PC: Core
 i7-13620H, 16 GB, Windows 11 26H2.
@@ -91,9 +91,9 @@ i7-13620H, 16 GB, Windows 11 26H2.
 | Window is there | 0.5 s (median of 5 starts) | |
 | Live readings show | 1.4 s (median of 5 starts) | |
 | CPU, dashboard open | 0.1 to 0.2 % | under 1 % |
-| CPU, minimized | 0.01 to 0.03 % | under 1 % |
+| CPU, minimized | up to 0.03 % | under 1 % |
 | Memory of its own, as in Task Manager | 65 to 68 MB | under 150 MB |
-| Memory including shared Windows files | 184 to 187 MB | |
+| Memory including shared Windows files | 183 to 187 MB | |
 
 ## Do the tweaks make games faster?
 
@@ -106,4 +106,4 @@ app never promises a number. To test it yourself, play the same game mode before
 [Build and release](docs/BUILDING.md) · [Contribute](CONTRIBUTING.md) · [Security](SECURITY.md) ·
 [Changelog](CHANGELOG.md) · [Licence: MIT](LICENSE) · [Third-party notices](THIRD-PARTY-NOTICES.md)
 
-WinPulse is not affiliated with Microsoft, Riot Games or any other company named here.
+RemedyOs is not affiliated with Microsoft, Riot Games or any other company named here.

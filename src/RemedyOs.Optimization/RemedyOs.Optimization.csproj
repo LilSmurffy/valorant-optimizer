@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup><EmbeddedResource Include="catalog.json" LogicalName="catalog.json" /></ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\RemedyOs.Core\RemedyOs.Core.csproj" />
+    <ProjectReference Include="..\RemedyOs.Security\RemedyOs.Security.csproj" />
+    <ProjectReference Include="..\RemedyOs.Recovery\RemedyOs.Recovery.csproj" />
+    <ProjectReference Include="..\RemedyOs.Hardware\RemedyOs.Hardware.csproj" />
+    <ProjectReference Include="..\RemedyOs.Gaming\RemedyOs.Gaming.csproj" />
+  </ItemGroup>
+</Project>
