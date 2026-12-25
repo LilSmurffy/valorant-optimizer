@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>winpulse</AssemblyName>
+    <RootNamespace>WinPulse.CLI</RootNamespace>
+    <ApplicationIcon>..\..\assets\WinPulse.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\WinPulse.Core\WinPulse.Core.csproj" />
+    <ProjectReference Include="..\WinPulse.Security\WinPulse.Security.csproj" />
+    <ProjectReference Include="..\WinPulse.Hardware\WinPulse.Hardware.csproj" />
+    <ProjectReference Include="..\WinPulse.Recovery\WinPulse.Recovery.csproj" />
+    <ProjectReference Include="..\WinPulse.Optimization\WinPulse.Optimization.csproj" />
+    <ProjectReference Include="..\WinPulse.Gaming\WinPulse.Gaming.csproj" />
+    <ProjectReference Include="..\WinPulse.Benchmark\WinPulse.Benchmark.csproj" />
+    <PackageReference Include="System.CommandLine" />
+  </ItemGroup>
+</Project>

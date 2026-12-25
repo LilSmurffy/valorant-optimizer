@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup><EmbeddedResource Include="catalog.json" LogicalName="catalog.json" /></ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\WinPulse.Core\WinPulse.Core.csproj" />
+    <ProjectReference Include="..\WinPulse.Security\WinPulse.Security.csproj" />
+    <ProjectReference Include="..\WinPulse.Recovery\WinPulse.Recovery.csproj" />
+    <ProjectReference Include="..\WinPulse.Hardware\WinPulse.Hardware.csproj" />
+    <ProjectReference Include="..\WinPulse.Gaming\WinPulse.Gaming.csproj" />
+  </ItemGroup>
+</Project>

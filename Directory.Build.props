@@ -1,0 +1,25 @@
+<Project>
+  <PropertyGroup>
+    <VersionPrefix>3.0.0</VersionPrefix>
+    <VersionSuffix Condition="'$(ReleaseBuild)' != 'true'">alpha.1</VersionSuffix>
+    <Product>WinPulse</Product>
+    <Company>LilSmurffy</Company>
+    <Authors>LilSmurffy</Authors>
+    <Copyright>Copyright (c) 2026 LilSmurffy</Copyright>
+    <Description>An open-source, hardware-aware Windows performance, privacy, and optimization suite.</Description>
+    <RepositoryUrl>https://github.com/LilSmurffy/valorant-optimizer</RepositoryUrl>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Deterministic>true</Deterministic>
+    <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+</Project>

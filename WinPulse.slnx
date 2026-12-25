@@ -1,0 +1,15 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/WinPulse.Benchmark/WinPulse.Benchmark.csproj" />
+    <Project Path="src/WinPulse.CLI/WinPulse.CLI.csproj" />
+    <Project Path="src/WinPulse.Core/WinPulse.Core.csproj" />
+    <Project Path="src/WinPulse.Gaming/WinPulse.Gaming.csproj" />
+    <Project Path="src/WinPulse.Hardware/WinPulse.Hardware.csproj" />
+    <Project Path="src/WinPulse.Optimization/WinPulse.Optimization.csproj" />
+    <Project Path="src/WinPulse.Recovery/WinPulse.Recovery.csproj" />
+    <Project Path="src/WinPulse.Security/WinPulse.Security.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/WinPulse.Tests/WinPulse.Tests.csproj" />
+  </Folder>
+</Solution>

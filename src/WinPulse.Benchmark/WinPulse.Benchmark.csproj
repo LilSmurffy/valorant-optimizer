@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\WinPulse.Core\WinPulse.Core.csproj" />
+  </ItemGroup>
+</Project>

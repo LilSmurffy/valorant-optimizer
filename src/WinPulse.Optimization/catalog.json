@@ -1,0 +1,147 @@
+{
+  "schema": 1,
+  "version": "3.0.0",
+  "tweaks": [
+    {
+      "id": "cpu-idle",
+      "name": "Let the CPU rest between frames",
+      "description": "Lowers the minimum processor state to 5% while plugged in. Cores that have nothing to do slow down, which leaves more heat and power for the ones that are busy.",
+      "category": "CPU and power",
+      "references": ["https://learn.microsoft.com/en-us/windows-hardware/customize/power-settings/options-for-perf-state-engine-minperformance"],
+      "recommendedFor": ["laptop"],
+      "profiles": ["Balanced", "Gaming", "Aggressive"],
+      "risk": "Low",
+      "expectedBenefit": "Less heat, and higher sustained clocks on laptops that are limited by temperature.",
+      "evidence": "Measured",
+      "evidenceNote": "5-16% higher average in 4 of 4 synthetic runs on one laptop (GIGABYTE G6 KF), together with p-cores-awake. Not measured in a real game.",
+      "requiresAdministrator": true,
+      "power": [
+        { "subgroup": "54533251-82be-4824-96c1-47b60b740d00", "setting": "893dee8e-2bef-41e0-89c6-b55d0929964c", "value": 5, "label": "Minimum processor state (%)" },
+        { "subgroup": "54533251-82be-4824-96c1-47b60b740d00", "setting": "893dee8e-2bef-41e0-89c6-b55d0929964d", "value": 5, "label": "Minimum processor state, P-cores (%)" }
+      ]
+    },
+    {
+      "id": "p-cores-awake",
+      "name": "Keep the fast P-cores awake",
+      "description": "Stops Windows from parking the performance cores of Intel hybrid CPUs while plugged in. AMD CPUs are left alone, because some Ryzen X3D chips need core parking to pick the right cores for games.",
+      "category": "CPU and power",
+      "references": ["https://learn.microsoft.com/en-us/windows-hardware/customize/power-settings/options-for-core-parking-cpmincores"],
+      "requires": ["intelHybrid"],
+      "recommendedFor": ["laptop"],
+      "profiles": ["Gaming", "Aggressive"],
+      "risk": "Low",
+      "expectedBenefit": "Fewer delays when a sleeping core has to wake up. Uses slightly more power.",
+      "evidence": "Unmeasured",
+      "evidenceNote": "No clear gain when tested alone.",
+      "requiresAdministrator": true,
+      "power": [
+        { "subgroup": "54533251-82be-4824-96c1-47b60b740d00", "setting": "0cc5b647-c1df-4637-891a-dec35c318584", "value": 100, "label": "Unparked P-cores (%)" }
+      ]
+    },
+    {
+      "id": "pcie-full-speed",
+      "name": "Turn off power saving on the graphics card link",
+      "description": "Sets PCI Express link state power management to Off while plugged in, the same value the Windows High performance plan uses.",
+      "category": "CPU and power",
+      "references": ["https://learn.microsoft.com/en-us/windows-hardware/customize/power-settings/pci-express-settings-link-state-power-management"],
+      "recommendedFor": ["any"],
+      "profiles": ["Gaming", "Aggressive"],
+      "risk": "Low",
+      "expectedBenefit": "Avoids the small delay when the link wakes up. Uses slightly more power.",
+      "evidence": "Unmeasured",
+      "evidenceNote": "Documented setting. The effect on games was not measured.",
+      "requiresAdministrator": true,
+      "power": [
+        { "subgroup": "501a4d13-42af-4429-9fd1-a8218c268e20", "setting": "ee12f906-d277-404b-b6da-e5fa1a576df5", "value": 0, "label": "PCI Express link power saving (0 = off)" }
+      ]
+    },
+    {
+      "id": "game-first",
+      "name": "Favor the active program over background services",
+      "description": "Sets processor scheduling to Programs. Windows already does this by default, so it only changes PCs that were switched to Background services.",
+      "category": "CPU and power",
+      "references": ["https://learn.microsoft.com/en-us/archive/blogs/embedded/master-your-quantum"],
+      "recommendedFor": ["any"],
+      "profiles": ["Balanced", "Gaming", "Aggressive"],
+      "risk": "Low",
+      "expectedBenefit": "The window you use gets longer turns on the CPU.",
+      "evidence": "Documented",
+      "evidenceNote": "Microsoft describes the setting. The effect on FPS was not measured.",
+      "requiresAdministrator": true,
+      "restart": "Restart",
+      "registry": [
+        { "path": "HKLM\\SYSTEM\\CurrentControlSet\\Control\\PriorityControl", "name": "Win32PrioritySeparation", "kind": "DWord", "value": "38", "accept": ["2"] }
+      ]
+    },
+    {
+      "id": "use-fast-gpu",
+      "name": "Run on the fast graphics card",
+      "description": "Sets the Windows graphics preference for this game to High performance. Same as Settings > System > Display > Graphics.",
+      "category": "Games",
+      "references": ["https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_6/nf-dxgi1_6-idxgifactory6-enumadapterbygpupreference"],
+      "requires": ["multipleGpus"],
+      "recommendedFor": ["any"],
+      "perGame": true,
+      "profiles": ["Gaming", "Aggressive"],
+      "risk": "Low",
+      "expectedBenefit": "Large if the game was using the built-in graphics. None if it already used the fast card.",
+      "evidence": "Documented",
+      "evidenceNote": "Uses the preference that Windows Settings writes.",
+      "requiresAdministrator": false,
+      "registry": [
+        { "path": "HKCU\\Software\\Microsoft\\DirectX\\UserGpuPreferences", "name": "{gameExecutable}", "kind": "String", "value": "GpuPreference=2;", "merge": "GpuPreference=\\d+;" }
+      ]
+    },
+    {
+      "id": "no-background-recording",
+      "name": "Turn off background recording",
+      "description": "Stops Xbox Game Bar from recording all the time so that you can save what just happened. Recording on purpose still works.",
+      "category": "Games",
+      "references": ["https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-applicationmanagement"],
+      "recommendedFor": ["any"],
+      "profiles": ["Gaming", "Aggressive"],
+      "risk": "Low",
+      "expectedBenefit": "Frees the video encoder and some memory, only if background recording was on.",
+      "evidence": "Unmeasured",
+      "evidenceNote": "Microsoft documents the recording feature. Its cost was not measured here.",
+      "requiresAdministrator": false,
+      "registry": [
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\GameDVR", "name": "HistoricalCaptureEnabled", "kind": "DWord", "value": "0", "missingIsOk": true }
+      ]
+    },
+    {
+      "id": "game-mode",
+      "name": "Turn on Game Mode",
+      "description": "Turns on Windows Game Mode. It is on by default, so this only changes PCs where it was switched off.",
+      "category": "Games",
+      "references": ["https://support.xbox.com/en-GB/help/games-apps/game-setup-and-play/use-game-mode-gaming-on-pc"],
+      "recommendedFor": ["any"],
+      "profiles": ["Balanced", "Gaming", "Aggressive"],
+      "risk": "Low",
+      "expectedBenefit": "While a game runs, Windows Update does not install drivers or ask to restart.",
+      "evidence": "Documented",
+      "evidenceNote": "Microsoft describes what it does and says any FPS effect depends on the game and PC. Not measured here.",
+      "requiresAdministrator": false,
+      "registry": [
+        { "path": "HKCU\\Software\\Microsoft\\GameBar", "name": "AutoGameModeEnabled", "kind": "DWord", "value": "1", "missingIsOk": true }
+      ]
+    },
+    {
+      "id": "no-advertising-id",
+      "name": "Turn off the advertising ID",
+      "description": "Stops apps from using your advertising ID to follow what you do across apps. Same as the switch in Settings > Privacy.",
+      "category": "Privacy",
+      "references": ["https://learn.microsoft.com/en-us/windows/privacy/manage-connections-from-windows-operating-system-components-to-microsoft-services"],
+      "recommendedFor": ["any"],
+      "profiles": ["Balanced", "Gaming", "Aggressive"],
+      "risk": "Low",
+      "expectedBenefit": "Privacy only. Does not change performance.",
+      "evidence": "Documented",
+      "evidenceNote": "Writes the same per-user value as the Settings switch. Microsoft's guide documents that switch.",
+      "requiresAdministrator": false,
+      "registry": [
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\AdvertisingInfo", "name": "Enabled", "kind": "DWord", "value": "0" }
+      ]
+    }
+  ]
+}

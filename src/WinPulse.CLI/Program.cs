@@ -1,0 +1,273 @@
+using System.CommandLine;
+using System.Globalization;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using WinPulse.Benchmark;
+using WinPulse.Core;
+using WinPulse.Gaming;
+using WinPulse.Hardware;
+using WinPulse.Optimization;
+using WinPulse.Recovery;
+using WinPulse.Security;
+
+namespace WinPulse.CLI;
+
+public static class Program
+{
+    private const int Ok = 0, Failed = 1;
+    private static readonly JsonSerializerOptions Json = new() { WriteIndented = true, Converters = { new JsonStringEnumConverter() } };
+
+    private static readonly Option<bool> Sandbox = new("--sandbox") { Description = "Try everything on an in-memory copy. Nothing is written to Windows.", Recursive = true };
+    private static readonly Option<bool> AsJson = new("--json") { Description = "Machine-readable output.", Recursive = true };
+
+    public static async Task<int> Main(string[] args)
+    {
+        Console.OutputEncoding = System.Text.Encoding.UTF8;
+        try { return await Build().Parse(args).InvokeAsync(new InvocationConfiguration { EnableDefaultExceptionHandler = false }); }
+        catch (Exception e) when (e is not OutOfMemoryException) { Console.Error.WriteLine($"Problem: {e.Message}"); return Failed; }
+    }
+
+    public static RootCommand Build()
+    {
+        var ids = new Option<string[]>("--id") { Description = "A tweak id. Repeat it, or separate ids with commas.", AllowMultipleArgumentsPerToken = true };
+        var profile = new Option<Profile?>("--profile") { Description = "Everything a profile selects on this PC." };
+        var yes = new Option<bool>("--yes", "-y") { Description = "Do not ask for confirmation." };
+        var all = new Option<bool>("--all") { Description = "Restore everything." };
+        var folder = new Option<DirectoryInfo?>("--folder") { Description = "Where to write the files. Default: Documents\\WinPulse." };
+        var file = new Option<FileInfo?>("--file") { Description = "A version 1 backup file (backups\\state.json)." };
+        var since = new Option<DateTime?>("--since") { Description = "Only rounds from this date on." };
+        var seconds = new Option<int>("--seconds") { Description = "Length of each run.", DefaultValueFactory = _ => 7 };
+        seconds.Validators.Add(r => { if (r.GetValueOrDefault<int>() is < 3 or > 60) r.AddError("--seconds must be from 3 to 60."); });
+        var compare = new Option<bool>("--compare") { Description = "Compare your original power plan with the WinPulse one. Switches plans during the test, then switches back." };
+
+        var root = new RootCommand($"{ProductInfo.Name} {ProductInfo.Version} by {ProductInfo.Developer}. {ProductInfo.Tagline}") { Sandbox, AsJson };
+        root.Add(Command("info", "Show this PC.", InfoAsync));
+        root.Add(Command("status", "Show what Windows is really set to, and advice. Changes nothing.", StatusAsync));
+        root.Add(Command("plan", "Dry run: show what would change.", (p, s) => PlanAsync(p, s, p.GetValue(ids), p.GetValue(profile)), ids, profile));
+        root.Add(Command("apply", "Apply tweaks, then read them back.", (p, s) => ApplyAsync(p, s, p.GetValue(ids), p.GetValue(profile), p.GetValue(yes)), ids, profile, yes));
+        root.Add(Command("restore", "Put original settings back.", (p, s) => RestoreAsync(p, s, p.GetValue(ids), p.GetValue(all), p.GetValue(yes)), ids, all, yes));
+        root.Add(Command("history", "Show what WinPulse did on this PC.", HistoryAsync));
+        root.Add(Command("export", "Write recovery files that work without WinPulse.", (p, s) => ExportAsync(p, s, p.GetValue(folder)), folder));
+        root.Add(Command("import-legacy", "Take over the originals saved by Valorant Optimizer.", (p, s) => ImportAsync(s, p.GetValue(file)), file));
+        root.Add(Command("games", "Show the games that were found.", GamesAsync));
+        root.Add(Command("fps", "Show real Valorant FPS from the game's own logs.", (p, _) => FpsAsync(p, p.GetValue(since)), since));
+        root.Add(Command("bench", "Synthetic CPU frame-pacing test. Not game FPS.", (p, s) => BenchAsync(p, s, p.GetValue(seconds), p.GetValue(compare)), seconds, compare));
+        root.Add(Command("monitor", "Show one live reading.", MonitorAsync));
+
+        // Started through the Windows administrator prompt. Takes ids only: never paths, values or commands.
+        var worker = new Command("worker", "Machine-wide part of a change.") { Hidden = true };
+        worker.Add(Command("apply", "", async (p, s) => Report(p, s.Engine.Apply(Split(p.GetValue(ids)), await s.DetectAsync(), SettingScope.Machine)), ids));
+        worker.Add(Command("restore", "", (p, s) => Task.FromResult(Report(p, s.Engine.Restore(Split(p.GetValue(ids)) is { Length: > 0 } some ? some : null, SettingScope.Machine))), ids));
+        worker.Add(Command("import", "", async (_, s) => { s.Engine.ImportLegacy(LegacyReader.ReadInstalled(s.Registry), await s.DetectAsync(), SettingScope.Machine); return Ok; }));
+        root.Add(worker);
+        return root;
+    }
+
+    private static Command Command(string name, string description, Func<ParseResult, WinPulseSystem, Task<int>> run, params Option[] options)
+    {
+        var command = new Command(name, description);
+        foreach (var option in options) command.Add(option);
+        command.SetAction((parsed, _) => run(parsed, new WinPulseSystem(parsed.GetValue(Sandbox))));
+        return command;
+    }
+
+    private static string[] Split(string[]? ids) => [.. (ids ?? []).SelectMany(i => i.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))];
+    private static ChangeCoordinator Coordinator(WinPulseSystem system) => new(system, Environment.ProcessPath!);
+    private static int PrintJson(object value) { Console.WriteLine(JsonSerializer.Serialize(value, Json)); return Ok; }
+    private static string N(double? value, string unit = "", string format = "0") => value is { } v ? v.ToString(format, CultureInfo.CurrentCulture) + unit : "not available";
+    private static string Gb(long? bytes) => N(bytes / (double)(1L << 30), " GB", "0.0");   // counted like Windows does
+
+    private static bool Confirm(string question, bool yes)
+    {
+        if (yes) return true;
+        if (Console.IsInputRedirected) throw new InvalidOperationException("Add --yes to run this without a question.");
+        Console.Write($"{question} (y/n) ");
+        return Console.ReadLine()?.Trim().StartsWith("y", StringComparison.OrdinalIgnoreCase) == true;
+    }
+
+    // ---------- Commands ----------
+
+    private static async Task<int> InfoAsync(ParseResult parsed, WinPulseSystem system)
+    {
+        var context = await system.DetectAsync();
+        if (parsed.GetValue(AsJson)) return PrintJson(context);
+        var pc = context.Hardware;
+        Console.WriteLine($"{(pc.IsLaptop ? "Laptop" : "Desktop"),-9} {pc.Model}");
+        Console.WriteLine($"{"Windows",-9} {pc.Os.Name}, build {pc.Os.Build}.{pc.Os.Revision}, {pc.Os.Architecture}");
+        var kinds = pc.Cpu.EfficiencyCores > 0 ? $" ({pc.Cpu.PerformanceCores} fast + {pc.Cpu.EfficiencyCores} efficient)" : "";
+        Console.WriteLine($"{"CPU",-9} {pc.Cpu.Name}, {pc.Cpu.Cores} cores{kinds}, {pc.Cpu.Threads} threads");
+        foreach (var gpu in pc.Gpus) Console.WriteLine($"{"Graphics",-9} {gpu.Name}, driver {gpu.DriverVersion}{(gpu.DriverDate is { } d ? $" ({d:yyyy-MM-dd})" : "")}");
+        Console.WriteLine($"{"Memory",-9} {pc.Memory.TotalBytes >> 30} GB in {pc.Memory.Modules.Count} module(s){(pc.Memory.Modules.Count > 0 ? $", {pc.Memory.Modules.Min(m => m.ConfiguredSpeed)} MT/s" : "")}");
+        foreach (var d in pc.Displays) Console.WriteLine($"{"Screen",-9} {d.Width}x{d.Height} at {d.RefreshHz} Hz (can do {d.MaxRefreshHz} Hz){(d.IsPrimary ? ", main" : "")}");
+        return Ok;
+    }
+
+    private static async Task<int> StatusAsync(ParseResult parsed, WinPulseSystem system)
+    {
+        var context = await system.DetectAsync();
+        var audit = system.Engine.Audit(context);
+        var advice = Advice.For(context);
+        if (parsed.GetValue(AsJson))
+            return PrintJson(new { Tweaks = audit.Select(s => new { s.Id, s.Tweak.Name, s.Condition, s.Tweak.Fit.Fit, s.Reason, s.Tweak.Definition.Risk, s.Tweak.Definition.Evidence, s.Settings }), Advice = advice });
+        foreach (var status in audit) PrintStatus(status);
+        if (advice.Count > 0) Console.WriteLine("\nDo these yourself");
+        foreach (var item in advice) Console.WriteLine($"  {(item.Level == AdviceLevel.Important ? "!" : "-")} {item.Title}. {item.Detail}");
+        return Ok;
+    }
+
+    private static void PrintStatus(TweakStatus status)
+    {
+        var label = status.Condition switch
+        {
+            TweakCondition.NotApplicable => "SKIP", TweakCondition.AlreadySet => "OK", TweakCondition.Applied => "APPLIED", TweakCondition.ChangedSince => "CHANGED",
+            TweakCondition.Interrupted => "STOPPED", _ => status.Tweak.Fit.Fit == Fit.Optional ? "OPTIONAL" : "TO DO",
+        };
+        Console.WriteLine($"  {label,-9} {status.Id,-26} {status.Tweak.Name}");
+        if (status.Condition == TweakCondition.NotApplicable) Console.WriteLine($"  {"",-36} {status.Reason}");
+        foreach (var s in status.Settings.Where(s => !s.Ok)) Console.WriteLine($"  {"",-36} {s.Label}: now {s.Current}, tweak sets {s.Wanted}");
+    }
+
+    private static string[] Select(WinPulseSystem system, SystemContext context, string[]? ids, Profile? profile)
+    {
+        string[] chosen = [.. Split(ids), .. profile is { } p ? system.Engine.SelectProfile(p, context) : []];
+        return chosen.Length > 0 ? chosen : throw new InvalidOperationException("Choose tweaks with --profile or --id. 'winpulse status' lists the ids.");
+    }
+
+    private static async Task<int> PlanAsync(ParseResult parsed, WinPulseSystem system, string[]? ids, Profile? profile)
+    {
+        var context = await system.DetectAsync();
+        var plan = system.Engine.Plan(Select(system, context, ids, profile), context);
+        if (parsed.GetValue(AsJson)) { PrintJson(new { Changes = plan.Changes.Select(c => new { c.Id, c.Settings }), plan.Problems, plan.NeedsAdministrator, plan.Restart, plan.HighestRisk }); return plan.Problems.Count == 0 ? Ok : Failed; }
+        return PrintPlan(plan) ? Ok : Failed;
+    }
+
+    private static bool PrintPlan(ChangePlan plan)
+    {
+        foreach (var problem in plan.Problems) Console.Error.WriteLine($"  Problem: {problem.Id}: {problem.Message}");
+        if (plan.Problems.Count > 0) return false;
+        if (plan.Changes.Count == 0) Console.WriteLine("  Nothing to change: Windows already has every chosen setting that fits this PC.");
+        else
+        {
+            Console.WriteLine("\nThis will change:");
+            foreach (var change in plan.Changes) PrintStatus(change);
+            Console.WriteLine($"\n  Highest risk: {plan.HighestRisk}. Administrator prompt: {(plan.NeedsAdministrator ? "yes" : "no")}. Restart: {(plan.Restart == RestartNeed.Restart ? "yes, for full effect" : "no")}.");
+        }
+        return true;
+    }
+
+    private static async Task<int> ApplyAsync(ParseResult parsed, WinPulseSystem system, string[]? ids, Profile? profile, bool yes)
+    {
+        var context = await system.DetectAsync();
+        var chosen = Select(system, context, ids, profile);
+        var plan = system.Engine.Plan(chosen, context);
+        if (!parsed.GetValue(AsJson) && !PrintPlan(plan)) return Failed;
+        if (plan.Problems.Count > 0) return Failed;
+        if (plan.Changes.Count == 0) return Ok;
+        if (!Confirm("\nApply?", yes)) { Console.WriteLine("Nothing was changed."); return Ok; }
+        return Report(parsed, await Coordinator(system).ApplyAsync(chosen, context));
+    }
+
+    private static async Task<int> RestoreAsync(ParseResult parsed, WinPulseSystem system, string[]? ids, bool all, bool yes)
+    {
+        var chosen = Split(ids);
+        if (all == chosen.Length > 0) throw new InvalidOperationException("Use either --all or --id.");
+        if (!Confirm(all ? "Put all original settings back?" : $"Put back {string.Join(", ", chosen)}?", yes)) { Console.WriteLine("Nothing was changed."); return Ok; }
+        var outcomes = await Coordinator(system).RestoreAsync(all ? null : chosen);
+        if (outcomes.Count == 0) { Console.WriteLine("There is nothing to restore."); return Ok; }
+        return Report(parsed, outcomes);
+    }
+
+    private static int Report(ParseResult parsed, IReadOnlyList<TweakOutcome> outcomes)
+    {
+        if (parsed.GetValue(AsJson)) PrintJson(outcomes);
+        else foreach (var o in outcomes) Console.WriteLine($"  {o.Kind,-12} {o.Id,-26} {o.Detail}");
+        if (parsed.GetValue(Sandbox) && !parsed.GetValue(AsJson)) Console.WriteLine("  Sandbox: nothing was written to Windows.");
+        return outcomes.Any(o => o.Kind == OutcomeKind.Failed) ? Failed : Ok;
+    }
+
+    private static Task<int> HistoryAsync(ParseResult parsed, WinPulseSystem system)
+    {
+        var history = new[] { SettingScope.Machine, SettingScope.User }.SelectMany(s => system.Engine.LoadState(s).History).OrderBy(h => h.Time).ToList();
+        if (parsed.GetValue(AsJson)) return Task.FromResult(PrintJson(history));
+        if (history.Count == 0) Console.WriteLine("WinPulse has not changed anything on this PC.");
+        foreach (var h in history) Console.WriteLine($"  {h.Time.ToLocalTime():yyyy-MM-dd HH:mm}  {(h.Success ? "ok" : "FAILED"),-7} {h.Action,-8} {h.Target,-26} {h.Detail}");
+        return Task.FromResult(Ok);
+    }
+
+    private static Task<int> ExportAsync(ParseResult parsed, WinPulseSystem system, DirectoryInfo? folder)
+    {
+        var target = folder?.FullName ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), ProductInfo.Name);
+        var files = RecoveryExport.Write(target, system.Engine.LoadState(SettingScope.Machine), system.Engine.LoadState(SettingScope.User), DateTimeOffset.Now);
+        if (parsed.GetValue(AsJson)) return Task.FromResult(PrintJson(files));
+        foreach (var f in files) Console.WriteLine($"  {f}");
+        return Task.FromResult(Ok);
+    }
+
+    private static async Task<int> ImportAsync(WinPulseSystem system, FileInfo? file)
+    {
+        var context = await system.DetectAsync();
+        if (file is null) { Console.WriteLine(await Coordinator(system).ImportLegacyAsync(context)); return Ok; }
+        if (!system.IsSandbox && !Elevation.IsAdministrator) throw new InvalidOperationException("Importing a backup file needs an administrator terminal.");
+        var legacy = LegacyReader.Parse(await File.ReadAllTextAsync(file.FullName));
+        var done = new[] { SettingScope.Machine, SettingScope.User }.Select(s => system.Engine.ImportLegacy(legacy, context, s)).Where(i => i is not null).ToList();
+        Console.WriteLine(done.Count == 0 ? "Nothing new to import." : $"Imported {done.Sum(i => i!.Values)} original value(s){(done.Any(i => i!.PowerPlan) ? " and the original power plan" : "")}. No Windows setting was changed.");
+        return Ok;
+    }
+
+    private static Task<int> GamesAsync(ParseResult parsed, WinPulseSystem system)
+    {
+        var games = GameDetector.Detect(LauncherFolders.Real());
+        if (parsed.GetValue(AsJson)) return Task.FromResult(PrintJson(games));
+        if (games.Count == 0) Console.WriteLine("No games were found.");
+        foreach (var g in games) Console.WriteLine($"  {g.Name,-32} {g.Source,-12} {g.Note ?? "per-game settings available"}");
+        return Task.FromResult(Ok);
+    }
+
+    private static Task<int> FpsAsync(ParseResult parsed, DateTime? since)
+    {
+        var sessions = ValorantLogReader.Read(ValorantLogReader.DefaultFolder, since ?? default);
+        if (parsed.GetValue(AsJson)) return Task.FromResult(PrintJson(sessions));
+        if (sessions.Count == 0) { Console.WriteLine("No finished Valorant rounds were found. Play a match first."); return Task.FromResult(Ok); }
+        Console.WriteLine($"  {"Started",-17} {"Rounds",6} {"Avg FPS",8} {"Slowest",8} {"Fastest",8} {"240+ %",7} {"<144 %",7}");
+        foreach (var s in sessions) Console.WriteLine($"  {s.Started:yyyy-MM-dd HH:mm}  {s.Rounds.Count,6} {s.AverageFps,8:0} {s.SlowestRoundFps,8:0} {s.FastestRoundFps,8:0} {s.PercentOver240,7:0.0} {s.PercentUnder144,7:0.00}");
+        Console.WriteLine("  Compare the same game mode only: deathmatch always runs faster than a normal match.");
+        return Task.FromResult(Ok);
+    }
+
+    private static async Task<int> BenchAsync(ParseResult parsed, WinPulseSystem system, int seconds, bool compare)
+    {
+        var json = parsed.GetValue(AsJson);
+        if (!compare)
+        {
+            var run = await FramePacing.RunAsync(TimeSpan.FromSeconds(seconds));
+            if (json) return PrintJson(run);
+            Console.WriteLine($"  {system.Power.NameOf(system.Power.GetActive())}: average {run.AverageFps:0}, 1% low {run.OnePercentLow:0}, 0.1% low {run.PointOnePercentLow:0} ({run.Frames} frames)");
+        }
+        else
+        {
+            if (system.Engine.LoadState(SettingScope.Machine).Power is not { } power || !system.Power.Exists(power.ManagedPlan) || !system.Power.Exists(power.SourcePlan))
+                throw new InvalidOperationException("Apply a power tweak first. This test compares your own plan with the WinPulse one.");
+            var results = await new PowerPlanComparison(system.Power).RunAsync(power.SourcePlan, power.ManagedPlan, TimeSpan.FromSeconds(seconds), json ? null : new Progress<string>(Console.WriteLine));
+            if (json) return PrintJson(results);
+            foreach (var r in results) Console.WriteLine($"  {r.Plan.Name,-24} average {r.AverageFps:0} ({string.Join(" / ", r.Runs.Select(x => $"{x.AverageFps:0}"))}), 1% low {r.OnePercentLow:0}");
+        }
+        Console.WriteLine($"  Synthetic CPU test, not game FPS. Differences under about {PowerPlanComparison.NoisePercent}% are noise.");
+        return Ok;
+    }
+
+    private static async Task<int> MonitorAsync(ParseResult parsed, WinPulseSystem system)
+    {
+        using var monitor = new SystemMonitor();
+        monitor.Read();
+        await Task.Delay(1000);
+        var s = monitor.Read();
+        if (parsed.GetValue(AsJson)) return PrintJson(s);
+        Console.WriteLine($"  CPU       {N(s.CpuPercent, " %")}, {N(s.CpuMhz, " MHz")}");
+        Console.WriteLine($"  Memory    {Gb(s.RamUsedBytes)} of {Gb(s.RamTotalBytes)}");
+        foreach (var g in s.Gpus) Console.WriteLine($"  Graphics  {g.Name}: {N(g.UsagePercent, " %")}, memory {Gb(g.VramUsedBytes)} of {Gb(g.VramTotalBytes)}, temperature {N(g.TemperatureC, " °C")}, clock {N(g.ClockMhz, " MHz")}");
+        Console.WriteLine($"  Disk      active {N(s.DiskActivePercent, " %")}, read {N(s.DiskReadBytesPerSecond / 1e6, " MB/s", "0.0")}, write {N(s.DiskWriteBytesPerSecond / 1e6, " MB/s", "0.0")}");
+        Console.WriteLine($"  Network   down {N(s.NetworkReceiveBytesPerSecond * 8 / 1e6, " Mbit/s", "0.0")}, up {N(s.NetworkSendBytesPerSecond * 8 / 1e6, " Mbit/s", "0.0")}");
+        Console.WriteLine($"  Battery   {(s.Battery is { } b ? $"{N(b.Percent, " %")}, {(b.PluggedIn ? "plugged in" : "on battery")}" : "none")}");
+        return Ok;
+    }
+}

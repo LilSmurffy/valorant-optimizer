@@ -1,0 +1,23 @@
+[2026.12.25-13.30.00:000][  1]LogInit: something else
+[2026.12.25-13.32.54:848][873]LogClientPerRoundTelemetryComponent: End of Round Perf statistics
+	Round 0 Performance:
+		Avg.Frametime (ms): 4.00
+		Total Frames: 1000
+		Game Thread Frames Under 1 fps: 0
+		Game Thread Frames Over 1 fps: 1
+		Game Thread Frames Over 120 fps: 9
+		Game Thread Frames Over 144 fps: 490
+		Game Thread Frames Over 240 fps: 400
+		Game Thread Frames Over 360 fps: 90
+		Game Thread Frames Over 480 fps: 10
+[2026.12.25-13.35.00:000][ 12]LogClientPerRoundTelemetryComponent: End of Round Perf statistics
+	Round 1 Performance:
+		Avg.Frametime (ms): 2.00
+		Total Frames: 3000
+		Game Thread Frames Over 240 fps: 3000
+		Game Thread Frames Over 480 fps: 0
+[2026.12.25-13.36.00:000][ 13]LogClientPerRoundTelemetryComponent: End of Round Perf statistics
+	Round 2 Performance:
+		Avg.Frametime (ms): 0.00
+		Total Frames: 0
+		Game Thread Frames Over 480 fps: 0
