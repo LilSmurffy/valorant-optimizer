@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using RemedyOs.Core;
 using RemedyOs.Optimization;
+using RemedyOs.Recovery;
 
 namespace RemedyOs.UI.ViewModels;
 
@@ -53,6 +54,8 @@ public sealed partial class DashboardViewModel : ObservableObject
         var saved = originals.Sum(s => s.Baseline.Count + s.Items.Count) + originals.Count(s => s.Power is not null);
         BackupTitle = saved == 0 ? "Nothing to restore" : $"{saved} original setting{(saved == 1 ? "" : "s")} saved";
         BackupDetail = saved == 0 ? "RemedyOs has not changed this PC. Originals are saved before the first change." : "You can put them back one by one or all at once.";
+        if (_state.System.Engine.CheckRecords().Any(r => r.Condition != RecordCondition.Fine))
+            (BackupTitle, BackupDetail) = ("The saved originals cannot be read", "RemedyOs changes nothing there until this is solved. The Recovery page shows what you can do.");
     }
 }
 

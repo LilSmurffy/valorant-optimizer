@@ -36,6 +36,9 @@ public static partial class Program
         var all = new Option<bool>("--all") { Description = "Restore everything." };
         var folder = new Option<DirectoryInfo?>("--folder") { Description = "Where to write the files. Default: Documents\\RemedyOs." };
         var file = new Option<FileInfo?>("--file") { Description = "A version 1 backup file (backups\\state.json)." };
+        var itemKind = new Option<ItemKind?>("--kind") { Description = "Together with --target: one service, task, startup app and so on, as 'list Changed' shows it." };
+        var itemTarget = new Option<string?>("--target") { Description = "Which one." };
+        var pointFirst = new Option<bool>("--restore-point") { Description = "Make sure Windows has a recent restore point first. Without one, nothing is changed." };
         var since = new Option<DateTime?>("--since") { Description = "Only rounds from this date on." };
         var seconds = new Option<int>("--seconds") { Description = "Length of each run.", DefaultValueFactory = _ => 7 };
         seconds.Validators.Add(r => { if (r.GetValueOrDefault<int>() is < 3 or > 60) r.AddError("--seconds must be from 3 to 60."); });
@@ -47,17 +50,18 @@ public static partial class Program
         root.Add(Command("info", "Show this PC.", InfoAsync));
         root.Add(Command("status", "Show what Windows is really set to, and advice. Changes nothing.", StatusAsync));
         root.Add(Command("plan", "Dry run: show what would change.", (p, s) => PlanAsync(p, s, p.GetValue(ids), p.GetValue(profile)), ids, profile));
-        root.Add(Command("apply", "Apply tweaks, then read them back.", (p, s) => ApplyAsync(p, s, p.GetValue(ids), p.GetValue(profile), p.GetValue(yes)), ids, profile, yes));
-        root.Add(Command("restore", "Put original settings back.", (p, s) => RestoreAsync(p, s, p.GetValue(ids), p.GetValue(all), p.GetValue(yes)), ids, all, yes));
+        root.Add(Command("apply", "Apply tweaks, then read them back.", (p, s) => ApplyAsync(p, s, p.GetValue(ids), p.GetValue(profile), p.GetValue(yes), p.GetValue(pointFirst)), ids, profile, yes, pointFirst));
+        root.Add(Command("restore", "Put original settings back.", (p, s) => p.GetValue(itemTarget) is { } one ? RestoreItemAsync(p, s, p.GetValue(itemKind), one, p.GetValue(yes)) : RestoreAsync(p, s, p.GetValue(ids), p.GetValue(all), p.GetValue(yes)), ids, all, itemKind, itemTarget, yes));
         root.Add(Command("history", "Show what RemedyOs did on this PC.", HistoryAsync));
         root.Add(Command("export", "Write recovery files that work without RemedyOs.", (p, s) => ExportAsync(p, s, p.GetValue(folder)), folder));
-        root.Add(Command("import-legacy", "Take over the originals saved by Valorant Optimizer.", (p, s) => ImportAsync(s, p.GetValue(file)), file));
+        root.Add(Command("import-legacy", "Take over the originals saved by Valorant Optimizer.", (p, s) => ImportAsync(s, p.GetValue(file), p.GetValue(yes)), file, yes));
         root.Add(Command("games", "Show the games that were found.", GamesAsync));
         root.Add(Command("fps", "Show real Valorant FPS from the game's own logs.", (p, _) => FpsAsync(p, p.GetValue(since)), since));
         root.Add(Command("bench", "Synthetic tests of this PC. Not game FPS.", (p, s) => p.GetValue(test) is { } t ? SyntheticAsync(p, s, t) : BenchAsync(p, s, p.GetValue(seconds), p.GetValue(compare)), seconds, compare, test));
         root.Add(Command("monitor", "Show one live reading.", MonitorAsync));
 
-        AddManagement(root, yes);
+        AddManagement(root, yes, pointFirst);
+        AddRecovery(root, yes, folder);
 
         // Started through the Windows administrator prompt. Everything it is given is checked again by its own rules.
         var worker = new Command("worker", "Machine-wide part of a change.") { Hidden = true };
@@ -65,7 +69,6 @@ public static partial class Program
         worker.Add(Command("restore", "", (p, s) => Task.FromResult(Report(p, Split(p.GetValue(ids)) is { Length: > 0 } some
             ? s.Engine.Restore(some, SettingScope.Machine)
             : [.. s.Engine.Restore(null, SettingScope.Machine), .. s.Manage.Items.Restore(null, SettingScope.Machine)])), ids));
-        worker.Add(Command("import", "", async (_, s) => { s.Engine.ImportLegacy(LegacyReader.ReadInstalled(s.Registry), await s.DetectAsync(), SettingScope.Machine); return Ok; }));
         AddWorker(worker, ids);
         root.Add(worker);
         return root;
@@ -119,6 +122,7 @@ public static partial class Program
         var advice = Advice.For(context);
         if (parsed.GetValue(AsJson))
             return PrintJson(new { Tweaks = audit.Select(s => new { s.Id, s.Tweak.Name, s.Condition, s.Tweak.Fit.Fit, s.Reason, s.Tweak.Definition.Risk, s.Tweak.Definition.Evidence, s.Settings }), Advice = advice });
+        WarnAboutRecords(system);
         foreach (var status in audit) PrintStatus(status);
         if (advice.Count > 0) Console.WriteLine("\nDo these yourself");
         foreach (var item in advice) Console.WriteLine($"  {(item.Level == AdviceLevel.Important ? "!" : "-")} {item.Title}. {item.Detail}");
@@ -165,7 +169,7 @@ public static partial class Program
         return true;
     }
 
-    private static async Task<int> ApplyAsync(ParseResult parsed, RemedyOsSystem system, string[]? ids, Profile? profile, bool yes)
+    private static async Task<int> ApplyAsync(ParseResult parsed, RemedyOsSystem system, string[]? ids, Profile? profile, bool yes, bool pointFirst)
     {
         var context = await system.DetectAsync(AddedGames(system));
         var chosen = Select(system, context, ids, profile);
@@ -174,13 +178,14 @@ public static partial class Program
         if (plan.Problems.Count > 0) return Failed;
         if (plan.Changes.Count == 0) return Ok;
         if (!Confirm("\nApply?", yes)) { Console.WriteLine("Nothing was changed."); return Ok; }
+        if (pointFirst) await RequireRestorePointAsync(system);
         return Report(parsed, await Coordinator(system).ApplyAsync(chosen, context));
     }
 
     private static async Task<int> RestoreAsync(ParseResult parsed, RemedyOsSystem system, string[]? ids, bool all, bool yes)
     {
         var chosen = Split(ids);
-        if (all == chosen.Length > 0) throw new InvalidOperationException("Use either --all or --id.");
+        if (all == chosen.Length > 0) throw new InvalidOperationException("Use either --all, or --id, or --kind with --target.");
         if (!Confirm(all ? "Put all original settings back?" : $"Put back {string.Join(", ", chosen)}?", yes)) { Console.WriteLine("Nothing was changed."); return Ok; }
         var outcomes = await Coordinator(system).RestoreAsync(all ? null : chosen);
         if (outcomes.Count == 0) { Console.WriteLine("There is nothing to restore."); return Ok; }
@@ -197,30 +202,27 @@ public static partial class Program
 
     private static Task<int> HistoryAsync(ParseResult parsed, RemedyOsSystem system)
     {
+        WarnAboutRecords(system);
         var history = new[] { SettingScope.Machine, SettingScope.User }.SelectMany(s => system.Engine.LoadState(s).History).OrderBy(h => h.Time).ToList();
         if (parsed.GetValue(AsJson)) return Task.FromResult(PrintJson(history));
-        if (history.Count == 0) Console.WriteLine("RemedyOs has not changed anything on this PC.");
+        if (history.Count == 0 && system.Engine.CheckRecords().All(r => r.Condition == RecordCondition.Fine)) Console.WriteLine("RemedyOs has not changed anything on this PC.");
         foreach (var h in history) Console.WriteLine($"  {h.Time.ToLocalTime():yyyy-MM-dd HH:mm}  {(h.Success ? "ok" : "FAILED"),-7} {h.Action,-8} {h.Target,-26} {h.Detail}");
         return Task.FromResult(Ok);
     }
 
     private static Task<int> ExportAsync(ParseResult parsed, RemedyOsSystem system, DirectoryInfo? folder)
     {
-        var target = folder?.FullName ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), ProductInfo.Name);
-        var files = RecoveryExport.Write(target, system.Engine.LoadState(SettingScope.Machine), system.Engine.LoadState(SettingScope.User), DateTimeOffset.Now);
+        var target = folder?.FullName ?? DefaultFolder;
+        var files = system.ExportRecovery(target);
         if (parsed.GetValue(AsJson)) return Task.FromResult(PrintJson(files));
         foreach (var f in files) Console.WriteLine($"  {f}");
         return Task.FromResult(Ok);
     }
 
-    private static async Task<int> ImportAsync(RemedyOsSystem system, FileInfo? file)
+    private static async Task<int> ImportAsync(RemedyOsSystem system, FileInfo? file, bool yes)
     {
-        var context = await system.DetectAsync(AddedGames(system));
-        if (file is null) { Console.WriteLine(await Coordinator(system).ImportLegacyAsync(context)); return Ok; }
-        if (!system.IsSandbox && !Elevation.IsAdministrator) throw new InvalidOperationException("Importing a backup file needs an administrator terminal.");
-        var legacy = LegacyReader.Parse(await File.ReadAllTextAsync(file.FullName));
-        var done = new[] { SettingScope.Machine, SettingScope.User }.Select(s => system.Engine.ImportLegacy(legacy, context, s)).Where(i => i is not null).ToList();
-        Console.WriteLine(done.Count == 0 ? "Nothing new to import." : $"Imported {done.Sum(i => i!.Values)} original value(s){(done.Any(i => i!.PowerPlan) ? " and the original power plan" : "")}. No Windows setting was changed.");
+        if (file is not null) return await ImportRecoveryAsync(system, file, yes);
+        Console.WriteLine(await Coordinator(system).ImportLegacyAsync(await system.DetectAsync(AddedGames(system))));
         return Ok;
     }
 

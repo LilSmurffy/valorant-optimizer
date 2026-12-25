@@ -10,6 +10,7 @@ public sealed record RestorePoint(int Number, string Description, DateTime Creat
 public static class RestorePoints
 {
     public const string Description = "Made with RemedyOs";
+    public const string Recent = "Windows made none, because there is already one from the last 24 hours. That one still protects you.";
     private const string Key = @"SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore";
 
     /// <summary>Null when Windows does not say.</summary>
@@ -41,6 +42,6 @@ public static class RestorePoints
         if (code != 0) return (false, $"Windows refused (code {code}).");
         return List().FirstOrDefault()?.Number > before
             ? (true, "Windows made a restore point.")
-            : (false, "Windows made none, because there is already one from the last 24 hours. That one still protects you.");
+            : (false, Recent);
     }
 }

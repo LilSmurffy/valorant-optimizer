@@ -14,6 +14,12 @@ public static class WindowShot {
   // Shows a minimized window again without taking the focus
   public static void Unminimize(IntPtr w) { if (IsIconic(w)) { ShowWindow(w, 4); System.Threading.Thread.Sleep(600); } }
   public static bool Minimize(IntPtr w) { return ShowWindow(w, 7); }
+  // For the file dialog, whose old controls do not answer UI Automation on a desktop that is not on the screen
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr SendMessage(IntPtr w, uint message, IntPtr wide, string text);
+  [DllImport("user32.dll")] static extern bool PostMessage(IntPtr w, uint message, IntPtr wide, IntPtr text);
+  public static void Type(IntPtr edit, string text) { SendMessage(edit, 0x000C, IntPtr.Zero, text); }
+  // The command that a press of the button sends. A real press only works in the active window
+  public static void Press(IntPtr dialog, int id, IntPtr button) { PostMessage(dialog, 0x0111, (IntPtr)id, button); }
   static WindowShot() { SetProcessDPIAware(); }
   public static void Save(IntPtr w, string file) {
     Rect r; GetWindowRect(w, out r);
@@ -55,6 +61,15 @@ function Switch-Element($Element) { $Element.GetCurrentPattern([Windows.Automati
 function Expand-Element($Element) { $Element.GetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern).Expand() }
 function Open-Page([string]$Name) { Select-Element (Wait-For { Find-Id "Nav$Name" } "the $Name menu item"); Start-Sleep -Milliseconds 400 }
 function Save-Shot([string]$File) { $script:App.Refresh(); [WindowShot]::Unminimize($script:App.MainWindowHandle); [WindowShot]::Save($script:App.MainWindowHandle, $File) }
+# Types a path into the file dialog of Windows, which belongs to the RemedyOs process but is a window of its own
+function Select-File([string]$Path) {
+    $ours = [Windows.Automation.PropertyCondition]::new($script:Ae::ProcessIdProperty, $script:App.Id)
+    $dialog = Wait-For { foreach ($w in $script:Root.FindAll($script:Tree::Children, $ours)) { if ($w.Current.ClassName -eq '#32770') { return $w } }
+        foreach ($w in $script:Ae::RootElement.FindAll($script:Tree::Children, $ours)) { if ($w.Current.ClassName -eq '#32770') { return $w } } } 'the file dialog'
+    $edit = Wait-For { $dialog.FindFirst($script:Tree::Descendants, [Windows.Automation.AndCondition]::new([Windows.Automation.PropertyCondition]::new($script:Ae::AutomationIdProperty, '1148'), [Windows.Automation.PropertyCondition]::new($script:Ae::ClassNameProperty, 'Edit'))) } 'the box for the file name'
+    [WindowShot]::Type([IntPtr]$edit.Current.NativeWindowHandle, $Path)
+    [WindowShot]::Press([IntPtr]$dialog.Current.NativeWindowHandle, 1, [IntPtr](Wait-For { Find-Id '1' $dialog } 'the Open button').Current.NativeWindowHandle)
+}
 function Stop-App {
     Assert-Running
     $script:Stopped = $true

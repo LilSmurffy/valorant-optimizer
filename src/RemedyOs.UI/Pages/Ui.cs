@@ -14,6 +14,16 @@ namespace RemedyOs.UI.Pages;
 /// <summary>One line of a review: what it is, and its state before and after.</summary>
 internal sealed record ReviewLine(string Name, params string[] Details);
 
+/// <summary>The tick in a review that asks for a Windows restore point before the change.</summary>
+internal sealed class RestorePointChoice
+{
+    public bool IsWanted { get; set; }
+
+    /// <summary>Null when it makes no sense: for harmless per-user settings, or when Windows makes no restore points on this PC.</summary>
+    public static RestorePointChoice? For(bool isMachineWide, bool isRisky) =>
+        (isMachineWide || isRisky) && RestorePoints.IsProtectionOn() != false ? new() { IsWanted = isRisky } : null;
+}
+
 internal static class Ui
 {
     private static bool _dialogIsOpen;
@@ -61,7 +71,7 @@ internal static class Ui
     /// <summary>Shows exactly what will change, before and after. Returns true only when the user approves.</summary>
     /// <param name="risk">What the user has to accept with a separate tick, or null when nothing is risky.</param>
     /// <param name="problem">Why it cannot be done at all, or null.</param>
-    public static Task<bool> ReviewAsync(FrameworkElement page, string title, IEnumerable<ReviewLine> lines, string footer, string action, string? risk = null, string? problem = null)
+    public static Task<bool> ReviewAsync(FrameworkElement page, string title, IEnumerable<ReviewLine> lines, string footer, string action, string? risk = null, string? problem = null, RestorePointChoice? point = null)
     {
         var list = new StackPanel { Spacing = 12 };
         if (problem is not null) list.Children.Add(new InfoBar { IsOpen = true, IsClosable = false, Severity = InfoBarSeverity.Error, Message = problem });
@@ -88,6 +98,16 @@ internal static class Ui
             accept.Unchecked += (_, _) => dialog.IsPrimaryButtonEnabled = false;
             content.Children.Add(accept);
         }
+        if (point is not null && problem is null)
+        {
+            const string label = "Make sure there is a Windows restore point first. Without one, nothing is changed.";
+            var first = new CheckBox { Content = Plain(label), IsChecked = point.IsWanted };
+            AutomationProperties.SetAutomationId(first, "RestorePointFirst");
+            AutomationProperties.SetName(first, label);
+            first.Checked += (_, _) => point.IsWanted = true;
+            first.Unchecked += (_, _) => point.IsWanted = false;
+            content.Children.Add(first);
+        }
         dialog.Content = content;
         return AskAsync(page, dialog);
     }
@@ -105,17 +125,18 @@ internal static class Ui
     {
         if (state.IsBusy || state.Context is not { } context) return;
         var plan = state.System.Engine.Plan(ids, context);
-        if (await ReviewTweaksAsync(page, plan.Changes, plan.Problems, $"Make {plan.Changes.Count} change{(plan.Changes.Count == 1 ? "" : "s")}?", "Original values are saved first.", "Apply")) await state.ApplyAsync(ids);
+        var point = RestorePointChoice.For(plan.NeedsAdministrator, plan.HighestRisk > RiskLevel.Low);
+        if (await ReviewTweaksAsync(page, plan.Changes, plan.Problems, $"Make {plan.Changes.Count} change{(plan.Changes.Count == 1 ? "" : "s")}?", "Original values are saved first.", "Apply", point)) await state.ApplyAsync(ids, point?.IsWanted == true);
     }
 
-    public static Task<bool> ReviewTweaksAsync(FrameworkElement page, IReadOnlyList<TweakStatus> changes, IReadOnlyList<PlanProblem> problems, string title, string footer, string action)
+    public static Task<bool> ReviewTweaksAsync(FrameworkElement page, IReadOnlyList<TweakStatus> changes, IReadOnlyList<PlanProblem> problems, string title, string footer, string action, RestorePointChoice? point = null)
     {
         var plan = new ChangePlan(changes, [], problems);
         var risky = changes.Where(c => c.Tweak.Definition.Risk > RiskLevel.Low).Select(c => c.Tweak.Name).ToList();
         return ReviewAsync(page, title, changes.Select(c => new ReviewLine(c.Tweak.Name, [.. c.Settings.Where(s => !s.Ok).Select(s => $"{s.Label}: {s.Current}  →  {s.Wanted}")])),
             $"Highest risk: {plan.HighestRisk}. {(plan.NeedsAdministrator ? "Windows may ask for administrator rights." : "No administrator rights needed.")} {(plan.Restart == RestartNeed.Restart ? "Restart Windows afterwards for full effect." : "")}\n{footer}",
             action, risky.Count == 0 ? null : $"I accept the higher risk of: {string.Join(", ", risky)}",
-            problems.Count > 0 ? string.Join(" ", problems.Select(p => $"{p.Id}: {p.Message}")) : changes.Count == 0 ? "There is nothing to change." : null);
+            problems.Count > 0 ? string.Join(" ", problems.Select(p => $"{p.Id}: {p.Message}")) : changes.Count == 0 ? "There is nothing to change." : null, point);
     }
 
     public static async Task RestoreAsync(FrameworkElement page, AppState state, string id)
@@ -150,8 +171,9 @@ internal static class Ui
         }
         var machine = work.Any(w => items.ScopeOf(w.Change) == SettingScope.Machine);
         var lines = work.Select(w => new ReviewLine(w.Change.Label, $"{Show(w.Change.Kind, w.Now)}  →  {Show(w.Change.Kind, w.Change.Value)}")).Concat(refused.Select(r => new ReviewLine(r.Change.Label, $"Left out. {r.Problem}")));
-        if (!await ReviewAsync(page, title, lines, $"{footer}{(footer.Length > 0 ? "\n" : "")}{(machine ? "Windows may ask for administrator rights." : "No administrator rights needed.")} The original states are saved first, and you can put them back on the Recovery page.", "Change", risk)) return false;
-        await state.ApplyItemsAsync([.. work.Select(w => w.Change)]);
+        var point = RestorePointChoice.For(machine, risk is not null);
+        if (!await ReviewAsync(page, title, lines, $"{footer}{(footer.Length > 0 ? "\n" : "")}{(machine ? "Windows may ask for administrator rights." : "No administrator rights needed.")} The original states are saved first, and you can put them back on the Recovery page.", "Change", risk, point: point)) return false;
+        await state.ApplyItemsAsync([.. work.Select(w => w.Change)], point?.IsWanted == true);
         return true;
     }
 

@@ -1,10 +1,11 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using RemedyOs.Core;
+using RemedyOs.Recovery;
 
 namespace RemedyOs.Management;
 
-/// <summary>How services, tasks, startup apps, features, DNS and the page file were at one moment, saved as a file the user keeps.</summary>
+/// <summary>How services, tasks, startup apps, features, DNS, the page file and the registry values of the tweaks were at one moment, saved as a file the user keeps.</summary>
 public sealed record Snapshot(int Schema, string Version, DateTimeOffset Taken, IReadOnlyList<ItemChange> Items)
 {
     public const int CurrentSchema = 1;
@@ -23,8 +24,9 @@ public sealed record Snapshot(int Schema, string Version, DateTimeOffset Taken, 
         foreach (var adapter in NetworkTools.Adapters())
             foreach (var v6 in new[] { false, true }) items.Add(new(ItemKind.Dns, DnsHandler.Target(adapter.Id, v6), null, $"DNS of {adapter.Name}, IPv{(v6 ? 6 : 4)}"));
         items.Add(new(ItemKind.PageFile, PageFileHandler.Target, null, "Page file"));
+        items.AddRange(system.Watched.Select(w => new ItemChange(ItemKind.RegistryValue, RegFile.Target(w.Address), null, w.Label)));
         return new(CurrentSchema, ProductInfo.Version, DateTimeOffset.Now,
-            [.. items.Select(i => i with { Value = i.Value is null ? system.Items.Read(i.Id) : system.Items.Current(i.Kind, i.Target, i.Value) }).Where(i => i.Value is not null)]);
+            [.. items.Select(i => i with { Value = i.Value is null ? system.Items.Read(i.Id) : system.Items.Current(i.Kind, i.Target, i.Value) }).Where(i => i.Value is not null || i.Kind == ItemKind.RegistryValue)]);   // a registry value that does not exist is a state too
     }
 
     public string Save(string folder)
@@ -40,7 +42,7 @@ public sealed record Snapshot(int Schema, string Version, DateTimeOffset Taken, 
         if (new FileInfo(file).Length > MaxBytes) throw new InvalidDataException("This file is too large to be a snapshot.");
         try
         {
-            return JsonSerializer.Deserialize<Snapshot>(File.ReadAllText(file), Json) is { Schema: CurrentSchema, Items: not null } snapshot ? snapshot : throw new InvalidDataException("This is not a RemedyOs snapshot.");
+            return JsonSerializer.Deserialize<Snapshot>(File.ReadAllText(file), Json) is { Schema: CurrentSchema, Items: not null } snapshot && !snapshot.Items.Contains(null!) ? snapshot : throw new InvalidDataException("This is not a RemedyOs snapshot.");
         }
         catch (JsonException) { throw new InvalidDataException("This is not a RemedyOs snapshot."); }
     }
@@ -51,10 +53,9 @@ public sealed record Snapshot(int Schema, string Version, DateTimeOffset Taken, 
         var list = new List<(ItemChange, string?)>();
         var missing = 0;
         var today = Take(system).Items.ToDictionary(i => i.Id, i => i.Value);
-        foreach (var item in Items)
+        foreach (var item in Items.DistinctBy(i => i.Id))
         {
-            // A snapshot is a file anyone could have edited, so it may only touch the kinds it was made for
-            if (item.Kind is ItemKind.RegistryValue or ItemKind.RegistryKey or ItemKind.Provisioned) { missing++; continue; }
+            // A snapshot is a file anyone could have edited, so it may only touch what a snapshot of today would have, and nothing else in the registry
             if (!today.TryGetValue(item.Id, out var now)) missing++;   // gone, or protected
             else if (now != item.Value) { if (system.Items.Refuse(item) is null) list.Add((item, now)); else missing++; }
         }

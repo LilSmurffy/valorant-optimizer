@@ -25,4 +25,13 @@
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <InvariantGlobalization>false</InvariantGlobalization>
   </PropertyGroup>
+
+  <!-- Windows' own libraries only come from the System32 folder, never from the folder the program happens to be in.
+       The window is left out, because the Windows App SDK brings libraries of its own. It has no native calls of ours -->
+  <ItemGroup Condition="'$(MSBuildProjectName)' != 'RemedyOs.UI'">
+    <AssemblyAttribute Include="System.Runtime.InteropServices.DefaultDllImportSearchPathsAttribute">
+      <_Parameter1>System.Runtime.InteropServices.DllImportSearchPath.System32</_Parameter1>
+      <_Parameter1_IsLiteral>true</_Parameter1_IsLiteral>
+    </AssemblyAttribute>
+  </ItemGroup>
 </Project>

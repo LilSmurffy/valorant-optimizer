@@ -43,7 +43,10 @@ public static partial class RegFile
     public static string Write(IEnumerable<(RegistryAddress Address, RegistryData? Data)> values)
     {
         var text = new StringBuilder();
-        foreach (var group in values.GroupBy(v => v.Address.Path, StringComparer.OrdinalIgnoreCase))
+        // The format has no way to write a name with a line break, and such a name could smuggle in lines of its own
+        var (good, bad) = (values.ToLookup(v => HasBreak(v.Address.Path + v.Address.ValueName)) is var all ? (all[false], all[true]) : default);
+        foreach (var (address, _) in bad) text.Append(CultureInfo.InvariantCulture, $"\r\n; Left out, because its name has a line break: {OneLine(address.ToString())}\r\n");
+        foreach (var group in good.GroupBy(v => v.Address.Path, StringComparer.OrdinalIgnoreCase))
         {
             text.Append(CultureInfo.InvariantCulture, $"\r\n[{LongPath(group.Key)}]\r\n");
             foreach (var (address, data) in group)
@@ -51,6 +54,10 @@ public static partial class RegFile
         }
         return text.ToString();
     }
+
+    private static bool HasBreak(string text) => text.Any(char.IsControl);
+    /// <summary>A text that stays inside its comment.</summary>
+    internal static string OneLine(string text) => string.Concat(text.Select(c => char.IsControl(c) || c is '\u2028' or '\u2029' ? ' ' : c));
 
     public static string LongPath(string path) =>
         path.StartsWith(@"HKLM\", StringComparison.OrdinalIgnoreCase) ? @"HKEY_LOCAL_MACHINE\" + path[5..]

@@ -8,17 +8,24 @@ the newest version gets fixes.
 ## What RemedyOs protects
 
 - **Protected areas.** Every registry write goes through one check. It refuses Defender, the firewall, Windows Update,
-  Secure Boot, TPM, Memory Integrity and Core Isolation, driver signature checks, User Account Control, the recovery
-  environment, Windows servicing, and the services and startup entries of Vanguard, Easy Anti-Cheat and BattlEye. Services, scheduled tasks,
-  apps and Windows features have lists of their own: what Windows needs to start, sign in, connect, update or recover
-  cannot be changed.
+  SmartScreen, Secure Boot, TPM, Memory Integrity and Core Isolation, processor security fixes and protection against
+  attacks, driver signature checks, User Account Control, Safe Mode, the recovery environment, Windows servicing, keys that
+  can stop or replace other programs, and the services and startup entries of Vanguard, Easy Anti-Cheat and BattlEye.
+  Services, scheduled tasks, apps and Windows features have lists of their own: what Windows needs to start, sign in,
+  connect, update or recover cannot be changed.
 - **Few rights.** The app runs without administrator rights. The helper that gets them accepts tweak ids from its own
   built-in list, or a list of single changes, such as "this service, this start type". That list comes as a file whose
   SHA-256 is part of the approved command, so it cannot be swapped afterwards, and the helper checks every entry against
-  the protected areas again. It runs no scripts and no command text.
+  the protected areas again. Recovery files and power plans are tied to your approval in the same way. It runs no scripts
+  and no command text, and loads Windows' own libraries only from the System32 folder.
 - **Games.** Frame times come from events Windows writes anyway. RemedyOs does not open a game's process.
 - **Saved originals.** Machine-wide originals are stored in `HKLM\SOFTWARE\RemedyOs`, where only administrators can
-  write. A backup file from outside is treated as untrusted: only values that Valorant Optimizer really used are taken.
+  write. Originals of your account are in `HKCU\Software\RemedyOs`, where any of your programs can write. That record can
+  therefore only lead to changes in your account: if it names anything machine-wide, RemedyOs calls it damaged and uses
+  none of it. A record that is damaged, incomplete or gone stops all changes until you decide.
+- **Files from outside** are treated as untrusted: recovery files, snapshots, profiles, `.reg` files and old backups. Only
+  settings that RemedyOs can change itself are taken, each is checked against the protected areas, and you see the list
+  first. The commands in exported files contain only plain names, so an edited name cannot become a command.
 - **Almost no network.** There is no telemetry and no download code. RemedyOs connects only for a delay test that you
   start, and for the update check, which asks GitHub for the newest version number. The check at the start is off unless
   you switch it on. Links open in your browser.

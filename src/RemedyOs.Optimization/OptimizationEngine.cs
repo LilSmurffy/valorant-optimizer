@@ -16,7 +16,17 @@ public sealed class OptimizationEngine(
     public Catalog Catalog => catalog;
 
     private StateStore Store(SettingScope scope) => scope == SettingScope.Machine ? machineState : userState;
-    public StateDocument LoadState(SettingScope scope) => Store(scope).Load();
+    /// <summary>What is saved, for showing it. Looks empty when it cannot be read; <see cref="CheckRecords"/> says so.</summary>
+    public StateDocument LoadState(SettingScope scope) => Store(scope).View();
+    public IReadOnlyList<RecordHealth> CheckRecords() => [machineState.Check(), userState.Check()];
+
+    /// <summary>Makes a damaged record usable again. Changes nothing in Windows.</summary>
+    public TweakOutcome RepairRecord(SettingScope scope, bool startOver)
+    {
+        using var held = changeLock.Take();
+        try { return new(StateStore.Place(scope), OutcomeKind.Changed, Store(scope).Repair(clock.GetUtcNow(), startOver).History[^1].Detail); }
+        catch (InvalidOperationException e) { return new(StateStore.Place(scope), OutcomeKind.Failed, e.Message); }
+    }
 
     // ---------- Looking ----------
 
@@ -36,7 +46,7 @@ public sealed class OptimizationEngine(
 
     public IReadOnlyList<TweakStatus> Audit(SystemContext context)
     {
-        var states = new Dictionary<SettingScope, StateDocument> { [SettingScope.Machine] = machineState.Load(), [SettingScope.User] = userState.Load() };
+        var states = new Dictionary<SettingScope, StateDocument> { [SettingScope.Machine] = machineState.View(), [SettingScope.User] = userState.View() };
         var plan = power.GetActive();
         return [.. Expand(context).Select(t => Inspect(t, states[t.Definition.Scope], plan))];
     }
@@ -174,8 +184,17 @@ public sealed class OptimizationEngine(
             .Select(x => (x.Change, x.Address, Before: registry.Read(x.Address)))
             .Where(x => !IsOk(x.Change, x.Before)).ToList();
         foreach (var (change, address, before) in work)
-            if (state.AddBaseline(BaselineEntry.Capture(address, before, tweak.Id, change.Merge, clock.GetUtcNow(), SourceRemedyOs)))
-                undo.Push(() => state.Baseline.RemoveAll(b => b.Address.Equals(address)));
+        {
+            // Changed by hand on the Registry page before: its original is the real one, and the tweak takes it over
+            var byHand = state.Items.Find(i => i.Kind == RegFile.ValueKind && RegFile.ParseTarget(i.Target).Equals(address));
+            var entry = byHand is null ? BaselineEntry.Capture(address, before, tweak.Id, change.Merge, clock.GetUtcNow(), SourceRemedyOs)
+                : BaselineEntry.Capture(address, RegFile.DecodeState(byHand.Original), tweak.Id, null, byHand.Captured, SourceRemedyOs);
+            if (!state.AddBaseline(entry)) continue;
+            undo.Push(() => state.Baseline.RemoveAll(b => b.Address.Equals(address)));
+            if (byHand is null) continue;
+            state.Items.Remove(byHand);
+            undo.Push(() => state.Items.Add(byHand));
+        }
         store.Save(state);   // originals reach the disk before the first write
         foreach (var (change, address, before) in work)
         {
@@ -349,6 +368,62 @@ public sealed class OptimizationEngine(
         state.Power = null;
     }
 
+    // ---------- Originals from a recovery file ----------
+
+    /// <summary>The originals of a recovery file that this record does not have yet, and that differ from Windows now.</summary>
+    /// <param name="left">How many are left out, because no tweak of this version changes them.</param>
+    public (IReadOnlyList<BaselineEntry> Values, PowerBaseline? Power) FindMissing(StateDocument file, SystemContext context, SettingScope scope, out int left)
+    {
+        var state = Store(scope).View();
+        var known = Expand(context).SelectMany(t => t.Definition.Registry, (t, c) => (Tweak: t, Change: c)).ToList();
+        var perGame = known.Find(k => LegacyReader.IsGpuPreference(k.Change.Address)).Change;
+        var values = new List<BaselineEntry>();
+        left = 0;
+        foreach (var entry in file.Baseline.Where(b => b.Address.Scope == scope))
+        {
+            var (tweak, change) = known.Find(k => k.Tweak.AddressOf(k.Change).Equals(entry.Address));
+            if (change is null && LegacyReader.IsGpuPreference(entry.Address)) change = perGame;
+            if (change is null) { left++; continue; }
+            if (state.FindBaseline(entry.Address) is not null || state.Items.Exists(i => i.Kind == RegFile.ValueKind && RegFile.ParseTarget(i.Target).Equals(entry.Address))) continue;
+            // The file only says what the value was. Which tweak it belongs to and how it goes back is for the catalog to say
+            if (!Equals(registry.Read(entry.Address), entry.Original)) values.Add(entry with { TweakId = tweak?.Id, MergePattern = entry.MergePattern is null ? null : change.Merge });
+        }
+        PowerBaseline? plan = null;
+        if (scope == SettingScope.Machine && state.Power is null && file.Power is { } p && IsOurCopy(p.ManagedPlan))
+        {
+            Guid Own(Guid id) => power.Exists(id) && id != p.ManagedPlan ? id : PowerPlanExtensions.Balanced;
+            plan = new()
+            {
+                OriginalPlan = Own(p.OriginalPlan), SourcePlan = Own(p.SourcePlan), ManagedPlan = p.ManagedPlan, Source = SourceRemedyOs,
+                Claims = [.. p.Claims.Where(c => catalog.Tweaks.Any(t => t.Id == c.TweakId && t.Power.Any(x => x.Subgroup == c.Subgroup && x.Setting == c.Setting && x.Value == c.Value)))],
+            };
+        }
+        return (values, plan);
+    }
+
+    /// <summary>Takes originals over from a recovery file. Changes nothing in Windows, and never replaces an original.</summary>
+    public int TakeOver(StateDocument file, SystemContext context, SettingScope scope)
+    {
+        using var held = changeLock.Take();
+        var store = Store(scope);
+        var state = store.Load();
+        var (values, plan) = FindMissing(file, context, scope, out _);
+        var now = clock.GetUtcNow();
+        foreach (var entry in values)
+        {
+            state.AddBaseline(entry);
+            if (entry.TweakId is { } id) state.SetApplied(id, TweakState.Applied, now);
+        }
+        if (plan is not null)
+        {
+            state.Power = plan;
+            foreach (var id in plan.Claims.Select(c => c.TweakId).Distinct()) state.SetApplied(id, TweakState.Applied, now);
+        }
+        var count = values.Count + (plan is null ? 0 : 1);
+        if (count > 0) store.Save(state);
+        return count;
+    }
+
     // ---------- Valorant Optimizer backups ----------
 
     /// <summary>Copies the originals into RemedyOs's state. Changes no Windows setting, and never replaces an original.</summary>
@@ -372,6 +447,8 @@ public sealed class OptimizationEngine(
         {
             var (tweak, change) = tweaks.SelectMany(t => t.Definition.Registry, (t, c) => (t, c)).FirstOrDefault(x => x.t.AddressOf(x.c).Equals(value.Address));
             if (!state.AddBaseline(BaselineEntry.Capture(value.Address, value.Original, tweak?.Id, change?.Merge, now, SourceLegacy))) continue;
+            // An original from a change by hand in between is newer, so it is not the first one
+            state.Items.RemoveAll(i => i.Kind == RegFile.ValueKind && RegFile.ParseTarget(i.Target).Equals(value.Address));
             values++;
             if (tweak is not null) state.SetApplied(tweak.Id, TweakState.Applied, now);
         }
@@ -382,9 +459,14 @@ public sealed class OptimizationEngine(
         return true;
     }
 
+    /// <summary>Restoring deletes the managed plan. The id can come from a file, so it only counts for a plan that has one of our names.</summary>
+    private bool IsOurCopy(Guid plan) => power.List().Any(p => p.Id == plan && p.Name is PlanName or SourceLegacy or "Valorant G6KF");   // the last one is from version 1.0.0
+
     private bool AdoptPlan(StateDocument state, LegacyState legacy, List<TweakInstance> tweaks, DateTimeOffset now)
     {
         if (legacy.ManagedPlan is not { } managed || !power.Exists(managed)) return false;
+        // Only administrators can write the backup in the registry, so there the plan may also have been renamed
+        if (LegacyReader.ReadInstalled(registry)?.Fingerprint != legacy.Fingerprint && !IsOurCopy(managed)) return false;
         var original = legacy.OriginalPlan is { } saved && power.Exists(saved) ? saved : PowerPlanExtensions.Balanced;
         state.Power = new PowerBaseline { OriginalPlan = original, SourcePlan = original, ManagedPlan = managed, Source = SourceLegacy };
         // The old state does not say which power tweaks were chosen. Claim those whose values the copy really has and the source does not.

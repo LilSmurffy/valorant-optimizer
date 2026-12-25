@@ -1,8 +1,8 @@
-using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using RemedyOs.Core;
 using RemedyOs.Recovery;
+using RemedyOs.Security;
 
 namespace RemedyOs.Management;
 
@@ -13,6 +13,8 @@ public sealed class ManagementSystem
     public AppManager Apps { get; }
     public StartupHandler Startup { get; }
     public RegistryBrowser Registry { get; }
+    /// <summary>The registry values that belong in a snapshot: those the tweaks can change.</summary>
+    public IReadOnlyList<(RegistryAddress Address, string Label)> Watched { get; init; } = [];
 
     /// <param name="overlay">The registry in memory, in the sandbox only.</param>
     public ManagementSystem(IRegistry registry, OverlayRegistry? overlay, StateStore machine, StateStore user, IChangeLock changeLock, TimeProvider clock)
@@ -47,21 +49,11 @@ public sealed record ItemRequest(IReadOnlyList<ItemChange>? Apply, IReadOnlyList
         var bytes = JsonSerializer.SerializeToUtf8Bytes(this, Json);
         var file = Path.Combine(folder, $"request-{Guid.NewGuid():N}.json");
         File.WriteAllBytes(file, bytes);
-        return (file, Convert.ToHexString(SHA256.HashData(bytes)));
+        return (file, ApprovedFile.Hash(bytes));
     }
 
-    public static ItemRequest Load(string file, string sha256)
-    {
-        byte[] bytes;
-        using (var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read))
-        {
-            if (stream.Length > MaxBytes) throw new InvalidDataException("The request is too large.");
-            bytes = new byte[stream.Length];
-            stream.ReadExactly(bytes);
-        }
-        if (!CryptographicOperations.FixedTimeEquals(SHA256.HashData(bytes), Convert.FromHexString(sha256))) throw new InvalidDataException("The request was changed after you approved it. Nothing was done.");
-        return JsonSerializer.Deserialize<ItemRequest>(bytes, Json) ?? throw new InvalidDataException("The request is empty.");
-    }
+    public static ItemRequest Load(string file, string sha256) =>
+        JsonSerializer.Deserialize<ItemRequest>(ApprovedFile.Read(file, MaxBytes, sha256), Json) ?? throw new InvalidDataException("The request is empty.");
 
     public IReadOnlyList<TweakOutcome> Run(ItemEngine engine) =>
         [.. Apply is { Count: > 0 } ? engine.Apply(Apply, SettingScope.Machine) : [], .. RestoreAll || Restore is { Count: > 0 } ? engine.Restore(RestoreAll ? null : Restore, SettingScope.Machine) : []];

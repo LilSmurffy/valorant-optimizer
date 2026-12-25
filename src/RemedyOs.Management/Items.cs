@@ -75,9 +75,9 @@ public sealed class ItemEngine(IReadOnlyDictionary<ItemKind, IItemHandler> handl
     {
         var list = new List<ChangedItem>();
         foreach (var scope in new[] { SettingScope.User, SettingScope.Machine })
-            foreach (var item in Store(scope).Load().Items)
+            foreach (var item in Store(scope).View().Items)
             {
-                if (!Enum.TryParse<ItemKind>(item.Kind, out var kind) || !handlers.ContainsKey(kind)) continue;
+                if (!IsMine(item, scope, out var kind)) continue;
                 string? now;
                 try { now = Read(new(kind, item.Target)); } catch (Exception e) when (e is not OutOfMemoryException) { now = "cannot be read"; }
                 list.Add(new(new(kind, item.Target), item.Label, item.Original, now, scope, item.Captured));
@@ -103,11 +103,58 @@ public sealed class ItemEngine(IReadOnlyDictionary<ItemKind, IItemHandler> handl
         using var held = changeLock.Take();
         var store = Store(scope);
         var state = store.Load();
-        var work = state.Items.Where(i => Enum.TryParse<ItemKind>(i.Kind, out var kind) && handlers.ContainsKey(kind) && (ids is null || ids.Contains(new ItemId(kind, i.Target)))).ToList();
+        var work = state.Items.Where(i => IsMine(i, scope, out var kind) && (ids is null || ids.Contains(new ItemId(kind, i.Target)))).ToList();
         // Newest first: a value goes back before the key it was made in is removed
         work.Reverse();
         return [.. work.Select(i => ApplyOne(new(Enum.Parse<ItemKind>(i.Kind), i.Target, i.Original, i.Label), store, state, ActionRestore))];
     }
+
+    /// <summary>
+    /// False for kinds this version does not know, and for things that do not belong to this record. Any program of the
+    /// user can write the per-user record, so it must not be able to steer a machine-wide change.
+    /// </summary>
+    private bool IsMine(ItemOriginal item, SettingScope scope, out ItemKind kind)
+    {
+        try { return Enum.TryParse(item.Kind, out kind) && handlers.TryGetValue(kind, out var handler) && handler.ScopeOf(item.Target) == scope; }
+        catch (FormatException) { kind = default; return false; }
+    }
+
+    // ---------- Originals from a recovery file ----------
+
+    /// <summary>The originals of a recovery file that this record does not have yet, and that differ from Windows now.</summary>
+    /// <param name="left">How many cannot be used: protected, unknown, or for something that is not on this PC.</param>
+    public IReadOnlyList<ItemOriginal> FindMissing(IEnumerable<ItemOriginal> originals, SettingScope scope, out int left)
+    {
+        var state = Store(scope).View();
+        var list = new List<ItemOriginal>();
+        left = 0;
+        foreach (var item in originals)
+        {
+            if (!IsMine(item, scope, out var kind)) { left++; continue; }
+            if (state.Items.Exists(i => IsSame(i, item.Kind, item.Target)) || HeldByTweak(state, kind, item.Target) is not null) continue;
+            string? now;
+            try { if (Handler(kind).Refuse(item.Target, item.Original) is not null) { left++; continue; } now = Handler(kind).Read(item.Target); }
+            catch (Exception e) when (e is not OutOfMemoryException) { left++; continue; }
+            if (now != item.Original) list.Add(item);
+        }
+        return list;
+    }
+
+    /// <summary>Takes originals over from a recovery file. Changes nothing in Windows, and never replaces an original.</summary>
+    public int TakeOver(IEnumerable<ItemOriginal> originals, SettingScope scope)
+    {
+        using var held = changeLock.Take();
+        var state = Store(scope).Load();
+        var missing = FindMissing(originals, scope, out _);
+        state.Items.AddRange(missing);
+        if (missing.Count > 0) Store(scope).Save(state);
+        return missing.Count;
+    }
+
+    private static bool IsSame(ItemOriginal item, string kind, string target) => item.Kind == kind && string.Equals(item.Target, target, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The original a tweak already holds for the same registry value. A value has one original, or undoing both would end at the wrong one.</summary>
+    private static BaselineEntry? HeldByTweak(StateDocument state, ItemKind kind, string target) => kind == ItemKind.RegistryValue ? state.FindBaseline(RegFile.ParseTarget(target)) : null;
 
     private TweakOutcome ApplyOne(ItemChange change, StateStore store, StateDocument state, string action)
     {
@@ -115,9 +162,10 @@ public sealed class ItemEngine(IReadOnlyDictionary<ItemKind, IItemHandler> handl
         var handler = Handler(change.Kind);
         if (handler.Refuse(change.Target, change.Value) is { } why) return Finish(OutcomeKind.Failed, why);
 
-        bool IsThis(ItemOriginal i) => i.Kind == change.Kind.ToString() && string.Equals(i.Target, change.Target, StringComparison.OrdinalIgnoreCase);
+        bool IsThis(ItemOriginal i) => IsSame(i, change.Kind.ToString(), change.Target);
         string? before = null;
         bool wrote = false, added = false;
+        var byTweak = HeldByTweak(state, change.Kind, change.Target);
         try
         {
             before = handler.Read(change.Target);
@@ -126,7 +174,12 @@ public sealed class ItemEngine(IReadOnlyDictionary<ItemKind, IItemHandler> handl
                 state.Items.RemoveAll(i => IsThis(i) && i.Original == change.Value);
                 return Finish(OutcomeKind.AlreadyFine, "Windows already has this state.");
             }
-            if (!state.Items.Exists(IsThis))
+            if (byTweak is not null)
+            {
+                // The tweak looks after one part of the text only. From now on the whole value goes back
+                if (byTweak.MergePattern is not null) state.Baseline[state.Baseline.IndexOf(byTweak)] = byTweak with { MergePattern = null };
+            }
+            else if (!state.Items.Exists(IsThis))
             {
                 state.Items.Add(new() { Kind = change.Kind.ToString(), Target = change.Target, Label = change.Label, Original = before, Captured = clock.GetUtcNow() });
                 added = true;
@@ -146,6 +199,7 @@ public sealed class ItemEngine(IReadOnlyDictionary<ItemKind, IItemHandler> handl
                 try { if (handler.Read(change.Target) != before) handler.Write(change.Target, before); }
                 catch (Exception again) when (again is not OutOfMemoryException) { back = false; }
             if (added && back) state.Items.RemoveAll(IsThis);
+            if (back && byTweak is { MergePattern: not null } && state.FindBaseline(byTweak.Address) is { } whole) state.Baseline[state.Baseline.IndexOf(whole)] = byTweak;
             return Finish(OutcomeKind.Failed, e.Message + (!wrote ? "" : back ? " It was put back." : " Putting it back failed too; use Recovery."));
         }
 

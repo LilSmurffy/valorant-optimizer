@@ -30,7 +30,8 @@ exceptions are deleted temporary files, and removed apps that Windows no longer 
 - **Privacy:** 12 settings that Microsoft documents.
 - **Benchmark:** compares this PC with itself before and after a change, and says so when the difference is only noise.
 - **Recovery:** original values are saved before the first change and are never overwritten. Restore one thing or all,
-  take snapshots, export recovery files, or take over a Valorant Optimizer backup.
+  take snapshots, make restore points, export and import recovery files, repair a damaged record, or take over a Valorant
+  Optimizer backup. The [recovery guide](docs/RECOVERY.md) also covers a PC that no longer starts.
 - **Registry:** a careful editor with undo, hidden until you switch on advanced mode.
 
 | You see every change first | Each tweak can be undone |
@@ -80,8 +81,9 @@ Everything works, but changes happen in memory only. The command line tool can d
 .\remedyos-cli.exe status
 .\remedyos-cli.exe plan --profile Gaming
 .\remedyos-cli.exe apply --profile Gaming --sandbox --yes
-.\remedyos-cli.exe restore
+.\remedyos-cli.exe restore --all --sandbox --yes
 .\remedyos-cli.exe list Services
+.\remedyos-cli.exe check
 ```
 
 `.\remedyos-cli.exe --help` lists all commands. Add `--json` for output a script can read.
@@ -117,7 +119,7 @@ app never promises a number. To test it yourself, play the same game mode before
 
 ## More
 
-[Build and release](docs/BUILDING.md) · [Contribute](CONTRIBUTING.md) · [Security](SECURITY.md) ·
+[Undo and recover](docs/RECOVERY.md) · [Build and release](docs/BUILDING.md) · [Contribute](CONTRIBUTING.md) · [Security](SECURITY.md) ·
 [Changelog](CHANGELOG.md) · [Licence: MIT](LICENSE) · [Third-party notices](THIRD-PARTY-NOTICES.md)
 
 RemedyOs is not affiliated with Microsoft, Riot Games or any other company named here.

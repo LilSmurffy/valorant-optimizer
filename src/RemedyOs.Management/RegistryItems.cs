@@ -11,7 +11,7 @@ public static class RegistryRules
 {
     private static readonly (string Fragment, string Area)[] Rules =
     [
-        (@"\software\remedyos\", "RemedyOs's own saved originals"),
+        (@"\software\remedyos\", "RemedyOs's own saved originals"), (@"\software\valorantoptimizer\", "the saved originals of Valorant Optimizer"),
         (@"hklm\sam\", "Windows accounts"), (@"hklm\security\", "Windows accounts"), (@"hklm\bcd00000000\", "the Windows boot settings"),
         (@"hklm\system\setup\", "Windows setup"), (@"\appxallusersstore\", "Windows servicing"), (@"\windows nt\currentversion\winlogon\", "Windows sign-in"),
     ];

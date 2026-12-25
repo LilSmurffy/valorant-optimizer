@@ -67,8 +67,10 @@ public static class LegacyReader
         return new(address, isText ? RegistryData.Text(original.GetString()!) : RegistryData.DWord(unchecked((int)original.GetInt64())));
     }
 
-    private static bool IsKnown(RegistryAddress address) => KnownValues.Contains(address)
-        || (address.Scope == SettingScope.User && address.Key.Equals(GpuPreferenceKey, StringComparison.OrdinalIgnoreCase));
+    private static bool IsKnown(RegistryAddress address) => KnownValues.Contains(address) || IsGpuPreference(address);
+
+    /// <summary>One value for each program, so games that are gone have one too.</summary>
+    public static bool IsGpuPreference(RegistryAddress address) => address.Scope == SettingScope.User && address.Key.Equals(GpuPreferenceKey, StringComparison.OrdinalIgnoreCase);
 
     private static Guid? ReadGuid(JsonElement root, string name) =>
         root.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String && Guid.TryParse(value.GetString(), out var id) ? id : null;

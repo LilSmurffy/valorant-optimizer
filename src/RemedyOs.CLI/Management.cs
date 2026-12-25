@@ -6,6 +6,7 @@ using RemedyOs.Hardware;
 using RemedyOs.Management;
 using RemedyOs.Optimization;
 using RemedyOs.Recovery;
+using RemedyOs.Security;
 
 namespace RemedyOs.CLI;
 
@@ -15,7 +16,7 @@ public enum ListKind { Services, Tasks, Startup, Features, Apps, NewAccountApps,
 
 public static partial class Program
 {
-    private static void AddManagement(RootCommand root, Option<bool> yes)
+    private static void AddManagement(RootCommand root, Option<bool> yes, Option<bool> pointFirst)
     {
         var what = new Argument<ListKind>("what") { Description = "What to list." };
         var list = new Command("list", "Show services, tasks, startup apps, features, apps, network, drives and more. Changes nothing.") { what };
@@ -30,12 +31,14 @@ public static partial class Program
             var change = new ItemChange(p.GetValue(kind), p.GetValue(target)!, p.GetValue(value), p.GetValue(target)!);
             if (s.Manage.Items.Refuse(change) is { } why) throw new InvalidOperationException(why);
             if (!Confirm($"{change.Label}: {ItemEngine.Show(s.Manage.Items.Read(change.Id))} → {ItemEngine.Show(change.Value)}. Continue?", p.GetValue(yes))) { Console.WriteLine("Nothing was changed."); return Ok; }
+            if (p.GetValue(pointFirst)) await RequireRestorePointAsync(s);
             return Report(p, await Coordinator(s).ApplyItemsAsync([change]));
-        }, kind, target, value, yes));
+        }, kind, target, value, yes, pointFirst));
 
         var output = new Option<DirectoryInfo?>("--folder") { Description = "Where to write it. Default: Documents\\RemedyOs." };
         var compare = new Option<FileInfo?>("--compare") { Description = "Show what is different from an earlier snapshot, instead of taking one." };
-        root.Add(Command("snapshot", "Save how services, tasks, startup apps, features, DNS and the page file are now.", (p, s) => SnapshotAsync(p, s, p.GetValue(output), p.GetValue(compare)), output, compare));
+        var goBack = new Option<FileInfo?>("--restore") { Description = "Go back to an earlier snapshot. Shows the list first." };
+        root.Add(Command("snapshot", "Save how services, tasks, startup apps, features, DNS, the page file and the registry values of tweaks are now.", (p, s) => p.GetValue(goBack) is { } file ? GoBackAsync(p, s, file, p.GetValue(yes), p.GetValue(pointFirst)) : SnapshotAsync(p, s, p.GetValue(output), p.GetValue(compare)), output, compare, goBack, yes, pointFirst));
         root.Add(Command("restore-point", "Ask Windows to make a restore point.", async (p, s) => Report(p, [await Coordinator(s).CreateRestorePointAsync()])));
 
         var host = new Argument<string>("target") { Description = "A name or address, for example 1.1.1.1." };
@@ -70,6 +73,21 @@ public static partial class Program
         var hash = new Option<string>("--sha256") { Required = true };
         worker.Add(Command("items", "", (p, s) => Task.FromResult(Report(p, ItemRequest.Load(p.GetValue(request)!.FullName, p.GetValue(hash)!).Run(s.Manage.Items))), request, hash));
         worker.Add(Command("restore-point", "", (p, s) => Task.FromResult(Report(p, [s.CreateRestorePoint()]))));
+
+        var startOver = new Option<bool>("--start-over");
+        worker.Add(Command("repair", "", (p, s) => Task.FromResult(Report(p, [s.Engine.RepairRecord(SettingScope.Machine, p.GetValue(startOver))])), startOver));
+        // Without a file: the backup that Valorant Optimizer left in the registry
+        var file = new Option<FileInfo?>("--file");
+        var fileHash = new Option<string?>("--sha256");
+        worker.Add(Command("import", "", async (p, s) =>
+        {
+            var context = await s.DetectAsync();
+            if (p.GetValue(file) is { } from) s.Import(RecoveryFile.Parse(ApprovedFile.Read(from.FullName, RecoveryFile.MaxBytes, p.GetValue(fileHash) ?? throw new InvalidOperationException("--sha256 is missing."))), context, SettingScope.Machine);
+            else s.Engine.ImportLegacy(LegacyReader.ReadInstalled(s.Registry), context, SettingScope.Machine);
+            return Ok;
+        }, file, fileHash));
+        var plan = new Option<FileInfo>("--file") { Required = true };
+        worker.Add(Command("import-plan", "", async (p, s) => Report(p, [await s.ImportPlanAsync(ApprovedFile.Read(p.GetValue(plan)!.FullName, PowerPlanFile.MaxBytes, p.GetValue(hash)!))]), plan, hash));
 
         var game = new Option<string>("--game") { Required = true };
         var process = new Option<string>("--process") { Required = true };
@@ -123,7 +141,7 @@ public static partial class Program
                 Console.WriteLine($"  Promised to programs: {Gb(memory.Commit)} of {Gb(memory.CommitLimit)}. Page file: {PageFileHandler.Describe(system.Manage.Items.Read(new(ItemKind.PageFile, PageFileHandler.Target)))}");
                 return Table([.. (await MemoryTools.TopAsync()).Take(20)], p => $"{p.Name,-34} {p.Count,4} {N(p.CpuPercent, " %", "0.0"),16} {p.PrivateBytes >> 20,8} MB");
             case ListKind.StartTimes: return Table(await StartTimes.ReadAsync(), s => $"{s.Started.ToLocalTime():yyyy-MM-dd HH:mm}  desktop after {s.ToDesktop.TotalSeconds:0.0} s, calm after {s.Total.TotalSeconds:0.0} s");
-            default: return Table(system.Manage.Items.Changed(), c => $"{c.Id,-50} was {ItemEngine.Show(c.Original)}, is {ItemEngine.Show(c.Current)}");
+            default: WarnAboutRecords(system); return Table(system.Manage.Items.Changed(), c => $"{c.Id,-50} was {ItemEngine.Show(c.Original)}, is {ItemEngine.Show(c.Current)}");
         }
     }
 
@@ -138,7 +156,7 @@ public static partial class Program
             return Ok;
         }
         var snapshot = await Task.Run(() => Snapshot.Take(system.Manage));
-        Console.WriteLine($"  {snapshot.Items.Count} settings saved to {snapshot.Save(folder?.FullName ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), ProductInfo.Name))}");
+        Console.WriteLine($"  {snapshot.Items.Count} settings saved to {snapshot.Save(folder?.FullName ?? DefaultFolder)}");
         return Ok;
     }
 

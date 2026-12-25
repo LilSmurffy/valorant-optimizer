@@ -25,6 +25,11 @@ public static class ProtectedSettings
         (@"\winre", "Windows Recovery Environment"),
         (@"\recoveryenvironment", "Windows Recovery Environment"),
         (@"\component based servicing", "Windows servicing"),
+        (@"\control\safeboot\", "Safe Mode"),
+        // Both can keep any program from starting, or start another one in its place. Malware uses them against antivirus programs
+        (@"\image file execution options\", "the start of programs"),
+        (@"\silentprocessexit\", "the start of programs"),
+        (@"\appcertdlls\", "code that is loaded into other programs"),
     ];
 
     private static readonly Dictionary<string, string> Services = new(StringComparer.OrdinalIgnoreCase)
@@ -39,6 +44,18 @@ public static class ProtectedSettings
         ["EasyAntiCheat"] = "Easy Anti-Cheat", ["EasyAntiCheat_EOS"] = "Easy Anti-Cheat", ["BEService"] = "BattlEye", ["BEDaisy"] = "BattlEye",
         ["EAAntiCheatService"] = "EA anti-cheat", ["FACEIT"] = "FACEIT anti-cheat", ["FACEITService"] = "FACEIT anti-cheat", ["npggsvc"] = "nProtect GameGuard",
         ["AntiCheatExpert Service"] = "Anti-Cheat Expert", ["AntiCheatExpert Protection"] = "Anti-Cheat Expert", ["PnkBstrA"] = "PunkBuster", ["PnkBstrB"] = "PunkBuster",
+    };
+
+    // Single values in keys that also hold harmless settings
+    private static readonly Dictionary<string, string> Values = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["SmartScreenEnabled"] = "Microsoft Defender SmartScreen", ["EnableSmartScreen"] = "Microsoft Defender SmartScreen", ["ShellSmartScreenLevel"] = "Microsoft Defender SmartScreen",
+        ["EnableWebContentEvaluation"] = "Microsoft Defender SmartScreen", ["SmartScreenPuaEnabled"] = "Microsoft Defender SmartScreen",
+        ["FeatureSettingsOverride"] = "the processor's security fixes", ["FeatureSettingsOverrideMask"] = "the processor's security fixes",
+        ["MitigationOptions"] = "Windows' protection against attacks", ["MitigationAuditOptions"] = "Windows' protection against attacks", ["MoveImages"] = "Windows' protection against attacks",
+        ["DisableExceptionChainValidation"] = "Windows' protection against attacks", ["KernelSEHOPEnabled"] = "Windows' protection against attacks",
+        ["AppInit_DLLs"] = "code that is loaded into other programs", ["LoadAppInit_DLLs"] = "code that is loaded into other programs",
+        ["BootExecute"] = "disk checks at the start of Windows",
     };
 
     // Programs that start with Windows. Looked for in the name of the entry and in its command
@@ -76,6 +93,7 @@ public static class ProtectedSettings
         var path = @"\" + address.Key.ToLowerInvariant() + @"\";
         foreach (var (fragment, area) in Rules)
             if (path.Contains(fragment, StringComparison.Ordinal)) return area;
+        if (Values.TryGetValue(address.ValueName, out var value)) return value;
         if (path.Contains(@"\currentversion\run", StringComparison.Ordinal) || path.Contains(@"\startupapproved\", StringComparison.Ordinal)) return FindStartup(address.ValueName);
 
         const string servicesPart = @"\services\";
@@ -94,6 +112,7 @@ public sealed class GuardedRegistry(IRegistry inner) : IRegistry
     public RegistryData? Read(RegistryAddress address) => inner.Read(address);
     public void Write(RegistryAddress address, RegistryData data) { Guard(address); inner.Write(address, data); }
     public void Delete(RegistryAddress address) { Guard(address); inner.Delete(address); }
+    public void Flush(RegistryAddress address) => inner.Flush(address);
 
     private static void Guard(RegistryAddress address)
     {

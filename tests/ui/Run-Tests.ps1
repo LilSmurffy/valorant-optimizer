@@ -8,7 +8,7 @@
 .PARAMETER Screenshots
   Also saves pictures of the pages to this folder.
 #>
-param([string]$Exe = (Join-Path $PSScriptRoot '..\..\src\RemedyOs.UI\bin\x64\Release\net10.0-windows10.0.26100.0\win-x64\RemedyOs.exe'), [string]$Screenshots, [string[]]$Tests = @('Registry', 'Services', 'Benchmark', 'Optimize', 'Hardware', 'Apps', 'Games', 'Basics', 'Network', 'Recovery'), [int]$AtOnce = 4, [int]$Seconds = 180)
+param([string]$Exe = (Join-Path $PSScriptRoot '..\..\src\RemedyOs.UI\bin\x64\Release\net10.0-windows10.0.26100.0\win-x64\RemedyOs.exe'), [string]$Screenshots, [string[]]$Tests = @('Registry', 'Services', 'Benchmark', 'Optimize', 'Hardware', 'Apps', 'Games', 'Basics', 'Network', 'Recovery', 'Repair'), [int]$AtOnce = 4, [int]$Seconds = 180)
 $ErrorActionPreference = 'Stop'
 Add-Type -TypeDefinition @'
 using System; using System.Runtime.InteropServices; using System.Text;

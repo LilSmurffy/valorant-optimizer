@@ -1,7 +1,9 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using RemedyOs.Core;
 using RemedyOs.Management;
+using RemedyOs.Optimization;
 using RemedyOs.Recovery;
+using RemedyOs.Security;
 using RemedyOs.UI.Pages;
 
 namespace RemedyOs.UI.ViewModels;
@@ -46,6 +48,13 @@ public sealed partial class RecoveryViewModel : ObservableObject
     [ObservableProperty] public partial IReadOnlyList<string> Snapshots { get; private set; } = [];
     [ObservableProperty] public partial bool HasSnapshots { get; private set; }
 
+    [ObservableProperty] public partial string CheckText { get; private set; } = "";
+    [ObservableProperty] public partial IReadOnlyList<BackupProblem> Problems { get; private set; } = [];
+    [ObservableProperty] public partial bool HasProblems { get; private set; }
+    [ObservableProperty] public partial bool CanRepair { get; private set; }
+    private bool _isShown;
+    private int _checks;
+
     public AppState State => _state;
     private string SnapshotFolder => Path.Combine(_state.ExportFolder, "Snapshots");
 
@@ -69,16 +78,33 @@ public sealed partial class RecoveryViewModel : ObservableObject
         RemovedApps = [.. _state.System.Manage.Apps.Removed().OrderByDescending(a => a.Time).Select(a => new RemovedAppRow(a))];
         HasRemovedApps = RemovedApps.Count > 0;
         HasOriginals = rows.Count > 0 || HasItems;
-        HasNoOriginals = !HasOriginals;
-        ShowsOriginals = rows.Count > 0 || HasNoOriginals;
-        CanExport = HasOriginals && !_state.System.IsSandbox;   // sandbox originals are not real, so a file with them would mislead
+        var isReadable = _state.System.Engine.CheckRecords().All(r => r.Condition == RecordCondition.Fine);
+        HasNoOriginals = !HasOriginals && isReadable;
+        ShowsOriginals = rows.Count > 0 || !HasOriginals;
+        CanExport = HasOriginals && isReadable && !_state.System.IsSandbox;   // sandbox originals are not real, so a file with them would mislead
         History = [.. machine.History.Concat(user.History).OrderByDescending(h => h.Time).Take(50).Select(h => new HistoryViewModel(h.Time.ToLocalTime().ToString("g"), $"{h.Action}: {h.Target}", h.Detail, h.Success ? "\uE73E" : "\uEA39"))];
-        HasNoHistory = History.Count == 0;
+        HasNoHistory = History.Count == 0 && isReadable;
         CanImport = LegacyReader.ReadInstalled(_state.System.Registry) is { } legacy && machine.LegacyImport?.Fingerprint != legacy.Fingerprint;
+        if (_isShown) Ui.Run(CheckAsync);
+    }
+
+    /// <summary>Looks whether every saved original can really go back.</summary>
+    public async Task CheckAsync()
+    {
+        var turn = ++_checks;
+        var report = await Task.Run(_state.System.CheckBackups);
+        if (turn != _checks) return;   // a newer check is on its way
+        Problems = report.Problems;
+        HasProblems = Problems.Count > 0;
+        CanRepair = report.Records.Any(r => r.Condition == RecordCondition.Damaged);
+        CheckText = HasProblems ? $"{Problems.Count} problem{(Problems.Count == 1 ? "" : "s")} with the saved originals"
+            : report.Originals switch { 0 => "The record of originals is in order. It is empty.", 1 => "Checked: the saved original can go back.", var n => $"Checked: all {n} saved originals can go back." };
     }
 
     public async Task LoadAsync()
     {
+        _isShown = true;
+        Ui.Run(CheckAsync);
         Snapshots = await Task.Run(() => Directory.Exists(SnapshotFolder) ? Directory.EnumerateFiles(SnapshotFolder, "*.json").Select(f => Path.GetFileName(f)!).OrderDescending().ToList() : []);
         HasSnapshots = Snapshots.Count > 0;
         RestorePointText = await Task.Run(() =>
@@ -95,8 +121,7 @@ public sealed partial class RecoveryViewModel : ObservableObject
 
     public Task ExportAsync() => _state.RunAsync("Could not export", async () =>
     {
-        var engine = _state.System.Engine;
-        var files = await Task.Run(() => RecoveryExport.Write(_state.ExportFolder, engine.LoadState(SettingScope.Machine), engine.LoadState(SettingScope.User), DateTimeOffset.Now));
+        var files = await Task.Run(() => _state.System.ExportRecovery(_state.ExportFolder));
         _state.Notify(NoticeKind.Success, $"{files.Count} recovery file{(files.Count == 1 ? "" : "s")} written", _state.ExportFolder);
     });
 
@@ -115,6 +140,37 @@ public sealed partial class RecoveryViewModel : ObservableObject
         await LoadAsync();
         _state.Notify(outcome.Kind == OutcomeKind.Changed ? NoticeKind.Success : NoticeKind.Warning, outcome.Kind == OutcomeKind.Changed ? "Restore point made" : "No restore point was made", outcome.Detail);
     });
+
+    // ---------- Repair and import ----------
+
+    public IReadOnlyList<RecordHealth> Damaged() => [.. _state.System.Engine.CheckRecords().Where(r => r.Condition == RecordCondition.Damaged)];
+
+    public Task RepairAsync(bool startOver) => _state.RunAsync("Could not repair the saved originals", async () =>
+        await _state.ReportAsync("Repaired", "RemedyOs can change and restore settings again. No setting of Windows was changed.", await _state.Changes.RepairAsync(startOver), "record"));
+
+    /// <summary>What a recovery file would add, or null after an error, which is then already shown.</summary>
+    public async Task<(byte[] Bytes, RecoveryPreview Preview)?> PreviewAsync(string path)
+    {
+        (byte[], RecoveryPreview)? result = null;
+        await _state.RunAsync("Could not read this file", async () =>
+        {
+            if (_state.Context is not { } context) return;
+            result = await Task.Run(() => { var bytes = ApprovedFile.Read(path, RecoveryFile.MaxBytes); return (bytes, _state.System.Preview(RecoveryFile.Parse(bytes), context)); });
+        });
+        return result;
+    }
+
+    public Task ImportAsync(string path, byte[] approved) => _state.RunAsync("Could not import", async () =>
+    {
+        if (_state.Context is not { } context) return;
+        var count = await _state.Changes.ImportAsync(path, approved, context);
+        await _state.RefreshAsync();
+        if (count is null) _state.Notify(NoticeKind.Warning, "Not everything was imported", ChangeCoordinator.Declined);
+        else _state.Notify(NoticeKind.Success, $"{count} original{(count == 1 ? "" : "s")} taken over", "No setting of Windows was changed. You can put them back on this page.");
+    });
+
+    public Task ImportPlanAsync(string path) => _state.RunAsync("Could not import the power plan", async () =>
+        await _state.ReportAsync("Added", "The plan is in Windows again, next to the others. Your present plan is still in use.", [await _state.Changes.ImportPlanAsync(path, ApprovedFile.Read(path, PowerPlanFile.MaxBytes))], "power plan"));
 
     public Task ReinstallAsync(RemovedAppRow row) => _state.RunAsync("Could not install the app", async () =>
     {

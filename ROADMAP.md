@@ -4,7 +4,7 @@ The state of RemedyOs against its project brief. Update this file with every cha
 
 `[x]` works and was tested · `[~]` partly · `[ ]` not built. The app has no buttons for things that are not built.
 
-Last updated: 26 December 2026, version 3.0.0-alpha.1, branch `winpulse-v2`.
+Last updated: 26 December 2026 (after phase 7), version 3.0.0-alpha.1, branch `winpulse-v2`.
 
 ## Phases
 
@@ -16,7 +16,7 @@ Last updated: 26 December 2026, version 3.0.0-alpha.1, branch `winpulse-v2`.
 | 4 | Desktop interface | Done: 14 pages |
 | 5 | All application modules | **Done, with the limits below.** Every module has an engine and a page |
 | 6 | Connect the interface to Windows | **Done.** Everything on screen comes from this PC. Seven real changes were made and undone through the app, see "Tried for real" |
-| 7 | Backup, recovery, safeguards | Built. Single restores were tried for real. "Restore everything" and a real restore point were not |
+| 7 | Backup, recovery, safeguards | **Done, with the limits below.** Guide: [docs/RECOVERY.md](docs/RECOVERY.md). Single restores were tried for real. Everything else was tried in memory only, see "Not tested" |
 | 8 | Test and measure | Done in the sandbox, on one PC. See "Not tested" |
 | 9 | Documentation, packages, GitHub workflows | Portable ZIP and docs done. No installer. Workflows were written but have never run |
 | 10 | Pull request | Not started |
@@ -81,7 +81,21 @@ Last updated: 26 December 2026, version 3.0.0-alpha.1, branch `winpulse-v2`.
 
 **Backup and Recovery**
 - [x] Originals saved once and never overwritten. Restore one or all. History. Export as JSON and .reg
-- [x] Snapshots, Windows restore points, power plan as a file, import from Valorant Optimizer 1.x and 2.x
+- [x] Snapshots of services, tasks, startup apps, features, DNS, page file and the registry values of all tweaks. Compare, go back
+- [x] Import from Valorant Optimizer 1.x and 2.x
+- [x] A damaged or deleted record is noticed, blocks changes, and can be repaired from the copy before the last change
+- [x] Recovery files can be imported again. Every entry is checked, and an original that is still there is never replaced
+- [x] Check that every saved original can go back
+- [x] Restore points: list, make, and make one before a risky change. Without one, that change does not happen
+- [~] Power plan as a file: saving was tried for real, importing was not
+- [x] Everything also on the command line: `check`, `repair`, `restore`, `snapshot`, `export`, `import-recovery`, `export-plan`, `import-plan`
+
+**Safeguards**
+- [x] Originals are on the drive before the first change, and are read back. If that fails, nothing changes
+- [x] The per-user record can only lead to per-user changes, also when RemedyOs runs with administrator rights
+- [x] A value changed by a tweak and by hand has one original, whichever came first
+- [x] Protected areas also cover Safe Mode, SmartScreen, protection against attacks, and keys that can stop or replace programs
+- [x] Files for the administrator helper are tied to what the user approved, and Windows' own libraries come only from System32
 
 **Settings**
 - [x] Theme, refresh time, start page, advanced mode, log, profile export and import, update check (off by default)
@@ -94,8 +108,8 @@ Last updated: 26 December 2026, version 3.0.0-alpha.1, branch `winpulse-v2`.
 ## Next, in this order
 
 1. Decisions by the owner: licence, pushing the branches
-2. Try for real, with approval: removing an app, a Windows feature, the power plan, "Restore everything". And the
-   administrator prompt, on a PC where it is on
+2. Try for real, with approval: removing an app, a Windows feature, the power plan and importing one, repairing a damaged
+   record, "Restore everything". And the administrator prompt, on a PC where it is on
 3. Installer in `Program Files`, code signing
 4. First run of the GitHub workflows
 5. Pull request to `main`
@@ -126,13 +140,17 @@ Every other PC in the tests is **made up** and only checks the rules.
 
 - **These changes for real:** power plan tweaks, removing apps, Windows features, page file, cleaning, everything that
   needs a restart, and "Restore everything". They were only tried in the sandbox, in memory
+- **Recovery for real:** repairing a record, importing a recovery file or a power plan, going back to a snapshot, a power
+  cut in the middle of a change, Safe Mode, and Windows' System Restore. The first four were tried in memory, with
+  records that were damaged on purpose
 - Whether a disabled service stays off after a restart. Windows showed the new state, but the PC was not restarted
 - The administrator prompt. User Account Control is off on the test PC, so Windows never shows it there. Starting
   the helper and reading its result is tested
 - The graphics test, and `bench --compare`. The processor, memory and storage tests ran once, while a game was running
-- The Export recovery files and Open log folder buttons
-- Buttons that open a file window: adding a game, importing a .reg file, opening a profile. The code behind them is
+- The Export recovery files button, which is off in the sandbox, and the Open log folder button. Writing the files is
   covered by unit tests
+- Three buttons that open a file window: adding a game, importing a .reg file, opening a profile. The code behind them is
+  covered by unit tests. The two on the Recovery page are tested in the window
 - Buttons that open a part of Windows, such as Task Manager or System Restore
 - Windows 10, ARM64, AMD processors, AMD graphics, Intel Arc cards, desktop PCs
 - The GitHub workflows. They run the unit tests and build the packages, but not the interface tests
@@ -147,6 +165,8 @@ Every other PC in the tests is **made up** and only checks the rules.
 - **Shader cache size** can only be set in the graphics driver's own program. RemedyOs can empty the cache, not size it.
 - **Microsoft Edge** is not removed. It has its own uninstaller where Microsoft offers one.
 - **Windows start times** are in a log that only administrators may read.
+- **Recovery files are not signed.** RemedyOs cannot tell whether someone edited one. It takes only settings it could change
+  itself, and shows them first.
 - **Portable version:** its folder can be changed by any program you run, and the helper that gets administrator
   rights is in it. An installer in `Program Files` will close this gap.
 - On Windows `RemedyOs.exe` and `remedyos.exe` are the same name, so the command line tool is `remedyos-cli.exe`.

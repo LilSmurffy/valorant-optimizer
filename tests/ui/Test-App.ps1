@@ -11,7 +11,7 @@
   Also saves pictures of the pages to this folder.
 #>
 param(
-    [Parameter(Mandatory)][ValidateSet('Basics', 'Optimize', 'Benchmark', 'Hardware', 'Network', 'Services', 'Apps', 'Registry', 'Recovery', 'Games')][string]$Part,
+    [Parameter(Mandatory)][ValidateSet('Basics', 'Optimize', 'Benchmark', 'Hardware', 'Network', 'Services', 'Apps', 'Registry', 'Recovery', 'Repair', 'Games')][string]$Part,
     [string]$Exe = (Join-Path $PSScriptRoot '..\..\src\RemedyOs.UI\bin\x64\Release\net10.0-windows10.0.26100.0\win-x64\RemedyOs.exe'),
     [string]$Screenshots
 )
@@ -25,6 +25,17 @@ Add-Type -OutputAssembly $game -OutputType ConsoleApplication -TypeDefinition 'c
 $files = Join-Path $script:Data 'Measure'; New-Item -ItemType Directory -Force "$files\Big" | Out-Null
 [IO.File]::WriteAllBytes("$files\Big\a.bin", [byte[]]::new(3MB)); [IO.File]::WriteAllBytes("$files\small.bin", [byte[]]::new(1MB))
 @{ AdvancedMode = $false; Games = @(@{ Id = 'added-0123456789'; Name = $gameName; Executable = $game }) } | ConvertTo-Json -Depth 4 | Set-Content (Join-Path $script:Data 'settings.json')
+
+# A PC whose record of originals is damaged, with the copy from before the last change next to it. Only in the memory of the sandbox
+if ($Part -eq 'Repair') {
+    $entry = @{ Path = 'HKLM\SYSTEM\CurrentControlSet\Control\PriorityControl'; ValueName = 'Win32PrioritySeparation'; Existed = $true; Kind = 'DWord'; Data = '2'; TweakId = 'game-first'; Captured = '2026-01-01T00:00:00+00:00'; Source = 'RemedyOs' }
+    $good = @{ Schema = 1; Baseline = @($entry) } | ConvertTo-Json -Depth 5 -Compress
+    $keys = 'HKEY_LOCAL_MACHINE\SOFTWARE\RemedyOs', 'HKEY_CURRENT_USER\Software\RemedyOs'
+    @('Windows Registry Editor Version 5.00', '', "[$($keys[0])]", '"State"="{ damaged"', ('"State.previous"="{0}"' -f $good.Replace('\', '\\').Replace('"', '\"')),
+        '', "[$($keys[1])]", '"State"=-', '"State.previous"=-', '', '[HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\PriorityControl]', '"Win32PrioritySeparation"=dword:00000026') | Set-Content (Join-Path $script:Data 'sandbox.reg')
+    $other = @{ Path = 'HKCU\Software\Microsoft\GameBar'; ValueName = 'AutoGameModeEnabled'; Existed = $true; Kind = 'DWord'; Data = '77'; TweakId = 'game-mode'; Captured = '2026-01-01T00:00:00+00:00'; Source = 'RemedyOs' }
+    $recovery = Join-Path $script:Data 'my-recovery.json'; @{ Machine = @{ Schema = 1 }; User = @{ Schema = 1; Baseline = @($other) } } | ConvertTo-Json -Depth 6 | Set-Content $recovery
+}
 
 Start-Test $Exe $Screenshots
 try {
@@ -190,7 +201,13 @@ try {
         [void](Wait-For { -not ((Get-Texts) -eq 'Changed by RemedyOs') } 'the mark to go away')
     }
     Step 'Services: disabling a part of Windows needs an extra tick' {
-        Select-Row '*pooler*'; Open-Dialog (Find-Id 'ListOff'); Assert ([bool](Find-Id 'AcceptRisk')) 'No extra tick.'; Click-Dialog 'CloseButton'
+        Select-Row '*pooler*'; Open-Dialog (Find-Id 'ListOff'); Assert ([bool](Find-Id 'AcceptRisk')) 'No extra tick.'
+        # Offered and already ticked, unless Windows makes no restore points on this PC
+        $on = (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore' -ErrorAction SilentlyContinue).RPSessionInterval -ne 0; $box = Find-Id 'RestorePointFirst'
+        Assert ([bool]$box -eq $on) 'The restore point is offered wrongly.'
+        if ($box) { Assert ($box.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Current.ToggleState -eq 'On') 'The restore point is not ticked.' }
+        Shot 'Services-Risk'; Approve-Risk; Wait-Text 'Made 1 change'
+        Select-Row '*pooler*'; Open-Dialog (Wait-For { if (Test-Button 'ListRestore') { Find-Id 'ListRestore' } } 'Restore original'); Click-Dialog 'PrimaryButton'; Wait-Text 'Restored 1 change'
     }
     Step 'Services: security services cannot be changed' {
         Search-List 'MpsSvc'; Select-Row '*irewall*'; foreach ($b in 'ListManual', 'ListOff', 'ListOn') { Assert (-not (Test-Button $b)) "$b is possible for the firewall." }
@@ -263,6 +280,27 @@ try {
         Invoke-Element (Find-Id 'CompareSnapshot'); Wait-Text 'Nothing changed since the snapshot' 40; Shot 'Recovery-Modules'
         Invoke-Element (Find-Id 'MakeRestorePoint'); Wait-Text 'Not available in the sandbox*'
         Invoke-Element (Find-Id 'ExportPlan'); Wait-Text 'Power plan saved'; Assert (@(Get-ChildItem (Join-Path $script:Data 'Files') -Filter *.pow).Count -eq 1) 'No power plan file.'
+    }
+    }
+    if ($Part -eq 'Repair') {
+    Step 'A damaged record is shown on the dashboard and explained on the Recovery page' {
+        Wait-Text 'The saved originals cannot be read'; Invoke-Element (Find-Id 'OpenRecovery'); Wait-Text 'Saved originals are damaged'; Wait-TextOf 'CheckText' '1 problem with the saved originals'
+        Assert (-not (Find-Id 'RestoreAll').Current.IsEnabled) 'There is nothing readable to restore.'; Assert (-not (Find-Name 'None. RemedyOs has nothing to put back.' 'Text')) 'It claims that nothing was saved.'; Shot 'Recovery-Damaged'
+    }
+    Step 'Repair goes back to the copy, and then the original can be restored' {
+        Open-Dialog (Find-Id 'Repair'); Shot 'Recovery-Repair'; Click-Dialog 'PrimaryButton'; Wait-Text 'Repaired 1 record'; Wait-TextOf 'CheckText' 'Checked: the saved original can go back.'
+        Assert (-not (Find-Id 'Repair')) 'Repair is still offered.'; Shot 'Recovery-Repaired'
+        Open-Dialog (Find-Id 'RestoreAll'); Click-Dialog 'PrimaryButton'; Wait-Text 'Restored 1 change'; Wait-Text 'None. RemedyOs has nothing to put back.'
+    }
+    Step 'A recovery file is chosen, reviewed, taken over and restored' {
+        Invoke-Element (Find-Id 'ImportRecovery'); Select-File $recovery
+        [void](Wait-For { Find-Name 'Take over 1 saved original?' } 'the review'); Shot 'Recovery-Import'; Click-Dialog 'PrimaryButton'; Wait-Text '1 original taken over'
+        Open-Dialog (Find-Id 'RestoreAll'); Click-Dialog 'PrimaryButton'; Wait-Text 'Restored 1 change'
+    }
+    Step 'Other files are refused, and a power plan is not really added in the sandbox' {
+        Invoke-Element (Find-Id 'ImportRecovery'); Select-File (Join-Path $script:Data 'settings.json'); Wait-Text 'Could not read this file'; Wait-Text 'This is not a recovery file*'
+        Invoke-Element (Find-Id 'ExportPlan'); Wait-Text 'Power plan saved'; $plan = (Get-ChildItem (Join-Path $script:Data 'Files') -Filter *.pow | Select-Object -First 1).FullName
+        Invoke-Element (Find-Id 'ImportPlan'); Select-File $plan; [void](Wait-For { Find-Name 'Add this power plan to Windows?' } 'the question'); Click-Dialog 'PrimaryButton'; Wait-Text 'Not available in the sandbox*'
     }
     }
     if ($Part -eq 'Games') {

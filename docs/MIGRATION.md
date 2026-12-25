@@ -37,6 +37,7 @@ Its saved originals are the only record of how Windows was set up, so these rule
 
 Do it by hand with `remedyos-cli import-legacy`, or **Recovery > Import** in the app. For a version 1 backup file:
 `remedyos-cli import-legacy --file <path to state.json>`. Because a file can be edited by anyone, only the registry
-values that Valorant Optimizer really used are accepted from it.
+values that Valorant Optimizer really used are accepted from it, and its power plan only counts if it has one of the names
+Valorant Optimizer gave it ("Valorant Optimizer", or "Valorant G6KF" in 1.0.0).
 
 The old tool's Undo keeps working after an import, because its state is untouched.

@@ -21,7 +21,9 @@ dotnet build RemedyOs.slnx -c Release
 
 None of these changes a Windows setting. The interface tests read every setting that a tweak can change before and after, to
 make sure of that. They keep their files in a folder of their own through the variable `REMEDYOS_SANDBOX_FOLDER`, which
-only the sandbox looks at.
+only the sandbox looks at. If that folder has a file `sandbox.reg`, the sandbox starts with these registry values, in memory.
+That is how damaged backups are tried out. The one trace a test leaves: Windows remembers the last folder used in a file
+window.
 
 ### On a real Windows
 

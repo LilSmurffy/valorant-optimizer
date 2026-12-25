@@ -21,12 +21,16 @@ New
 - Vanguard, Easy Anti-Cheat, BattlEye and Windows Security cannot be switched off: not their services, not their startup entries
 - Removes only the user's own temporary files, after showing what they are
 - Snapshots, Windows restore points, profile files, and an update check that is off by default
+- Recovery files can be imported again, and list the commands to go back without RemedyOs. A saved power plan can be imported
+- A damaged or deleted record of originals is noticed, blocks changes, and can be repaired
+- A check whether every saved original can go back, and a tick for a restore point before risky changes
 - Tests for processor, memory, storage, graphics, connection and idle use, which say so when a difference is only noise
 - Advice when User Account Control is off
 
 Changed
 
 - All seven tweaks keep their ids and values
+- Originals are written to the drive and read back before the first change
 - Only machine-wide changes get administrator rights, not the whole program
 - Backups of Valorant Optimizer 1.x and 2.x are taken over, and stay untouched
 - The PowerShell version moved to `legacy`

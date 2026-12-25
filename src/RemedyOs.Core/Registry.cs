@@ -84,6 +84,8 @@ public interface IRegistry
     RegistryData? Read(RegistryAddress address);
     void Write(RegistryAddress address, RegistryData data);
     void Delete(RegistryAddress address);
+    /// <summary>Returns when everything written to this key so far is on the drive.</summary>
+    void Flush(RegistryAddress address) { }
 }
 
 public sealed class WindowsRegistry : IRegistry
@@ -111,6 +113,13 @@ public sealed class WindowsRegistry : IRegistry
         using var hive = Open(address.Scope);
         using var key = hive.OpenSubKey(address.Key, writable: true);
         key?.DeleteValue(address.ValueName, throwOnMissingValue: false);
+    }
+
+    public void Flush(RegistryAddress address)
+    {
+        using var hive = Open(address.Scope);
+        using var key = hive.OpenSubKey(address.Key, writable: true);
+        key?.Flush();
     }
 }
 

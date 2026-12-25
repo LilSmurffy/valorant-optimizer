@@ -54,16 +54,27 @@ public sealed partial class AppState(RemedyOsSystem system, ChangeCoordinator ch
         finally { IsBusy = false; }
     }
 
-    public Task ApplyAsync(IReadOnlyCollection<string> ids) => RunAsync("Could not apply", async () =>
+    /// <summary>False when the user wanted a restore point and Windows has none. Nothing may be changed then.</summary>
+    private async Task<bool> HasRestorePointAsync(bool isWanted)
     {
-        if (Context is not { } context) return;
+        if (!isWanted || await changes.EnsureRestorePointAsync() is not { } why) return true;
+        log.Write($"Nothing was changed, because there is no restore point: {why}");
+        Notify(NoticeKind.Warning, "Nothing was changed, because there is no restore point", why);
+        return false;
+    }
+
+    public Task ApplyAsync(IReadOnlyCollection<string> ids, bool restorePointFirst = false) => RunAsync("Could not apply", async () =>
+    {
+        if (Context is not { } context || !await HasRestorePointAsync(restorePointFirst)) return;
         await ReportAsync("Applied", "Every value was read back from Windows and checked.", await changes.ApplyAsync(ids, context));
     });
 
     public Task RestoreAsync(IReadOnlyCollection<string>? ids) => RunAsync("Could not restore", async () => await ReportAsync("Restored", "Your original settings are back.", await changes.RestoreAsync(ids)));
 
-    public Task ApplyItemsAsync(IReadOnlyList<ItemChange> items) => RunAsync("Could not change this", async () =>
-        await ReportAsync("Made", "Every change was read back from Windows and checked.", await changes.ApplyItemsAsync(items)));
+    public Task ApplyItemsAsync(IReadOnlyList<ItemChange> items, bool restorePointFirst = false) => RunAsync("Could not change this", async () =>
+    {
+        if (await HasRestorePointAsync(restorePointFirst)) await ReportAsync("Made", "Every change was read back from Windows and checked.", await changes.ApplyItemsAsync(items));
+    });
 
     public Task RestoreItemsAsync(IReadOnlyCollection<ItemId> ids) => RunAsync("Could not restore", async () => await ReportAsync("Restored", "The original states are back.", await changes.RestoreItemsAsync(ids)));
 

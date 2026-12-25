@@ -25,11 +25,27 @@ public sealed class RemedyOsSystem
     {
         IsSandbox = sandbox;
         var overlay = sandbox ? new OverlayRegistry(new WindowsRegistry()) : null;
+        if (overlay is not null) Prepare(overlay);
         Registry = new GuardedRegistry(overlay as IRegistry ?? new WindowsRegistry());
         Power = sandbox ? new OverlayPowerPlans(new WindowsPowerPlans()) : new WindowsPowerPlans();
         (_machine, _user, _lock) = (new(Registry, SettingScope.Machine), new(Registry, SettingScope.User), sandbox ? new NoChangeLock() : new SystemChangeLock());
         Engine = new OptimizationEngine(Catalog.LoadBuiltIn(), Registry, Power, _machine, _user, _lock, TimeProvider.System);
-        Manage = new ManagementSystem(Registry, overlay, _machine, _user, _lock, TimeProvider.System);
+        Manage = new ManagementSystem(Registry, overlay, _machine, _user, _lock, TimeProvider.System)
+        {
+            Watched = [.. Engine.Catalog.Tweaks.Where(t => !t.PerGame).SelectMany(t => t.Registry, (t, c) => (c.Address, $"{t.Name}: {c.Name}"))],
+        };
+    }
+
+    /// <summary>
+    /// The sandbox can start with other registry values than this PC has: those in "sandbox.reg" in its folder. That is how
+    /// damaged backups are tried out. Nothing of it is ever written to Windows.
+    /// </summary>
+    private static void Prepare(OverlayRegistry overlay)
+    {
+        var file = Path.Combine(SettingsStore.FolderFor(sandbox: true), "sandbox.reg");
+        if (!File.Exists(file)) return;
+        foreach (var (address, data) in RegFile.Parse(File.ReadAllText(file)).Values.Select(v => (v.Address, v.Data)))
+            if (data is null) overlay.Delete(address); else overlay.Write(address, data);
     }
 
     /// <summary>Needs administrator rights. The result is also in the history, where an unelevated window can read it.</summary>
@@ -37,11 +53,110 @@ public sealed class RemedyOsSystem
     {
         if (IsSandbox) return new(ChangeCoordinator.RestorePoint, OutcomeKind.Skipped, "Not available in the sandbox: a restore point would be real.");
         var (made, detail) = RestorePoints.Create();
+        Log(ChangeCoordinator.RestorePoint, "Windows", detail, SettingScope.Machine, made || detail == RestorePoints.Recent);
+        return new(ChangeCoordinator.RestorePoint, made ? OutcomeKind.Changed : detail == RestorePoints.Recent ? OutcomeKind.AlreadyFine : OutcomeKind.Failed, detail);
+    }
+
+    // ---------- Recovery files ----------
+
+    /// <summary>Writes files with every saved original, for a time when RemedyOs or its record is gone.</summary>
+    public IReadOnlyList<string> ExportRecovery(string folder)
+    {
+        // An unreadable record looks empty, and a file that says "nothing to put back" would be a lie
+        foreach (var store in new[] { _machine, _user }) store.Load();
+        return RecoveryExport.Write(folder, _machine.Load(), _user.Load(), DateTimeOffset.Now, ManualSteps.For);
+    }
+
+    /// <summary>What a recovery file would add: the saved originals this PC no longer has a record of.</summary>
+    public RecoveryPreview Preview(RecoveryFile file, SystemContext context)
+    {
+        var lines = new List<RecoveryLine>();
+        var left = 0;
+        // An old backup holds only values that Valorant Optimizer could change. The reader drops everything else
+        if (file.Legacy is { } legacy)
+        {
+            lines.AddRange(legacy.Values.Where(v => Engine.LoadState(v.Address.Scope).FindBaseline(v.Address) is null).Select(v => new RecoveryLine(v.Address.Scope, v.Address.ToString(), Registry.Read(v.Address)?.ToString() ?? "not there", v.Original?.ToString() ?? "not there")));
+            if (Engine.LoadState(SettingScope.Machine).Power is null && legacy.ManagedPlan is { } old && Power.Exists(old))
+                lines.Add(new(SettingScope.Machine, "Power plan", Power.NameOf(old), Power.NameOf(legacy.OriginalPlan is { } own && Power.Exists(own) ? own : PowerPlanExtensions.Balanced)));
+            return new(lines, 0);
+        }
+        foreach (var scope in new[] { SettingScope.Machine, SettingScope.User })
+        {
+            var (values, plan) = Engine.FindMissing(file.Of(scope), context, scope, out var unknown);
+            var items = Manage.Items.FindMissing(file.Of(scope).Items, scope, out var refused);
+            left += unknown + refused;
+            lines.AddRange(values.Select(v => new RecoveryLine(scope, v.Address.ToString(), Registry.Read(v.Address)?.ToString() ?? "not there", v.Original?.ToString() ?? "not there")));
+            lines.AddRange(items.Select(i => new RecoveryLine(scope, i.Label, ItemEngine.Show(Manage.Items.Read(new(Enum.Parse<ItemKind>(i.Kind), i.Target))), ItemEngine.Show(i.Original))));
+            if (plan is not null) lines.Add(new(scope, "Power plan", Power.NameOf(plan.ManagedPlan), Power.NameOf(plan.SourcePlan)));
+        }
+        return new(lines, left);
+    }
+
+    /// <summary>Takes over what <see cref="Preview"/> showed, for one scope. Changes no setting of Windows.</summary>
+    public int Import(RecoveryFile file, SystemContext context, SettingScope scope)
+    {
+        if (!Preview(file, context).Lines.Any(l => l.Scope == scope)) return 0;
+        // A damaged record is set aside and kept. Its earlier copy is used if there is one
+        if (Engine.CheckRecords().Single(r => r.Scope == scope).Condition == RecordCondition.Damaged) Engine.RepairRecord(scope, startOver: true);
+        var count = file.Legacy is { } legacy ? Engine.ImportLegacy(legacy, context, scope) is { } done ? done.Values + (done.PowerPlan ? 1 : 0) : 0
+            : Engine.TakeOver(file.Of(scope), context, scope) + Manage.Items.TakeOver(file.Of(scope).Items, scope);
+        if (file.Legacy is null && count > 0) Log(ChangeCoordinator.ActionImport, "Recovery file", $"{count} original{(count == 1 ? "" : "s")} taken over. No setting of Windows was changed.", scope);
+        return count;
+    }
+
+    /// <summary>Adds a saved power plan to Windows. Needs administrator rights.</summary>
+    public async Task<TweakOutcome> ImportPlanAsync(byte[] bytes)
+    {
+        if (!PowerPlanFile.IsPlan(bytes)) return new(ChangeCoordinator.ActionPlan, OutcomeKind.Failed, "This is not a saved power plan.");
+        if (IsSandbox) return new(ChangeCoordinator.ActionPlan, OutcomeKind.Skipped, "Not available in the sandbox: Windows would really get the plan.");
+        try
+        {
+            var plan = await ApprovedFile.WithCopyAsync(bytes, ".pow", copy => PowerPlanFile.ImportAsync(copy, Power));
+            var text = $"\"{plan.Name}\" is in Windows again. Your present plan is still in use. You can choose the other one in the power options of the Control Panel.";
+            Log(ChangeCoordinator.ActionPlan, plan.Id.ToString(), text, SettingScope.Machine);
+            return new(ChangeCoordinator.ActionPlan, OutcomeKind.Changed, text);
+        }
+        catch (InvalidOperationException e)
+        {
+            Log(ChangeCoordinator.ActionPlan, "File", e.Message, SettingScope.Machine, success: false);
+            return new(ChangeCoordinator.ActionPlan, OutcomeKind.Failed, e.Message);
+        }
+    }
+
+    private void Log(string action, string target, string detail, SettingScope scope, bool success = true)
+    {
         using var held = _lock.Take();
-        var state = _machine.Load();
-        state.Log(DateTimeOffset.UtcNow, ChangeCoordinator.RestorePoint, "Windows", made, detail);
-        _machine.Save(state);
-        return new(ChangeCoordinator.RestorePoint, made ? OutcomeKind.Changed : OutcomeKind.Skipped, detail);
+        var store = scope == SettingScope.Machine ? _machine : _user;
+        if (store.Check().Condition != RecordCondition.Fine) return;   // what was done is done, also when it cannot be noted
+        var state = store.Load();
+        state.Log(DateTimeOffset.UtcNow, action, target, success, detail);
+        store.Save(state);
+    }
+
+    // ---------- Can everything really go back? ----------
+
+    /// <summary>Looks at every saved original and at the records themselves. Changes nothing.</summary>
+    public BackupReport CheckBackups()
+    {
+        var problems = new List<BackupProblem>();
+        var records = Engine.CheckRecords();
+        foreach (var r in records.Where(r => r.Condition != RecordCondition.Fine))
+            problems.Add(new(r.Condition == RecordCondition.Newer ? "A newer RemedyOs saved the originals" : "Saved originals are damaged",
+                r.Condition == RecordCondition.Newer ? $"{StateStore.Place(r.Scope)}: {r.Problem} Use the newer version to change or restore settings."
+                : $"{StateStore.Place(r.Scope)}: {r.Problem} {(r.HasEarlierCopy ? "There is a copy from just before the last change." : "There is no earlier copy. If you have a recovery file, import it.")} Until this is repaired, RemedyOs changes nothing there."));
+        var count = 0;
+        foreach (var scope in new[] { SettingScope.Machine, SettingScope.User })
+        {
+            var state = Engine.LoadState(scope);
+            count += state.Baseline.Count + state.Items.Count + (state.Power is null ? 0 : 1);
+            foreach (var b in state.Baseline) if (ProtectedSettings.Find(b.Address) is { } area) problems.Add(new($"{b.Address} cannot go back by itself", $"It belongs to {area}, which RemedyOs does not touch. It was: {b.Original?.ToString() ?? "not there"}."));
+            foreach (var a in state.Applied.Where(a => a.State == TweakState.Pending)) problems.Add(new($"A change was interrupted: {a.Id}", "Restore it, or apply it again, on the page Optimize."));
+            if (state.Power is { } power && !Power.Exists(power.SourcePlan))
+                problems.Add(new("Your own power plan was deleted", $"Restoring will use {(Power.Exists(power.OriginalPlan) ? $"\"{Power.NameOf(power.OriginalPlan)}\"" : "Balanced")} instead. If you saved it as a file, import it."));
+        }
+        foreach (var item in Manage.Items.Changed())
+            if (Manage.Items.Refuse(new(item.Id.Kind, item.Id.Target, item.Original, item.Label)) is { } why) problems.Add(new($"{item.Label} cannot go back", $"{why} It was: {ItemEngine.Show(item.Original)}."));
+        return new(count, problems, records);
     }
 
     /// <param name="added">Games the user pointed to.</param>
@@ -58,21 +173,38 @@ public sealed class RemedyOsSystem
     }
 }
 
+/// <param name="Now">What Windows has at the moment.</param>
+public sealed record RecoveryLine(SettingScope Scope, string Name, string Now, string Original);
+/// <param name="Left">Originals in the file that RemedyOs will not take over.</param>
+public sealed record RecoveryPreview(IReadOnlyList<RecoveryLine> Lines, int Left);
+public sealed record BackupProblem(string Title, string Detail);
+/// <param name="Originals">How many originals are saved.</param>
+public sealed record BackupReport(int Originals, IReadOnlyList<BackupProblem> Problems, IReadOnlyList<RecordHealth> Records);
+
 /// <summary>
 /// Makes changes with as few rights as possible: per-user settings in this process, machine-wide ones in an
 /// elevated remedyos-cli.exe, which checks every request again by its own rules.
 /// </summary>
 public sealed class ChangeCoordinator(RemedyOsSystem system, string helperPath)
 {
-    public const string RestorePoint = "Restore point";
+    public const string RestorePoint = "Restore point", ActionImport = "Import", ActionPlan = "Power plan";
     public const string Declined = "Administrator rights were declined. Nothing machine-wide was changed.";
 
     public bool CanChangeMachine => system.IsSandbox || Elevation.IsAdministrator;
+
+    private static StateUnreadableException Unreadable(RecordHealth record) => new(record.Scope, record.Condition, record.Problem);
+
+    /// <summary>Stops before the first change when a record that is needed cannot be read, so that nothing is left half done.</summary>
+    private void RequireRecords(params IEnumerable<SettingScope> scopes)
+    {
+        if (system.Engine.CheckRecords().FirstOrDefault(r => r.Condition != RecordCondition.Fine && scopes.Contains(r.Scope)) is { } bad) throw Unreadable(bad);
+    }
 
     public async Task<IReadOnlyList<TweakOutcome>> ApplyAsync(IReadOnlyCollection<string> ids, SystemContext context)
     {
         var plan = system.Engine.Plan(ids, context);
         if (plan.Problems.Count > 0) return [.. plan.Problems.Select(p => new TweakOutcome(p.Id, OutcomeKind.Failed, p.Message))];
+        RequireRecords(plan.Changes.Select(c => c.Tweak.Definition.Scope));
         var outcomes = new List<TweakOutcome>(await Task.Run(() => system.Engine.Apply(ids, context, SettingScope.User)));
         var machine = plan.Changes.Where(c => c.Tweak.Definition.RequiresAdministrator).Select(c => c.Id).ToList();
         if (machine.Count == 0 || CanChangeMachine) outcomes.AddRange(await Task.Run(() => system.Engine.Apply(ids, context, SettingScope.Machine)));
@@ -83,8 +215,14 @@ public sealed class ChangeCoordinator(RemedyOsSystem system, string helperPath)
     /// <param name="ids">Null restores everything.</param>
     public async Task<IReadOnlyList<TweakOutcome>> RestoreAsync(IReadOnlyCollection<string>? ids)
     {
-        var outcomes = new List<TweakOutcome>(await Task.Run(() => system.Engine.Restore(ids, SettingScope.User)));
-        if (ids is null) outcomes.AddRange(await Task.Run(() => system.Manage.Items.Restore(null, SettingScope.User)));
+        // What can go back goes back, also when one of the two records is damaged. That one is reported
+        var bad = system.Engine.CheckRecords().Where(r => r.Condition != RecordCondition.Fine).ToList();
+        var outcomes = new List<TweakOutcome>(bad.Select(r => new TweakOutcome(StateStore.Place(r.Scope), OutcomeKind.Failed, Unreadable(r).Message)));
+        if (bad.TrueForAll(r => r.Scope != SettingScope.User))
+        {
+            outcomes.AddRange(await Task.Run(() => system.Engine.Restore(ids, SettingScope.User)));
+            if (ids is null) outcomes.AddRange(await Task.Run(() => system.Manage.Items.Restore(null, SettingScope.User)));
+        }
         var state = system.Engine.LoadState(SettingScope.Machine);
         var machine = state.Applied.Select(a => a.Id).Concat(state.Baseline.Select(b => b.TweakId ?? b.Address.ToString()))
             .Concat(state.Power is null ? [] : state.Power.Claims.Select(c => c.TweakId).Append("power-plan"))
@@ -103,6 +241,7 @@ public sealed class ChangeCoordinator(RemedyOsSystem system, string helperPath)
     public async Task<IReadOnlyList<TweakOutcome>> ApplyItemsAsync(IReadOnlyList<ItemChange> changes)
     {
         var items = system.Manage.Items;
+        RequireRecords(changes.Select(c => items.ScopeOf(c)));
         var outcomes = new List<TweakOutcome>(await Task.Run(() => items.Apply(changes, SettingScope.User)));
         var machine = changes.Where(c => items.ScopeOf(c) == SettingScope.Machine).ToList();
         if (machine.Count == 0) return outcomes;
@@ -114,16 +253,54 @@ public sealed class ChangeCoordinator(RemedyOsSystem system, string helperPath)
     public async Task<IReadOnlyList<TweakOutcome>> RestoreItemsAsync(IReadOnlyCollection<ItemId> ids)
     {
         var items = system.Manage.Items;
-        var outcomes = new List<TweakOutcome>(await Task.Run(() => items.Restore(ids, SettingScope.User)));
-        var machine = items.Changed().Where(c => c.Scope == SettingScope.Machine && ids.Contains(c.Id)).ToList();
+        var changed = items.Changed().Where(c => ids.Contains(c.Id)).ToList();
+        RequireRecords(changed.Select(c => c.Scope));
+        var outcomes = new List<TweakOutcome>(changed.Exists(c => c.Scope == SettingScope.User) ? await Task.Run(() => items.Restore(ids, SettingScope.User)) : []);
+        var machine = changed.Where(c => c.Scope == SettingScope.Machine).ToList();
         if (machine.Count == 0) return outcomes;
         if (CanChangeMachine) outcomes.AddRange(await Task.Run(() => items.Restore(ids, SettingScope.Machine)));
         else outcomes.AddRange(await RunRequestAsync(new(null, [.. machine.Select(m => m.Id)]), ItemEngine.ActionRestore, machine.Select(m => m.Label)));
         return outcomes;
     }
 
-    public async Task<TweakOutcome> CreateRestorePointAsync() => CanChangeMachine
-        ? await Task.Run(system.CreateRestorePoint) : (await RunHelperAsync(["worker", "restore-point"], [RestorePoint], [RestorePoint]))[0];
+    public async Task<TweakOutcome> CreateRestorePointAsync()
+    {
+        if (CanChangeMachine) return await Task.Run(system.CreateRestorePoint);
+        var outcome = (await RunHelperAsync(["worker", "restore-point"], [RestorePoint], [RestorePoint]))[0];
+        return outcome.Detail == RestorePoints.Recent ? outcome with { Kind = OutcomeKind.AlreadyFine } : outcome;   // the history only knows good or bad
+    }
+
+    /// <summary>Makes sure there is a recent restore point. Returns why there is none, or null.</summary>
+    public async Task<string?> EnsureRestorePointAsync() =>
+        await CreateRestorePointAsync() is { Kind: OutcomeKind.Failed or OutcomeKind.Skipped } none && !system.IsSandbox ? none.Detail : null;
+
+    /// <summary>Makes damaged records usable again. Changes no setting of Windows.</summary>
+    public async Task<IReadOnlyList<TweakOutcome>> RepairAsync(bool startOver)
+    {
+        var outcomes = new List<TweakOutcome>();
+        foreach (var record in system.Engine.CheckRecords().Where(r => r.Condition == RecordCondition.Damaged))
+            if (record.Scope == SettingScope.User || CanChangeMachine) outcomes.Add(await Task.Run(() => system.Engine.RepairRecord(record.Scope, startOver)));
+            else outcomes.AddRange(await RunHelperAsync(["worker", "repair", .. startOver ? ["--start-over"] : Array.Empty<string>()], [StateStore.ActionRepair], [StateStore.Place(record.Scope)]));
+        return outcomes;
+    }
+
+    /// <summary>Takes originals over from a file the user chose. Returns how many, or null when administrator rights were declined.</summary>
+    public async Task<int?> ImportAsync(string path, byte[] approved, SystemContext context)
+    {
+        var file = RecoveryFile.Parse(approved);
+        var needsMachine = file.Legacy is not null || system.Preview(file, context).Lines.Any(l => l.Scope == SettingScope.Machine);
+        var count = await Task.Run(() => system.Import(file, context, SettingScope.User));
+        if (!needsMachine) return count;
+        if (CanChangeMachine) return count + await Task.Run(() => system.Import(file, context, SettingScope.Machine));
+        int Saved() => system.Engine.LoadState(SettingScope.Machine) is var s ? s.Baseline.Count + s.Items.Count + (s.Power is null ? 0 : 1) : 0;
+        var before = Saved();
+        var code = await Elevation.RunElevatedAsync(helperPath, ["worker", "import", "--file", path, "--sha256", ApprovedFile.Hash(approved)]);
+        return code is null ? null : code == 0 ? count + Saved() - before : throw new InvalidOperationException($"The administrator helper stopped with code {code}.");
+    }
+
+    /// <summary>Adds a saved power plan to Windows, next to the others.</summary>
+    public async Task<TweakOutcome> ImportPlanAsync(string path, byte[] approved) => CanChangeMachine || !PowerPlanFile.IsPlan(approved) ? await system.ImportPlanAsync(approved)
+        : (await RunHelperAsync(["worker", "import-plan", "--file", path, "--sha256", ApprovedFile.Hash(approved)], [ActionPlan], [ActionPlan]))[0];
 
     private async Task<IReadOnlyList<TweakOutcome>> RunRequestAsync(ItemRequest request, string action, IEnumerable<string> names)
     {
@@ -142,6 +319,7 @@ public sealed class ChangeCoordinator(RemedyOsSystem system, string helperPath)
         if (OpenSessions().FirstOrDefault() is { } open) throw new InvalidOperationException($"A session for {open.GameName} was cut off earlier. End it first.");
         var chosen = system.Engine.TemporaryIds(ids, context);
         if (chosen.Count == 0) throw new InvalidOperationException("There is nothing to change for this game: every chosen setting is already in use.");
+        RequireRecords(chosen.Select(c => c.Tweak.Definition.Scope));
         var outcomes = new List<TweakOutcome>();
         var machine = chosen.Where(c => c.Tweak.Definition.Scope == SettingScope.Machine).Select(c => c.Id).ToList();
         Task<int?>? helper = null;
@@ -234,6 +412,6 @@ public sealed class ChangeCoordinator(RemedyOsSystem system, string helperPath)
         // The helper has no window. What it did is in the machine-wide history, which only it could have written.
         var done = system.Engine.LoadState(SettingScope.Machine).History.Where(h => h.Time >= started && actions.Contains(h.Action))
             .Select(h => new TweakOutcome(h.Target, h.Success ? OutcomeKind.Changed : OutcomeKind.Failed, h.Detail)).ToList();
-        return done.Count > 0 ? done : [new("machine-wide settings", OutcomeKind.Failed, $"The administrator helper stopped with code {code}.")];
+        return done.Count > 0 ? done : [new("machine-wide settings", OutcomeKind.Failed, code == 0 ? "The administrator helper finished, but its results could not be read." : $"The administrator helper stopped with code {code}.")];
     }
 }

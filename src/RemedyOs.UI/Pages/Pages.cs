@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Navigation;
 using RemedyOs.Core;
 using RemedyOs.Management;
+using RemedyOs.Recovery;
 using RemedyOs.Optimization;
 using RemedyOs.UI.ViewModels;
 
@@ -41,6 +42,35 @@ public sealed partial class RecoveryPage : Page
     protected override void OnNavigatedTo(NavigationEventArgs e) => Ui.Run(Model.LoadAsync);
     private void OnExport(object sender, RoutedEventArgs e) => Ui.Run(() => Model.ExportAsync());
     private void OnExportPlan(object sender, RoutedEventArgs e) => Ui.Run(Model.ExportPlanAsync);
+    private void OnImportPlan(object sender, RoutedEventArgs e) => Ui.Run(async () =>
+    {
+        if (_state.IsBusy || await Ui.PickFileAsync(".pow") is not { } file) return;
+        if (await Ui.ConfirmAsync(this, "Add this power plan to Windows?", $"{file}\n\nIt is added next to your other plans. RemedyOs does not switch to it. Windows may ask for administrator rights.", "Add")) await Model.ImportPlanAsync(file);
+    });
+
+    private void OnImportRecovery(object sender, RoutedEventArgs e) => Ui.Run(async () =>
+    {
+        if (_state.IsBusy || await Ui.PickFileAsync(".json") is not { } file || await Model.PreviewAsync(file) is not { } found) return;
+        var (lines, left) = found.Preview;
+        var leftOut = left == 0 ? "" : $" {left} left out, because they are protected, unknown or for something that is not on this PC.";
+        if (lines.Count == 0) { _state.Notify(NoticeKind.Info, "There is nothing new in this file", $"RemedyOs already has these originals, or Windows already has these values.{leftOut}"); return; }
+        if (await Ui.ReviewAsync(this, $"Take over {lines.Count} saved original{(lines.Count == 1 ? "" : "s")}?", lines.Select(l => new ReviewLine(l.Name, $"now: {l.Now}  ·  original: {l.Original}")),
+            $"Only use a file that you saved yourself. No setting of Windows changes now: RemedyOs remembers these originals, and you can then put them back. It never replaces an original it already has.{leftOut}{(lines.Any(l => l.Scope == SettingScope.Machine) ? " Windows may ask for administrator rights." : "")}", "Take over"))
+            await Model.ImportAsync(file, found.Bytes);
+    });
+
+    private void OnCheck(object sender, RoutedEventArgs e) => Ui.Run(Model.CheckAsync);
+
+    private void OnRepair(object sender, RoutedEventArgs e) => Ui.Run(async () =>
+    {
+        var damaged = Model.Damaged();
+        if (_state.IsBusy || damaged.Count == 0) return;
+        var isLost = damaged.Any(r => !r.HasEarlierCopy);
+        if (await Ui.ReviewAsync(this, "Repair the saved originals?", damaged.Select(r => new ReviewLine(StateStore.Place(r.Scope), r.Problem, r.HasEarlierCopy ? "RemedyOs goes back to the copy from before its last change." : "There is no earlier copy. RemedyOs begins an empty record.")),
+            "The damaged record is kept under another name. No setting of Windows changes. If you have a recovery file, you can import it afterwards.", "Repair",
+            isLost ? "RemedyOs will no longer know the originals it saved there." : null)) await Model.RepairAsync(startOver: isLost);
+    });
+
     private void OnOpenFolder(object sender, RoutedEventArgs e) => Ui.Run(() => { Ui.OpenFolder(_state.ExportFolder); return Task.CompletedTask; });
     private void OnTakeSnapshot(object sender, RoutedEventArgs e) => Ui.Run(Model.TakeSnapshotAsync);
     private void OnRestorePoint(object sender, RoutedEventArgs e) => Ui.Run(Model.CreateRestorePointAsync);

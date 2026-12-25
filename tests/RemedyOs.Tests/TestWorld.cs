@@ -11,10 +11,15 @@ internal sealed class FaultyRegistry(IRegistry inner) : IRegistry
     public Func<RegistryAddress, bool> Throws { get; set; } = _ => false;
     public Func<RegistryAddress, bool> Ignores { get; set; } = _ => false;
 
+    /// <summary>What happened, in order.</summary>
+    public List<string> Log { get; } = [];
+
     public RegistryData? Read(RegistryAddress address) => inner.Read(address);
+    public void Flush(RegistryAddress address) => Log.Add($"flush {address.Key}");
     public void Write(RegistryAddress address, RegistryData data)
     {
         if (Throws(address)) throw new UnauthorizedAccessException("Access is denied.");
+        Log.Add($"write {address.ValueName}");
         if (!Ignores(address)) inner.Write(address, data);
     }
     public void Delete(RegistryAddress address) { if (Throws(address)) throw new UnauthorizedAccessException("Access is denied."); inner.Delete(address); }
