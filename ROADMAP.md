@@ -4,7 +4,7 @@ The state of RemedyOs against its project brief. Update this file with every cha
 
 `[x]` works and was tested · `[~]` partly · `[ ]` not built. The app has no buttons for things that are not built.
 
-Last updated: 26 December 2026 (after phase 9), version 3.0.0-alpha.1, branch `winpulse-v2`.
+Last updated: 26 December 2026 (phase 10), version 3.0.0-alpha.1, branch `winpulse-v2`.
 
 ## Phases
 
@@ -19,7 +19,7 @@ Last updated: 26 December 2026 (after phase 9), version 3.0.0-alpha.1, branch `w
 | 7 | Backup, recovery, safeguards | **Done, with the limits below.** Guide: [docs/RECOVERY.md](docs/RECOVERY.md). Single restores were tried for real. Everything else was tried in memory only, see "Not tested" |
 | 8 | Test and measure | **Done on one PC.** Clean build, code analysis, all unit and window tests on the packaged build, all benchmarks, and measurements. What was not tried for real is under "Not tested" |
 | 9 | Documentation, packages, GitHub workflows | **Done, with the limits below.** Portable ZIP, installer, checksums, release drafts, user guide. The workflows can only run after a push, so they have never run |
-| 10 | Pull request | Not started |
+| 10 | Pull request | **Open for review:** `winpulse-v2` into `main`. Merging is the owner's decision |
 
 ## Modules
 
@@ -109,11 +109,10 @@ Last updated: 26 December 2026 (after phase 9), version 3.0.0-alpha.1, branch `w
 
 ## Next, in this order
 
-1. Decisions by the owner: licence, pushing the branches
+1. The owner reads the pull request into `main` and decides about merging it
 2. Try for real, with approval: removing an app, a Windows feature, the power plan and importing one, repairing a damaged
    record, "Restore everything". And the administrator prompt, on a PC where it is on
-3. Pull request to `main`, which is also the first run of the GitHub workflows
-4. Code signing
+3. Code signing
 
 ## Tried for real
 
@@ -212,6 +211,6 @@ concept) exists on GitHub, and "Remedy" is used by Remedy Entertainment and BMC.
 
 ## Open decisions
 
-- **Licence.** MIT is proposed. The Windows App SDK terms do not go together with the GPL.
+- **Code signing,** which needs a certificate in the owner's name.
 - **Old install line.** Copies of the old `get.ps1` break when RemedyOs becomes the *latest* release, see
   [docs/MIGRATION.md](docs/MIGRATION.md).
