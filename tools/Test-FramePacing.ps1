@@ -51,13 +51,16 @@ try {
         Start-Sleep -Milliseconds 700
         $t = [FramePacing]::Start($Seconds)
         Start-Sleep -Milliseconds ([int]($Seconds * 500))
-        $c = (Get-Counter '\Processor Information(_Total)\% Processor Performance', '\Processor Information(_Total)\% Performance Limit', '\Thermal Zone Information(*)\Temperature').CounterSamples
+        # CIM classes instead of Get-Counter: counter names are translated on non-English Windows
+        $cpu = Get-CimInstance Win32_PerfFormattedData_Counters_ProcessorInformation -Filter "Name='_Total'" -ErrorAction SilentlyContinue
+        $heat = Get-CimInstance Win32_PerfFormattedData_Counters_ThermalZoneInformation -ErrorAction SilentlyContinue | Measure-Object Temperature -Maximum
         if (-not $all[$p]) { $all[$p] = [Collections.Generic.List[object]]::new() }
         $s = [double[]]$t.Result; [array]::Sort($s)
         $all[$p].Add([pscustomobject]@{
             Avg = ($s | Measure-Object -Average).Average
             P99 = $s[[int]($s.Count * .99)]; P999 = $s[[Math]::Min($s.Count - 1, [int]($s.Count * .999))]
-            Clock = $c[0].CookedValue; Limit = $c[1].CookedValue; TempC = $c[2].CookedValue - 273
+            Clock = $cpu.PercentProcessorPerformance; Limit = $cpu.PercentPerformanceLimit
+            TempC = if ($heat.Maximum -gt 273) { $heat.Maximum - 273 } else { $null }   # many PCs have no such sensor
         })
     }
 }

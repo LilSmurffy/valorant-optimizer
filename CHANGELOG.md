@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.0.0 - 2026-12-25
+
+- Works on other PCs: detects laptop or desktop, CPU, graphics, memory, screens and Valorant
+- One launcher, `Start.cmd`, with a menu and options (`-Action`, `-Only`, `-Yes`)
+- New tweaks: fast graphics card for Valorant, background recording off, Game Mode on
+- Check gives advice: refresh rate, memory, battery, antivirus, cable in the wrong port
+- Originals are now saved inside Windows, separately on each PC. Version 1 is upgraded automatically
+- Added tests. Replaced `Optimize.ps1` and `Undo.ps1`
+
 ## 1.0.0 - 2026-12-25
 
 - New power plan "Valorant G6KF": minimum CPU state 5%, P-core parking off, PCIe power saving off

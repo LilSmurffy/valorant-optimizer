@@ -1,20 +1,79 @@
 {
-  "version": "1.0.0",
-  "powerPlan": {
-    "name": "Valorant G6KF",
-    "settings": [
-      { "name": "Minimum processor state, E-cores (%)", "subgroup": "54533251-82be-4824-96c1-47b60b740d00", "setting": "893dee8e-2bef-41e0-89c6-b55d0929964c", "value": 5 },
-      { "name": "Minimum processor state, P-cores (%)", "subgroup": "54533251-82be-4824-96c1-47b60b740d00", "setting": "893dee8e-2bef-41e0-89c6-b55d0929964d", "value": 5 },
-      { "name": "Unparked cores, P-cores (%)", "subgroup": "54533251-82be-4824-96c1-47b60b740d00", "setting": "0cc5b647-c1df-4637-891a-dec35c318584", "value": 100 },
-      { "name": "PCIe link power saving (0 = off)", "subgroup": "501a4d13-42af-4429-9fd1-a8218c268e20", "setting": "ee12f906-d277-404b-b6da-e5fa1a576df5", "value": 0 }
-    ]
-  },
-  "registry": [
+  "version": "2.0.0",
+  "tweaks": [
     {
-      "name": "Processor scheduling favors the game (Programs) over background services",
+      "id": "cpu-idle",
+      "name": "Let the CPU rest between frames (less heat)",
+      "type": "power",
+      "recommendedFor": ["laptop"],
+      "settings": [
+        { "subgroup": "54533251-82be-4824-96c1-47b60b740d00", "setting": "893dee8e-2bef-41e0-89c6-b55d0929964c", "value": 5 },
+        { "subgroup": "54533251-82be-4824-96c1-47b60b740d00", "setting": "893dee8e-2bef-41e0-89c6-b55d0929964d", "value": 5 }
+      ]
+    },
+    {
+      "id": "p-cores-awake",
+      "name": "Keep the fast P-cores awake",
+      "type": "power",
+      "needs": ["intelHybrid"],
+      "recommendedFor": ["laptop"],
+      "settings": [
+        { "subgroup": "54533251-82be-4824-96c1-47b60b740d00", "setting": "0cc5b647-c1df-4637-891a-dec35c318584", "value": 100 }
+      ]
+    },
+    {
+      "id": "pcie-full-speed",
+      "name": "Turn off power saving on the graphics card link",
+      "type": "power",
+      "recommendedFor": ["any"],
+      "settings": [
+        { "subgroup": "501a4d13-42af-4429-9fd1-a8218c268e20", "setting": "ee12f906-d277-404b-b6da-e5fa1a576df5", "value": 0 }
+      ]
+    },
+    {
+      "id": "game-first",
+      "name": "Favor the game over background services",
+      "type": "registry",
+      "recommendedFor": ["any"],
       "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\PriorityControl",
       "key": "Win32PrioritySeparation",
-      "value": 38
+      "valueType": "DWord",
+      "value": 38,
+      "accept": [2, 38]
+    },
+    {
+      "id": "use-fast-gpu",
+      "name": "Run Valorant on the fast graphics card",
+      "type": "registry",
+      "needs": ["twoGpus", "valorant"],
+      "recommendedFor": ["any"],
+      "path": "HKCU:\\Software\\Microsoft\\DirectX\\UserGpuPreferences",
+      "key": "{valorantExe}",
+      "valueType": "String",
+      "value": "GpuPreference=2;",
+      "merge": "GpuPreference=\\d+;"
+    },
+    {
+      "id": "no-background-recording",
+      "name": "Turn off Xbox background recording",
+      "type": "registry",
+      "recommendedFor": ["any"],
+      "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\GameDVR",
+      "key": "HistoricalCaptureEnabled",
+      "valueType": "DWord",
+      "value": 0,
+      "missingIsOk": true
+    },
+    {
+      "id": "game-mode",
+      "name": "Turn on Windows Game Mode",
+      "type": "registry",
+      "recommendedFor": ["any"],
+      "path": "HKCU:\\Software\\Microsoft\\GameBar",
+      "key": "AutoGameModeEnabled",
+      "valueType": "DWord",
+      "value": 1,
+      "missingIsOk": true
     }
   ]
 }

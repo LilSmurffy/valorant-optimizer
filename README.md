@@ -1,109 +1,114 @@
-# Valorant optimizer for the GIGABYTE G6 KF
+# Valorant Optimizer
 
-Made for: i7-13620H, RTX 4060 Laptop, 16 GB RAM, MSI MAG 276CXF (1080p, 280 Hz).
+Works on Windows 10 and 11, laptop or desktop. It detects the PC, applies only the
+tweaks that fit it, checks that they stuck, and can undo everything.
 
-## What limits your FPS
+It never touches Valorant's files, Vanguard, Secure Boot, TPM or drivers.
 
-Heat, not graphics settings. Measured on 25 December 2026:
+## Use it on any PC
 
-| Check | Result |
+1. Copy the ZIP to the PC and extract it.
+2. Double-click `Start.cmd` and allow administrator rights.
+3. Choose **1** to check the PC, then **2** to apply the recommended tweaks.
+4. Restart Windows once.
+
+The original settings are saved inside Windows on each PC. You can move or delete the
+folder, but keep a copy so you can run Undo.
+
+## Options without the menu
+
+Run these in PowerShell, in this folder:
+
+```powershell
+.\Start.cmd -Action Check
+```
+
+```powershell
+.\Start.cmd -Action Apply -Yes
+```
+
+```powershell
+.\Start.cmd -Action Apply -Only cpu-idle,game-first
+```
+
+```powershell
+.\Start.cmd -Action Undo -Yes
+```
+
+| Option | What it does |
 | --- | --- |
-| Average FPS in the last four sessions (Valorant's own logs) | 216, 209, 287, 273 |
-| Frames at 240 FPS or faster in the latest session | 76% |
-| CPU temperature with 8 busy threads | about 92 °C, and Windows reports the CPU as limited |
-| In-game graphics | already at the lowest settings |
-| Monitor | already at 280 Hz, connected to the RTX 4060 |
+| `-Action Check` | Shows the PC, the tweaks and advice. Changes nothing |
+| `-Action Apply` | Applies the recommended tweaks |
+| `-Action Undo` | Puts every original setting back |
+| `-Action Fps` | Shows your real FPS from Valorant's own logs |
+| `-Action Test` | Compares the old and new power plan in about 35 seconds |
+| `-Only a,b` | Applies only these tweaks. Others from an earlier run are put back |
+| `-Yes` | Skips the Y/N question |
 
-A locked 280 FPS in every fight is not realistic for this CPU. Averaging near 280
-with fewer drops is a fair goal, and cooling is what gets you there.
+## Tweaks
 
-## Do these yourself (biggest gain first)
+| Id | Used on | Evidence |
+| --- | --- | --- |
+| `cpu-idle` | Laptops (optional on desktops) | 5-16% higher average in 4 of 4 synthetic tests on a G6 KF, tested together with `p-cores-awake` |
+| `p-cores-awake` | Intel laptops with P-cores and E-cores (optional on such desktops) | No clear gain alone |
+| `pcie-full-speed` | All PCs | Not measured, same as Windows' High performance plan |
+| `game-first` | All PCs, only if set to favor background services | Documented by Microsoft, not measured |
+| `use-fast-gpu` | PCs with two graphics chips | Makes sure Valorant does not use the slow one |
+| `no-background-recording` | All PCs, only if it was on | Recording uses performance |
+| `game-mode` | All PCs, only if it was off | Windows default |
 
-1. **Cooling.** Lift the back of the laptop, clean the fans and vents, and plug in
-   the original charger. If it still passes 90 °C, have the thermal paste replaced.
-2. **Performance mode and maximum fans.** The fan control app is not installed on
-   this PC. Get "Control Center" from the G6 KF support page on gigabyte.com.
-   Do not use "Control Center S" from the Microsoft Store: that one is from Acer.
-3. **Close Brave before playing.** It was using about 8% of the CPU while idle.
-4. **In Valorant, Settings > Video:**
-   - Display mode: Fullscreen
-   - Multithreaded Rendering: On
-   - NVIDIA Reflex Low Latency: On + Boost
-   - VSync: Off
-   - Max FPS Always: On, **240**. Raise it to 277 once the CPU stays under 85 °C.
-5. **Adaptive-Sync.** Turn it on in the monitor menu, then in NVIDIA Control Panel >
-   Set up G-SYNC. The monitor supports 48-280 Hz, so small FPS dips look smooth.
+AMD CPUs keep their own core parking, because some Ryzen X3D chips need it for games.
 
-## Use the scripts
+Power tweaks go into a new plan called "Valorant Optimizer", copied from the plan the
+PC was using. They only work while plugged in.
 
-Open PowerShell as administrator in this folder.
+## What to expect
 
-Apply the tweaks:
+Tested on one real PC (GIGABYTE G6 KF) and on made-up PC profiles for the rules. Results on
+other PCs will differ. A PC that is already set up well may gain nothing.
 
-```powershell
-powershell -ExecutionPolicy Bypass -File .\Optimize.ps1
-```
+These usually matter more than any tweak, and **Check** points out most of them:
 
-Put everything back:
+- The screen runs below its highest refresh rate
+- The laptop is hot, on battery, or not in its performance mode
+- Only one memory stick, or XMP/EXPO is off
+- The monitor is plugged into the motherboard instead of the graphics card
+- A browser or recorder is running during the game
 
-```powershell
-powershell -ExecutionPolicy Bypass -File .\Undo.ps1
-```
-
-See your real FPS after playing:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\tools\Get-ValorantFps.ps1
-```
-
-## What the scripts change
-
-| Tweak | Before | After | Evidence |
-| --- | --- | --- | --- |
-| Minimum CPU state | 100% | 5% | Higher average in all three tests, see below |
-| P-core parking | Allowed | Off | No clear gain alone, kept because the tested combination won |
-| PCIe power saving | Maximum | Off | Not measured, same as Windows' High performance plan |
-| Processor scheduling | Background services | Programs | Not measured, Microsoft documents it as favoring the app in front |
-
-The first three live in a new power plan called "Valorant G6KF". Your old plans are
-not edited.
-
-The CPU state result comes from `tools\Test-FramePacing.ps1`, a synthetic test. The
-new settings averaged 8%, 16% and 5% more frames than the old plan in three tests. The
-slowest frames (1% lows) did not improve every time. The test is noisy and is not
-Valorant, so trust `Get-ValorantFps.ps1` after a few real matches.
+In Valorant: Multithreaded Rendering on, Reflex On + Boost, VSync off, and a Max FPS
+you can hold.
 
 ## Make a new version
 
-1. Edit `tweaks.json`: change a value, or add a line. Raise `version`.
-2. Change one thing at a time, then run `Optimize.ps1`. It keeps your saved originals.
-3. Play the same game mode and compare with `Get-ValorantFps.ps1`.
-4. Write the result in `CHANGELOG.md`. Remove the tweak if it did not help.
-5. Save the version in Git (change the number and the message):
+1. Edit `tweaks.json`. Raise `version`, then add or change one tweak.
+   - `recommendedFor`: `any`, `laptop` or `desktop`. Leave it empty for optional.
+   - `needs`: `intelHybrid`, `twoGpus`, `valorant`, or nothing.
+2. Run the tests:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\tests\Run-Tests.ps1
+```
+
+3. Apply it, play the same game mode, and compare with `-Action Fps`.
+4. Write the result in `CHANGELOG.md`, then save it in Git:
 
 ```powershell
 git add -A
 ```
 
 ```powershell
-git commit -m "Version 1.1.0: what you changed"
+git commit -m "Version 2.1.0: what you changed"
 ```
 
 ```powershell
-git tag v1.1.0
+git tag v2.1.0
 ```
 
-`git log --oneline` lists your versions. `git checkout v1.0.0 -- tweaks.json` brings
-back the tweaks from version 1.0.0.
+5. Make the ZIP for other PCs:
 
-If you remove a tweak from `tweaks.json`, run `Undo.ps1` first, then `Optimize.ps1`.
-
-## Left out on purpose
-
-- Anything that edits Valorant's files, Vanguard, Secure Boot or TPM (ban or launch risk)
-- Turning off more Windows security for FPS
-- Overclocking and extra voltage: this laptop is already too hot
-- "Network" and "input lag" registry packs: no evidence they help
+```powershell
+git archive --format=zip --prefix=Valorant-Optimizer/ -o ..\Valorant-Optimizer-2.1.0.zip v2.1.0
+```
 
 ## Sources
 
@@ -111,5 +116,3 @@ If you remove a tweak from `tweaks.json`, run `Undo.ps1` first, then `Optimize.p
 - [Microsoft: Win32PrioritySeparation values](https://learn.microsoft.com/en-us/archive/blogs/embedded/master-your-quantum)
 - [NVIDIA: Valorant and Reflex](https://www.nvidia.com/en-us/geforce/campaigns/frames-win-games/valorant/)
 - [Blur Busters: G-SYNC settings](https://www.blurbusters.com/gsync/gsync101-input-lag-tests-and-settings/14/)
-- [MSI: MAG 276CXF datasheet](https://storage-asset.msi.com/datasheet/monitor/us/MAG-276CXF.pdf)
-- [Riot: Vanguard security update](https://www.riotgames.com/en/news/vanguard-security-update-motherboard)
