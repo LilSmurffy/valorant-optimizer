@@ -8,8 +8,8 @@ An open-source, hardware-aware Windows performance, privacy, and optimization su
 Windows is really set to, changes only what you approve, checks every change, and can put every setting back. The
 exceptions are deleted temporary files, and removed apps that Windows no longer has files for.
 
-> **Alpha.** All planned modules are built, but changes were only tried in the sandbox so far, never on a real Windows.
-> The [roadmap](ROADMAP.md) lists what works, what does not, and what was not tested.
+> **Alpha.** All planned modules are built. Seven kinds of changes were made and undone on one real PC. All others were
+> only tried in the sandbox. The [roadmap](ROADMAP.md) lists what works, what does not, and what was not tested.
 
 ![Dashboard with live readings](docs/images/dashboard.png)
 

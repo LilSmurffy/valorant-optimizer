@@ -110,6 +110,7 @@ public sealed partial class RecoveryViewModel : ObservableObject
     public Task CreateRestorePointAsync() => _state.RunAsync("Could not make a restore point", async () =>
     {
         var outcome = await _state.Changes.CreateRestorePointAsync();
+        _state.Record("Asked for", [outcome]);
         await _state.RefreshAsync();
         await LoadAsync();
         _state.Notify(outcome.Kind == OutcomeKind.Changed ? NoticeKind.Success : NoticeKind.Warning, outcome.Kind == OutcomeKind.Changed ? "Restore point made" : "No restore point was made", outcome.Detail);

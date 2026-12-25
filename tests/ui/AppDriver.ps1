@@ -27,7 +27,7 @@ $script:Tree = [Windows.Automation.TreeScope]
 
 function Start-App([string]$Exe, [string[]]$Arguments = @('--sandbox')) {
     $script:Stopped = $false
-    $script:App = Start-Process $Exe -ArgumentList $Arguments -PassThru
+    $script:App = if ($Arguments) { Start-Process $Exe -ArgumentList $Arguments -PassThru } else { Start-Process $Exe -PassThru }
     [void]$script:App.Handle  # without this, Windows PowerShell cannot read the exit code later
     $script:Root = Wait-For { $script:App.Refresh(); if ($script:App.MainWindowHandle -ne 0) { $script:Ae::FromHandle($script:App.MainWindowHandle) } } 'the window'
 }

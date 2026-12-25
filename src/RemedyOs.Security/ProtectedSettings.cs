@@ -37,7 +37,16 @@ public static class ProtectedSettings
         ["TrustedInstaller"] = "Windows servicing", ["CryptSvc"] = "Windows servicing",
         ["vgc"] = "Riot Vanguard", ["vgk"] = "Riot Vanguard",
         ["EasyAntiCheat"] = "Easy Anti-Cheat", ["EasyAntiCheat_EOS"] = "Easy Anti-Cheat", ["BEService"] = "BattlEye", ["BEDaisy"] = "BattlEye",
+        ["EAAntiCheatService"] = "EA anti-cheat", ["FACEIT"] = "FACEIT anti-cheat", ["FACEITService"] = "FACEIT anti-cheat", ["npggsvc"] = "nProtect GameGuard",
+        ["AntiCheatExpert Service"] = "Anti-Cheat Expert", ["AntiCheatExpert Protection"] = "Anti-Cheat Expert", ["PnkBstrA"] = "PunkBuster", ["PnkBstrB"] = "PunkBuster",
     };
+
+    // Programs that start with Windows. Looked for in the name of the entry and in its command
+    private static readonly (string Fragment, string Area)[] StartupRules =
+    [
+        ("riot vanguard", "Riot Vanguard"), ("vgtray", "Riot Vanguard"), ("securityhealth", "Windows Security"), ("windows defender", "Microsoft Defender"),
+        ("easyanticheat", "Easy Anti-Cheat"), ("battleye", "BattlEye"), ("faceit ac", "FACEIT anti-cheat"), ("anticheatexpert", "Anti-Cheat Expert"),
+    ];
 
     // Without these Windows does not start, sign in, connect, install or recover properly
     private static readonly HashSet<string> CoreServices = new(StringComparer.OrdinalIgnoreCase)
@@ -57,12 +66,17 @@ public static class ProtectedSettings
         return Services.GetValueOrDefault(plain) ?? Services.GetValueOrDefault(name) ?? (CoreServices.Contains(plain) || CoreServices.Contains(name) ? "a core part of Windows" : null);
     }
 
+    /// <summary>Why a startup entry may not be switched on or off, or null when it may.</summary>
+    public static string? FindStartup(string name, string command = "") =>
+        StartupRules.FirstOrDefault(r => name.Contains(r.Fragment, StringComparison.OrdinalIgnoreCase) || command.Contains(r.Fragment, StringComparison.OrdinalIgnoreCase)).Area;
+
     /// <summary>The protected area an address belongs to, or null when it may be changed.</summary>
     public static string? Find(RegistryAddress address)
     {
         var path = @"\" + address.Key.ToLowerInvariant() + @"\";
         foreach (var (fragment, area) in Rules)
             if (path.Contains(fragment, StringComparison.Ordinal)) return area;
+        if (path.Contains(@"\currentversion\run", StringComparison.Ordinal) || path.Contains(@"\startupapproved\", StringComparison.Ordinal)) return FindStartup(address.ValueName);
 
         const string servicesPart = @"\services\";
         var at = path.IndexOf(servicesPart, StringComparison.Ordinal);

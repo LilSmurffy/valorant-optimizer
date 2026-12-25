@@ -15,8 +15,8 @@ Last updated: 26 December 2026, version 3.0.0-alpha.1, branch `winpulse-v2`.
 | 3 | Optimization engine | Done: registry and power-plan tweaks, services, tasks, startup apps, Windows features, apps, DNS, page file, single registry values |
 | 4 | Desktop interface | Done: 14 pages |
 | 5 | All application modules | **Done, with the limits below.** Every module has an engine and a page |
-| 6 | Connect the interface to Windows | Reading: done, everything on screen comes from this PC. Changing: built, but only tried in the sandbox |
-| 7 | Backup, recovery, safeguards | Built. A real restore was never tried |
+| 6 | Connect the interface to Windows | **Done.** Everything on screen comes from this PC. Seven real changes were made and undone through the app, see "Tried for real" |
+| 7 | Backup, recovery, safeguards | Built. Single restores were tried for real. "Restore everything" and a real restore point were not |
 | 8 | Test and measure | Done in the sandbox, on one PC. See "Not tested" |
 | 9 | Documentation, packages, GitHub workflows | Portable ZIP and docs done. No installer. Workflows were written but have never run |
 | 10 | Pull request | Not started |
@@ -58,7 +58,7 @@ Last updated: 26 December 2026, version 3.0.0-alpha.1, branch `winpulse-v2`.
 - [~] Classic programs are listed only. Their own uninstaller starts from Windows Settings
 
 **Services and Startup**
-- [x] Startup apps, services, scheduled tasks. Explains them, protects core and security parts, restores each one
+- [x] Startup apps, services, scheduled tasks. Explains them, protects core, security and anti-cheat parts, restores each one
 - [x] Snapshot of everything, and going back to it
 
 **Privacy**
@@ -94,18 +94,39 @@ Last updated: 26 December 2026, version 3.0.0-alpha.1, branch `winpulse-v2`.
 ## Next, in this order
 
 1. Decisions by the owner: licence, pushing the branches
-2. Try real changes and their restore on a PC, with approval: one tweak, one service, one app, DNS. Then the
-   administrator prompt on a PC where it is on
+2. Try for real, with approval: removing an app, a Windows feature, the power plan, "Restore everything". And the
+   administrator prompt, on a PC where it is on
 3. Installer in `Program Files`, code signing
 4. First run of the GitHub workflows
 5. Pull request to `main`
+
+## Tried for real
+
+On 26 December 2026, on the PC below, with the owner's approval and [tests/ui/Test-Real.ps1](tests/ui/Test-Real.ps1). Each
+change was made in the app, checked with Windows' own tools, undone in the app, and checked again.
+
+| Change | Before | During | After |
+| --- | --- | --- | --- |
+| New registry key with one value | not there | there | not there |
+| Tweak "Turn off suggestions and tips", 9 values | 3 on, 2 not set, 4 off | all off | as before |
+| Retail Demo Service | Manual | Disabled | Manual |
+| Scheduled task EduPrintProv | Ready | Disabled | Ready |
+| Startup app of the user | on | off | on, the same 12 bytes |
+| DNS of an adapter that is not connected, IPv4 and IPv6 | automatic | Quad9 | automatic |
+| Game session with a test program | no preference | fast graphics card | no preference |
+
+Exports of these settings before and after are the same, with one exception: Windows keeps an empty `NameServer` entry
+for IPv6 after DNS goes back to automatic. It means "automatic". Windows declined a restore point, because one from the
+last 24 hours was there, and RemedyOs said so.
 
 ## Not tested
 
 Tested on real hardware: one laptop (GIGABYTE G6 KF, Core i7-13620H, RTX 4060, Windows 11 26H2, x64).
 Every other PC in the tests is **made up** and only checks the rules.
 
-- **Changing anything for real.** All apply, remove, clean and restore tests ran in the sandbox, in memory
+- **These changes for real:** power plan tweaks, removing apps, Windows features, page file, cleaning, everything that
+  needs a restart, and "Restore everything". They were only tried in the sandbox, in memory
+- Whether a disabled service stays off after a restart. Windows showed the new state, but the PC was not restarted
 - The administrator prompt. User Account Control is off on the test PC, so Windows never shows it there. Starting
   the helper and reading its result is tested
 - The graphics test, and `bench --compare`. The processor, memory and storage tests ran once, while a game was running

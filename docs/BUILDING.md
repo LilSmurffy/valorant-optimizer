@@ -19,9 +19,21 @@ dotnet build RemedyOs.slnx -c Release
 | `.\tests\ui\Test-Frames.ps1` | Checks the frame times against a program with a known pace. Needs an administrator terminal | 15 s |
 | `.\legacy\tests\Run-Tests.ps1` | The old PowerShell version | 2 s |
 
-No test changes a Windows setting. The interface tests read every setting that a tweak can change before and after, to
+None of these changes a Windows setting. The interface tests read every setting that a tweak can change before and after, to
 make sure of that. They keep their files in a folder of their own through the variable `REMEDYOS_SANDBOX_FOLDER`, which
 only the sandbox looks at.
+
+### On a real Windows
+
+`.\tests\ui\Test-Real.ps1` makes seven harmless changes through the app, checks each one with Windows' own tools, and
+undoes it. Without `-ChangeThisPC` it only rehearses in the sandbox. Read its description first, and run it only on a PC
+whose owner agreed. It needs an administrator terminal that does not belong to an app package: Windows can give such a
+terminal, and everything started from it, a private copy of the user's registry. Changes there look real and are not.
+Because of that, the script refuses to run in one, and asks a Windows service for a second opinion. It takes 3 minutes.
+
+```powershell
+.\tests\ui\Test-Real.ps1 -ChangeThisPC -Startup "<startup app>" -Adapter "<adapter that is not connected>"
+```
 
 If PowerShell refuses to run a script, start it with `powershell -ExecutionPolicy Bypass -File <script>`.
 

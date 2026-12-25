@@ -155,7 +155,7 @@ public sealed partial class GamesViewModel : ObservableObject
             });
             outcomes = await _state.Changes.RunSessionAsync(game, SessionIds(game), _state.Context!, new GameWatch(), progress, stop.Token);
         }
-        finally { (_stopSession, IsSessionRunning) = (null, false); await _state.RefreshAsync(); }
+        finally { (_stopSession, IsSessionRunning) = (null, false); _state.Record($"Session for {game.Name}:", outcomes); await _state.RefreshAsync(); }
         if (outcomes.Where(o => o.Kind is OutcomeKind.Failed or OutcomeKind.Skipped).ToList() is { Count: > 0 } problems) _state.Notify(NoticeKind.Warning, "The session ended, with problems", string.Join(" ", problems.Take(3).Select(p => $"{p.Id}: {p.Detail}")));
         else _state.Notify(NoticeKind.Success, "The session ended", "Your own settings are back.");
     }

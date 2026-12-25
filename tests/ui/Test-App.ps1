@@ -17,6 +17,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'TestKit.ps1')
+. (Join-Path $PSScriptRoot 'ListKit.ps1')
 
 # A "game" of our own: a program that does nothing for a few seconds. And a folder with files of a known size
 $gameName = "RemedyOsTestGame$PID"; $game = Join-Path $script:Data "$gameName.exe"
@@ -24,21 +25,6 @@ Add-Type -OutputAssembly $game -OutputType ConsoleApplication -TypeDefinition 'c
 $files = Join-Path $script:Data 'Measure'; New-Item -ItemType Directory -Force "$files\Big" | Out-Null
 [IO.File]::WriteAllBytes("$files\Big\a.bin", [byte[]]::new(3MB)); [IO.File]::WriteAllBytes("$files\small.bin", [byte[]]::new(1MB))
 @{ AdvancedMode = $false; Games = @(@{ Id = 'added-0123456789'; Name = $gameName; Executable = $game }) } | ConvertTo-Json -Depth 4 | Set-Content (Join-Path $script:Data 'settings.json')
-
-# ---------- Lists ----------
-function Search-List([string]$Text) { Set-Text (Find-Id 'ListSearch') $Text; Start-Sleep -Milliseconds 500 }
-function Wait-List([int]$Seconds = 40) { [void](Wait-For { (($c = Find-Id 'ListCount') -and $c.Current.Name -match '\d') -and -not (Find-Name 'Reading' 'ProgressBar') } 'the list' $Seconds) }
-function Open-Tab([string]$Id) { Select-Element (Find-Id "Tab$Id"); Start-Sleep -Milliseconds 400; Wait-List }
-function Get-Rows { $list = Find-Id 'List'; @($list.FindAll($script:Tree::Children, [Windows.Automation.PropertyCondition]::new($script:Ae::ControlTypeProperty, [Windows.Automation.ControlType]::ListItem))) }
-function Get-Row([string]$Like) { Wait-For { Get-Rows | Where-Object { $_.Current.Name -like $Like } | Select-Object -First 1 } "a row like '$Like'" }
-# The list is read again now and then, which replaces its rows, so look the row up again if it went away meanwhile
-function Select-Row([string]$Like) {
-    foreach ($try in 1..4) {
-        try { (Get-Row $Like).GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).AddToSelection(); Start-Sleep -Milliseconds 200; return } catch { if ($try -eq 4) { throw }; Start-Sleep -Milliseconds 700 }
-    }
-}
-function Escape([string]$Text) { [Management.Automation.WildcardPattern]::Escape($Text) }
-function Test-Button([string]$Id) { (Find-Id $Id).Current.IsEnabled }
 
 Start-Test $Exe $Screenshots
 try {
@@ -210,6 +196,14 @@ try {
         Search-List 'MpsSvc'; Select-Row '*irewall*'; foreach ($b in 'ListManual', 'ListOff', 'ListOn') { Assert (-not (Test-Button $b)) "$b is possible for the firewall." }
         Assert ((Get-TextOf 'ListMore') -like '*Protected: belongs to*') 'It does not say why.'
     }
+    Step 'Startup apps: anti-cheat and Windows Security cannot be switched' {
+        Search-List ''; Open-Tab 'Startup'
+        foreach ($name in 'Riot Vanguard', 'SecurityHealth') {
+            Search-List $name; Start-Sleep -Milliseconds 300; if (-not @(Get-Rows)) { continue }   # not on every PC
+            Select-Row '*'; foreach ($b in 'ListOff', 'ListOn') { Assert (-not (Test-Button $b)) "$b is possible for $name." }
+            Assert ((Get-TextOf 'ListMore') -like '*Protected: belongs to*') 'It does not say why.'; Shot 'Services-Protected'
+        }
+    }
     Step 'Startup apps and tasks: switch one off and restore it' {
         foreach ($tab in 'Startup', 'Tasks') {
             Search-List ''; Open-Tab $tab; Start-Sleep -Milliseconds 300
@@ -286,6 +280,7 @@ try {
         Open-Page 'Games'; $start = Wait-For { Find-Name "Start a session for $gameName" 'Button' } 'our game'
         Open-Dialog $start; Shot 'Games-Session'; if (Find-Id 'AcceptRisk') { Approve-Risk } else { Click-Dialog 'PrimaryButton' }
         Wait-Text 'The settings are on. Start the game now.*'; Start-Process $game -WindowStyle Hidden; Wait-Text 'The game is running.*'; Shot 'Games'; Wait-Text 'The session ended' 25; Wait-Text 'Your own settings are back.'
+        Assert ([bool](Select-String -Path (Join-Path $script:Data 'Logs\remedyos.log') -Pattern "Session for $gameName" -SimpleMatch -Quiet)) 'The session is not in the log.'
     }
     Step 'Closing RemedyOs during a session ends the session first' {
         Open-Dialog (Wait-For { Find-Name "Start a session for $gameName" 'Button' } 'our game'); if (Find-Id 'AcceptRisk') { Approve-Risk } else { Click-Dialog 'PrimaryButton' }

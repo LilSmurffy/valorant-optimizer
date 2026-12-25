@@ -9,7 +9,7 @@ the newest version gets fixes.
 
 - **Protected areas.** Every registry write goes through one check. It refuses Defender, the firewall, Windows Update,
   Secure Boot, TPM, Memory Integrity and Core Isolation, driver signature checks, User Account Control, the recovery
-  environment, Windows servicing, and the services of Vanguard, Easy Anti-Cheat and BattlEye. Services, scheduled tasks,
+  environment, Windows servicing, and the services and startup entries of Vanguard, Easy Anti-Cheat and BattlEye. Services, scheduled tasks,
   apps and Windows features have lists of their own: what Windows needs to start, sign in, connect, update or recover
   cannot be changed.
 - **Few rights.** The app runs without administrator rights. The helper that gets them accepts tweak ids from its own

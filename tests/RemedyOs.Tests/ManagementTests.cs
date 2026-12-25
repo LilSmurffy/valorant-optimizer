@@ -384,6 +384,26 @@ public sealed class SandboxTests
         Assert.Equal(Switch.On, startup.Read(entry.Target));
     }
 
+    [Theory]
+    [InlineData(@"machine\Riot Vanguard", "", true)]
+    [InlineData("Tray", @"""C:\Program Files\Riot Vanguard\vgtray.exe""", true)]
+    [InlineData("SecurityHealth", @"%windir%\system32\SecurityHealthSystray.exe", true)]
+    [InlineData("RiotClient", @"C:\Riot Games\Riot Client\RiotClientServices.exe", false)]
+    [InlineData("Discord", @"C:\Discord\Update.exe", false)]
+    public void Security_and_anti_cheat_keep_starting_with_Windows(string name, string command, bool isProtected) =>
+        Assert.Equal(isProtected, ProtectedSettings.FindStartup(name, command) is not null);
+
+    [Fact]
+    public void Startup_entries_of_anti_cheat_cannot_be_changed_through_the_registry_either()
+    {
+        foreach (var key in new[] { @"Software\Microsoft\Windows\CurrentVersion\Run", @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run" })
+        {
+            Assert.Equal("Riot Vanguard", ProtectedSettings.Find(new(SettingScope.Machine, key, "Riot Vanguard")));
+            Assert.Null(ProtectedSettings.Find(new(SettingScope.User, key, "Discord")));
+        }
+        Assert.Null(ProtectedSettings.Find(new(SettingScope.User, @"Software\Microsoft\Windows\CurrentVersion\GameDVR", "Riot Vanguard")));
+    }
+
     [Fact]
     public void The_registry_page_shows_sandbox_changes()
     {

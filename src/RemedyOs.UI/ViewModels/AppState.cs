@@ -75,9 +75,15 @@ public sealed partial class AppState(RemedyOsSystem system, ChangeCoordinator ch
         Notify(message == ChangeCoordinator.Declined ? NoticeKind.Warning : NoticeKind.Success, "Valorant Optimizer backup", message);
     });
 
-    public async Task ReportAsync(string verb, string success, IReadOnlyList<TweakOutcome> outcomes, string noun = "change")
+    /// <summary>Writes results to the log file, for those who want to see later what happened.</summary>
+    public void Record(string verb, IEnumerable<TweakOutcome> outcomes)
     {
         foreach (var o in outcomes) log.Write($"{verb} {o.Id}: {o.Kind}. {o.Detail}");
+    }
+
+    public async Task ReportAsync(string verb, string success, IReadOnlyList<TweakOutcome> outcomes, string noun = "change")
+    {
+        Record(verb, outcomes);
         await RefreshAsync();
         var failed = outcomes.Where(o => o.Kind == OutcomeKind.Failed).ToList();
         var skipped = outcomes.Where(o => o.Kind == OutcomeKind.Skipped).ToList();

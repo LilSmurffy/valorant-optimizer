@@ -18,6 +18,7 @@ New
 - 13 new tweaks: 12 for privacy, and hardware-accelerated graphics scheduling. Those above low risk need an extra tick
 - Services, scheduled tasks, startup apps, Windows features, Store apps, DNS, page file and single registry values. Each
   change is shown first, and the original is saved
+- Vanguard, Easy Anti-Cheat, BattlEye and Windows Security cannot be switched off: not their services, not their startup entries
 - Removes only the user's own temporary files, after showing what they are
 - Snapshots, Windows restore points, profile files, and an update check that is off by default
 - Tests for processor, memory, storage, graphics, connection and idle use, which say so when a difference is only noise

@@ -1,12 +1,14 @@
 using Microsoft.Win32;
 using RemedyOs.Core;
+using RemedyOs.Security;
 
 namespace RemedyOs.Management;
 
 public static class Switch { public const string On = "Enabled", Off = "Disabled"; }
 
 /// <param name="Source">Where Windows keeps the entry, in words.</param>
-public sealed record StartupEntry(string Target, string Name, string Command, string Source, bool IsEnabled, SettingScope Scope);
+/// <param name="Protected">Why it cannot be switched here, or null.</param>
+public sealed record StartupEntry(string Target, string Name, string Command, string Source, bool IsEnabled, SettingScope Scope, string? Protected);
 
 /// <summary>
 /// Programs that start when you sign in. Turned off the way Task Manager does it: the entry stays, and Windows is told
@@ -38,17 +40,18 @@ public sealed class StartupHandler(IRegistry registry) : IItemHandler
 
     private static string Folder(bool all) => Environment.GetFolderPath(all ? Environment.SpecialFolder.CommonStartup : Environment.SpecialFolder.Startup);
 
-    private static bool Exists(string target)
+    /// <summary>What the entry starts, or null when there is no such entry.</summary>
+    private static string? Command(string target)
     {
         var (place, name) = Split(target);
         switch (place)
         {
-            case "user": using (var key = Registry.CurrentUser.OpenSubKey(RunKey)) return key?.GetValue(name) is not null;
-            case "machine": using (var key = Registry.LocalMachine.OpenSubKey(RunKey)) return key?.GetValue(name) is not null;
-            case "machine32": using (var key = Registry.LocalMachine.OpenSubKey(Run32Key)) return key?.GetValue(name) is not null;
-            case "folder" or "folder-all": return Path.GetFileName(name) == name && File.Exists(Path.Combine(Folder(place == "folder-all"), name));
-            case "app": using (var key = Registry.CurrentUser.OpenSubKey($@"{Packages}\{name}")) return key?.GetValue("State") is int;
-            default: return false;
+            case "user": using (var key = Registry.CurrentUser.OpenSubKey(RunKey)) return key?.GetValue(name)?.ToString();
+            case "machine": using (var key = Registry.LocalMachine.OpenSubKey(RunKey)) return key?.GetValue(name)?.ToString();
+            case "machine32": using (var key = Registry.LocalMachine.OpenSubKey(Run32Key)) return key?.GetValue(name)?.ToString();
+            case "folder" or "folder-all": return Path.GetFileName(name) == name && Path.Combine(Folder(place == "folder-all"), name) is var file && File.Exists(file) ? file : null;
+            case "app": using (var key = Registry.CurrentUser.OpenSubKey($@"{Packages}\{name}")) return key?.GetValue("State") is int ? name : null;
+            default: return null;
         }
     }
 
@@ -56,7 +59,7 @@ public sealed class StartupHandler(IRegistry registry) : IItemHandler
 
     public string? Read(string target)
     {
-        if (Address(target) is not { } address || !Exists(target)) return null;
+        if (Address(target) is not { } address || Command(target) is null) return null;
         var data = registry.Read(address);
         if (Split(target).Place == "app") return data?.Value is 2 or 4 ? Switch.On : Switch.Off;
         // First byte: even is on, odd is off. No value means it was never turned off
@@ -64,7 +67,8 @@ public sealed class StartupHandler(IRegistry registry) : IItemHandler
     }
 
     public string? Refuse(string target, string? value) =>
-        value is not (Switch.On or Switch.Off) ? $"'{value}' is not a state." : Address(target) is null || !Exists(target) ? "This startup entry is not there any more." : null;
+        value is not (Switch.On or Switch.Off) ? $"'{value}' is not a state." : Address(target) is null || Command(target) is not { } command ? "This startup entry is not there any more."
+        : ProtectedSettings.FindStartup(Split(target).Name, command) is { } area ? $"RemedyOs does not change this startup entry: it belongs to {area}." : null;
 
     public WriteResult Write(string target, string? value)
     {
@@ -81,7 +85,7 @@ public sealed class StartupHandler(IRegistry registry) : IItemHandler
     {
         var list = new List<StartupEntry>();
         void Add(string target, string name, string command, string source) =>
-            list.Add(new(target, name, command, source, Read(target) != Switch.Off, ScopeOf(target)));
+            list.Add(new(target, name, command, source, Read(target) != Switch.Off, ScopeOf(target), ProtectedSettings.FindStartup(target, command)));
         void Run(RegistryKey hive, string path, string place, string source)
         {
             using var key = hive.OpenSubKey(path);

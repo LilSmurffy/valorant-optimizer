@@ -39,7 +39,7 @@ public sealed class ServicesViewModel(AppState state) : ItemListViewModel(state,
             {
                 var changed = ListParts.ChangedIds(state);
                 return [.. state.System.Manage.Startup.List().Select(s => new ItemRow(s.Target, s.Name, s.Source, s.IsEnabled ? Switch.On : Switch.Off, ListParts.Lines(s.Command, $"Kept in: {s.Source}"))
-                { Item = new(ItemKind.Startup, s.Target), IsChanged = changed.Contains(new(ItemKind.Startup, s.Target)), IsOn = s.IsEnabled })];
+                { Item = new(ItemKind.Startup, s.Target), IsChanged = changed.Contains(new(ItemKind.Startup, s.Target)), IsOn = s.IsEnabled, CanChange = s.Protected is null, Note = ListParts.Note(s.Protected) })];
             },
             [ListParts.All, ListParts.On, ListParts.Changed],
             [
