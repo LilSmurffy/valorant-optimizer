@@ -1,0 +1,40 @@
+<Page x:Class="RemedyOs.UI.Pages.GraphicsPage" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:RemedyOs.UI.ViewModels" xmlns:c="using:RemedyOs.UI.Controls">
+  <Grid>
+    <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+    <ScrollViewer Style="{StaticResource PageScroll}">
+      <Grid Padding="32,20,32,32">
+      <StackPanel Spacing="8" MaxWidth="{StaticResource PageMaxWidth}">
+        <TextBlock Text="Graphics" Style="{StaticResource PageTitle}" />
+        <ItemsRepeater ItemsSource="{x:Bind Model.Live.Graphics}">
+          <ItemsRepeater.Layout><UniformGridLayout MinItemWidth="300" MinItemHeight="170" MinRowSpacing="12" MinColumnSpacing="12" ItemsStretch="Fill" /></ItemsRepeater.Layout>
+          <ItemsRepeater.ItemTemplate><DataTemplate x:DataType="vm:MetricViewModel"><c:MetricCard Metric="{x:Bind}" /></DataTemplate></ItemsRepeater.ItemTemplate>
+        </ItemsRepeater>
+        <Border Style="{StaticResource Card}"><StackPanel><c:FactList Facts="{x:Bind Model.Cards, Mode=OneWay}" /><c:FactList Facts="{x:Bind Model.Screens, Mode=OneWay}" /></StackPanel></Border>
+        <c:AdviceList Advice="{x:Bind Model.Advice, Mode=OneWay}" />
+
+        <TextBlock Text="Windows graphics settings" Style="{StaticResource SectionTitle}" />
+        <TextBlock Text="{x:Bind Model.Scheduling, Mode=OneWay}" TextWrapping="Wrap" />
+        <c:TweakList Model="{x:Bind Model}" />
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <Button Content="Windows display settings" Click="OnDisplay" AutomationProperties.AutomationId="OpenDisplay" />
+          <Button Content="Windows graphics settings" Click="OnGraphics" AutomationProperties.AutomationId="OpenGraphics" />
+        </StackPanel>
+
+        <TextBlock Text="Shader caches" Style="{StaticResource SectionTitle}" />
+        <TextBlock Text="{x:Bind Model.ShaderCache, Mode=OneWay}" TextWrapping="Wrap" />
+
+        <Expander Header="Undervolting: what it is, and how to do it safely" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Margin="0,12,0,0" AutomationProperties.AutomationId="Undervolting">
+          <StackPanel Spacing="8">
+            <TextBlock TextWrapping="Wrap" Text="Undervolting gives the graphics card a little less voltage for the same clock. It then runs cooler and quieter, and laptops can hold a higher clock for longer. RemedyOs only explains it. It never changes a voltage, clock, fan or temperature limit." />
+            <TextBlock TextWrapping="Wrap" Text="1. Use the tool of the maker: AMD Software for Radeon cards. For NVIDIA cards most people use MSI Afterburner. Many laptops block it." />
+            <TextBlock TextWrapping="Wrap" Text="2. Measure one game first on the Games page, and write down the clock and temperature." />
+            <TextBlock TextWrapping="Wrap" Text="3. Lower the voltage in steps of 25 mV at the clock the card normally reaches. Play for at least half an hour after each step." />
+            <TextBlock TextWrapping="Wrap" Text="4. Flickering, a black screen or a crashed game means that it is too low. Go back two steps." />
+            <TextBlock TextWrapping="Wrap" Text="5. Let the tool load the values at startup only after a week without problems. Every chip is different, so do not copy values from other people." />
+          </StackPanel>
+        </Expander>
+      </StackPanel></Grid>
+    </ScrollViewer>
+    <c:ReviewBar Grid.Row="1" Model="{x:Bind Model}" />
+  </Grid>
+</Page>

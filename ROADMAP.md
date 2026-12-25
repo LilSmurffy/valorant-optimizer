@@ -4,7 +4,7 @@ The state of RemedyOs against its project brief. Update this file with every cha
 
 `[x]` works and was tested · `[~]` partly · `[ ]` not built. The app has no buttons for things that are not built.
 
-Last updated: 25 December 2026, version 3.0.0-alpha.1, branch `winpulse-v2`.
+Last updated: 26 December 2026, version 3.0.0-alpha.1, branch `winpulse-v2`.
 
 ## Phases
 
@@ -12,12 +12,12 @@ Last updated: 25 December 2026, version 3.0.0-alpha.1, branch `winpulse-v2`.
 | --- | --- | --- |
 | 1 | Audit the old project | Done: [docs/LEGACY-AUDIT.md](docs/LEGACY-AUDIT.md) |
 | 2 | Brand and migration strategy | Done: [docs/MIGRATION.md](docs/MIGRATION.md) |
-| 3 | Optimization engine | Done for registry and power-plan tweaks. Services, tasks and apps need new kinds of steps |
-| 4 | Desktop interface | Done for the six pages that exist |
-| 5 | All application modules | **About a third.** See the list below |
-| 6 | Connect the interface to Windows | Done for everything that exists. Nothing is simulated outside the sandbox |
-| 7 | Backup, recovery, safeguards | Done for tweaks. Restore points, services and tasks are missing |
-| 8 | Test and measure | Done for what exists, on one PC. See "Not tested" |
+| 3 | Optimization engine | Done: registry and power-plan tweaks, services, tasks, startup apps, Windows features, apps, DNS, page file, single registry values |
+| 4 | Desktop interface | Done: 14 pages |
+| 5 | All application modules | **Done, with the limits below.** Every module has an engine and a page |
+| 6 | Connect the interface to Windows | Reading: done, everything on screen comes from this PC. Changing: built, but only tried in the sandbox |
+| 7 | Backup, recovery, safeguards | Built. A real restore was never tried |
+| 8 | Test and measure | Done in the sandbox, on one PC. See "Not tested" |
 | 9 | Documentation, packages, GitHub workflows | Portable ZIP and docs done. No installer. Workflows were written but have never run |
 | 10 | Pull request | Not started |
 
@@ -30,47 +30,61 @@ Last updated: 25 December 2026, version 3.0.0-alpha.1, branch `winpulse-v2`.
 
 **Smart Optimization**
 - [x] Balanced, Gaming, Aggressive, Custom. Dry run, preview, risk, compatibility, read-back after applying
-- [x] 8 tweaks: the 7 from Valorant Optimizer with the same ids, plus the advertising id
-- [ ] A separate approval for higher-risk tweaks. All 8 of today's tweaks are low risk
+- [x] 20 tweaks. The 7 from Valorant Optimizer kept their ids
+- [x] Tweaks above low risk need an extra tick before they can be applied
 - [ ] More tweaks, each with a vendor source and a measurement
 
 **Gaming Center**
-- [x] Finds Riot, Steam, Epic Games and Roblox games. Fast graphics card per game. Game Mode. Background recording
+- [x] Finds Riot, Steam, Epic Games, Battle.net (Overwatch), Minecraft and Roblox games. Other games can be added by hand
+- [x] Fast graphics card per game. Own session settings per game
+- [x] Sessions: settings that last until the game ends, then go back by themselves
 - [x] Real Valorant FPS from the game's own logs
-- [ ] Minecraft and Overwatch detection. Games added by hand. Picking the program file of other Steam games
-- [ ] Per-game profiles. Temporary sessions that restore themselves when the game closes
-- [ ] Frame times and 1% lows in any game (planned with PresentMon, which reads Windows events and not the game)
+- [~] Frame times and 1% lows of a running game, from Windows' own events. Needs administrator rights. Right within 1 %
+  for a DirectX 11 test program with a known pace. Not tried with a real game, DirectX 9, DirectX 12 or Vulkan
 
 **CPU and Memory**
-- [x] P-core, E-core and X3D rules. Minimum processor state. Core parking on Intel hybrid processors
-- [ ] A page of its own, page file, memory use, background processes, battery profile
+- [x] What the power plan really says, on charger and battery. P-core, E-core and X3D rules, core parking
+- [x] Memory use, the programs that use the most, page file (automatic or fixed)
 
 **GPU**
-- [x] Detection, driver version, load, video memory, temperature, refresh-rate advice
-- [ ] A page of its own, HAGS, shader cache, undervolting guide
+- [x] Cards, driver, load, video memory, temperature, screens and refresh rates, hardware scheduling
+- [x] Undervolting guide. It explains, and changes nothing
+- [ ] Shader cache size (see Limits)
 
-**Backup and Recovery**
-- [x] Originals saved once and never overwritten. Restore one or all. History. Export as JSON and .reg. Command line
-- [x] Import from Valorant Optimizer 1.x and 2.x
-- [ ] System restore points, service and task backups
+**Debloater** (page "Apps")
+- [x] Store apps, apps for new accounts, Windows features. Suggestions, warnings, and what must stay
+- [~] A removed Store app can come back from the Recovery page, but only while Windows still has its files. Otherwise
+  RemedyOs says so and points to the Store
+- [~] Classic programs are listed only. Their own uninstaller starts from Windows Settings
 
-**Benchmark**
-- [x] Synthetic CPU frame pacing, comparison of two power plans, Valorant FPS
-- [ ] GPU, memory, storage, network, idle use, startup, temperatures
+**Services and Startup**
+- [x] Startup apps, services, scheduled tasks. Explains them, protects core and security parts, restores each one
+- [x] Snapshot of everything, and going back to it
 
 **Privacy**
-- [~] Advertising id only
+- [x] 12 settings Microsoft documents. Defender, SmartScreen and updates are not among them
+
+**Network**
+- [x] Adapters, delay, jitter and lost packets, DNS per adapter. No TCP tweaks, no promise of a lower ping
+
+**Storage and Cleanup**
+- [x] Drives, health, TRIM, what fills a folder, Recycle Bin
+- [x] Cleans the user's own temporary data after a list and a tick. Windows' own files are left to Windows Settings
+
+**Registry Manager** (only in advanced mode)
+- [x] Browse, search, filter, bookmarks, undo and redo, .reg import and export. Protected areas are read only
+- [~] Only empty keys can be deleted
+
+**Benchmark**
+- [x] Processor, memory, storage, graphics, frame pacing, connection, idle use, Windows start times, two power plans
+- [x] Compares with the last run, and says so when the difference is only noise
+
+**Backup and Recovery**
+- [x] Originals saved once and never overwritten. Restore one or all. History. Export as JSON and .reg
+- [x] Snapshots, Windows restore points, power plan as a file, import from Valorant Optimizer 1.x and 2.x
 
 **Settings**
-- [x] Theme, refresh time, log, about and licence
-- [ ] Profile import and export, update check, advanced mode
-
-**Not started**
-- [ ] Debloater
-- [ ] Services and Startup
-- [ ] Network
-- [ ] Storage and Cleanup
-- [ ] Registry Manager
+- [x] Theme, refresh time, start page, advanced mode, log, profile export and import, update check (off by default)
 
 **Packages**
 - [x] Portable ZIP for x64, with SHA-256 checksum and licence texts
@@ -80,33 +94,38 @@ Last updated: 25 December 2026, version 3.0.0-alpha.1, branch `winpulse-v2`.
 ## Next, in this order
 
 1. Decisions by the owner: licence, pushing the branches
-2. Try one real apply and restore on a PC, with approval, and the administrator prompt on a PC where it is on
-3. Temporary game sessions and games added by hand
-4. Services and Startup (the engine gets service, task and startup steps, with backup)
-5. Debloater, then Storage and Cleanup (both need clear "cannot be undone" warnings)
-6. Network, Privacy, CPU and Memory, GPU pages
-7. Registry Manager
-8. Wider benchmarks, installer
-9. Pull request to `main`
+2. Try real changes and their restore on a PC, with approval: one tweak, one service, one app, DNS. Then the
+   administrator prompt on a PC where it is on
+3. Installer in `Program Files`, code signing
+4. First run of the GitHub workflows
+5. Pull request to `main`
 
 ## Not tested
 
 Tested on real hardware: one laptop (GIGABYTE G6 KF, Core i7-13620H, RTX 4060, Windows 11 26H2, x64).
 Every other PC in the tests is **made up** and only checks the rules.
 
-- Applying or restoring for real. All apply and restore tests ran in memory
+- **Changing anything for real.** All apply, remove, clean and restore tests ran in the sandbox, in memory
 - The administrator prompt. User Account Control is off on the test PC, so Windows never shows it there. Starting
   the helper and reading its result is tested
-- `bench --compare`, the Export and Open log folder buttons
-- Windows 10, ARM64, AMD processors, AMD and Intel graphics cards, desktop PCs, more than one screen
-- The GitHub workflows, and the interface test on GitHub's machines
+- The graphics test, and `bench --compare`. The processor, memory and storage tests ran once, while a game was running
+- The Export recovery files and Open log folder buttons
+- Buttons that open a file window: adding a game, importing a .reg file, opening a profile. The code behind them is
+  covered by unit tests
+- Buttons that open a part of Windows, such as Task Manager or System Restore
+- Windows 10, ARM64, AMD processors, AMD graphics, Intel Arc cards, desktop PCs
+- The GitHub workflows. They run the unit tests and build the packages, but not the interface tests
 - Screen readers by ear. The interface test uses the same Windows interface they use
 
 ## Limits
 
 - **No processor temperature.** Windows gives it only to kernel drivers. The usual ones are blocked by Memory
   Integrity or by anti-cheat, so RemedyOs does not install one and says "not available".
-- **Roblox** has no program path that stays the same, so it gets no graphics card preference. No FastFlags are offered.
+- **Roblox** has no program path that stays the same, so it gets no graphics card preference. No FastFlags are offered,
+  because Roblox accepts only a short list and nothing shows that those raise FPS.
+- **Shader cache size** can only be set in the graphics driver's own program. RemedyOs can empty the cache, not size it.
+- **Microsoft Edge** is not removed. It has its own uninstaller where Microsoft offers one.
+- **Windows start times** are in a log that only administrators may read.
 - **Portable version:** its folder can be changed by any program you run, and the helper that gets administrator
   rights is in it. An installer in `Program Files` will close this gap.
 - On Windows `RemedyOs.exe` and `remedyos.exe` are the same name, so the command line tool is `remedyos-cli.exe`.

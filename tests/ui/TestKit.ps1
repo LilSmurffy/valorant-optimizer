@@ -1,0 +1,62 @@
+# What the window tests share: steps, waiting for texts, dialogs, and a check that Windows itself stays the same. Dot-source this file.
+. (Join-Path $PSScriptRoot 'AppDriver.ps1')
+$script:Failed = 0
+# Settings, exports and logs of the sandbox go to a folder of this test, so that tests can run side by side and the user's own sandbox stays as it is
+$script:Data = Join-Path ([IO.Path]::GetTempPath()) "RemedyOs-ui-$PID"
+$env:REMEDYOS_SANDBOX_FOLDER = $script:Data
+New-Item -ItemType Directory -Force $script:Data | Out-Null
+
+function Step([string]$Name, [scriptblock]$Do, [switch]$Always) {
+    if ($script:Crashed -and -not $Always) { return }
+    $clock = [Diagnostics.Stopwatch]::StartNew()
+    try { & $Do; Assert-Running; "  pass  $Name ({0:0.0} s)" -f $clock.Elapsed.TotalSeconds } catch {
+        $script:Failed++; "  FAIL  $Name`n        $($_.Exception.Message)"
+        if ($script:App.HasExited -and -not $script:Stopped) { $script:Crashed = $true; "        RemedyOs crashed, so the other steps were skipped. Exit code 0x{0:X8}." -f $script:App.ExitCode }
+    }
+}
+function Wait-Text([string]$Like, [int]$Seconds = 15) { [void](Wait-For { Get-Texts | Where-Object { $_ -like $Like } } "the text '$Like'" $Seconds) }
+function Assert([bool]$Ok, [string]$Message) { if (-not $Ok) { throw $Message } }
+function Shot([string]$Name) { if ($script:Shots) { Start-Sleep -Milliseconds 400; Save-Shot (Join-Path $script:Shots "$Name.png") } }
+# A press while the previous dialog is still fading out is ignored, so press again, as a person would
+function Open-Dialog($Button) {
+    foreach ($try in 1..5) {
+        Invoke-Element $Button
+        foreach ($wait in 1..10) { if (Find-Id 'Dialog') { return }; Start-Sleep -Milliseconds 100 }
+    }
+    throw 'The dialog did not open.'
+}
+# Looks inside the dialog only: "Restore" is also a button of the window, and the notice bar has a CloseButton too
+function Click-Dialog([ValidateSet('PrimaryButton', 'CloseButton')][string]$Id) {
+    Invoke-Element (Wait-For { if ($d = Find-Id 'Dialog') { Find-Id $Id $d } } "the dialog's $Id" 6)
+    [void](Wait-For { -not (Find-Id 'Dialog') } 'the dialog to close' 6)
+}
+function Set-Text($Element, [string]$Text) { $Element.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).SetValue($Text) }
+function Get-Value($Element) { $Element.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).Current.Value }
+function Get-TextOf([string]$Id) { (Wait-For { Find-Id $Id } $Id).Current.Name }
+function Wait-TextOf([string]$Id, [string]$Like, [int]$Seconds = 15) { [void](Wait-For { ($e = Find-Id $Id) -and $e.Current.Name -like $Like } "'$Id' to say '$Like'" $Seconds) }
+# Ticks the box that risky changes need, then approves
+function Approve-Risk { Switch-Element (Wait-For { Find-Id 'AcceptRisk' } 'the box to accept the risk' 6); Click-Dialog 'PrimaryButton' }
+
+function Get-State { foreach ($k in 'HKLM:\SOFTWARE\RemedyOs', 'HKCU:\Software\RemedyOs') { if (Test-Path $k) { (Get-ItemProperty $k).State } else { "no $k" } }
+    powercfg.exe /list; powercfg.exe /qh   # every value of the active plan, hidden ones too
+    foreach ($v in ('HKLM:\SYSTEM\CurrentControlSet\Control\PriorityControl', 'Win32PrioritySeparation'), ('HKCU:\Software\Microsoft\GameBar', 'AutoGameModeEnabled'),
+        ('HKCU:\Software\Microsoft\Windows\CurrentVersion\GameDVR', 'HistoricalCaptureEnabled'), ('HKCU:\Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo', 'Enabled')) { "$($v[1]) = $((Get-ItemProperty $v[0] -ErrorAction SilentlyContinue).$($v[1]))" }
+    $gpu = Get-Item 'HKCU:\Software\Microsoft\DirectX\UserGpuPreferences' -ErrorAction SilentlyContinue; if ($gpu) { $gpu.GetValueNames() | Sort-Object | ForEach-Object { "$_ = $($gpu.GetValue($_))" } }
+}
+
+function Start-Test([string]$Exe, [string]$Screenshots) {
+    $script:Shots = $Screenshots
+    if ($Screenshots) { New-Item -ItemType Directory -Force $Screenshots | Out-Null }
+    $script:Before = (Get-State) -join "`n"
+    Start-App (Resolve-Path $Exe).Path
+}
+function Complete-Test {
+    Step 'Closes by itself and leaves no process behind' { Stop-App }
+    Step -Always 'Windows is exactly as it was' { $script:Stopped = $true
+        $now = @(Get-State); $changed = @(Compare-Object ($script:Before -split "`n") $now | Where-Object SideIndicator -eq '=>' | ForEach-Object { "$($_.InputObject)".Trim() })
+        Assert (($now -join "`n") -eq $script:Before) "Windows settings changed while the test ran, by RemedyOs or by another program: $($changed -join '; ')"
+    }
+    Remove-Item $script:Data -Recurse -Force -ErrorAction SilentlyContinue
+    if ($script:Failed) { "`n$($script:Failed) step(s) failed."; exit 1 }
+    "`nAll steps passed."
+}

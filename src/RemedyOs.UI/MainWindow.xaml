@@ -33,6 +33,17 @@
         <NavigationViewItem Content="Dashboard" Tag="Dashboard" AutomationProperties.AutomationId="NavDashboard"><NavigationViewItem.Icon><FontIcon Glyph="&#xE9D9;" /></NavigationViewItem.Icon></NavigationViewItem>
         <NavigationViewItem Content="Optimize" Tag="Optimize" AutomationProperties.AutomationId="NavOptimize"><NavigationViewItem.Icon><FontIcon Glyph="&#xE945;" /></NavigationViewItem.Icon></NavigationViewItem>
         <NavigationViewItem Content="Games" Tag="Games" AutomationProperties.AutomationId="NavGames"><NavigationViewItem.Icon><FontIcon Glyph="&#xE7FC;" /></NavigationViewItem.Icon></NavigationViewItem>
+        <NavigationViewItemSeparator />
+        <NavigationViewItem Content="Processor and memory" Tag="Processor" AutomationProperties.AutomationId="NavProcessor"><NavigationViewItem.Icon><FontIcon Glyph="&#xE950;" /></NavigationViewItem.Icon></NavigationViewItem>
+        <NavigationViewItem Content="Graphics" Tag="Graphics" AutomationProperties.AutomationId="NavGraphics"><NavigationViewItem.Icon><FontIcon Glyph="&#xF211;" /></NavigationViewItem.Icon></NavigationViewItem>
+        <NavigationViewItem Content="Storage" Tag="Storage" AutomationProperties.AutomationId="NavStorage"><NavigationViewItem.Icon><FontIcon Glyph="&#xEDA2;" /></NavigationViewItem.Icon></NavigationViewItem>
+        <NavigationViewItem Content="Network" Tag="Network" AutomationProperties.AutomationId="NavNetwork"><NavigationViewItem.Icon><FontIcon Glyph="&#xE968;" /></NavigationViewItem.Icon></NavigationViewItem>
+        <NavigationViewItemSeparator />
+        <NavigationViewItem Content="Apps" Tag="Apps" AutomationProperties.AutomationId="NavApps"><NavigationViewItem.Icon><FontIcon Glyph="&#xE71D;" /></NavigationViewItem.Icon></NavigationViewItem>
+        <NavigationViewItem Content="Startup and services" Tag="Services" AutomationProperties.AutomationId="NavServices"><NavigationViewItem.Icon><FontIcon Glyph="&#xE9F5;" /></NavigationViewItem.Icon></NavigationViewItem>
+        <NavigationViewItem Content="Privacy" Tag="Privacy" AutomationProperties.AutomationId="NavPrivacy"><NavigationViewItem.Icon><FontIcon Glyph="&#xE72E;" /></NavigationViewItem.Icon></NavigationViewItem>
+        <NavigationViewItem x:Name="RegistryItem" Content="Registry" Tag="Registry" AutomationProperties.AutomationId="NavRegistry"><NavigationViewItem.Icon><FontIcon Glyph="&#xE74C;" /></NavigationViewItem.Icon></NavigationViewItem>
+        <NavigationViewItemSeparator />
         <NavigationViewItem Content="Benchmark" Tag="Benchmark" AutomationProperties.AutomationId="NavBenchmark"><NavigationViewItem.Icon><FontIcon Glyph="&#xEC4A;" /></NavigationViewItem.Icon></NavigationViewItem>
         <NavigationViewItem Content="Recovery" Tag="Recovery" AutomationProperties.AutomationId="NavRecovery"><NavigationViewItem.Icon><FontIcon Glyph="&#xE777;" /></NavigationViewItem.Icon></NavigationViewItem>
       </NavigationView.MenuItems>

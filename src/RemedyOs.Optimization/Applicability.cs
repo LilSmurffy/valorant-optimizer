@@ -34,7 +34,7 @@ public static class Applicability
         var kind = pc.IsLaptop ? "laptop" : "desktop";
         return tweak.RecommendedFor.Contains("any") || tweak.RecommendedFor.Contains(kind)
             ? new(Fit.Recommended, "")
-            : new(Fit.Optional, $"not on by default for a {kind}");
+            : new(Fit.Optional, tweak.RecommendedFor.Length == 0 ? "only if you choose it" : $"not on by default for a {kind}");
 
         static FitDecision No(string reason) => new(Fit.NotApplicable, reason);
     }

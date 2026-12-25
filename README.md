@@ -5,10 +5,11 @@
 **Performance. Precision. Control.**
 
 An open-source, hardware-aware Windows performance, privacy, and optimization suite. It looks at your PC, shows what
-Windows is really set to, changes only what you approve, checks every change, and can undo each one.
+Windows is really set to, changes only what you approve, checks every change, and can put every setting back. The
+exceptions are deleted temporary files, and removed apps that Windows no longer has files for.
 
-> **Alpha.** This is the first working milestone of the successor to Valorant Optimizer. Several planned modules are
-> not built yet. The [roadmap](ROADMAP.md) lists what works, what does not, and what was not tested.
+> **Alpha.** All planned modules are built, but changes were only tried in the sandbox so far, never on a real Windows.
+> The [roadmap](ROADMAP.md) lists what works, what does not, and what was not tested.
 
 ![Dashboard with live readings](docs/images/dashboard.png)
 
@@ -16,17 +17,27 @@ Windows is really set to, changes only what you approve, checks every change, an
 
 - **Dashboard:** live processor, graphics, memory, storage, network and battery readings. If Windows does not provide
   a value, it says "not available".
-- **Optimize:** eight tweaks in the profiles Balanced, Gaming, Aggressive and Custom. Each one shows its risk, the
-  evidence for it, and a link to the vendor's documentation.
-- **Games:** finds Riot, Steam, Epic Games and Roblox games, lets known games use the fast graphics card, and shows
-  your real Valorant FPS from the game's own logs.
-- **Benchmark:** a synthetic CPU frame-pacing test, and a fair comparison of two power plans.
-- **Recovery:** original values are saved before the first change and are never overwritten. Restore one tweak or all,
-  export recovery files, or take over a Valorant Optimizer backup.
+- **Optimize:** the profiles Balanced, Gaming, Aggressive and Custom. Each tweak shows its risk, the evidence for it, and
+  a link to the vendor's documentation.
+- **Games:** finds games of Riot, Steam, Epic Games, Battle.net, Minecraft and Roblox. A session changes settings only
+  while the game runs. Shows real Valorant FPS from the game's own logs, and the frame times of a running game.
+- **Processor and memory, Graphics:** what your hardware and power plan are really set to, which programs use the most,
+  the page file, and a guide to undervolting. RemedyOs itself never changes clocks or voltages.
+- **Storage:** drive health, what fills a folder, and cleaning up your own temporary files.
+- **Network:** delay, jitter, lost packets, and DNS. It does not promise a lower ping.
+- **Apps, Startup and services:** removes apps and switches things off, one by one. It protects what Windows, security
+  and other apps need.
+- **Privacy:** 12 settings that Microsoft documents.
+- **Benchmark:** compares this PC with itself before and after a change, and says so when the difference is only noise.
+- **Recovery:** original values are saved before the first change and are never overwritten. Restore one thing or all,
+  take snapshots, export recovery files, or take over a Valorant Optimizer backup.
+- **Registry:** a careful editor with undo, hidden until you switch on advanced mode.
 
 | You see every change first | Each tweak can be undone |
 | --- | --- |
 | ![The review dialog](docs/images/review.png) | ![An applied tweak](docs/images/optimize.png) |
+
+![A changed service, next to a protected one](docs/images/services.png)
 
 The pictures show the sandbox mode, which changes nothing in Windows.
 
@@ -34,8 +45,9 @@ The pictures show the sandbox mode, which changes nothing in Windows.
 
 It does not touch Defender, the firewall, Windows Update, Secure Boot, TPM, Memory Integrity or Vanguard. The code
 enforces this: it refuses to write to those registry areas, even if a tweak asked for it. It does not read or change a
-game's memory, change a game's files, install or change drivers, overclock, or change voltages. It has no account, ads, tracking or background service, and it
-works offline.
+game's memory, change a game's files, install or change drivers, overclock, or change voltages. It has no account, ads,
+tracking or background service, and it works offline. It uses the network only when you start a connection test or look
+for a new version.
 
 ## Install
 
@@ -69,6 +81,7 @@ Everything works, but changes happen in memory only. The command line tool can d
 .\remedyos-cli.exe plan --profile Gaming
 .\remedyos-cli.exe apply --profile Gaming --sandbox --yes
 .\remedyos-cli.exe restore
+.\remedyos-cli.exe list Services
 ```
 
 `.\remedyos-cli.exe --help` lists all commands. Add `--json` for output a script can read.
@@ -84,16 +97,17 @@ Everything works, but changes happen in memory only. The command line tool can d
 ## How fast is RemedyOs itself?
 
 Measured with [tests/ui/Measure-App.ps1](tests/ui/Measure-App.ps1) on the packaged build of 3.0.0-alpha.1. PC: Core
-i7-13620H, 16 GB, Windows 11 26H2.
+i7-13620H, 16 GB, Windows 11 26H2. A game was running meanwhile, and the window was on an
+invisible desktop. An earlier build with fewer pages took 0.5 s and 1.4 s to start on the quiet PC.
 
 | | Result | Goal |
 | --- | --- | --- |
-| Window is there | 0.5 s (median of 5 starts) | |
-| Live readings show | 1.4 s (median of 5 starts) | |
-| CPU, dashboard open | 0.1 to 0.2 % | under 1 % |
-| CPU, minimized | up to 0.03 % | under 1 % |
-| Memory of its own, as in Task Manager | 65 to 68 MB | under 150 MB |
-| Memory including shared Windows files | 183 to 187 MB | |
+| Window is there | 0.8 s (median of 5 starts) | |
+| Live readings show | 1.7 s (median of 5 starts) | |
+| CPU, dashboard open | 0.2 % | under 1 % |
+| CPU, minimized | below 0.01 % | under 1 % |
+| Memory of its own, as in Task Manager | 67 MB | under 150 MB |
+| Memory including shared Windows files | 187 to 188 MB | |
 
 ## Do the tweaks make games faster?
 

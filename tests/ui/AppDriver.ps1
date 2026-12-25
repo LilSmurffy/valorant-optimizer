@@ -37,17 +37,23 @@ function Wait-For([scriptblock]$Get, [string]$What, [int]$Seconds = 20) {
     do { Assert-Running; $r = & $Get; if ($r) { return $r }; Start-Sleep -Milliseconds 100 } while ((Get-Date) -lt $until)
     throw "Timed out waiting for $What."
 }
-function Get-All { $script:Root.FindAll($script:Tree::Descendants, [Windows.Automation.Condition]::TrueCondition) }
-function Find-Id([string]$Id, $Within = $script:Root) { $Within.FindFirst($script:Tree::Descendants, [Windows.Automation.PropertyCondition]::new($script:Ae::AutomationIdProperty, $Id)) }
-function Find-Name([string]$Name, [string]$Type) {
-    Get-All | Where-Object { $_.Current.Name -like $Name -and (-not $Type -or $_.Current.ControlType.ProgrammaticName -eq "ControlType.$Type") } | Select-Object -First 1
+# Asks for the names and types of everything at once. One question for each element would take seconds on a full page
+function Get-All([string]$Type, $Within = $script:Root) {
+    $condition = if ($Type) { [Windows.Automation.PropertyCondition]::new($script:Ae::ControlTypeProperty, [Windows.Automation.ControlType]::$Type) } else { [Windows.Automation.Condition]::TrueCondition }
+    $request = [Windows.Automation.CacheRequest]::new()
+    foreach ($p in $script:Ae::NameProperty, $script:Ae::ControlTypeProperty, $script:Ae::AutomationIdProperty, $script:Ae::IsEnabledProperty) { $request.Add($p) }
+    $active = $request.Activate()
+    try { $Within.FindAll($script:Tree::Descendants, $condition) } finally { $active.Dispose() }
 }
-function Get-Texts { @(Get-All | Where-Object { $_.Current.ControlType.ProgrammaticName -eq 'ControlType.Text' } | ForEach-Object { $_.Current.Name }) }
+function Find-Id([string]$Id, $Within = $script:Root) { $Within.FindFirst($script:Tree::Descendants, [Windows.Automation.PropertyCondition]::new($script:Ae::AutomationIdProperty, $Id)) }
+function Find-Name([string]$Name, [string]$Type) { foreach ($e in Get-All $Type) { if ($e.Cached.Name -like $Name) { return $e } } }
+function Get-Texts { @(foreach ($e in Get-All 'Text') { $e.Cached.Name }) }
+# On a desktop that is not on the screen, Windows takes two seconds for each of these, because it first tries to bring the window to the front
 function Invoke-Element($Element) { $Element.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke() }
 function Select-Element($Element) { $Element.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select() }
 function Switch-Element($Element) { $Element.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Toggle() }
 function Expand-Element($Element) { $Element.GetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern).Expand() }
-function Open-Page([string]$Name) { Select-Element (Wait-For { Find-Id "Nav$Name" } "the $Name menu item"); Start-Sleep -Milliseconds 700 }
+function Open-Page([string]$Name) { Select-Element (Wait-For { Find-Id "Nav$Name" } "the $Name menu item"); Start-Sleep -Milliseconds 400 }
 function Save-Shot([string]$File) { $script:App.Refresh(); [WindowShot]::Unminimize($script:App.MainWindowHandle); [WindowShot]::Save($script:App.MainWindowHandle, $File) }
 function Stop-App {
     Assert-Running

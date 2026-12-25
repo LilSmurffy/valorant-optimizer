@@ -7,12 +7,20 @@ what is still missing.
 
 New
 
-- App with Dashboard, Optimize, Games, Benchmark, Recovery and Settings, in dark and light
+- App with 14 pages, in dark and light: Dashboard, Optimize, Games, Processor and memory, Graphics, Storage, Network, Apps,
+  Startup and services, Privacy, Registry (advanced mode), Benchmark, Recovery and Settings
 - Command line tool `remedyos-cli.exe`, and a sandbox mode that changes nothing
 - Profiles: Balanced, Gaming, Aggressive, Custom. Every change is shown before it happens
 - Each tweak can be restored by itself. RemedyOs notices when something else changed a value later
-- Finds Steam, Epic Games and Roblox games next to Valorant
-- New tweak: advertising id off
+- Finds Steam, Epic Games, Battle.net, Minecraft and Roblox games next to Valorant. Other games can be added by hand
+- Game sessions: settings that go back by themselves when the game ends
+- Frame times and 1% lows of a running game, from Windows' own events
+- 13 new tweaks: 12 for privacy, and hardware-accelerated graphics scheduling. Those above low risk need an extra tick
+- Services, scheduled tasks, startup apps, Windows features, Store apps, DNS, page file and single registry values. Each
+  change is shown first, and the original is saved
+- Removes only the user's own temporary files, after showing what they are
+- Snapshots, Windows restore points, profile files, and an update check that is off by default
+- Tests for processor, memory, storage, graphics, connection and idle use, which say so when a difference is only noise
 - Advice when User Account Control is off
 
 Changed

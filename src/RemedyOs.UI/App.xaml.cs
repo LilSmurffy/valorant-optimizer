@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
+using RemedyOs.Benchmark;
 using RemedyOs.Core;
 using RemedyOs.Optimization;
 using RemedyOs.UI.ViewModels;
@@ -17,16 +18,19 @@ public partial class App : Application
         InitializeComponent();
         var sandbox = Environment.GetCommandLineArgs().Contains("--sandbox", StringComparer.OrdinalIgnoreCase);
         // The sandbox keeps its own preferences and log, so trying things out leaves the real ones alone
-        var folder = sandbox ? Path.Combine(ProductInfo.UserDataFolder, "Sandbox") : ProductInfo.UserDataFolder;
+        var folder = SettingsStore.FolderFor(sandbox);
         var store = new SettingsStore(folder);
         var settings = store.Load();
+        var helper = Path.Combine(AppContext.BaseDirectory, "remedyos-cli.exe");
         _services = new ServiceCollection()
             .AddSingleton(store).AddSingleton(settings)
             .AddSingleton(new FileLog(Path.Combine(folder, "Logs")) { Enabled = settings.LoggingEnabled })
             .AddSingleton(new RemedyOsSystem(sandbox))
-            .AddSingleton(s => new ChangeCoordinator(s.GetRequiredService<RemedyOsSystem>(), Path.Combine(AppContext.BaseDirectory, "remedyos-cli.exe")))
-            .AddSingleton<AppState>().AddSingleton<MonitorService>()
-            .AddSingleton<DashboardViewModel>().AddSingleton<OptimizeViewModel>().AddSingleton<GamesViewModel>()
+            .AddSingleton(s => new ChangeCoordinator(s.GetRequiredService<RemedyOsSystem>(), helper))
+            .AddSingleton(new FrameCapture(helper)).AddSingleton(new BenchmarkHistory(folder))
+            .AddSingleton<AppState>().AddSingleton<MonitorService>().AddSingleton<LiveViewModel>()
+            .AddSingleton<DashboardViewModel>().AddSingleton<OptimizeViewModel>().AddSingleton<GamesViewModel>().AddSingleton<ProcessorViewModel>().AddSingleton<GraphicsViewModel>()
+            .AddSingleton<AppsViewModel>().AddSingleton<ServicesViewModel>().AddSingleton<StorageViewModel>().AddSingleton<PrivacyViewModel>().AddSingleton<NetworkViewModel>().AddSingleton<RegistryViewModel>()
             .AddSingleton<BenchmarkViewModel>().AddSingleton<RecoveryViewModel>().AddSingleton<SettingsViewModel>()
             .BuildServiceProvider();
 

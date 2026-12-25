@@ -1,0 +1,129 @@
+using RemedyOs.Core;
+using RemedyOs.Management;
+using RemedyOs.Optimization;
+
+namespace RemedyOs.Tests;
+
+public sealed class ProfileFileTests : IDisposable
+{
+    private static readonly Catalog Catalog = Catalog.LoadBuiltIn();
+    private readonly string _folder = Path.Combine(Path.GetTempPath(), $"RemedyOs-tests-{Guid.NewGuid():N}");
+    public ProfileFileTests() => Directory.CreateDirectory(_folder);
+    public void Dispose() => Directory.Delete(_folder, recursive: true);
+
+    private string Write(string text) { var file = Path.Combine(_folder, "in.json"); File.WriteAllText(file, text); return file; }
+
+    [Fact]
+    public void A_saved_profile_reads_back_the_same()
+    {
+        var profile = new ProfileFile(ProfileFile.CurrentSchema, "Mine", ["game-mode", "use-fast-gpu@valorant"], new() { ["valorant"] = ["pcie-full-speed"] });
+        var (read, unknown) = ProfileFile.Load(profile.Save(_folder, DateTimeOffset.Now), Catalog);
+        Assert.Equal(0, unknown);
+        Assert.Equal(profile.Tweaks, read.Tweaks);
+        Assert.Equal(["pcie-full-speed"], read.GameProfiles["valorant"]);
+    }
+
+    [Fact]
+    public void Tweaks_this_version_does_not_know_are_dropped_and_counted()
+    {
+        var (read, unknown) = ProfileFile.Load(Write("""{"Schema":1,"Name":"x","Tweaks":["game-mode","game-mode","format-c",null],"GameProfiles":{"a":["nope"]}}"""), Catalog);
+        Assert.Equal(["game-mode"], read.Tweaks);
+        Assert.Equal(2, unknown);
+        Assert.Empty(read.GameProfiles["a"]);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("null")]
+    [InlineData("[]")]
+    [InlineData("""{"Schema":99,"Tweaks":[]}""")]
+    [InlineData("""{"Schema":1}""")]
+    [InlineData("Windows Registry Editor Version 5.00")]
+    public void Anything_else_is_refused(string text) => Assert.Throws<InvalidDataException>(() => ProfileFile.Load(Write(text), Catalog));
+
+    [Fact]
+    public void A_huge_file_is_refused_without_reading_it() => Assert.Throws<InvalidDataException>(() => ProfileFile.Load(Write(new string(' ', 1024 * 1024 + 1)), Catalog));
+}
+
+public sealed class UpdateTests
+{
+    [Theory]
+    [InlineData("v3.0.1", true)]
+    [InlineData("3.1", true)]
+    [InlineData("v10.0.0", true)]
+    [InlineData("v3.0.0", false)]
+    [InlineData("v3.0.0-beta.2", false)]
+    [InlineData("v1.4.0", false)]
+    [InlineData("nightly", false)]
+    [InlineData("", false)]
+    public void Only_a_higher_number_is_newer(string tag, bool newer) => Assert.Equal(newer, Updates.Parse($$"""{"tag_name":"{{tag}}"}""", "3.0.0").IsNewer);
+
+    [Fact]
+    public void The_link_always_leads_to_the_project()
+    {
+        var page = Updates.Parse("""{"tag_name":"v9/../../../evil?x=#","html_url":"https://evil.example/"}""", "3.0.0").Page;
+        Assert.Equal("github.com", page.Host);
+        Assert.StartsWith($"{ProductInfo.RepositoryUrl}/releases/tag/", page.AbsoluteUri, StringComparison.Ordinal);
+    }
+}
+
+public sealed class OverviewTests
+{
+    [Fact]
+    public void The_power_overview_reads_the_active_plan()
+    {
+        var world = new World();
+        var before = PowerOverview.Read(world.Power);
+        Assert.Contains(before, r => r.Name.StartsWith("Power saving on the graphics card link", StringComparison.Ordinal) && r.PluggedIn != "Off");
+        world.Apply("pcie-full-speed", SettingScope.Machine);
+        var after = PowerOverview.Read(world.Power).Single(r => r.Name.StartsWith("Power saving on the graphics card link", StringComparison.Ordinal));
+        Assert.Equal("Off", after.PluggedIn);
+        Assert.Equal(before.Single(r => r.Name == after.Name).OnBattery, after.OnBattery);   // battery values are never touched
+    }
+
+    private static IReadOnlyList<string> Advice(CpuInfo cpu, int build = 26100) => [.. Optimization.Advice.ForProcessor(World.Pc(build: build) with { Hardware = World.Pc(build: build).Hardware with { Cpu = cpu } }).Select(a => a.Title)];
+
+    [Fact]
+    public void Processor_advice_fits_the_processor()
+    {
+        var intel = World.Pc(hybrid: true).Hardware.Cpu;
+        Assert.Contains("Fast and efficient cores", Advice(intel));
+        Assert.Contains("Windows 11 suits this processor better", Advice(intel, build: 19045));
+        var ryzen = World.Pc(cpu: Vendor.Amd).Hardware.Cpu;
+        Assert.Contains("Core parking stays as it is", Advice(ryzen with { Name = "AMD Ryzen 7 7700X", Cores = 8 }));
+        Assert.Contains("Every core has the large cache", Advice(ryzen with { Name = "AMD Ryzen 7 7800X3D", Cores = 8 }));
+        Assert.Contains("Only half of the cores have the large cache", Advice(ryzen with { Name = "AMD Ryzen 9 7950X3D", Cores = 16 }));
+        Assert.DoesNotContain(Advice(intel), a => a.Contains("cache", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Graphics_advice_mentions_a_screen_below_its_best_rate()
+    {
+        var pc = World.Laptop;
+        var slow = pc with { Hardware = pc.Hardware with { Displays = [new("Test GPU", 1920, 1080, 60, 144, true)] } };
+        Assert.Contains(Optimization.Advice.ForGraphics(slow), a => a.Level == AdviceLevel.Important && a.Title.Contains("144", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Registry_paths_keep_colons_inside_key_names()
+    {
+        Assert.Equal(@"HKCU\Software\a:b", RegistryAddress.Parse(@"HKCU:\Software\a:b", "x").Path);
+        Assert.Equal(@"HKCU\Software\a:b", RegistryBrowser.Normalize(@"HKEY_CURRENT_USER\Software\a:b"));
+    }
+}
+
+public sealed class ComparisonTests
+{
+    private static string Compare(double now, double? before, bool higher = true) => Benchmark.BenchmarkHistory.Compare(new("x", "x", now, "ms", 0, higher), before is { } b ? new("x", "x", b, "ms", 0, higher) : null);
+
+    [Fact]
+    public void Results_are_compared_without_overstating_them()
+    {
+        Assert.Equal("First result", Compare(5, null));
+        Assert.StartsWith("No real difference", Compare(101, 100), StringComparison.Ordinal);
+        Assert.EndsWith("better than last time", Compare(150, 100), StringComparison.Ordinal);
+        Assert.EndsWith("worse than last time", Compare(150, 100, higher: false), StringComparison.Ordinal);
+        Assert.Equal("Same as last time", Compare(0, 0, higher: false));   // no packets lost, twice
+        Assert.Equal("Was 0 ms", Compare(5, 0, higher: false));
+    }
+}

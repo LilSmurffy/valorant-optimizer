@@ -13,11 +13,22 @@ namespace RemedyOs.UI;
 
 public sealed partial class MainWindow : Window
 {
+    public const string AdvancedPage = "Registry";
     private static readonly Dictionary<string, Type> PageTypes = new()
     {
-        ["Dashboard"] = typeof(DashboardPage), ["Optimize"] = typeof(OptimizePage), ["Games"] = typeof(GamesPage),
-        ["Benchmark"] = typeof(BenchmarkPage), ["Recovery"] = typeof(RecoveryPage), ["Settings"] = typeof(SettingsPage),
+        ["Dashboard"] = typeof(DashboardPage), ["Optimize"] = typeof(OptimizePage), ["Games"] = typeof(GamesPage), ["Processor"] = typeof(ProcessorPage), ["Graphics"] = typeof(GraphicsPage),
+        ["Storage"] = typeof(StoragePage), ["Network"] = typeof(NetworkPage), ["Apps"] = typeof(AppsPage), ["Services"] = typeof(ServicesPage), ["Privacy"] = typeof(PrivacyPage),
+        [AdvancedPage] = typeof(RegistryPage), ["Benchmark"] = typeof(BenchmarkPage), ["Recovery"] = typeof(RecoveryPage), ["Settings"] = typeof(SettingsPage),
     };
+    public static IEnumerable<string> PageNames => PageTypes.Keys;
+
+    // Words people look for that are not in a page's name
+    private static readonly (string Words, string Page)[] Topics =
+    [
+        ("DNS servers", "Network"), ("Ping, jitter and packet loss", "Network"), ("Page file", "Processor"), ("Power plan values", "Processor"), ("Programs that use the most memory", "Processor"), ("Screens and refresh rate", "Graphics"), ("Undervolting", "Graphics"),
+        ("Clean up temporary files", "Storage"), ("Recycle Bin", "Storage"), ("Drive health", "Storage"), ("Remove apps", "Apps"), ("Windows features", "Apps"), ("Scheduled tasks", "Services"), ("Startup apps", "Services"),
+        ("Measure the frames of a game", "Games"), ("Restore points", "Recovery"), ("Snapshots", "Recovery"), ("Updates", "Settings"), ("Theme", "Settings"),
+    ];
 
     private sealed record Suggestion(string Text, string Page, string? TweakId) { public override string ToString() => Text; }
 
@@ -42,9 +53,26 @@ public sealed partial class MainWindow : Window
         VisibilityChanged += (_, e) => App.Get<MonitorService>().IsWindowVisible = e.Visible;
         Closed += (_, _) => App.Get<MonitorService>().Dispose();
 
-        Navigation.SelectedItem = Navigation.MenuItems[0];
+        AppWindow.Closing += OnClosing;
+
+        var settings = App.Get<AppSettings>();
+        ShowAdvanced(settings.AdvancedMode);
+        GoTo(PageTypes.ContainsKey(settings.StartPage) && (settings.StartPage != AdvancedPage || settings.AdvancedMode) ? settings.StartPage : "Dashboard");
         _ = _state.LoadAsync();
+        if (settings.CheckUpdatesAtStart) Ui.Run(() => App.Get<SettingsViewModel>().CheckUpdatesAsync(quiet: true));
     }
+
+    /// <summary>A game session has to put its settings back before the window goes away.</summary>
+    private void OnClosing(AppWindow sender, AppWindowClosingEventArgs e)
+    {
+        var games = App.Get<GamesViewModel>();
+        games.StopMeasuring();
+        if (!games.IsSessionRunning) return;
+        e.Cancel = true;
+        Ui.Run(async () => { await games.EndSessionAsync(); Close(); });
+    }
+
+    public void ShowAdvanced(bool shown) => RegistryItem.Visibility = shown ? Visibility.Visible : Visibility.Collapsed;
 
     private void FitToScreen()
     {
@@ -81,8 +109,9 @@ public sealed partial class MainWindow : Window
 
     // ---------- Search ----------
 
-    private IEnumerable<Suggestion> Find(string text) => text.Trim().Length == 0 ? [] : PageTypes.Keys.Select(p => new Suggestion(p, p, null))
-        .Concat(_state.Audit.Select(t => new Suggestion(t.Tweak.Name, "Optimize", t.Id)))
+    private IEnumerable<Suggestion> Find(string text) => text.Trim().Length == 0 ? [] : Navigation.MenuItems.Concat(Navigation.FooterMenuItems).OfType<NavigationViewItem>().Where(i => i.Visibility == Visibility.Visible).Select(i => new Suggestion((string)i.Content, (string)i.Tag, null))
+        .Concat(Topics.Select(t => new Suggestion(t.Words, t.Page, null)))
+        .Concat(_state.Audit.Select(t => new Suggestion(t.Tweak.Name, OptimizeViewModel.Shows(t) ? "Optimize" : "Privacy", t.Id)))
         .Where(s => s.Text.Contains(text.Trim(), StringComparison.CurrentCultureIgnoreCase) || s.TweakId?.Contains(text.Trim(), StringComparison.OrdinalIgnoreCase) == true).Take(8);
 
     private void OnSearchChanged(AutoSuggestBox sender, AutoSuggestBoxTextChangedEventArgs e)
@@ -100,7 +129,7 @@ public sealed partial class MainWindow : Window
             return;
         }
         sender.Text = "";
-        if (found.TweakId is not null) App.Get<OptimizeViewModel>().Highlight(found.TweakId);
+        if (found.TweakId is not null) (found.Page == "Privacy" ? App.Get<PrivacyViewModel>() : (TweakListViewModel)App.Get<OptimizeViewModel>()).Highlight(found.TweakId);
         GoTo(found.Page);
     }
 

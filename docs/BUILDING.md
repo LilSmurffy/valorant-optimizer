@@ -14,12 +14,14 @@ dotnet build RemedyOs.slnx -c Release
 
 | Command | What it does | Time |
 | --- | --- | --- |
-| `dotnet test --project tests/RemedyOs.Tests -c Release` | Engine, recovery, rules, detection, import. Uses made-up PCs and in-memory settings | 3 s |
-| `.\tests\ui\Test-App.ps1` | Uses every page of the real app once, in the sandbox. Do not click in the window | 35 s |
+| `dotnet test --project tests/RemedyOs.Tests -c Release` | Engine, recovery, rules, detection, import. Uses made-up PCs and in-memory settings | 10 s |
+| `.\tests\ui\Run-Tests.ps1` | Uses every page of the real app, in the sandbox. Runs on invisible desktops, so you can keep using the PC. `-Tests Apps,Games` runs only some parts | 3 min |
+| `.\tests\ui\Test-Frames.ps1` | Checks the frame times against a program with a known pace. Needs an administrator terminal | 15 s |
 | `.\legacy\tests\Run-Tests.ps1` | The old PowerShell version | 2 s |
 
-No test changes a Windows setting. The interface test reads every setting that a tweak can change before and
-after, to make sure of that.
+No test changes a Windows setting. The interface tests read every setting that a tweak can change before and after, to
+make sure of that. They keep their files in a folder of their own through the variable `REMEDYOS_SANDBOX_FOLDER`, which
+only the sandbox looks at.
 
 If PowerShell refuses to run a script, start it with `powershell -ExecutionPolicy Bypass -File <script>`.
 
@@ -50,14 +52,15 @@ they came from.
 | `RemedyOs.Hardware` | Detection and live readings |
 | `RemedyOs.Gaming` | Game detection, Valorant logs |
 | `RemedyOs.Recovery` | Saved originals, history, import and export |
-| `RemedyOs.Optimization` | `catalog.json`, rules, the engine, advice |
-| `RemedyOs.Benchmark` | Frame pacing, plan comparison |
+| `RemedyOs.Management` | Services, tasks, startup, features, apps, network, storage, page file, snapshots, restore points |
+| `RemedyOs.Optimization` | `catalog.json`, rules, the engine, game sessions, advice |
+| `RemedyOs.Benchmark` | Synthetic tests, frame times, comparisons |
 | `RemedyOs.CLI` | `remedyos-cli.exe`, which is also the helper with administrator rights |
 | `RemedyOs.UI` | The WinUI 3 app |
 
 The app runs without administrator rights. For a machine-wide change it starts `remedyos-cli.exe` through the Windows
-prompt and passes only tweak ids. The helper looks these up in its own built-in catalog, so nobody can hand it a
-registry path, a value or a command.
+prompt and passes tweak ids, which the helper looks up in its own built-in catalog, or a file with single changes and
+its SHA-256. The helper checks each change against the protected areas itself. Nobody can hand it a command.
 
 ## Release
 

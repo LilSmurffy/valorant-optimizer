@@ -32,5 +32,8 @@
     <MSBuild Projects="..\RemedyOs.CLI\RemedyOs.CLI.csproj" Properties="Configuration=$(Configuration)" RemoveProperties="Platform;RuntimeIdentifier;SelfContained;TargetFramework" />
     <ItemGroup><HelperFile Include="..\RemedyOs.CLI\bin\$(Configuration)\$(TargetFramework)\remedyos-cli.*;..\RemedyOs.CLI\bin\$(Configuration)\$(TargetFramework)\System.CommandLine.dll" /></ItemGroup>
     <Copy SourceFiles="@(HelperFile)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
+    <!-- The helper looks for the Windows version of System.Management here, unlike the app itself -->
+    <ItemGroup><HelperRuntimeFile Include="..\RemedyOs.CLI\bin\$(Configuration)\$(TargetFramework)\runtimes\win\**\*" /></ItemGroup>
+    <Copy SourceFiles="@(HelperRuntimeFile)" DestinationFiles="@(HelperRuntimeFile->'$(OutDir)runtimes\win\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
   </Target>
 </Project>

@@ -1,0 +1,49 @@
+<UserControl x:Class="RemedyOs.UI.Controls.ItemList" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:RemedyOs.UI.ViewModels" IsTabStop="False">
+  <Grid RowSpacing="8">
+    <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+    <SelectorBar x:Name="Tabs" SelectionChanged="OnTab" Margin="-12,0,0,0" AutomationProperties.Name="Kind" />
+    <TextBlock Grid.Row="1" x:Name="Intro" Style="{StaticResource Secondary}" />
+    <Grid Grid.Row="2" ColumnSpacing="8">
+      <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+      <TextBox x:Name="SearchBox" PlaceholderText="Search this list" TextChanged="OnSearch" AutomationProperties.Name="Search this list" AutomationProperties.AutomationId="ListSearch" />
+      <ComboBox Grid.Column="1" x:Name="Filters" SelectionChanged="OnFilter" MinWidth="190" DisplayMemberPath="Name" AutomationProperties.Name="Filter" AutomationProperties.AutomationId="ListFilter" />
+      <TextBlock Grid.Column="2" Text="{x:Bind Model.Summary, Mode=OneWay}" Style="{StaticResource Secondary}" VerticalAlignment="Center" MinWidth="70" AutomationProperties.AutomationId="ListCount" />
+      <Button Grid.Column="3" Click="OnReload" AutomationProperties.Name="Read again" ToolTipService.ToolTip="Read again" AutomationProperties.AutomationId="ListReload"><FontIcon Glyph="&#xE72C;" FontSize="14" /></Button>
+    </Grid>
+    <Border Grid.Row="3" Style="{StaticResource Card}" Padding="4">
+      <Grid>
+        <ProgressBar IsIndeterminate="{x:Bind Model.IsLoading, Mode=OneWay}" Visibility="{x:Bind Model.IsLoading, Mode=OneWay}" VerticalAlignment="Top" AutomationProperties.Name="Reading" />
+        <ListView x:Name="List" SelectionMode="Multiple" SelectionChanged="OnSelection" ItemsSource="{x:Bind Model.Rows, Mode=OneWay}" AutomationProperties.AutomationId="List">
+          <ListView.ItemContainerStyle>
+            <Style TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}"><Setter Property="HorizontalContentAlignment" Value="Stretch" /><Setter Property="Padding" Value="12,6" /></Style>
+          </ListView.ItemContainerStyle>
+          <ListView.ItemTemplate>
+            <DataTemplate x:DataType="vm:ItemRow">
+              <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="3*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                <StackPanel>
+                  <TextBlock Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Text="{x:Bind Detail}" Style="{StaticResource Secondary}" MaxLines="1" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Text="{x:Bind Note}" Visibility="{x:Bind HasNote}" Style="{StaticResource Secondary}" MaxLines="1" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" MinWidth="110">
+                  <TextBlock Text="{x:Bind State}" Style="{StaticResource CaptionTextBlockStyle}" HorizontalAlignment="Right" />
+                  <TextBlock Text="Changed by RemedyOs" Visibility="{x:Bind IsChanged}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource SystemFillColorSuccessBrush}" HorizontalAlignment="Right" />
+                </StackPanel>
+              </Grid>
+            </DataTemplate>
+          </ListView.ItemTemplate>
+        </ListView>
+        <TextBlock x:Name="Empty" Text="Nothing to show." Style="{StaticResource Secondary}" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" />
+      </Grid>
+    </Border>
+    <ScrollViewer Grid.Row="4" x:Name="MoreArea" MaxHeight="110" Visibility="Collapsed">
+      <TextBlock x:Name="More" Style="{StaticResource Secondary}" IsTextSelectionEnabled="True" AutomationProperties.AutomationId="ListMore" />
+    </ScrollViewer>
+    <Grid Grid.Row="5" ColumnSpacing="12">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition /></Grid.ColumnDefinitions>
+      <TextBlock x:Name="Selected" VerticalAlignment="Center" Text="Nothing selected" AutomationProperties.LiveSetting="Polite" />
+      <CommandBar Grid.Column="1" x:Name="Actions" DefaultLabelPosition="Right" HorizontalAlignment="Right" Background="Transparent" />
+    </Grid>
+  </Grid>
+</UserControl>

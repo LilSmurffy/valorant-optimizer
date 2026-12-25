@@ -1,5 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using RemedyOs.Core;
+using RemedyOs.Management;
+using RemedyOs.Recovery;
 using RemedyOs.Optimization;
 
 namespace RemedyOs.UI.ViewModels;
@@ -9,7 +11,7 @@ public enum NoticeKind { Info, Success, Warning, Error }
 public sealed record Notice(NoticeKind Kind, string Title, string Message);
 
 /// <summary>What all pages share: the detected PC and what Windows is really set to.</summary>
-public sealed partial class AppState(RemedyOsSystem system, ChangeCoordinator changes, FileLog log) : ObservableObject
+public sealed partial class AppState(RemedyOsSystem system, ChangeCoordinator changes, AppSettings settings, FileLog log) : ObservableObject
 {
     [ObservableProperty] public partial SystemContext? Context { get; private set; }
     [ObservableProperty] public partial IReadOnlyList<TweakStatus> Audit { get; private set; } = [];
@@ -21,16 +23,19 @@ public sealed partial class AppState(RemedyOsSystem system, ChangeCoordinator ch
     public event Action<Notice?>? Noticed;
 
     public RemedyOsSystem System => system;
+    public ChangeCoordinator Changes => changes;
+    /// <summary>Where files for the user go. The sandbox has its own place, because what it writes is not real.</summary>
+    public string ExportFolder { get; } = system.IsSandbox ? Path.Combine(SettingsStore.FolderFor(true), "Files") : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), ProductInfo.Name);
 
     public void Notify(NoticeKind kind, string title, string message) => Noticed?.Invoke(new(kind, title, message));
 
     public Task LoadAsync() => RunAsync("Could not read this PC", async () =>
     {
-        Context = await system.DetectAsync();
+        Context = await system.DetectAsync(settings.Games);
         await RefreshAsync();
     });
 
-    private async Task RefreshAsync()
+    public async Task RefreshAsync()
     {
         if (Context is not { } context) return;
         Audit = await Task.Run(() => system.Engine.Audit(context));
@@ -57,6 +62,11 @@ public sealed partial class AppState(RemedyOsSystem system, ChangeCoordinator ch
 
     public Task RestoreAsync(IReadOnlyCollection<string>? ids) => RunAsync("Could not restore", async () => await ReportAsync("Restored", "Your original settings are back.", await changes.RestoreAsync(ids)));
 
+    public Task ApplyItemsAsync(IReadOnlyList<ItemChange> items) => RunAsync("Could not change this", async () =>
+        await ReportAsync("Made", "Every change was read back from Windows and checked.", await changes.ApplyItemsAsync(items)));
+
+    public Task RestoreItemsAsync(IReadOnlyCollection<ItemId> ids) => RunAsync("Could not restore", async () => await ReportAsync("Restored", "The original states are back.", await changes.RestoreItemsAsync(ids)));
+
     public Task ImportLegacyAsync() => RunAsync("Could not import", async () =>
     {
         if (Context is not { } context) return;
@@ -65,15 +75,15 @@ public sealed partial class AppState(RemedyOsSystem system, ChangeCoordinator ch
         Notify(message == ChangeCoordinator.Declined ? NoticeKind.Warning : NoticeKind.Success, "Valorant Optimizer backup", message);
     });
 
-    private async Task ReportAsync(string verb, string success, IReadOnlyList<TweakOutcome> outcomes)
+    public async Task ReportAsync(string verb, string success, IReadOnlyList<TweakOutcome> outcomes, string noun = "change")
     {
         foreach (var o in outcomes) log.Write($"{verb} {o.Id}: {o.Kind}. {o.Detail}");
         await RefreshAsync();
         var failed = outcomes.Where(o => o.Kind == OutcomeKind.Failed).ToList();
         var skipped = outcomes.Where(o => o.Kind == OutcomeKind.Skipped).ToList();
         var changed = outcomes.Count(o => o.Kind == OutcomeKind.Changed);
-        if (failed.Count > 0) Notify(NoticeKind.Error, $"{failed.Count} of {outcomes.Count} failed", string.Join(" ", failed.Select(f => $"{f.Id}: {f.Detail}")));
+        if (failed.Count > 0) Notify(NoticeKind.Error, $"{failed.Count} of {outcomes.Count} failed", string.Join(" ", failed.Take(5).Select(f => f.Detail.StartsWith(f.Id, StringComparison.Ordinal) || f.Id.Contains(':') ? f.Detail : $"{f.Id}: {f.Detail}")));
         else if (skipped.Count > 0) Notify(NoticeKind.Warning, changed > 0 ? $"{verb} {changed}, skipped {skipped.Count}" : "Nothing was changed", skipped[0].Detail);
-        else Notify(NoticeKind.Success, $"{verb} {changed} change{(changed == 1 ? "" : "s")}", changed == 0 ? "Windows already had these settings." : success);
+        else Notify(NoticeKind.Success, changed == 0 ? "Nothing to change" : $"{verb} {changed} {noun}{(changed == 1 ? "" : "s")}", changed == 0 ? "Windows already had these settings." : outcomes.FirstOrDefault(o => o.Detail.Contains(ItemEngine.AfterRestart, StringComparison.Ordinal)) is not null ? "Restart Windows to finish." : success);
     }
 }

@@ -196,7 +196,8 @@ public sealed class BenchmarkHistory(string folder)
     /// <summary>Says "no real difference" unless the change is clearly larger than the noise of both runs.</summary>
     public static string Compare(Measurement now, Measurement? before)
     {
-        if (before is null || before.Value <= 0) return "First result";
+        if (before is null) return "First result";
+        if (before.Value <= 0) return now.Value <= 0 ? "Same as last time" : $"Was {before.Value:0.#} {before.Unit}".TrimEnd();   // nothing to divide by
         var change = 100 * (now.Value / before.Value - 1);
         var noise = Math.Max(PowerPlanComparison.NoisePercent, Math.Max(now.SpreadPercent, before.SpreadPercent));
         return Math.Abs(change) <= noise ? $"No real difference ({change:+0.0;-0.0;0.0} %)" : $"{Math.Abs(change):0.0} % {(change > 0 == now.HigherIsBetter ? "better" : "worse")} than last time";

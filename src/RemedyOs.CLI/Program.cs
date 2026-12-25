@@ -80,6 +80,8 @@ public static partial class Program
     }
 
     private static string[] Split(string[]? ids) => [.. (ids ?? []).SelectMany(i => i.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))];
+    /// <summary>The games the user pointed to on the Games page.</summary>
+    private static List<AddedGame> AddedGames(RemedyOsSystem system) => new SettingsStore(SettingsStore.FolderFor(system.IsSandbox)).Load().Games;
     private static ChangeCoordinator Coordinator(RemedyOsSystem system) => new(system, Environment.ProcessPath!);
     private static int PrintJson(object value) { Console.WriteLine(JsonSerializer.Serialize(value, Json)); return Ok; }
     private static string N(double? value, string unit = "", string format = "0") => value is { } v ? v.ToString(format, CultureInfo.CurrentCulture) + unit : "not available";
@@ -97,7 +99,7 @@ public static partial class Program
 
     private static async Task<int> InfoAsync(ParseResult parsed, RemedyOsSystem system)
     {
-        var context = await system.DetectAsync();
+        var context = await system.DetectAsync(AddedGames(system));
         if (parsed.GetValue(AsJson)) return PrintJson(context);
         var pc = context.Hardware;
         Console.WriteLine($"{(pc.IsLaptop ? "Laptop" : "Desktop"),-9} {pc.Model}");
@@ -112,7 +114,7 @@ public static partial class Program
 
     private static async Task<int> StatusAsync(ParseResult parsed, RemedyOsSystem system)
     {
-        var context = await system.DetectAsync();
+        var context = await system.DetectAsync(AddedGames(system));
         var audit = system.Engine.Audit(context);
         var advice = Advice.For(context);
         if (parsed.GetValue(AsJson))
@@ -143,7 +145,7 @@ public static partial class Program
 
     private static async Task<int> PlanAsync(ParseResult parsed, RemedyOsSystem system, string[]? ids, Profile? profile)
     {
-        var context = await system.DetectAsync();
+        var context = await system.DetectAsync(AddedGames(system));
         var plan = system.Engine.Plan(Select(system, context, ids, profile), context);
         if (parsed.GetValue(AsJson)) { PrintJson(new { Changes = plan.Changes.Select(c => new { c.Id, c.Settings }), plan.Problems, plan.NeedsAdministrator, plan.Restart, plan.HighestRisk }); return plan.Problems.Count == 0 ? Ok : Failed; }
         return PrintPlan(plan) ? Ok : Failed;
@@ -165,7 +167,7 @@ public static partial class Program
 
     private static async Task<int> ApplyAsync(ParseResult parsed, RemedyOsSystem system, string[]? ids, Profile? profile, bool yes)
     {
-        var context = await system.DetectAsync();
+        var context = await system.DetectAsync(AddedGames(system));
         var chosen = Select(system, context, ids, profile);
         var plan = system.Engine.Plan(chosen, context);
         if (!parsed.GetValue(AsJson) && !PrintPlan(plan)) return Failed;
@@ -213,7 +215,7 @@ public static partial class Program
 
     private static async Task<int> ImportAsync(RemedyOsSystem system, FileInfo? file)
     {
-        var context = await system.DetectAsync();
+        var context = await system.DetectAsync(AddedGames(system));
         if (file is null) { Console.WriteLine(await Coordinator(system).ImportLegacyAsync(context)); return Ok; }
         if (!system.IsSandbox && !Elevation.IsAdministrator) throw new InvalidOperationException("Importing a backup file needs an administrator terminal.");
         var legacy = LegacyReader.Parse(await File.ReadAllTextAsync(file.FullName));
@@ -224,7 +226,7 @@ public static partial class Program
 
     private static Task<int> GamesAsync(ParseResult parsed, RemedyOsSystem system)
     {
-        var games = GameDetector.Detect(LauncherFolders.Real());
+        var games = GameDetector.Detect(LauncherFolders.Real(), AddedGames(system));
         if (parsed.GetValue(AsJson)) return Task.FromResult(PrintJson(games));
         if (games.Count == 0) Console.WriteLine("No games were found.");
         foreach (var g in games) Console.WriteLine($"  {g.Name,-32} {g.Source,-12} {g.Note ?? "per-game settings available"}");

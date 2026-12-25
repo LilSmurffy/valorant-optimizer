@@ -22,5 +22,5 @@ point to it. Placebo tweaks, registry cleaners, memory cleaners and timer hacks 
 - Tests must not change the PC they run on. Use the sandbox or the in-memory registry.
 - Warnings are errors.
 
-Before a pull request, run the three tests in [docs/BUILDING.md](docs/BUILDING.md), and say on which PC you tried it and
+Before a pull request, run the tests in [docs/BUILDING.md](docs/BUILDING.md), and say on which PC you tried it and
 what you only tested with made-up hardware.

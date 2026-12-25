@@ -27,7 +27,7 @@ public static class AppRules
 
     private static readonly Dictionary<string, string> Protected = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["Microsoft.WindowsStore"] = Store, ["Microsoft.StorePurchaseApp"] = Store, ["Microsoft.DesktopAppInstaller"] = "the app installer",
+        ["Microsoft.MicrosoftEdge.Stable"] = "Microsoft Edge, which has its own uninstaller where Microsoft offers one", ["Microsoft.WindowsStore"] = Store, ["Microsoft.StorePurchaseApp"] = Store, ["Microsoft.DesktopAppInstaller"] = "the app installer",
         ["Microsoft.SecHealthUI"] = "Windows Security", ["Microsoft.AAD.BrokerPlugin"] = "Windows sign-in", ["Microsoft.AccountsControl"] = "Windows sign-in",
         ["Microsoft.WindowsTerminal"] = "administrator tools", ["Microsoft.WindowsNotepad"] = "recovery tools", ["MicrosoftWindows.Client.WebExperience"] = Windows, ["Microsoft.ApplicationCompatibilityEnhancements"] = Windows,
         ["Microsoft.HEIFImageExtension"] = "picture support", ["Microsoft.WebpImageExtension"] = "picture support", ["Microsoft.RawImageExtension"] = "picture support", ["Microsoft.AVCEncoderVideoExtension"] = "video support",
@@ -75,14 +75,17 @@ public sealed class WindowsAppPackages : IAppPackages
         var packages = _manager.FindPackagesForUser("").Where(p => !p.IsResourcePackage && !p.IsOptional).ToList();
         var neededBy = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
         foreach (var package in packages)
-            foreach (var other in Safe(() => package.Dependencies, []))
+            foreach (var other in Safe(() => package.Dependencies, []).Where(o => !o.Id.FamilyName.Equals(package.Id.FamilyName, StringComparison.OrdinalIgnoreCase)))
                 (neededBy.TryGetValue(other.Id.FamilyName, out var list) ? list : neededBy[other.Id.FamilyName] = []).Add(NameOf(package));
         return [.. packages.DistinctBy(p => p.Id.FamilyName, StringComparer.OrdinalIgnoreCase).Select(p => new AppEntry(p.Id.FamilyName, NameOf(p), Safe(() => p.PublisherDisplayName, ""),
                 $"{p.Id.Version.Major}.{p.Id.Version.Minor}.{p.Id.Version.Build}.{p.Id.Version.Revision}", Safe<DateTimeOffset?>(() => p.InstalledDate, null),
                 AppRules.FindProtected(p.Id.Name, p.IsFramework, p.SignatureKind == PackageSignatureKind.System), AppRules.Suggestion(p.Id.Name), AppRules.Warning(p.Id.Name),
-                neededBy.GetValueOrDefault(p.Id.FamilyName) ?? []))
+                neededBy.GetValueOrDefault(p.Id.FamilyName)?.Distinct().ToList() ?? []))
             .OrderBy(a => a.Name, StringComparer.CurrentCultureIgnoreCase)];
     }
+
+    /// <summary>The name people know for an installed app, or null.</summary>
+    public static string? NameOf(string familyName) => Safe(() => new PackageManager().FindPackagesForUser("", familyName).Select(NameOf).FirstOrDefault(), null);
 
     private static string NameOf(Package package) => Safe(() => package.DisplayName, "") is { Length: > 0 } name && !name.StartsWith("ms-resource", StringComparison.Ordinal) ? name : package.Id.Name;
 

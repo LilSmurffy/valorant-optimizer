@@ -54,7 +54,7 @@ public sealed record ChangedItem(ItemId Id, string Label, string? Original, stri
 /// </summary>
 public sealed class ItemEngine(IReadOnlyDictionary<ItemKind, IItemHandler> handlers, StateStore machineState, StateStore userState, IChangeLock changeLock, TimeProvider clock)
 {
-    public const string ActionApply = "Change", ActionRestore = "Restore item";
+    public const string ActionApply = "Change", ActionRestore = "Restore item", AfterRestart = "Finishes after a restart";
     public const int MaxBatch = 400;   // every result must fit in the history, where the app reads it back
 
     private IItemHandler Handler(ItemKind kind) => handlers.TryGetValue(kind, out var h) ? h : throw new NotSupportedException($"{kind} cannot be changed by this version.");
@@ -137,7 +137,7 @@ public sealed class ItemEngine(IReadOnlyDictionary<ItemKind, IItemHandler> handl
             if (result == WriteResult.Done && handler.Read(change.Target) is var now && now != change.Value)
                 throw new InvalidOperationException($"Windows did not keep the change: it is {Show(now)}, not {Show(change.Value)}.");
             state.Items.RemoveAll(i => IsThis(i) && i.Original == change.Value);
-            return Finish(OutcomeKind.Changed, $"{Show(before)} → {Show(change.Value)}{(result == WriteResult.AfterRestart ? ". Finishes after a restart" : "")}");
+            return Finish(OutcomeKind.Changed, $"{Show(before)} → {Show(change.Value)}{(result == WriteResult.AfterRestart ? $". {AfterRestart}" : "")}");
         }
         catch (Exception e) when (e is not OutOfMemoryException)
         {

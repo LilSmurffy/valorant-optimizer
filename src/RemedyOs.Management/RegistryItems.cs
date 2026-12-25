@@ -117,8 +117,8 @@ public sealed class RegistryBrowser(OverlayRegistry? values, OverlayHandler? key
     {
         var path = text.Trim().Trim('"').TrimEnd('\\');
         if (path.StartsWith(@"Computer\", StringComparison.OrdinalIgnoreCase)) path = path[9..];
-        var parts = path.Replace(":", "", StringComparison.Ordinal).Split('\\', 2);
-        var root = parts[0].ToUpperInvariant() switch { "HKCU" or "HKEY_CURRENT_USER" => "HKCU", "HKLM" or "HKEY_LOCAL_MACHINE" => "HKLM", _ => null };
+        var parts = path.Split('\\', 2);
+        var root = parts[0].TrimEnd(':').ToUpperInvariant() switch { "HKCU" or "HKEY_CURRENT_USER" => "HKCU", "HKLM" or "HKEY_LOCAL_MACHINE" => "HKLM", _ => null };
         return root is null ? null : parts.Length > 1 && parts[1].Trim('\\').Length > 0 ? $@"{root}\{parts[1].Trim('\\')}" : root;
     }
 

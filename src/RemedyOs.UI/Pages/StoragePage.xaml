@@ -1,0 +1,77 @@
+<Page x:Class="RemedyOs.UI.Pages.StoragePage" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:RemedyOs.UI.ViewModels" xmlns:c="using:RemedyOs.UI.Controls">
+  <ScrollViewer Style="{StaticResource PageScroll}">
+    <Grid Padding="32,20,32,32">
+    <StackPanel Spacing="8" MaxWidth="{StaticResource PageMaxWidth}">
+      <TextBlock Text="Storage" Style="{StaticResource PageTitle}" />
+      <c:AdviceList Advice="{x:Bind Model.Advice, Mode=OneWay}" />
+      <ItemsControl ItemsSource="{x:Bind Model.Volumes, Mode=OneWay}" IsTabStop="False">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:VolumeRow">
+            <Border Style="{StaticResource Card}" Margin="0,0,0,8" Padding="16,12">
+              <StackPanel Spacing="6"><TextBlock Text="{x:Bind Name}" /><ProgressBar Value="{x:Bind UsedPercent}" AutomationProperties.Name="Used space in percent" /><TextBlock Text="{x:Bind Detail}" Style="{StaticResource Secondary}" /></StackPanel>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <TextBlock Text="Drives" Style="{StaticResource SectionTitle}" />
+      <Border Style="{StaticResource Card}"><c:FactList Facts="{x:Bind Model.Drives, Mode=OneWay}" /></Border>
+
+      <TextBlock Text="Clean up" Style="{StaticResource SectionTitle}" />
+      <TextBlock Text="Only your own temporary data. Nothing is chosen for you, and files that a program is using are kept. Windows' own temporary files are in Windows Settings." Style="{StaticResource Secondary}" />
+      <Border Style="{StaticResource Card}">
+        <StackPanel Spacing="8">
+          <ItemsControl ItemsSource="{x:Bind Model.Places}" IsTabStop="False">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:CleanupRow">
+                <Grid ColumnSpacing="12" Margin="0,4">
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                  <CheckBox MinWidth="0" IsChecked="{x:Bind IsSelected, Mode=TwoWay}" IsEnabled="{x:Bind HasFiles, Mode=OneWay}" AutomationProperties.Name="{x:Bind Name}" />
+                  <StackPanel Grid.Column="1"><TextBlock Text="{x:Bind Name}" /><TextBlock Text="{x:Bind Detail}" Style="{StaticResource Secondary}" /></StackPanel>
+                  <TextBlock Grid.Column="2" Text="{x:Bind Size, Mode=OneWay}" VerticalAlignment="Center" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="Review and clean" Click="OnClean" IsEnabled="{x:Bind Model.CanClean, Mode=OneWay}" Style="{StaticResource AccentButtonStyle}" AutomationProperties.AutomationId="Clean" />
+            <Button Content="Windows storage settings" Click="OnSettings" AutomationProperties.AutomationId="OpenStorage" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+      <Border Style="{StaticResource Card}">
+        <Grid ColumnSpacing="12"><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+          <StackPanel><TextBlock Text="Recycle Bin" /><TextBlock Text="{x:Bind Model.BinText, Mode=OneWay}" Style="{StaticResource Secondary}" /></StackPanel>
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8"><Button Content="Open" Click="OnOpenBin" AutomationProperties.Name="Open the Recycle Bin" /><Button Content="Empty" Click="OnEmptyBin" IsEnabled="{x:Bind Model.CanEmptyBin, Mode=OneWay}" AutomationProperties.Name="Empty the Recycle Bin" AutomationProperties.AutomationId="EmptyBin" /></StackPanel>
+        </Grid>
+      </Border>
+
+      <TextBlock Text="What takes the space" Style="{StaticResource SectionTitle}" />
+      <Border Style="{StaticResource Card}">
+        <StackPanel Spacing="8">
+          <Grid ColumnSpacing="8">
+            <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+            <TextBox Text="{x:Bind Model.Folder, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Folder" AutomationProperties.AutomationId="Folder" />
+            <Button Grid.Column="1" Content="Up" Click="OnUp" AutomationProperties.AutomationId="FolderUp" />
+            <Button Grid.Column="2" Content="Measure" Click="OnMeasure" AutomationProperties.AutomationId="FolderMeasure" />
+            <Button Grid.Column="3" Content="Stop" Click="OnStop" IsEnabled="{x:Bind Model.IsMeasuring, Mode=OneWay}" AutomationProperties.AutomationId="FolderStop" />
+          </Grid>
+          <TextBlock Text="{x:Bind Model.MeasureText, Mode=OneWay}" Style="{StaticResource Secondary}" AutomationProperties.AutomationId="FolderText" />
+          <ItemsControl ItemsSource="{x:Bind Model.Folders, Mode=OneWay}" IsTabStop="False">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:FolderRow">
+                <Grid ColumnSpacing="12" Margin="0,2">
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="2*" /><ColumnDefinition /><ColumnDefinition Width="90" /><ColumnDefinition Width="70" /></Grid.ColumnDefinitions>
+                  <TextBlock Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                  <ProgressBar Grid.Column="1" Value="{x:Bind Percent}" VerticalAlignment="Center" AutomationProperties.Name="{x:Bind Name}" />
+                  <TextBlock Grid.Column="2" Text="{x:Bind Size}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                  <Button Grid.Column="3" Content="Open" Tag="{x:Bind Path}" Click="OnInside" Visibility="{x:Bind IsFolder}" Padding="8,2" AutomationProperties.Name="{x:Bind Name}" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <Button Content="Open this folder in File Explorer" Click="OnExplorer" AutomationProperties.AutomationId="FolderExplorer" />
+        </StackPanel>
+      </Border>
+    </StackPanel></Grid>
+  </ScrollViewer>
+</Page>

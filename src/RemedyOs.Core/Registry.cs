@@ -23,9 +23,9 @@ public sealed record RegistryAddress
     /// <summary>Accepts "HKLM:\..." (PowerShell style) and "HKLM\..." for the two supported hives.</summary>
     public static RegistryAddress Parse(string path, string valueName)
     {
-        var parts = path.Replace(":", "", StringComparison.Ordinal).Split('\\', 2);
+        var parts = path.Split('\\', 2);
         if (parts.Length != 2 || parts[1].Trim('\\').Length == 0) throw new FormatException($"Not a registry path: {path}");
-        var scope = parts[0].ToUpperInvariant() switch
+        var scope = parts[0].TrimEnd(':').ToUpperInvariant() switch
         {
             "HKLM" or "HKEY_LOCAL_MACHINE" => SettingScope.Machine,
             "HKCU" or "HKEY_CURRENT_USER" => SettingScope.User,

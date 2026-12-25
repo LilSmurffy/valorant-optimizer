@@ -1,5 +1,15 @@
 <Page x:Class="RemedyOs.UI.Pages.RecoveryPage" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:RemedyOs.UI.ViewModels" xmlns:c="using:RemedyOs.UI.Controls">
   <ScrollViewer Style="{StaticResource PageScroll}">
+    <!-- Layout rules only work on the outermost element of a page -->
+    <VisualStateManager.VisualStateGroups>
+      <VisualStateGroup>
+        <VisualState x:Name="Wide"><VisualState.StateTriggers><AdaptiveTrigger MinWindowWidth="760" /></VisualState.StateTriggers></VisualState>
+        <VisualState x:Name="Narrow">
+          <VisualState.StateTriggers><AdaptiveTrigger MinWindowWidth="0" /></VisualState.StateTriggers>
+          <VisualState.Setters><Setter Target="FileButtons.(Grid.Column)" Value="0" /><Setter Target="FileButtons.(Grid.Row)" Value="1" /></VisualState.Setters>
+        </VisualState>
+      </VisualStateGroup>
+    </VisualStateManager.VisualStateGroups>
     <Grid Padding="32,20,32,32">
     <StackPanel Spacing="12" MaxWidth="{StaticResource PageMaxWidth}">
       <TextBlock Text="Recovery" Style="{StaticResource PageTitle}" />
@@ -13,12 +23,74 @@
         </StackPanel>
       </Border>
 
-      <StackPanel Orientation="Horizontal" Spacing="8">
-        <Button Content="Restore everything" Click="OnRestoreAll" IsEnabled="{x:Bind Model.HasOriginals, Mode=OneWay}" AutomationProperties.AutomationId="RestoreAll" />
-        <Button Content="Export recovery files" Click="OnExport" IsEnabled="{x:Bind Model.CanExport, Mode=OneWay}" AutomationProperties.AutomationId="Export" />
-      </StackPanel>
+      <Grid ColumnSpacing="8" RowSpacing="8">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <Button Content="Restore everything" Click="OnRestoreAll" IsEnabled="{x:Bind Model.HasOriginals, Mode=OneWay}" AutomationProperties.AutomationId="RestoreAll" />
+          <Button Content="Export recovery files" Click="OnExport" IsEnabled="{x:Bind Model.CanExport, Mode=OneWay}" AutomationProperties.AutomationId="Export" />
+        </StackPanel>
+        <StackPanel x:Name="FileButtons" Grid.Column="1" Orientation="Horizontal" Spacing="8">
+          <Button Content="Save my power plan" Click="OnExportPlan" AutomationProperties.AutomationId="ExportPlan" />
+          <Button Content="Open the folder" Click="OnOpenFolder" AutomationProperties.AutomationId="OpenExports" />
+        </StackPanel>
+      </Grid>
 
-      <TextBlock Text="Saved originals" Style="{StaticResource SectionTitle}" />
+      <TextBlock Text="Services, apps, network and registry" Style="{StaticResource SectionTitle}" Visibility="{x:Bind Model.HasItems, Mode=OneWay}" />
+      <ItemsControl ItemsSource="{x:Bind Model.Items, Mode=OneWay}" IsTabStop="False" Visibility="{x:Bind Model.HasItems, Mode=OneWay}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:ChangedItemRow">
+            <Border Style="{StaticResource Card}" Margin="0,0,0,8" Padding="16,12">
+              <Grid ColumnSpacing="12"><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                <StackPanel><TextBlock Text="{x:Bind Name}" TextWrapping="Wrap" /><TextBlock Text="{x:Bind Detail}" Style="{StaticResource Secondary}" /></StackPanel>
+                <Button Grid.Column="1" Content="Restore" Tag="{x:Bind}" Click="OnRestoreItem" VerticalAlignment="Center" AutomationProperties.Name="{x:Bind RestoreLabel}" />
+              </Grid>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+
+      <TextBlock Text="Removed apps" Style="{StaticResource SectionTitle}" Visibility="{x:Bind Model.HasRemovedApps, Mode=OneWay}" />
+      <ItemsControl ItemsSource="{x:Bind Model.RemovedApps, Mode=OneWay}" IsTabStop="False" Visibility="{x:Bind Model.HasRemovedApps, Mode=OneWay}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:RemovedAppRow">
+            <Border Style="{StaticResource Card}" Margin="0,0,0,8" Padding="16,12">
+              <Grid ColumnSpacing="12"><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                <StackPanel><TextBlock Text="{x:Bind Name}" TextWrapping="Wrap" /><TextBlock Text="{x:Bind Detail}" Style="{StaticResource Secondary}" /></StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                  <Button Content="Install again" Tag="{x:Bind}" Click="OnReinstall" AutomationProperties.Name="{x:Bind InstallLabel}" />
+                  <Button Content="Microsoft Store" Tag="{x:Bind}" Click="OnStore" AutomationProperties.Name="{x:Bind StoreLabel}" />
+                </StackPanel>
+              </Grid>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+
+      <TextBlock Text="Snapshots" Style="{StaticResource SectionTitle}" />
+      <Border Style="{StaticResource Card}">
+        <StackPanel Spacing="8">
+          <TextBlock Text="A snapshot is a file with the state of every service, task, startup app, Windows feature, DNS setting and the page file. It changes nothing. Later you can compare it with Windows and go back." Style="{StaticResource Secondary}" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="Take a snapshot" Click="OnTakeSnapshot" AutomationProperties.AutomationId="TakeSnapshot" />
+            <ComboBox x:Name="SnapshotBox" ItemsSource="{x:Bind Model.Snapshots, Mode=OneWay}" Visibility="{x:Bind Model.HasSnapshots, Mode=OneWay}" PlaceholderText="Choose a snapshot" MinWidth="280" AutomationProperties.Name="Snapshot" AutomationProperties.AutomationId="Snapshots" />
+            <Button Content="Compare with Windows" Click="OnCompareSnapshot" Visibility="{x:Bind Model.HasSnapshots, Mode=OneWay}" AutomationProperties.AutomationId="CompareSnapshot" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <TextBlock Text="Windows restore points" Style="{StaticResource SectionTitle}" />
+      <Border Style="{StaticResource Card}">
+        <StackPanel Spacing="8">
+          <TextBlock Text="{x:Bind Model.RestorePointText, Mode=OneWay}" TextWrapping="Wrap" AutomationProperties.AutomationId="RestorePointText" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="Make a restore point" Click="OnRestorePoint" AutomationProperties.AutomationId="MakeRestorePoint" />
+            <Button Content="Open System Restore" Click="OnSystemRestore" AutomationProperties.AutomationId="OpenSystemRestore" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <TextBlock Text="Saved originals" Style="{StaticResource SectionTitle}" Visibility="{x:Bind Model.ShowsOriginals, Mode=OneWay}" />
       <TextBlock Text="None. RemedyOs has nothing to put back." Style="{StaticResource Secondary}" Visibility="{x:Bind Model.HasNoOriginals, Mode=OneWay}" />
       <ItemsControl ItemsSource="{x:Bind Model.Originals, Mode=OneWay}" IsTabStop="False">
         <ItemsControl.ItemTemplate>

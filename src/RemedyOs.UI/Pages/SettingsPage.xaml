@@ -9,8 +9,29 @@
             <x:String>Same as Windows</x:String><x:String>Dark</x:String><x:String>Light</x:String>
           </ComboBox>
           <NumberBox Header="Seconds between live readings (1 to 30)" Value="{x:Bind Model.RefreshSeconds, Mode=TwoWay}" Minimum="1" Maximum="30" SpinButtonPlacementMode="Inline" HorizontalAlignment="Left" MinWidth="220" AutomationProperties.AutomationId="Refresh" />
+          <ComboBox Header="Page to open at the start" ItemsSource="{x:Bind Model.StartPages}" SelectedItem="{x:Bind Model.StartPage, Mode=TwoWay}" MinWidth="220" AutomationProperties.AutomationId="StartPage" />
+          <ToggleSwitch Header="Advanced mode: show the registry page" IsOn="{x:Bind Model.AdvancedMode, Mode=TwoWay}" OnContent="On" OffContent="Off" AutomationProperties.AutomationId="Advanced" />
           <ToggleSwitch Header="Keep a local log" IsOn="{x:Bind Model.LoggingEnabled, Mode=TwoWay}" OnContent="On" OffContent="Off" AutomationProperties.AutomationId="Logging" />
           <Button Content="Open the log folder" Click="OnOpenLogs" AutomationProperties.AutomationId="OpenLogs" />
+        </StackPanel>
+      </Border>
+      <TextBlock Text="Profiles" Style="{StaticResource SectionTitle}" />
+      <Border Style="{StaticResource Card}">
+        <StackPanel Spacing="8">
+          <TextBlock Text="A profile file holds the names of the tweaks you applied or selected, and your session settings for games. Opening one only selects them on the Optimize page, where you review them." Style="{StaticResource Secondary}" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="Export" Click="OnExportProfile" AutomationProperties.Name="Export a profile" AutomationProperties.AutomationId="ExportProfile" />
+            <Button Content="Open a profile" Click="OnImportProfile" AutomationProperties.AutomationId="ImportProfile" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+      <TextBlock Text="Updates" Style="{StaticResource SectionTitle}" />
+      <Border Style="{StaticResource Card}">
+        <StackPanel Spacing="8">
+          <TextBlock Text="{x:Bind Model.UpdateText, Mode=OneWay}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="UpdateText" />
+          <HyperlinkButton Content="Open the release page" NavigateUri="{x:Bind Model.UpdatePage, Mode=OneWay}" Visibility="{x:Bind Model.HasUpdate, Mode=OneWay}" Padding="0,4" />
+          <Button Content="Check now" Click="OnCheckUpdates" AutomationProperties.Name="Check for updates now" AutomationProperties.AutomationId="CheckUpdates" />
+          <ToggleSwitch Header="Also check when RemedyOs starts" IsOn="{x:Bind Model.CheckUpdatesAtStart, Mode=TwoWay}" OnContent="On" OffContent="Off" AutomationProperties.AutomationId="CheckAtStart" />
         </StackPanel>
       </Border>
       <TextBlock Text="About" Style="{StaticResource SectionTitle}" />
@@ -21,7 +42,7 @@
           <StackPanel Grid.Column="1" Spacing="4">
             <TextBlock Text="{x:Bind Model.VersionText}" Style="{StaticResource SubtitleTextBlockStyle}" />
             <TextBlock Text="{x:Bind Model.Tagline}" Style="{StaticResource Secondary}" />
-            <TextBlock Text="Made by LilSmurffy. No telemetry, no account, no advertisements. RemedyOs connects to the internet only when you open a link." TextWrapping="Wrap" Margin="0,8,0,0" />
+            <TextBlock Text="Made by LilSmurffy. No telemetry, no account, no advertisements. RemedyOs goes online only for things you start: the connection test on the Network page, the update check above, and links." TextWrapping="Wrap" Margin="0,8,0,0" />
             <TextBlock Text="{x:Bind Model.Rights}" Style="{StaticResource Secondary}" />
             <HyperlinkButton Content="Source code and licenses" NavigateUri="{x:Bind Model.Repository}" Padding="0,4" />
           </StackPanel>

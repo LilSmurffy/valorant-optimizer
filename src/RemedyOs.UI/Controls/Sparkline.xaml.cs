@@ -24,7 +24,7 @@ public sealed partial class Sparkline : UserControl
     }
 
     // The newest sample is at the right edge
-    private double XOf(int index) => ActualWidth - (History!.Samples.Count - 1 - index) * ActualWidth / (MetricHistory.Capacity - 1);
+    private double XOf(int index) => ActualWidth - (History!.Samples.Count - 1 - index) * ActualWidth / Math.Max(1, History.Span - 1);
     private double YOf(double value) => ActualHeight - 1 - Math.Clamp(value / History!.Scale, 0, 1) * (ActualHeight - 3);
 
     private void Draw()
@@ -72,7 +72,7 @@ public sealed partial class Sparkline : UserControl
             if (sample.Value is { } value)
             {
                 (Cursor.X1, Cursor.X2, Cursor.Y1, Cursor.Y2) = (XOf(index), XOf(index), 0, ActualHeight);
-                ReadoutText.Text = $"{history.Format(value)}, {Math.Max(0, (int)(DateTimeOffset.UtcNow - sample.Time).TotalSeconds)} s ago";
+                ReadoutText.Text = $"{history.Format(value)}, {history.Place?.Invoke(index) ?? $"{Math.Max(0, (int)(DateTimeOffset.UtcNow - sample.Time).TotalSeconds)} s ago"}";
                 Readout.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
                 Readout.Margin = new Thickness(Math.Clamp(XOf(index) + 6, 0, Math.Max(0, ActualWidth - Readout.DesiredSize.Width)), 0, 0, 0);
                 shown = true;

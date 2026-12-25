@@ -103,7 +103,7 @@ public sealed class StartupHandler(IRegistry registry) : IItemHandler
             {
                 using var entry = package!.OpenSubKey(task);
                 // Only startup tasks have a State together with these names
-                if (entry?.GetValue("State") is int && entry.GetValue("UserEnabledStartupOnce") is not null) Add($@"app\{family}\{task}", family.Split('_')[0], task, "Store app");
+                if (entry?.GetValue("State") is int && entry.GetValue("UserEnabledStartupOnce") is not null) Add($@"app\{family}\{task}", WindowsAppPackages.NameOf(family) ?? family.Split('_')[0], task, "Store app");
             }
         }
         return [.. list.OrderBy(e => e.Name, StringComparer.CurrentCultureIgnoreCase)];
