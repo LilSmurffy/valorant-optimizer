@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.0 - 2026-12-25
+
+- Run it on any PC with one PowerShell line, which always gets the newest version
+- `tools\Publish.ps1` tests and publishes a new version to GitHub in one step
+
 ## 2.0.0 - 2026-12-25
 
 - Works on other PCs: detects laptop or desktop, CPU, graphics, memory, screens and Valorant

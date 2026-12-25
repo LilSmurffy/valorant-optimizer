@@ -7,13 +7,28 @@ It never touches Valorant's files, Vanguard, Secure Boot, TPM or drivers.
 
 ## Use it on any PC
 
-1. Copy the ZIP to the PC and extract it.
-2. Double-click `Start.cmd` and allow administrator rights.
+1. Open PowerShell and paste this line. It always gets the newest version:
+
+```powershell
+irm https://raw.githubusercontent.com/LilSmurffy/valorant-optimizer/main/get.ps1 | iex
+```
+
+2. Allow administrator rights.
 3. Choose **1** to check the PC, then **2** to apply the recommended tweaks.
 4. Restart Windows once.
 
-The original settings are saved inside Windows on each PC. You can move or delete the
-folder, but keep a copy so you can run Undo.
+To undo, paste the same line and choose **6**. The original settings are saved inside
+Windows on each PC.
+
+Same thing without the menu:
+
+```powershell
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/LilSmurffy/valorant-optimizer/main/get.ps1))) -Action Apply -Yes
+```
+
+No internet on that PC? Download the ZIP from
+[Releases](https://github.com/LilSmurffy/valorant-optimizer/releases/latest), extract it, and
+double-click `Start.cmd`.
 
 ## Options without the menu
 
@@ -83,32 +98,16 @@ you can hold.
 1. Edit `tweaks.json`. Raise `version`, then add or change one tweak.
    - `recommendedFor`: `any`, `laptop` or `desktop`. Leave it empty for optional.
    - `needs`: `intelHybrid`, `twoGpus`, `valorant`, or nothing.
-2. Run the tests:
+2. Apply it, play the same game mode, and compare with `-Action Fps`.
+3. Write the result in `CHANGELOG.md`.
+4. Publish it. This runs the tests, saves the version in Git, and puts it on GitHub, where
+   everyone can see it:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\tests\Run-Tests.ps1
+powershell -ExecutionPolicy Bypass -File .\tools\Publish.ps1 -Message "What you changed"
 ```
 
-3. Apply it, play the same game mode, and compare with `-Action Fps`.
-4. Write the result in `CHANGELOG.md`, then save it in Git:
-
-```powershell
-git add -A
-```
-
-```powershell
-git commit -m "Version 2.1.0: what you changed"
-```
-
-```powershell
-git tag v2.1.0
-```
-
-5. Make the ZIP for other PCs:
-
-```powershell
-git archive --format=zip --prefix=Valorant-Optimizer/ -o ..\Valorant-Optimizer-2.1.0.zip v2.1.0
-```
+After that, the one-line command gives every PC the new version.
 
 ## Sources
 
