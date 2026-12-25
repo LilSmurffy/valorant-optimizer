@@ -11,7 +11,7 @@
   Also saves pictures of the pages to this folder.
 #>
 param(
-    [Parameter(Mandatory)][ValidateSet('Basics', 'Optimize', 'Benchmark', 'Hardware', 'Network', 'Services', 'Apps', 'Registry', 'Recovery', 'Repair', 'Games', 'Library', 'Files', 'Options', 'Endurance')][string]$Part,
+    [Parameter(Mandatory)][ValidateSet('Basics', 'Optimize', 'Benchmark', 'Hardware', 'Network', 'Services', 'Apps', 'Registry', 'Recovery', 'Repair', 'Games', 'Library', 'Files', 'Options', 'Endurance', 'AllBenchmarks')][string]$Part,
     [string]$Exe = (Join-Path $PSScriptRoot '..\..\src\RemedyOs.UI\bin\x64\Release\net10.0-windows10.0.26100.0\win-x64\RemedyOs.exe'),
     [string]$Screenshots
 )
@@ -141,6 +141,11 @@ try {
         [void](Wait-For { (Find-Id 'BenchAll').Current.IsEnabled } 'the buttons'); Invoke-Element (Find-Id 'BenchNetwork'); Wait-Text 'Lost packets' 25; Shot 'Benchmark'
         [void](Wait-For { (Find-Id 'BenchAll').Current.IsEnabled } 'the buttons'); Invoke-Element (Find-Id 'BenchNetwork'); Start-Sleep 1; [void](Wait-For { (Find-Id 'BenchAll').Current.IsEnabled } 'the second result' 25)
         Assert ([bool]((Get-Texts) -match 'last time|No real difference|^Was ')) 'The second result was not compared with the first.'
+    }
+    Step 'Benchmark: storage works on a PC that never ran it, and start times are read' {
+        $folder = Join-Path $env:LOCALAPPDATA 'LilSmurffy\RemedyOs\Benchmark'; $was = Test-Path $folder
+        Invoke-Element (Find-Id 'BenchStorage'); Wait-Text 'Reading small pieces' 60; Assert ((Test-Path $folder) -eq $was) 'The test left its folder behind.'
+        [void](Wait-For { (Find-Id 'BenchAll').Current.IsEnabled } 'the buttons'); Invoke-Element (Find-Id 'StartTimes'); Wait-TextOf 'StartTimesText' '*s*' 30; Assert ((Get-TextOf 'StartTimesText') -match 'desktop after|has not recorded|administrator') 'No start times and no reason.'
     }
     Step 'Themes, refresh time and log switch work' {
         Open-Page 'Settings'
@@ -338,6 +343,8 @@ try {
     function Open-Menu([string]$Item) { Invoke-Element (Wait-For { Find-Name $gameName 'Button' } 'the More button'); $script:Item = Wait-For { Find-Name $Item 'MenuItem' } "'$Item' in the menu"; $script:Item }
     Step 'A session that was cut off is shown, blocks a new one, and ends with one button' {
         Open-Page 'Games'; Wait-Text 'A session was cut off'; Shot 'Games-Leftover'
+        # A game that RemedyOs can do nothing for must not have a menu, because it would be empty
+        $texts = Get-Texts; for ($i = 1; $i -lt $texts.Count; $i++) { if ($texts[$i] -like '*does not know which program file*') { Assert (-not (Find-Name $texts[$i - 1] 'Button')) "$($texts[$i - 1]) has an empty menu." } }
         Invoke-Element (Wait-For { Find-Name "Start a session for $gameName" 'Button' } 'our game'); Wait-Text 'End the earlier session first'
         Invoke-Element (Find-Id 'EndLeftover'); Wait-Text 'Restored 1 change'; [void](Wait-For { -not (Find-Id 'EndLeftover') } 'the message to go away')
     }
@@ -409,7 +416,7 @@ try {
         Open-Page 'Services'; Wait-List; Open-Tab 'Services'; Search-List 'Spooler'; Select-Row '*pooler*'; Open-Dialog (Find-Id 'ListManual'); Click-Dialog 'PrimaryButton'; Wait-Text 'Made 1 change'
         Invoke-Element (Find-Id 'ListReload'); Wait-List; [void](Get-Row '*pooler*Manual*')
         Open-Page 'Recovery'; $box = Wait-For { Find-Id 'Snapshots' } 'the list of snapshots'; Expand-Element $box; Select-Element (Wait-For { Find-Name 'RemedyOs-snapshot-*' 'ListItem' } 'the snapshot'); Start-Sleep -Milliseconds 400
-        Invoke-Element (Find-Id 'CompareSnapshot'); [void](Wait-For { Find-Name 'Go back to *1 state differ*' } 'the review' 40); Shot 'Recovery-GoBack'
+        Invoke-Element (Find-Id 'CompareSnapshot'); [void](Wait-For { Find-Name 'Go back to *1 state differs' } 'the review' 40); Shot 'Recovery-GoBack'
         if (Find-Id 'AcceptRisk') { Approve-Risk } else { Click-Dialog 'PrimaryButton' }; Wait-Text 'Made 1 change'
         Invoke-Element (Find-Id 'CompareSnapshot'); Wait-Text 'Nothing changed since the snapshot' 40; Invoke-Element (Find-Id 'CheckBackups'); Wait-TextOf 'CheckText' '*'
     }
@@ -422,6 +429,15 @@ try {
         Open-Page 'Settings'; Switch-Element (Find-Id 'CheckAtStart'); [void](Wait-For { Get-Setting 'CheckUpdatesAtStart' } 'the switch to be saved'); Switch-Element (Find-Id 'CheckAtStart'); [void](Wait-For { -not (Get-Setting 'CheckUpdatesAtStart') } 'the switch to be saved')
         $page = Find-Id 'StartPage'; Expand-Element $page; Select-Element (Wait-For { Find-Name 'Storage' 'ListItem' } 'Storage'); [void](Wait-For { (Get-Setting 'StartPage') -eq 'Storage' } 'the page to be saved')
         Stop-App; Start-App (Resolve-Path $Exe).Path; Wait-Text 'TRIM'
+    }
+    }
+    # Not part of the normal run, because it puts full load on the processor and the graphics chips
+    if ($Part -eq 'AllBenchmarks') {
+    Step 'All benchmarks run one after the other, and each one has a result' {
+        Open-Page 'Benchmark'; Invoke-Element (Find-Id 'BenchAll'); Start-Sleep 2; [void](Wait-For { (Find-Id 'BenchAll').Current.IsEnabled } 'the end of all tests' 170); Shot 'Benchmark-All'
+        Assert (-not (Find-Name '*did not finish')) "Some tests failed: $((Get-Texts) -match '^(Graphics|Storage|Memory|Processor|Connection|Use while).*: ' -join '; ')"
+        $done = @(Get-Content (Join-Path $script:Data 'benchmarks.json') -Raw | ConvertFrom-Json | ForEach-Object { $_ }); Assert ($done.Count -eq 7) "Only $($done.Count) of 7 tests have a result."
+        foreach ($t in $done) { "        $($t.Test): $(($t.Results | ForEach-Object { '{0} {1:0.#} {2}' -f $_.Name, $_.Value, $_.Unit }) -join ', ')" }
     }
     }
     if ($Part -eq 'Endurance') {

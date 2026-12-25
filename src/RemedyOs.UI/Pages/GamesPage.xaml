@@ -43,7 +43,7 @@
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                   <Button Content="Use fast graphics" Tag="{x:Bind TweakId}" Click="OnApply" Visibility="{x:Bind CanApply}" AutomationProperties.Name="{x:Bind ApplyLabel}" />
                   <Button Content="Start session" Tag="{x:Bind}" Click="OnStartSession" Visibility="{x:Bind HasProcess}" AutomationProperties.Name="{x:Bind SessionLabel}" />
-                  <Button Tag="{x:Bind}" AutomationProperties.Name="{x:Bind Name}" ToolTipService.ToolTip="More">
+                  <Button Tag="{x:Bind}" Visibility="{x:Bind HasMenu}" AutomationProperties.Name="{x:Bind Name}" ToolTipService.ToolTip="More">
                     <FontIcon Glyph="&#xE712;" FontSize="14" />
                     <Button.Flyout>
                       <MenuFlyout>

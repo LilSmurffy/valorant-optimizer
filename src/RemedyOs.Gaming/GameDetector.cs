@@ -117,9 +117,15 @@ public static partial class GameDetector
 
     private static IEnumerable<DetectedGame> Roblox(LauncherFolders folders)
     {
-        var versions = Path.Combine(folders.LocalAppData, @"Roblox\Versions");
-        if (Directory.Exists(versions) && Directory.EnumerateDirectories(versions).Any(d => File.Exists(Path.Combine(d, "RobloxPlayerBeta.exe"))))
-            yield return new("roblox", "Roblox", "Roblox", versions, null) { Process = "RobloxPlayerBeta", Note = "Roblox moves to a new folder with every update, so a setting tied to its program file would stop working." };
+        // Launchers made by others, such as Bloxstrap and Froststrap, keep Roblox in a folder of their own, but built the same way
+        var all = new EnumerationOptions { IgnoreInaccessible = true, AttributesToSkip = FileAttributes.None };   // folder links count too: people move games to other drives
+        var versions = new[] { folders.LocalAppData, folders.RoamingAppData }.Where(Directory.Exists).SelectMany(f => Directory.EnumerateDirectories(f!, "*", all))
+            .OrderByDescending(f => Path.GetFileName(f) == "Roblox").Select(f => Path.Combine(f, "Versions"))
+            .FirstOrDefault(v => Directory.Exists(v) && Directory.EnumerateDirectories(v, "*", all).Any(d => File.Exists(Path.Combine(d, "RobloxPlayerBeta.exe"))));
+        if (versions is null) yield break;
+        var launcher = Path.GetFileName(Path.GetDirectoryName(versions))!;
+        yield return new("roblox", "Roblox", launcher == "Roblox" ? launcher : $"Roblox, through {launcher}", versions, null)
+            { Process = "RobloxPlayerBeta", Note = "Roblox moves to a new folder with every update, so a setting tied to its program file would stop working." };
     }
 
     [GeneratedRegex("product_install_full_path:\\s*\"([^\"]+)\"")] private static partial Regex RiotInstallPath();

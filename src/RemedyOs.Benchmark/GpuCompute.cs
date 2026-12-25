@@ -54,13 +54,14 @@ public static unsafe class GpuCompute
     {
         const uint software = 2;
         var results = new List<Measurement>();
+        Exception? problem = null;
         Check(CreateDXGIFactory1(FactoryId, out var factory));
         try
         {
             for (uint i = 0; ; i++)
             {
                 nint adapter;
-                if (((delegate* unmanaged<nint, uint, nint*, int>)Method(factory, 12))(factory, i, &adapter) != 0) return results;
+                if (((delegate* unmanaged<nint, uint, nint*, int>)Method(factory, 12))(factory, i, &adapter) != 0) return results.Count == 0 && problem is not null ? throw problem : results;
                 try
                 {
                     AdapterDescription about;
@@ -70,6 +71,7 @@ public static unsafe class GpuCompute
                     if (results.Exists(r => r.Name == name)) continue;   // the same chip can be listed once per screen
                     results.Add(Measure(adapter, name, cancel));
                 }
+                catch (Exception e) when (e is COMException or ArgumentException or NotImplementedException) { problem = e; }   // an old or busy chip must not hide the result of the other one
                 finally { Release(adapter); }
             }
         }

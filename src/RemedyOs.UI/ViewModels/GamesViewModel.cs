@@ -17,6 +17,8 @@ public sealed class GameViewModel(DetectedGame game, TweakStatus? gpu, bool isAd
     public bool CanApply => gpu?.NeedsWork == true;
     public bool CanRestore => gpu?.IsRestorable == true;
     public bool HasProcess => game.Process is { Length: > 0 };
+    /// <summary>False when every entry of the menu would be hidden.</summary>
+    public bool HasMenu => HasProcess || CanRestore || IsAdded;
     public string Detail => game.Note ?? gpu?.Condition switch
     {
         TweakCondition.Applied => "Runs on the fast graphics card (set by RemedyOs)",

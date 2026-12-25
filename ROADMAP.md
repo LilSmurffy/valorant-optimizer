@@ -35,7 +35,8 @@ Last updated: 26 December 2026 (after phase 7), version 3.0.0-alpha.1, branch `w
 - [ ] More tweaks, each with a vendor source and a measurement
 
 **Gaming Center**
-- [x] Finds Riot, Steam, Epic Games, Battle.net (Overwatch), Minecraft and Roblox games. Other games can be added by hand
+- [x] Finds Riot, Steam, Epic Games, Battle.net (Overwatch), Minecraft and Roblox games, also Roblox through other launchers. Other games can be added by hand
+- [~] Of most Steam games RemedyOs knows only the name, because Steam does not say which program is the game. Add those by hand
 - [x] Fast graphics card per game. Own session settings per game
 - [x] Sessions: settings that last until the game ends, then go back by themselves
 - [x] Real Valorant FPS from the game's own logs

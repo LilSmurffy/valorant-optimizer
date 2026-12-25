@@ -12,7 +12,8 @@ New
 - Command line tool `remedyos-cli.exe`, and a sandbox mode that changes nothing
 - Profiles: Balanced, Gaming, Aggressive, Custom. Every change is shown before it happens
 - Each tweak can be restored by itself. RemedyOs notices when something else changed a value later
-- Finds Steam, Epic Games, Battle.net, Minecraft and Roblox games next to Valorant. Other games can be added by hand
+- Finds Steam, Epic Games, Battle.net, Minecraft and Roblox games next to Valorant, also Roblox started through launchers
+  such as Froststrap and Bloxstrap. Other games can be added by hand
 - Game sessions: settings that go back by themselves when the game ends
 - Frame times and 1% lows of a running game, from Windows' own events
 - 13 new tweaks: 12 for privacy, and hardware-accelerated graphics scheduling. Those above low risk need an extra tick

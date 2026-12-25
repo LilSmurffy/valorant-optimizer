@@ -199,6 +199,25 @@ public sealed class GameTests : IDisposable
     }
 
     [Fact]
+    public void Roblox_is_found_through_other_launchers_too()
+    {
+        LauncherFolders folders = new(null, Path.Combine(_root, "PD"), Path.Combine(_root, "LA")) { RoamingAppData = Path.Combine(_root, "RA") };
+        Put(@"RA\Other\Versions\1\readme.txt");
+        Assert.Empty(GameDetector.Detect(folders));
+        Put(@"RA\Froststrap\Versions\version-1\RobloxPlayerBeta.exe");
+        var game = Assert.Single(GameDetector.Detect(folders));
+        Assert.Equal(("roblox", "Roblox, through Froststrap", "RobloxPlayerBeta"), (game.Id, game.Source, game.Process));
+        Put(@"LA\Roblox\Versions\version-1\RobloxPlayerBeta.exe");
+        Assert.Equal("Roblox", Assert.Single(GameDetector.Detect(folders)).Source);   // its own folder comes first
+
+        // Moved to another drive, with a link in the old place
+        Directory.Move(Path.Combine(_root, @"LA\Roblox"), Path.Combine(_root, "Moved"));
+        using (var link = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd.exe", ["/c", "mklink", "/J", Path.Combine(_root, @"LA\Roblox"), Path.Combine(_root, "Moved")]) { CreateNoWindow = true, RedirectStandardOutput = true })!) link.WaitForExit();
+        Assert.Equal("Roblox", Assert.Single(GameDetector.Detect(folders)).Source);
+        Directory.Delete(Path.Combine(_root, @"LA\Roblox"));   // only the link
+    }
+
+    [Fact]
     public void Damaged_files_in_one_launcher_do_not_hide_the_others()
     {
         Put(@"PD\Epic\EpicGamesLauncher\Data\Manifests\a.item", "{ damaged");

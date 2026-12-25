@@ -142,12 +142,16 @@ public static unsafe class Synthetic
     public const int StorageTestMegabytes = 512;
 
     /// <summary>Uses a temporary file that goes around Windows' file cache, and deletes it afterwards.</summary>
-    public static Task<IReadOnlyList<Measurement>> StorageAsync(string folder, CancellationToken cancel) => Run<IReadOnlyList<Measurement>>(() =>
+    public static Task<IReadOnlyList<Measurement>> StorageAsync(string folder, CancellationToken cancel) => StorageAsync(folder, StorageTestMegabytes, cancel);
+
+    internal static Task<IReadOnlyList<Measurement>> StorageAsync(string folder, int megabytes, CancellationToken cancel) => Run<IReadOnlyList<Measurement>>(() =>
     {
         const FileOptions noCache = (FileOptions)0x20000000;
         const int block = 1 << 20, small = 4096;
-        const long size = (long)StorageTestMegabytes << 20;
+        var size = (long)megabytes << 20;
         if (new DriveInfo(Path.GetPathRoot(Path.GetFullPath(folder))!).AvailableFreeSpace < size * 4) throw new InvalidOperationException("This drive has too little free space for the test.");
+        var isNew = !Directory.Exists(folder);
+        Directory.CreateDirectory(folder);
         var file = Path.Combine(folder, $"RemedyOs-test-{Guid.NewGuid():N}.tmp");
         var memory = (byte*)NativeMemory.AlignedAlloc(block, small);
         try
@@ -175,7 +179,12 @@ public static unsafe class Synthetic
             });
             return [read, written, many];
         }
-        finally { NativeMemory.AlignedFree(memory); }
+        finally
+        {
+            NativeMemory.AlignedFree(memory);
+            // The file is gone already: Windows deletes it when it is closed
+            if (isNew) try { Directory.Delete(folder); } catch (IOException) { }
+        }
     }, cancel);
 }
 

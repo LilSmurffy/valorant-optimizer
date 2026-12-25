@@ -126,6 +126,17 @@ public sealed class ComparisonTests
         Assert.Equal(5, Benchmark.FastCores.Run(() => 5));
     }
 
+    [Fact]
+    public async Task The_storage_test_works_in_a_new_folder_and_leaves_nothing_behind()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), $"RemedyOs-{Guid.NewGuid():N}", "Benchmark");
+        var results = await Benchmark.Synthetic.StorageAsync(folder, megabytes: 4, TestContext.Current.CancellationToken);
+        Assert.Equal(["disk-read", "disk-write", "disk-random"], results.Select(r => r.Id));
+        Assert.All(results, r => Assert.True(r.Value > 0));
+        Assert.False(Directory.Exists(folder));
+        Directory.Delete(Path.GetDirectoryName(folder)!);
+    }
+
     private static string Compare(double now, double? before, bool higher = true) => Benchmark.BenchmarkHistory.Compare(new("x", "x", now, "ms", 0, higher), before is { } b ? new("x", "x", b, "ms", 0, higher) : null);
 
     [Fact]

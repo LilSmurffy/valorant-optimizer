@@ -15,7 +15,8 @@ dotnet build RemedyOs.slnx -c Release
 | Command | What it does | Time |
 | --- | --- | --- |
 | `dotnet test --project tests/RemedyOs.Tests -c Release` | Engine, recovery, rules, detection, import. Uses made-up PCs and in-memory settings | 10 s |
-| `.\tests\ui\Run-Tests.ps1` | Uses every page of the real app, in the sandbox. Runs on invisible desktops, so you can keep using the PC. `-Tests Apps,Games` runs only some parts | 3 min |
+| `.\tests\ui\Run-Tests.ps1` | Uses every page of the real app, in the sandbox. Runs on invisible desktops, so you can keep using the PC. `-Tests Apps,Games` runs only some parts | 5 min |
+| `.\tests\ui\Run-Tests.ps1 -Tests AllBenchmarks` | Presses "Run all tests" on the Benchmark page. Puts full load on the processor and the graphics chips, so not while a game runs | 2 min |
 | `.\tests\ui\Test-Frames.ps1` | Checks the frame times against a program with a known pace. Needs an administrator terminal | 15 s |
 | `.\legacy\tests\Run-Tests.ps1` | The old PowerShell version | 2 s |
 

@@ -46,7 +46,7 @@ public sealed partial class BenchmarkViewModel : ObservableObject
                 return [new("pacing", "Average", run.AverageFps, "frames/s", 0), new("pacing-low", "1% low", run.OnePercentLow, "frames/s", 0)];
             }),
             new("Cpu", "Processor", "Calculations on one core and on all cores, three times each. About 20 seconds.", cancel => Synthetic.CpuAsync(TimeSpan.FromSeconds(3), cancel)),
-            new("Memory", "Memory", "Copy speed and delay, three times each. About 10 seconds.", Synthetic.MemoryAsync),
+            new("Memory", "Memory", "Reading speed and delay, three times each. About 10 seconds.", Synthetic.MemoryAsync),
             new("Storage", "Storage", $"Writes and reads one temporary file of {Synthetic.StorageTestMegabytes} MB on the Windows drive, then deletes it.", cancel => Synthetic.StorageAsync(Path.Combine(ProductInfo.UserDataFolder, "Benchmark"), cancel)),
             new("Gpu", "Graphics", "Calculations on each graphics chip. Tells you whether a chip runs at its usual speed, not the FPS of a game.", GraphicsAsync),
             new("Network", "Connection to the router", "20 test packets to your own router. Nothing goes to the internet.", RouterAsync),
@@ -93,16 +93,22 @@ public sealed partial class BenchmarkViewModel : ObservableObject
     public Task RunAsync(IReadOnlyList<BenchTest> tests) => WorkAsync(async cancel =>
     {
         var plan = _state.System.RealPlanName;
+        var problems = new List<string>();
         foreach (var test in tests)
         {
             Progress = tests.Count > 1 ? $"{test.Name} ({tests.ToList().IndexOf(test) + 1} of {tests.Count})" : test.Name;
-            var run = new BenchmarkRun(DateTimeOffset.Now, test.Name, plan, SystemMonitor.ReadBattery() is { PluggedIn: false }, await test.Run(cancel));
+            IReadOnlyList<Measurement> results;
+            // Without a router, for example, the other tests still have something to say
+            try { results = await test.Run(cancel); }
+            catch (Exception e) when (tests.Count > 1 && e is not (OperationCanceledException or OutOfMemoryException)) { problems.Add($"{test.Name}: {e.Message}"); continue; }
+            var run = new BenchmarkRun(DateTimeOffset.Now, test.Name, plan, SystemMonitor.ReadBattery() is { PluggedIn: false }, results);
             var before = Before(_history.Load(), test.Name);
             _history.Add(run);
             Results = [Describe(run, before), .. Results.Where(r => r.Title != test.Name)];
             HasResults = true;
         }
         ShowEarlier();
+        if (problems.Count > 0) _state.Notify(NoticeKind.Warning, $"{problems.Count} of {tests.Count} tests did not finish", string.Join(" ", problems));
     });
 
     public Task CompareAsync() => WorkAsync(async cancel =>

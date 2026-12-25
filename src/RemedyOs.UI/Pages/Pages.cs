@@ -86,7 +86,7 @@ public sealed partial class RecoveryPage : Page
         if (await Model.CompareAsync(name) is not { } found) return;
         var left = found.Missing > 0 ? $" {found.Missing} states are left out, because they no longer exist or RemedyOs may not change them." : "";
         if (found.Changes.Count == 0) { _state.Notify(NoticeKind.Success, "Nothing changed since the snapshot", $"Taken {found.Snapshot.Taken.ToLocalTime():g}.{left}"); return; }
-        await Ui.ApplyItemsAsync(this, _state, found.Changes, $"Go back to {found.Snapshot.Taken.ToLocalTime():g}? {found.Changes.Count} state{(found.Changes.Count == 1 ? "" : "s")} differ", "This also takes back changes that Windows or other programs made since then. I have read the list.", $"Left is Windows now, right is the snapshot.{left}");
+        await Ui.ApplyItemsAsync(this, _state, found.Changes, $"Go back to {found.Snapshot.Taken.ToLocalTime():g}? {found.Changes.Count} state{(found.Changes.Count == 1 ? " differs" : "s differ")}", "This also takes back changes that Windows or other programs made since then. I have read the list.", $"Left is Windows now, right is the snapshot.{left}");
     });
 
     private void OnRestoreAll(object sender, RoutedEventArgs e) => Ui.Run(async () =>
