@@ -39,6 +39,24 @@ public static class ProtectedSettings
         ["EasyAntiCheat"] = "Easy Anti-Cheat", ["EasyAntiCheat_EOS"] = "Easy Anti-Cheat", ["BEService"] = "BattlEye", ["BEDaisy"] = "BattlEye",
     };
 
+    // Without these Windows does not start, sign in, connect, install or recover properly
+    private static readonly HashSet<string> CoreServices = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "RpcSs", "RpcEptMapper", "DcomLaunch", "LSM", "SamSs", "ProfSvc", "gpsvc", "PlugPlay", "Power", "EventLog", "EventSystem", "Schedule", "SENS",
+        "BrokerInfrastructure", "SystemEventsBroker", "TimeBrokerSvc", "CoreMessagingRegistrar", "StateRepository", "UserManager", "TokenBroker", "Winmgmt",
+        "Dhcp", "Dnscache", "nsi", "NlaSvc", "netprofm", "Wcmsvc", "WlanSvc", "WinHttpAutoProxySvc", "LanmanWorkstation",
+        "AppXSvc", "ClipSVC", "LicenseManager", "InstallService", "msiserver", "sppsvc", "DeviceInstall", "DsmSvc", "DeviceAssociationService",
+        "AudioSrv", "AudioEndpointBuilder", "TextInputManagementService", "KeyIso", "VaultSvc", "VSS", "swprv", "SDRSVC", "vds",
+        "SgrmBroker", "webthreatdefsvc", "webthreatdefusersvc", "wlidsvc", "NgcSvc", "NgcCtnrSvc", "DisplayEnhancementService", "camsvc",
+    };
+
+    /// <summary>Why a service may not be changed, or null when it may. Names of per-user copies such as "cbdhsvc_4a1b2" count as their original.</summary>
+    public static string? FindService(string name)
+    {
+        var plain = name.Split('_') is [var first, { Length: >= 4 } tail] && tail.All(char.IsAsciiHexDigit) ? first : name;
+        return Services.GetValueOrDefault(plain) ?? Services.GetValueOrDefault(name) ?? (CoreServices.Contains(plain) || CoreServices.Contains(name) ? "a core part of Windows" : null);
+    }
+
     /// <summary>The protected area an address belongs to, or null when it may be changed.</summary>
     public static string? Find(RegistryAddress address)
     {
@@ -49,8 +67,7 @@ public static class ProtectedSettings
         const string servicesPart = @"\services\";
         var at = path.IndexOf(servicesPart, StringComparison.Ordinal);
         if (at < 0) return null;
-        var service = path[(at + servicesPart.Length)..].Split('\\')[0];
-        return Services.GetValueOrDefault(service);
+        return FindService(path[(at + servicesPart.Length)..].Split('\\')[0]);
     }
 }
 

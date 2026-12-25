@@ -122,6 +122,9 @@ public sealed class OverlayRegistry(IRegistry? inner = null) : IRegistry
 {
     private readonly Dictionary<RegistryAddress, RegistryData?> _written = [];
 
+    /// <summary>Everything written so far. Null means deleted.</summary>
+    public IReadOnlyDictionary<RegistryAddress, RegistryData?> Written => _written;
+
     public RegistryData? Read(RegistryAddress address) =>
         _written.TryGetValue(address, out var data) ? data : inner?.Read(address);
 

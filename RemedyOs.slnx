@@ -5,6 +5,7 @@
     <Project Path="src/RemedyOs.Core/RemedyOs.Core.csproj" />
     <Project Path="src/RemedyOs.Gaming/RemedyOs.Gaming.csproj" />
     <Project Path="src/RemedyOs.Hardware/RemedyOs.Hardware.csproj" />
+    <Project Path="src/RemedyOs.Management/RemedyOs.Management.csproj" />
     <Project Path="src/RemedyOs.Optimization/RemedyOs.Optimization.csproj" />
     <Project Path="src/RemedyOs.Recovery/RemedyOs.Recovery.csproj" />
     <Project Path="src/RemedyOs.Security/RemedyOs.Security.csproj" />

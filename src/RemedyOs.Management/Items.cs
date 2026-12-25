@@ -1,0 +1,160 @@
+using System.Text.Json.Serialization;
+using RemedyOs.Core;
+using RemedyOs.Recovery;
+
+namespace RemedyOs.Management;
+
+public enum ItemKind { Service, Task, Startup, Feature, Provisioned, Dns, PageFile, RegistryValue, RegistryKey }
+
+/// <summary>One thing in Windows that has a state: a service, a scheduled task, a registry value and so on.</summary>
+public sealed record ItemId(ItemKind Kind, string Target)
+{
+    public bool Equals(ItemId? other) => other is not null && Kind == other.Kind && string.Equals(Target, other.Target, StringComparison.OrdinalIgnoreCase);
+    public override int GetHashCode() => HashCode.Combine(Kind, StringComparer.OrdinalIgnoreCase.GetHashCode(Target));
+    public override string ToString() => $"{Kind}:{Target}";
+}
+
+/// <param name="Value">The wanted state as text. Null means it should not exist.</param>
+public sealed record ItemChange(ItemKind Kind, string Target, string? Value, string Label)
+{
+    [JsonIgnore] public ItemId Id => new(Kind, Target);
+}
+
+public enum WriteResult { Done, AfterRestart }
+
+/// <summary>Reads and writes one kind of thing. Everything else (originals, checking, undo) is the engine's job.</summary>
+public interface IItemHandler
+{
+    SettingScope ScopeOf(string target);
+    /// <summary>The state Windows has now, or null when it does not exist.</summary>
+    string? Read(string target);
+    /// <summary>Why this change is not allowed or not valid, or null when it is fine. Checked again by the elevated helper.</summary>
+    string? Refuse(string target, string? value);
+    WriteResult Write(string target, string? value);
+}
+
+/// <summary>Reads Windows but keeps every write in memory. Used by the sandbox and by tests.</summary>
+public sealed class OverlayHandler(IItemHandler inner) : IItemHandler
+{
+    private readonly Dictionary<string, string?> _written = new(StringComparer.OrdinalIgnoreCase);
+
+    public IReadOnlyDictionary<string, string?> Written => _written;
+    public SettingScope ScopeOf(string target) => inner.ScopeOf(target);
+    public string? Read(string target) => _written.TryGetValue(target, out var value) ? value : inner.Read(target);
+    public string? Refuse(string target, string? value) => inner.Refuse(target, value);
+    public WriteResult Write(string target, string? value) { _written[target] = value; return WriteResult.Done; }
+}
+
+/// <summary>Something RemedyOs changed and can put back.</summary>
+public sealed record ChangedItem(ItemId Id, string Label, string? Original, string? Current, SettingScope Scope, DateTimeOffset Since);
+
+/// <summary>
+/// Changes services, tasks, startup apps, DNS, registry values and so on, one at a time: check that it is allowed,
+/// save the original, write, read back, and put it back when anything goes wrong.
+/// </summary>
+public sealed class ItemEngine(IReadOnlyDictionary<ItemKind, IItemHandler> handlers, StateStore machineState, StateStore userState, IChangeLock changeLock, TimeProvider clock)
+{
+    public const string ActionApply = "Change", ActionRestore = "Restore item";
+    public const int MaxBatch = 400;   // every result must fit in the history, where the app reads it back
+
+    private IItemHandler Handler(ItemKind kind) => handlers.TryGetValue(kind, out var h) ? h : throw new NotSupportedException($"{kind} cannot be changed by this version.");
+    private StateStore Store(SettingScope scope) => scope == SettingScope.Machine ? machineState : userState;
+
+    public SettingScope ScopeOf(ItemChange change) => Handler(change.Kind).ScopeOf(change.Target);
+    public string? Read(ItemId id) => Handler(id.Kind).Read(id.Target);
+    /// <summary>Corrects a state that was read as part of a whole list, which knows nothing of what the sandbox "wrote".</summary>
+    public string Current(ItemKind kind, string target, string listed) =>
+        Handler(kind) is OverlayHandler overlay && overlay.Written.TryGetValue(target, out var written) ? written ?? listed : listed;
+
+    public string? Refuse(ItemChange change) => Handler(change.Kind).Refuse(change.Target, change.Value);
+
+    public static string Show(string? value) => value is null ? "not there" : value.Length == 0 ? "(empty)" : value.Length > 120 ? value[..117] + "..." : value;
+
+    /// <summary>Everything that still differs from its original because of RemedyOs.</summary>
+    public IReadOnlyList<ChangedItem> Changed()
+    {
+        var list = new List<ChangedItem>();
+        foreach (var scope in new[] { SettingScope.User, SettingScope.Machine })
+            foreach (var item in Store(scope).Load().Items)
+            {
+                if (!Enum.TryParse<ItemKind>(item.Kind, out var kind) || !handlers.ContainsKey(kind)) continue;
+                string? now;
+                try { now = Read(new(kind, item.Target)); } catch (Exception e) when (e is not OutOfMemoryException) { now = "cannot be read"; }
+                list.Add(new(new(kind, item.Target), item.Label, item.Original, now, scope, item.Captured));
+            }
+        return list;
+    }
+
+    /// <summary>Applies the changes that belong to one scope. Others are ignored, so both scopes can get the same list.</summary>
+    public IReadOnlyList<TweakOutcome> Apply(IReadOnlyList<ItemChange> changes, SettingScope scope)
+    {
+        var mine = changes.Where(c => ScopeOf(c) == scope).ToList();
+        if (mine.Count == 0) return [];
+        if (mine.Count > MaxBatch) throw new InvalidOperationException($"{mine.Count} changes at once are too many. The limit is {MaxBatch}.");
+        using var held = changeLock.Take();
+        var store = Store(scope);
+        var state = store.Load();
+        return [.. mine.Select(c => ApplyOne(c, store, state, ActionApply))];
+    }
+
+    /// <param name="ids">Null restores everything of this scope.</param>
+    public IReadOnlyList<TweakOutcome> Restore(IReadOnlyCollection<ItemId>? ids, SettingScope scope)
+    {
+        using var held = changeLock.Take();
+        var store = Store(scope);
+        var state = store.Load();
+        var work = state.Items.Where(i => Enum.TryParse<ItemKind>(i.Kind, out var kind) && handlers.ContainsKey(kind) && (ids is null || ids.Contains(new ItemId(kind, i.Target)))).ToList();
+        // Newest first: a value goes back before the key it was made in is removed
+        work.Reverse();
+        return [.. work.Select(i => ApplyOne(new(Enum.Parse<ItemKind>(i.Kind), i.Target, i.Original, i.Label), store, state, ActionRestore))];
+    }
+
+    private TweakOutcome ApplyOne(ItemChange change, StateStore store, StateDocument state, string action)
+    {
+        var id = change.Id.ToString();
+        var handler = Handler(change.Kind);
+        if (handler.Refuse(change.Target, change.Value) is { } why) return Finish(OutcomeKind.Failed, why);
+
+        bool IsThis(ItemOriginal i) => i.Kind == change.Kind.ToString() && string.Equals(i.Target, change.Target, StringComparison.OrdinalIgnoreCase);
+        string? before = null;
+        bool wrote = false, added = false;
+        try
+        {
+            before = handler.Read(change.Target);
+            if (before == change.Value)
+            {
+                state.Items.RemoveAll(i => IsThis(i) && i.Original == change.Value);
+                return Finish(OutcomeKind.AlreadyFine, "Windows already has this state.");
+            }
+            if (!state.Items.Exists(IsThis))
+            {
+                state.Items.Add(new() { Kind = change.Kind.ToString(), Target = change.Target, Label = change.Label, Original = before, Captured = clock.GetUtcNow() });
+                added = true;
+            }
+            store.Save(state);   // the original reaches the disk before the first write
+            wrote = true;
+            var result = handler.Write(change.Target, change.Value);
+            if (result == WriteResult.Done && handler.Read(change.Target) is var now && now != change.Value)
+                throw new InvalidOperationException($"Windows did not keep the change: it is {Show(now)}, not {Show(change.Value)}.");
+            state.Items.RemoveAll(i => IsThis(i) && i.Original == change.Value);
+            return Finish(OutcomeKind.Changed, $"{Show(before)} → {Show(change.Value)}{(result == WriteResult.AfterRestart ? ". Finishes after a restart" : "")}");
+        }
+        catch (Exception e) when (e is not OutOfMemoryException)
+        {
+            var back = true;
+            if (wrote)
+                try { if (handler.Read(change.Target) != before) handler.Write(change.Target, before); }
+                catch (Exception again) when (again is not OutOfMemoryException) { back = false; }
+            if (added && back) state.Items.RemoveAll(IsThis);
+            return Finish(OutcomeKind.Failed, e.Message + (!wrote ? "" : back ? " It was put back." : " Putting it back failed too; use Recovery."));
+        }
+
+        TweakOutcome Finish(OutcomeKind kind, string detail)
+        {
+            var text = $"{change.Label}: {detail}";
+            state.Log(clock.GetUtcNow(), action, id, kind is OutcomeKind.Changed or OutcomeKind.AlreadyFine, text);
+            store.Save(state);
+            return new(id, kind, text);
+        }
+    }
+}

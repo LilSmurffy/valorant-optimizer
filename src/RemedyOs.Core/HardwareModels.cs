@@ -20,12 +20,24 @@ public sealed record MemoryInfo(long TotalBytes, IReadOnlyList<MemoryModule> Mod
 
 public sealed record DisplayInfo(string Adapter, int Width, int Height, int RefreshHz, int MaxRefreshHz, bool IsPrimary);
 
-public sealed record OsInfo(string Name, int Build, int Revision, string Architecture);
+public sealed record OsInfo(string Name, int Build, int Revision, string Architecture)
+{
+    /// <summary>For example "Core" (Home), "Professional" or "Enterprise".</summary>
+    public string Edition { get; init; } = "";
+    /// <summary>Microsoft sends preview builds only to PCs that share optional diagnostic data.</summary>
+    public bool IsInsider { get; init; }
+    public bool IsEnterprise => Edition.StartsWith("Enterprise", StringComparison.OrdinalIgnoreCase) || Edition.StartsWith("Education", StringComparison.OrdinalIgnoreCase) || Edition.StartsWith("IoTEnterprise", StringComparison.OrdinalIgnoreCase);
+}
+
+/// <summary>Hardware-accelerated GPU scheduling, as reported by the graphics driver.</summary>
+public sealed record GraphicsScheduling(bool Supported, bool Enabled);
 
 public sealed record HardwareProfile(
     string Model, bool IsLaptop, CpuInfo Cpu, IReadOnlyList<GpuInfo> Gpus, MemoryInfo Memory,
     IReadOnlyList<DisplayInfo> Displays, OsInfo Os)
 {
+    /// <summary>Null when Windows does not say.</summary>
+    public GraphicsScheduling? Scheduling { get; init; }
     public DisplayInfo? PrimaryDisplay => Displays.FirstOrDefault(d => d.IsPrimary);
 }
 
@@ -33,6 +45,8 @@ public sealed record DetectedGame(string Id, string Name, string Source, string?
 {
     /// <summary>Why per-game settings are not offered, when <see cref="Executable"/> is null.</summary>
     public string? Note { get; init; }
+    /// <summary>The program to look for while playing, without ".exe". Known for some games whose file moves with every update.</summary>
+    public string? Process { get => field ?? Path.GetFileNameWithoutExtension(Executable); init; }
 }
 
 /// <summary>Everything the tweak rules look at. Built from real detection, or by hand in tests.</summary>

@@ -8,12 +8,19 @@ namespace RemedyOs.Gaming;
 /// <summary>Where launchers keep their own lists of installed games. Replaceable, so tests can use sample files.</summary>
 public sealed record LauncherFolders(string? Steam, string ProgramData, string LocalAppData)
 {
+    public string? RoamingAppData { get; init; }
+    public string? Overwatch { get; init; }
+
     public static LauncherFolders Real()
     {
         using var steam = Registry.CurrentUser.OpenSubKey(@"Software\Valve\Steam");
+        using var overwatch = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\Overwatch");
         return new((steam?.GetValue("SteamPath") as string)?.Replace('/', '\\'),
             Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData))
+        {
+            RoamingAppData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), Overwatch = overwatch?.GetValue("InstallLocation") as string,
+        };
     }
 }
 
@@ -25,14 +32,18 @@ public static partial class GameDetector
     {
         ["730"] = [@"game\bin\win64\cs2.exe"],
         ["1172470"] = ["r5apex_dx12.exe", "r5apex.exe"],
+        ["2357570"] = ["Overwatch.exe"],
     };
     private static readonly HashSet<string> SteamTools = ["228980", "431960"];   // Steamworks Common Redistributables, Wallpaper Engine
     private const string UnknownProgram = "RemedyOs does not know which program file is the game yet.";
 
-    public static IReadOnlyList<DetectedGame> Detect(LauncherFolders folders)
+    /// <param name="added">Games the user pointed to.</param>
+    public static IReadOnlyList<DetectedGame> Detect(LauncherFolders folders, IReadOnlyList<AddedGame>? added = null)
     {
         var games = new List<DetectedGame>();
-        foreach (var find in new Func<LauncherFolders, IEnumerable<DetectedGame>>[] { Riot, Steam, Epic, Roblox })
+        foreach (var game in added ?? [])
+            games.Add(new(game.Id, game.Name, "Added by you", Path.GetDirectoryName(game.Executable), File.Exists(game.Executable) ? game.Executable : null) { Note = File.Exists(game.Executable) ? null : "The program file is gone.", Process = Path.GetFileNameWithoutExtension(game.Executable) });
+        foreach (var find in new Func<LauncherFolders, IEnumerable<DetectedGame>>[] { Riot, Steam, Epic, BattleNet, Minecraft, Roblox })
         {
             // One launcher with damaged files must not hide the games of the others
             try { games.AddRange(find(folders)); }
@@ -89,11 +100,26 @@ public static partial class GameDetector
         }
     }
 
+    private static IEnumerable<DetectedGame> BattleNet(LauncherFolders folders)
+    {
+        if (folders.Overwatch is null) yield break;
+        var program = Path.Combine(folders.Overwatch, @"_retail_\Overwatch.exe");
+        if (File.Exists(program)) yield return new("overwatch", "Overwatch", "Battle.net", folders.Overwatch, program);
+    }
+
+    private static IEnumerable<DetectedGame> Minecraft(LauncherFolders folders)
+    {
+        if (folders.RoamingAppData is { } roaming && Directory.Exists(Path.Combine(roaming, @".minecraft\versions")))
+            yield return new("minecraft-java", "Minecraft: Java Edition", "Minecraft Launcher", Path.Combine(roaming, ".minecraft"), null) { Process = "javaw", Note = "Runs on Java, and the launcher picks a different Java for each version. Add the javaw.exe you use as your own game to set its graphics card." };
+        if (Directory.Exists(Path.Combine(folders.LocalAppData, @"Packages\Microsoft.MinecraftUWP_8wekyb3d8bbwe")))
+            yield return new("minecraft-bedrock", "Minecraft for Windows", "Microsoft Store", null, null) { Process = "Minecraft.Windows", Note = "A Store app. Choose its graphics card in Settings > System > Display > Graphics." };
+    }
+
     private static IEnumerable<DetectedGame> Roblox(LauncherFolders folders)
     {
         var versions = Path.Combine(folders.LocalAppData, @"Roblox\Versions");
         if (Directory.Exists(versions) && Directory.EnumerateDirectories(versions).Any(d => File.Exists(Path.Combine(d, "RobloxPlayerBeta.exe"))))
-            yield return new("roblox", "Roblox", "Roblox", versions, null) { Note = "Roblox moves to a new folder with every update, so a setting tied to its program file would stop working." };
+            yield return new("roblox", "Roblox", "Roblox", versions, null) { Process = "RobloxPlayerBeta", Note = "Roblox moves to a new folder with every update, so a setting tied to its program file would stop working." };
     }
 
     [GeneratedRegex("product_install_full_path:\\s*\"([^\"]+)\"")] private static partial Regex RiotInstallPath();

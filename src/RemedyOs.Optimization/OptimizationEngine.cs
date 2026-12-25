@@ -262,10 +262,44 @@ public sealed class OptimizationEngine(
         var outcomes = targets.Select(id => RestoreOne(id, state)).ToList();
         if (state.Power is { } unclaimed && ids is null && unclaimed.Claims.Count == 0)
             outcomes.Add(Attempt("power-plan", () => RemovePlan(state)));   // an imported plan nobody claims
-        if (outcomes.Count == 0) return outcomes;
+        // A session is over once nothing it set is left
+        var sessionEnded = state.Session is { } session && !session.TweakIds.Any(id => state.FindApplied(id) is not null);
+        if (sessionEnded) state.Session = null;
+        if (outcomes.Count == 0 && !sessionEnded) return outcomes;
         foreach (var o in outcomes) state.Log(clock.GetUtcNow(), "Restore", o.Id, o.Kind == OutcomeKind.Changed, o.Detail);
         store.Save(state);
         return outcomes;
+    }
+
+    // ---------- Game sessions ----------
+
+    /// <summary>
+    /// Applies tweaks that are to go back when a game ends. Notes them first, so that after a crash RemedyOs still
+    /// knows they were temporary. Tweaks the user already applied for good are left out.
+    /// </summary>
+    public IReadOnlyList<TweakOutcome> BeginSession(DetectedGame game, IEnumerable<string> ids, SystemContext context, SettingScope scope)
+    {
+        if (Store(scope).Load().Session is { } open) throw new InvalidOperationException($"A session for {open.GameName} is still open. End it first.");
+        var temporary = TemporaryIds(ids, context).Where(s => s.Tweak.Definition.Scope == scope).Select(s => s.Id).ToArray();
+        if (temporary.Length == 0) return [];
+        using (changeLock.Take())
+        {
+            var state = Store(scope).Load();
+            state.Session = new(game.Id, game.Name, temporary, clock.GetUtcNow());
+            state.Log(clock.GetUtcNow(), "Session start", game.Name, true, string.Join(", ", temporary));
+            Store(scope).Save(state);
+        }
+        return Apply(temporary, context, scope);
+    }
+
+    /// <summary>What a session would really change: nothing that needs a restart, and nothing that is already in use.</summary>
+    public IReadOnlyList<TweakStatus> TemporaryIds(IEnumerable<string> ids, SystemContext context) =>
+        [.. Plan(ids, context).Changes.Where(s => s.Condition == TweakCondition.Available && s.Tweak.Definition.Restart == RestartNeed.None)];
+
+    public IReadOnlyList<TweakOutcome> EndSession(SettingScope scope)
+    {
+        if (Store(scope).Load().Session is not { } session) return [];
+        return Restore(session.TweakIds, scope);
     }
 
     private TweakOutcome RestoreOne(string id, StateDocument state) => Attempt(id, () =>

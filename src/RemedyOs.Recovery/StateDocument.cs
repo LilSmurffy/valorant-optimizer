@@ -50,6 +50,23 @@ public sealed class AppliedTweak
     public required DateTimeOffset Changed { get; set; }
 }
 
+/// <summary>What one managed thing (a service, a task, a registry value ...) was before RemedyOs first changed it.</summary>
+public sealed record ItemOriginal
+{
+    /// <summary>Kind and target as text, so that a newer kind does not make the whole document unreadable.</summary>
+    public required string Kind { get; init; }
+    public required string Target { get; init; }
+    public required string Label { get; init; }
+    /// <summary>Null when it did not exist.</summary>
+    public string? Original { get; init; }
+    public required DateTimeOffset Captured { get; init; }
+}
+
+public sealed record RemovedApp(string FamilyName, string Name, DateTimeOffset Time);
+
+/// <summary>Tweaks that go back by themselves when a game ends.</summary>
+public sealed record TemporarySession(string GameId, string GameName, string[] TweakIds, DateTimeOffset Started);
+
 public sealed record HistoryEntry(DateTimeOffset Time, string Action, string Target, bool Success, string Detail);
 
 public sealed record LegacyImport(DateTimeOffset Time, string Fingerprint, int Values, bool PowerPlan);
@@ -58,7 +75,7 @@ public sealed record LegacyImport(DateTimeOffset Time, string Fingerprint, int V
 public sealed class StateDocument
 {
     public const int CurrentSchema = 1;
-    private const int MaxHistory = 200;
+    public const int MaxHistory = 500;
 
     public int Schema { get; init; } = CurrentSchema;
     /// <summary>Restore points in use. An entry is released when its value has been put back.</summary>
@@ -69,6 +86,10 @@ public sealed class StateDocument
     public List<AppliedTweak> Applied { get; init; } = [];
     public List<HistoryEntry> History { get; init; } = [];
     public LegacyImport? LegacyImport { get; set; }
+    /// <summary>Managed things that differ from their original. An entry is added once and leaves when the original is back.</summary>
+    public List<ItemOriginal> Items { get; init; } = [];
+    public List<RemovedApp> RemovedApps { get; init; } = [];
+    public TemporarySession? Session { get; set; }
 
     public BaselineEntry? FindBaseline(RegistryAddress address) => Baseline.Find(b => b.Address.Equals(address));
     public AppliedTweak? FindApplied(string id) => Applied.Find(a => a.Id == id);

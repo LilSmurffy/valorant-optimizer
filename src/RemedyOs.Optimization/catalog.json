@@ -142,6 +142,214 @@
       "registry": [
         { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\AdvertisingInfo", "name": "Enabled", "kind": "DWord", "value": "0" }
       ]
+    },
+    {
+      "id": "no-tailored-experiences",
+      "name": "Turn off tailored experiences",
+      "description": "Stops Windows from using your diagnostic data to show personal tips, advertisements and recommendations.",
+      "category": "Privacy",
+      "references": ["https://support.microsoft.com/en-us/windows/general-privacy-settings-in-windows-7c7f6a09-cebd-5589-c376-7f505e5bf65a"],
+      "profiles": [],
+      "risk": "Low",
+      "expectedBenefit": "Privacy only. Does not change performance.",
+      "evidence": "Documented",
+      "evidenceNote": "Writes the same value as the switch in Windows Settings. Microsoft documents the switch, not the value.",
+      "requiresAdministrator": false,
+      "registry": [
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Privacy", "name": "TailoredExperiencesWithDiagnosticDataEnabled", "kind": "DWord", "value": "0" }
+      ]
+    },
+    {
+      "id": "no-windows-suggestions",
+      "name": "Turn off suggestions and tips",
+      "description": "Stops suggested apps in Start, suggested content in Settings, tips, and apps that Windows installs without asking. Existing apps stay.",
+      "category": "Privacy",
+      "references": ["https://support.microsoft.com/en-us/windows/general-privacy-settings-in-windows-7c7f6a09-cebd-5589-c376-7f505e5bf65a"],
+      "profiles": [],
+      "risk": "Low",
+      "expectedBenefit": "Fewer advertisements. Does not change performance.",
+      "evidence": "Documented",
+      "evidenceNote": "Writes the same values as several switches in Windows Settings. Microsoft documents the switches, not the values.",
+      "requiresAdministrator": false,
+      "registry": [
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", "name": "SilentInstalledAppsEnabled", "kind": "DWord", "value": "0" },
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", "name": "SystemPaneSuggestionsEnabled", "kind": "DWord", "value": "0" },
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", "name": "SoftLandingEnabled", "kind": "DWord", "value": "0" },
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", "name": "SubscribedContent-310093Enabled", "kind": "DWord", "value": "0" },
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", "name": "SubscribedContent-338388Enabled", "kind": "DWord", "value": "0" },
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", "name": "SubscribedContent-338389Enabled", "kind": "DWord", "value": "0" },
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", "name": "SubscribedContent-338393Enabled", "kind": "DWord", "value": "0" },
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", "name": "SubscribedContent-353694Enabled", "kind": "DWord", "value": "0" },
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", "name": "SubscribedContent-353696Enabled", "kind": "DWord", "value": "0" }
+      ]
+    },
+    {
+      "id": "no-app-launch-tracking",
+      "name": "Stop tracking which apps you start",
+      "description": "Windows no longer uses the apps you start to sort Start and search. The Run dialog also stops remembering what you typed.",
+      "category": "Privacy",
+      "references": ["https://learn.microsoft.com/en-us/windows/privacy/manage-connections-from-windows-operating-system-components-to-microsoft-services"],
+      "profiles": [],
+      "risk": "Low",
+      "expectedBenefit": "Privacy only. Does not change performance.",
+      "evidence": "Documented",
+      "evidenceNote": "Microsoft's guide lists this exact value.",
+      "requiresAdministrator": false,
+      "registry": [
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "Start_TrackProgs", "kind": "DWord", "value": "0" }
+      ]
+    },
+    {
+      "id": "no-language-list",
+      "name": "Hide your language list from websites",
+      "description": "Websites can no longer read your list of languages from Windows. Some may open in another language.",
+      "category": "Privacy",
+      "references": ["https://learn.microsoft.com/en-us/windows/privacy/manage-connections-from-windows-operating-system-components-to-microsoft-services"],
+      "profiles": [],
+      "risk": "Low",
+      "expectedBenefit": "Privacy only. Does not change performance.",
+      "evidence": "Documented",
+      "evidenceNote": "Microsoft's guide lists this exact value.",
+      "requiresAdministrator": false,
+      "registry": [
+        { "path": "HKCU\\Control Panel\\International\\User Profile", "name": "HttpAcceptLanguageOptOut", "kind": "DWord", "value": "1" }
+      ]
+    },
+    {
+      "id": "no-online-speech",
+      "name": "Turn off online speech recognition",
+      "description": "Your voice is not sent to Microsoft for recognition. Dictation with Windows + H stops working.",
+      "category": "Privacy",
+      "references": ["https://learn.microsoft.com/en-us/windows/privacy/manage-connections-from-windows-operating-system-components-to-microsoft-services"],
+      "profiles": [],
+      "risk": "Low",
+      "expectedBenefit": "Privacy only. Does not change performance.",
+      "evidence": "Documented",
+      "evidenceNote": "Microsoft's guide lists this exact value.",
+      "requiresAdministrator": false,
+      "registry": [
+        { "path": "HKCU\\Software\\Microsoft\\Speech_OneCore\\Settings\\OnlineSpeechPrivacy", "name": "HasAccepted", "kind": "DWord", "value": "0" }
+      ]
+    },
+    {
+      "id": "no-typing-history",
+      "name": "Stop collecting typing and handwriting",
+      "description": "Windows no longer builds a personal dictionary from what you type and write. Word suggestions get less personal.",
+      "category": "Privacy",
+      "references": ["https://learn.microsoft.com/en-us/windows/privacy/manage-connections-from-windows-operating-system-components-to-microsoft-services"],
+      "profiles": [],
+      "risk": "Low",
+      "expectedBenefit": "Privacy only. Does not change performance.",
+      "evidence": "Documented",
+      "evidenceNote": "Microsoft's guide lists this exact value.",
+      "requiresAdministrator": false,
+      "registry": [
+        { "path": "HKCU\\Software\\Microsoft\\InputPersonalization", "name": "RestrictImplicitTextCollection", "kind": "DWord", "value": "1" },
+        { "path": "HKCU\\Software\\Microsoft\\InputPersonalization", "name": "RestrictImplicitInkCollection", "kind": "DWord", "value": "1" }
+      ]
+    },
+    {
+      "id": "no-feedback-requests",
+      "name": "Stop feedback requests",
+      "description": "Windows no longer asks for your opinion.",
+      "category": "Privacy",
+      "references": ["https://learn.microsoft.com/en-us/windows/privacy/manage-connections-from-windows-operating-system-components-to-microsoft-services"],
+      "profiles": [],
+      "risk": "Low",
+      "expectedBenefit": "Fewer interruptions. Does not change performance.",
+      "evidence": "Documented",
+      "evidenceNote": "Microsoft's guide lists this exact value.",
+      "requiresAdministrator": false,
+      "registry": [
+        { "path": "HKCU\\Software\\Microsoft\\Siuf\\Rules", "name": "NumberOfSIUFInPeriod", "kind": "DWord", "value": "0" },
+        { "path": "HKCU\\Software\\Microsoft\\Siuf\\Rules", "name": "PeriodInNanoSeconds", "kind": "DWord", "value": "0" }
+      ]
+    },
+    {
+      "id": "required-diagnostics-only",
+      "name": "Send only required diagnostic data",
+      "description": "Limits diagnostic data to what Microsoft calls required. Windows Update keeps working. Settings then says that some options are managed.",
+      "category": "Privacy",
+      "references": ["https://learn.microsoft.com/en-us/windows/privacy/configure-windows-diagnostic-data-in-your-organization", "https://learn.microsoft.com/en-us/windows/privacy/manage-connections-from-windows-operating-system-components-to-microsoft-services"],
+      "requires": ["notInsider"],
+      "profiles": [],
+      "risk": "Low",
+      "expectedBenefit": "Privacy only. Does not change performance.",
+      "evidence": "Documented",
+      "evidenceNote": "Microsoft documents level 1 as required data. Lower than that is only possible in Enterprise and Education editions.",
+      "requiresAdministrator": true,
+      "registry": [
+        { "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\DataCollection", "name": "AllowTelemetry", "kind": "DWord", "value": "1", "accept": ["0"] }
+      ]
+    },
+    {
+      "id": "no-activity-history",
+      "name": "Turn off activity history",
+      "description": "Windows no longer stores or uploads which apps and files you used.",
+      "category": "Privacy",
+      "references": ["https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-privacy"],
+      "profiles": [],
+      "risk": "Low",
+      "expectedBenefit": "Privacy only. Does not change performance.",
+      "evidence": "Documented",
+      "evidenceNote": "Microsoft documents these three policies for Pro, Enterprise and Education. Home may ignore them.",
+      "requiresAdministrator": true,
+      "registry": [
+        { "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\System", "name": "EnableActivityFeed", "kind": "DWord", "value": "0" },
+        { "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\System", "name": "PublishUserActivities", "kind": "DWord", "value": "0" },
+        { "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\System", "name": "UploadUserActivities", "kind": "DWord", "value": "0" }
+      ]
+    },
+    {
+      "id": "no-web-search",
+      "name": "Keep web results out of Windows search",
+      "description": "Searching from Start and the taskbar only looks on this PC.",
+      "category": "Privacy",
+      "references": ["https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-search"],
+      "requires": ["enterpriseEdition"],
+      "profiles": [],
+      "risk": "Low",
+      "expectedBenefit": "Privacy only. Does not change performance.",
+      "evidence": "Documented",
+      "evidenceNote": "Microsoft documents this policy for Enterprise and Education only.",
+      "requiresAdministrator": true,
+      "registry": [
+        { "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\Windows Search", "name": "ConnectedSearchUseWeb", "kind": "DWord", "value": "0" }
+      ]
+    },
+    {
+      "id": "no-background-apps",
+      "name": "Stop Store apps in the background",
+      "description": "Store apps may no longer run while closed. Messages, mail, alarms and Phone Link then arrive late or not at all. Classic programs are not affected.",
+      "category": "Privacy",
+      "references": ["https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-privacy"],
+      "profiles": [],
+      "risk": "Moderate",
+      "expectedBenefit": "Less background work, only if you have Store apps that do any.",
+      "evidence": "Unmeasured",
+      "evidenceNote": "Microsoft documents the policy, and warns that Windows search may not work as expected. The gain was not measured here.",
+      "requiresAdministrator": true,
+      "registry": [
+        { "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\AppPrivacy", "name": "LetAppsRunInBackground", "kind": "DWord", "value": "2" }
+      ]
+    },
+    {
+      "id": "gpu-scheduling",
+      "name": "Turn on hardware-accelerated GPU scheduling",
+      "description": "The graphics card plans its own work instead of the CPU. NVIDIA needs it for DLSS Frame Generation. Same as the switch in Settings > System > Display > Graphics.",
+      "category": "Graphics",
+      "references": ["https://devblogs.microsoft.com/directx/hardware-accelerated-gpu-scheduling/"],
+      "requires": ["gpuScheduling"],
+      "profiles": [],
+      "risk": "Moderate",
+      "expectedBenefit": "Little or none by itself. Needed for some newer graphics features.",
+      "evidence": "Unmeasured",
+      "evidenceNote": "Microsoft says most users should not notice a significant change. Microsoft documents the switch, not the value it writes. Not measured here.",
+      "requiresAdministrator": true,
+      "restart": "Restart",
+      "registry": [
+        { "path": "HKLM\\SYSTEM\\CurrentControlSet\\Control\\GraphicsDrivers", "name": "HwSchMode", "kind": "DWord", "value": "2" }
+      ]
     }
   ]
 }

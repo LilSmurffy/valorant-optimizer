@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\RemedyOs.Core\RemedyOs.Core.csproj" />
+    <ProjectReference Include="..\RemedyOs.Security\RemedyOs.Security.csproj" />
+    <ProjectReference Include="..\RemedyOs.Recovery\RemedyOs.Recovery.csproj" />
+    <ProjectReference Include="..\RemedyOs.Hardware\RemedyOs.Hardware.csproj" />
+    <PackageReference Include="System.Management" />
+  </ItemGroup>
+</Project>

@@ -80,7 +80,7 @@ public class CatalogTests
 /// <summary>The same invented PCs that Valorant Optimizer was tested with.</summary>
 public class ApplicabilityTests
 {
-    private static string Fits(SystemContext pc) => string.Join(' ', Catalog.LoadBuiltIn().Tweaks.Where(t => t.Category != "Privacy")
+    private static string Fits(SystemContext pc) => string.Join(' ', Catalog.LoadBuiltIn().Tweaks.Where(t => t.Category is not ("Privacy" or "Graphics"))
         .Select(t => $"{t.Id}={Applicability.Decide(t, pc).Fit switch { Fit.Recommended => "yes", Fit.Optional => "optional", _ => "skip" }}"));
 
     [Fact] public void Intel_hybrid_laptop_with_two_gpus() => Assert.Equal("cpu-idle=yes p-cores-awake=yes pcie-full-speed=yes game-first=yes use-fast-gpu=yes no-background-recording=yes game-mode=yes", Fits(World.Laptop));

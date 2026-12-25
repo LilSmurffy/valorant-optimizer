@@ -3,9 +3,7 @@
     <OutputType>WinExe</OutputType>
     <AssemblyName>RemedyOs</AssemblyName>
     <RootNamespace>RemedyOs.UI</RootNamespace>
-    <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
     <TargetPlatformMinVersion>10.0.19041.0</TargetPlatformMinVersion>
-    <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
     <Platforms>x64;ARM64</Platforms>
     <Platform Condition="'$(Platform)' == '' or '$(Platform)' == 'AnyCPU'">x64</Platform>
     <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">win-$(Platform.ToLowerInvariant())</RuntimeIdentifier>
@@ -32,7 +30,7 @@
   <!-- The app starts remedyos-cli.exe for the few steps that need administrator rights, so it must sit next to it -->
   <Target Name="CopyHelper" AfterTargets="Build" Condition="'$(PublishProtocol)' == '' and '$(SelfContained)' != 'true'">
     <MSBuild Projects="..\RemedyOs.CLI\RemedyOs.CLI.csproj" Properties="Configuration=$(Configuration)" RemoveProperties="Platform;RuntimeIdentifier;SelfContained;TargetFramework" />
-    <ItemGroup><HelperFile Include="..\RemedyOs.CLI\bin\$(Configuration)\net10.0-windows\remedyos-cli.*;..\RemedyOs.CLI\bin\$(Configuration)\net10.0-windows\System.CommandLine.dll" /></ItemGroup>
+    <ItemGroup><HelperFile Include="..\RemedyOs.CLI\bin\$(Configuration)\$(TargetFramework)\remedyos-cli.*;..\RemedyOs.CLI\bin\$(Configuration)\$(TargetFramework)\System.CommandLine.dll" /></ItemGroup>
     <Copy SourceFiles="@(HelperFile)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
   </Target>
 </Project>

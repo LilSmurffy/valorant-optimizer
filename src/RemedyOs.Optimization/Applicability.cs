@@ -9,7 +9,7 @@ public sealed record FitDecision(Fit Fit, string Reason);
 /// <summary>Which tweaks suit a PC. Pure logic, so tests can feed it invented hardware.</summary>
 public static class Applicability
 {
-    public static readonly IReadOnlySet<string> KnownRequirements = new HashSet<string> { "intelHybrid", "multipleGpus" };
+    public static readonly IReadOnlySet<string> KnownRequirements = new HashSet<string> { "intelHybrid", "multipleGpus", "gpuScheduling", "enterpriseEdition", "notInsider" };
 
     public static FitDecision Decide(TweakDefinition tweak, SystemContext context)
     {
@@ -21,6 +21,9 @@ public static class Applicability
             {
                 "intelHybrid" => (pc.Cpu.IsIntelHybrid, "only for Intel CPUs with P-cores and E-cores"),
                 "multipleGpus" => (pc.Gpus.Count >= 2, "this PC has one graphics chip"),
+                "gpuScheduling" => (pc.Scheduling is { Supported: true }, "the graphics driver does not support it"),
+                "enterpriseEdition" => (pc.Os.IsEnterprise, "Windows only follows this setting in its Enterprise and Education editions"),
+                "notInsider" => (!pc.Os.IsInsider, "Windows Insider PCs need optional diagnostic data to get their updates"),
                 _ => throw new InvalidOperationException($"Unknown requirement '{need}' in '{tweak.Id}'."),
             };
             if (!ok) return No(reason);

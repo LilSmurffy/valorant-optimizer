@@ -6,5 +6,7 @@
     <ProjectReference Include="..\RemedyOs.Recovery\RemedyOs.Recovery.csproj" />
     <ProjectReference Include="..\RemedyOs.Hardware\RemedyOs.Hardware.csproj" />
     <ProjectReference Include="..\RemedyOs.Gaming\RemedyOs.Gaming.csproj" />
+    <ProjectReference Include="..\RemedyOs.Benchmark\RemedyOs.Benchmark.csproj" />
+    <ProjectReference Include="..\RemedyOs.Management\RemedyOs.Management.csproj" />
   </ItemGroup>
 </Project>

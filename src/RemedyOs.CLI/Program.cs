@@ -6,13 +6,14 @@ using RemedyOs.Benchmark;
 using RemedyOs.Core;
 using RemedyOs.Gaming;
 using RemedyOs.Hardware;
+using RemedyOs.Management;
 using RemedyOs.Optimization;
 using RemedyOs.Recovery;
 using RemedyOs.Security;
 
 namespace RemedyOs.CLI;
 
-public static class Program
+public static partial class Program
 {
     private const int Ok = 0, Failed = 1;
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true, Converters = { new JsonStringEnumConverter() } };
@@ -40,6 +41,8 @@ public static class Program
         seconds.Validators.Add(r => { if (r.GetValueOrDefault<int>() is < 3 or > 60) r.AddError("--seconds must be from 3 to 60."); });
         var compare = new Option<bool>("--compare") { Description = "Compare your original power plan with the RemedyOs one. Switches plans during the test, then switches back." };
 
+        var test = new Option<SyntheticTest?>("--test") { Description = "Run another test instead of the frame-pacing one." };
+
         var root = new RootCommand($"{ProductInfo.Name} {ProductInfo.Version} by {ProductInfo.Developer}. {ProductInfo.Tagline}") { Sandbox, AsJson };
         root.Add(Command("info", "Show this PC.", InfoAsync));
         root.Add(Command("status", "Show what Windows is really set to, and advice. Changes nothing.", StatusAsync));
@@ -51,14 +54,19 @@ public static class Program
         root.Add(Command("import-legacy", "Take over the originals saved by Valorant Optimizer.", (p, s) => ImportAsync(s, p.GetValue(file)), file));
         root.Add(Command("games", "Show the games that were found.", GamesAsync));
         root.Add(Command("fps", "Show real Valorant FPS from the game's own logs.", (p, _) => FpsAsync(p, p.GetValue(since)), since));
-        root.Add(Command("bench", "Synthetic CPU frame-pacing test. Not game FPS.", (p, s) => BenchAsync(p, s, p.GetValue(seconds), p.GetValue(compare)), seconds, compare));
+        root.Add(Command("bench", "Synthetic tests of this PC. Not game FPS.", (p, s) => p.GetValue(test) is { } t ? SyntheticAsync(p, s, t) : BenchAsync(p, s, p.GetValue(seconds), p.GetValue(compare)), seconds, compare, test));
         root.Add(Command("monitor", "Show one live reading.", MonitorAsync));
 
-        // Started through the Windows administrator prompt. Takes ids only: never paths, values or commands.
+        AddManagement(root, yes);
+
+        // Started through the Windows administrator prompt. Everything it is given is checked again by its own rules.
         var worker = new Command("worker", "Machine-wide part of a change.") { Hidden = true };
         worker.Add(Command("apply", "", async (p, s) => Report(p, s.Engine.Apply(Split(p.GetValue(ids)), await s.DetectAsync(), SettingScope.Machine)), ids));
-        worker.Add(Command("restore", "", (p, s) => Task.FromResult(Report(p, s.Engine.Restore(Split(p.GetValue(ids)) is { Length: > 0 } some ? some : null, SettingScope.Machine))), ids));
+        worker.Add(Command("restore", "", (p, s) => Task.FromResult(Report(p, Split(p.GetValue(ids)) is { Length: > 0 } some
+            ? s.Engine.Restore(some, SettingScope.Machine)
+            : [.. s.Engine.Restore(null, SettingScope.Machine), .. s.Manage.Items.Restore(null, SettingScope.Machine)])), ids));
         worker.Add(Command("import", "", async (_, s) => { s.Engine.ImportLegacy(LegacyReader.ReadInstalled(s.Registry), await s.DetectAsync(), SettingScope.Machine); return Ok; }));
+        AddWorker(worker, ids);
         root.Add(worker);
         return root;
     }

@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using RemedyOs.Core;
 
 namespace RemedyOs.Hardware;
 
@@ -86,7 +87,7 @@ internal static class Native
 /// </summary>
 internal static class GraphicsKernel
 {
-    private const int AdapterRegistryInfo = 8, SegmentSize = 3, AdapterType = 15, NodePerfData = 61, AdapterPerfData = 62;
+    private const int AdapterRegistryInfo = 8, SegmentSize = 3, AdapterType = 15, NodePerfData = 61, AdapterPerfData = 62, Wddm27Caps = 70;
 
     [StructLayout(LayoutKind.Sequential)] public struct Luid { public uint Low; public int High; }
     [StructLayout(LayoutKind.Sequential)] private struct AdapterInfo { public uint Handle; public Luid Luid; public uint Sources; public int Precise; }
@@ -142,6 +143,18 @@ internal static class GraphicsKernel
             return list;
         }
         finally { Marshal.FreeHGlobal(request.Adapters); }
+    }
+
+    /// <summary>Supported or on when any graphics chip says so. The lowest two bits of D3DKMT_WDDM_2_7_CAPS.</summary>
+    public static GraphicsScheduling? ReadScheduling()
+    {
+        var adapters = Open();
+        try
+        {
+            var caps = adapters.Select(a => Query(a.Handle, Wddm27Caps, out uint bits) ? bits : (uint?)null).Where(b => b is not null).ToList();
+            return caps.Count == 0 ? null : new(caps.Any(b => (b & 1) != 0), caps.Any(b => (b & 2) != 0));
+        }
+        finally { Close(adapters); }
     }
 
     public static void Close(IEnumerable<Adapter> adapters) { foreach (var a in adapters) D3DKMTCloseAdapter(a.Handle); }

@@ -53,7 +53,7 @@ public sealed record TweakDefinition
     public required string Category { get; init; }
     public required string[] References { get; init; }
     public WindowsRange Windows { get; init; } = new();
-    /// <summary>Hardware conditions: intelHybrid, multipleGpus. All must hold.</summary>
+    /// <summary>Conditions this PC must meet, all of them. See <see cref="Applicability.KnownRequirements"/>.</summary>
     public string[] Requires { get; init; } = [];
     /// <summary>Where it is on by default: any, laptop, desktop. Empty means optional everywhere.</summary>
     public string[] RecommendedFor { get; init; } = [];

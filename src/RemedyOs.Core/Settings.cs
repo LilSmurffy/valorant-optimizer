@@ -5,11 +5,32 @@ namespace RemedyOs.Core;
 
 public enum AppTheme { System, Dark, Light }
 
+/// <summary>A game the user pointed to, because no launcher lists it.</summary>
+public sealed record AddedGame(string Id, string Name, string Executable)
+{
+    public static AddedGame From(string executable)
+    {
+        var name = Path.GetFileNameWithoutExtension(executable);
+        // The id has to stay the same for the same file, and must be safe inside a tweak id
+        var hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(executable.ToLowerInvariant())))[..10].ToLowerInvariant();
+        return new($"added-{hash}", name, executable);
+    }
+}
+
 public sealed class AppSettings
 {
     public AppTheme Theme { get; set; } = AppTheme.System;
     public int RefreshSeconds { get; set; } = 2;
     public bool LoggingEnabled { get; set; } = true;
+    /// <summary>Shows the registry page.</summary>
+    public bool AdvancedMode { get; set; }
+    public string StartPage { get; set; } = "Dashboard";
+    /// <summary>Off by default: RemedyOs goes online only when asked to.</summary>
+    public bool CheckUpdatesAtStart { get; set; }
+    public List<AddedGame> Games { get; set; } = [];
+    /// <summary>Which tweaks a game session uses, by game id. A game that is not listed uses what suits this PC.</summary>
+    public Dictionary<string, string[]> GameProfiles { get; set; } = [];
+    public List<string> RegistryBookmarks { get; set; } = [];
 }
 
 /// <summary>Preferences in %LOCALAPPDATA%\LilSmurffy\RemedyOs\settings.json. A damaged file falls back to defaults.</summary>
@@ -23,10 +44,19 @@ public sealed class SettingsStore(string folder)
         try
         {
             var settings = File.Exists(_file) ? JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(_file), Json) ?? new() : new();
-            settings.RefreshSeconds = Math.Clamp(settings.RefreshSeconds, 1, 30);
-            return settings;
+            return Check(settings);
         }
         catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException) { return new(); }
+    }
+
+    private static AppSettings Check(AppSettings settings)
+    {
+        settings.RefreshSeconds = Math.Clamp(settings.RefreshSeconds, 1, 30);
+        settings.StartPage ??= "Dashboard";
+        settings.Games ??= [];
+        settings.GameProfiles ??= [];
+        settings.RegistryBookmarks ??= [];
+        return settings;
     }
 
     public void Save(AppSettings settings)

@@ -23,7 +23,7 @@ public static class HardwareDetector
         const int mobile = 2;
         var laptop = system.Result is { } s && Number(s["PCSystemType"]) == mobile || chassis.Result.Any(c => LaptopChassis.Contains(c));
         var model = system.Result is { } m ? $"{m["Manufacturer"]} {m["Model"]}".Trim() : "";
-        return new HardwareProfile(model.Length == 0 ? "Unknown PC" : model, laptop, cpu.Result, gpus.Result, memory.Result, ReadDisplays(), ReadOs());
+        return new HardwareProfile(model.Length == 0 ? "Unknown PC" : model, laptop, cpu.Result, gpus.Result, memory.Result, ReadDisplays(), ReadOs()) { Scheduling = GraphicsKernel.ReadScheduling() };
     }
 
     private static CpuInfo ReadCpu()
@@ -90,7 +90,12 @@ public static class HardwareDetector
         var name = key?.GetValue("ProductName") as string ?? "Windows";
         if (build >= firstWindows11) name = name.Replace("Windows 10", "Windows 11", StringComparison.Ordinal);
         if (key?.GetValue("DisplayVersion") is string version) name += " " + version;
-        return new OsInfo(name, build, key?.GetValue("UBR") as int? ?? 0, RuntimeInformation.OSArchitecture.ToString().ToLowerInvariant());
+        return new OsInfo(name, build, key?.GetValue("UBR") as int? ?? 0, RuntimeInformation.OSArchitecture.ToString().ToLowerInvariant())
+        {
+            Edition = key?.GetValue("EditionID") as string ?? "",
+            IsInsider = Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\WindowsSelfHost\Applicability", "BranchName", null) is string { Length: > 0 }
+                || Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\WindowsSelfHost\UI\Selection", "UIBranch", null) is string { Length: > 0 },
+        };
     }
 
     private static List<ManagementBaseObject> Query(string text)

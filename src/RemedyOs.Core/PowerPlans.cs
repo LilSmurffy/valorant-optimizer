@@ -13,6 +13,8 @@ public interface IPowerPlans
     IReadOnlyList<PowerPlan> List();
     /// <summary>Plugged-in value, or null when this Windows version does not have the setting.</summary>
     uint? ReadAc(Guid plan, PowerSettingId setting);
+    /// <summary>On-battery value. RemedyOs shows it but never changes it.</summary>
+    uint? ReadDc(Guid plan, PowerSettingId setting);
     void WriteAc(Guid plan, PowerSettingId setting, uint value);
     /// <summary>Copies a plan to an id chosen by the caller, so the id can be saved before the copy exists.</summary>
     void Duplicate(Guid source, Guid destination, string name, string description);
@@ -68,6 +70,9 @@ public sealed class WindowsPowerPlans : IPowerPlans
     public uint? ReadAc(Guid plan, PowerSettingId setting) =>
         PowerReadACValueIndex(0, plan, setting.Subgroup, setting.Setting, out var value) == 0 ? value : null;
 
+    public uint? ReadDc(Guid plan, PowerSettingId setting) =>
+        PowerReadDCValueIndex(0, plan, setting.Subgroup, setting.Setting, out var value) == 0 ? value : null;
+
     public void WriteAc(Guid plan, PowerSettingId setting, uint value) =>
         Check(PowerWriteACValueIndex(0, plan, setting.Subgroup, setting.Setting, value), "change a power setting");
 
@@ -100,6 +105,7 @@ public sealed class WindowsPowerPlans : IPowerPlans
     [DllImport("powrprof.dll")] private static extern uint PowerDeleteScheme(nint root, in Guid scheme);
     [DllImport("powrprof.dll")] private static extern uint PowerEnumerate(nint root, nint scheme, nint subgroup, uint access, uint index, ref Guid buffer, ref uint size);
     [DllImport("powrprof.dll")] private static extern uint PowerReadACValueIndex(nint root, in Guid scheme, in Guid subgroup, in Guid setting, out uint value);
+    [DllImport("powrprof.dll")] private static extern uint PowerReadDCValueIndex(nint root, in Guid scheme, in Guid subgroup, in Guid setting, out uint value);
     [DllImport("powrprof.dll")] private static extern uint PowerWriteACValueIndex(nint root, in Guid scheme, in Guid subgroup, in Guid setting, uint value);
     [DllImport("powrprof.dll")] private static extern uint PowerReadFriendlyName(nint root, in Guid scheme, nint subgroup, nint setting, byte[]? buffer, ref uint size);
     [DllImport("powrprof.dll", CharSet = CharSet.Unicode)] private static extern uint PowerWriteFriendlyName(nint root, in Guid scheme, nint subgroup, nint setting, string name, uint size);
@@ -144,6 +150,7 @@ public sealed class OverlayPowerPlans : IPowerPlans
         return p.RealSource is { } real ? _inner?.ReadAc(real, setting) : null;
     }
 
+    public uint? ReadDc(Guid plan, PowerSettingId setting) => Find(plan).RealSource is { } real ? _inner?.ReadDc(real, setting) : null;
     public void WriteAc(Guid plan, PowerSettingId setting, uint value) => Find(plan).Values[setting] = value;
 
     public void Duplicate(Guid source, Guid destination, string name, string description)

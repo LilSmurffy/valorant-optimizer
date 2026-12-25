@@ -1,7 +1,7 @@
 {
   "version": 2,
   "dependencies": {
-    "net10.0-windows7.0": {
+    "net10.0-windows10.0.26100": {
       "xunit.v3": {
         "type": "Direct",
         "requested": "[4.0.4, )",
@@ -141,6 +141,7 @@
           "RemedyOs.Core": "[3.0.0-alpha.1, )",
           "RemedyOs.Gaming": "[3.0.0-alpha.1, )",
           "RemedyOs.Hardware": "[3.0.0-alpha.1, )",
+          "RemedyOs.Management": "[3.0.0-alpha.1, )",
           "RemedyOs.Optimization": "[3.0.0-alpha.1, )",
           "RemedyOs.Recovery": "[3.0.0-alpha.1, )",
           "RemedyOs.Security": "[3.0.0-alpha.1, )",
@@ -169,12 +170,24 @@
           "System.Management": "[10.0.16, )"
         }
       },
-      "remedyos.optimization": {
+      "remedyos.management": {
         "type": "Project",
         "dependencies": {
           "RemedyOs.Core": "[3.0.0-alpha.1, )",
+          "RemedyOs.Hardware": "[3.0.0-alpha.1, )",
+          "RemedyOs.Recovery": "[3.0.0-alpha.1, )",
+          "RemedyOs.Security": "[3.0.0-alpha.1, )",
+          "System.Management": "[10.0.16, )"
+        }
+      },
+      "remedyos.optimization": {
+        "type": "Project",
+        "dependencies": {
+          "RemedyOs.Benchmark": "[3.0.0-alpha.1, )",
+          "RemedyOs.Core": "[3.0.0-alpha.1, )",
           "RemedyOs.Gaming": "[3.0.0-alpha.1, )",
           "RemedyOs.Hardware": "[3.0.0-alpha.1, )",
+          "RemedyOs.Management": "[3.0.0-alpha.1, )",
           "RemedyOs.Recovery": "[3.0.0-alpha.1, )",
           "RemedyOs.Security": "[3.0.0-alpha.1, )"
         }
@@ -208,7 +221,7 @@
         }
       }
     },
-    "net10.0-windows7.0/win-arm64": {
+    "net10.0-windows10.0.26100/win-arm64": {
       "Microsoft.Win32.Registry": {
         "type": "Transitive",
         "resolved": "5.0.0",
@@ -229,7 +242,7 @@
         }
       }
     },
-    "net10.0-windows7.0/win-x64": {
+    "net10.0-windows10.0.26100/win-x64": {
       "Microsoft.Win32.Registry": {
         "type": "Transitive",
         "resolved": "5.0.0",
