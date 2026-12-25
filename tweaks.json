@@ -1,0 +1,20 @@
+{
+  "version": "1.0.0",
+  "powerPlan": {
+    "name": "Valorant G6KF",
+    "settings": [
+      { "name": "Minimum processor state, E-cores (%)", "subgroup": "54533251-82be-4824-96c1-47b60b740d00", "setting": "893dee8e-2bef-41e0-89c6-b55d0929964c", "value": 5 },
+      { "name": "Minimum processor state, P-cores (%)", "subgroup": "54533251-82be-4824-96c1-47b60b740d00", "setting": "893dee8e-2bef-41e0-89c6-b55d0929964d", "value": 5 },
+      { "name": "Unparked cores, P-cores (%)", "subgroup": "54533251-82be-4824-96c1-47b60b740d00", "setting": "0cc5b647-c1df-4637-891a-dec35c318584", "value": 100 },
+      { "name": "PCIe link power saving (0 = off)", "subgroup": "501a4d13-42af-4429-9fd1-a8218c268e20", "setting": "ee12f906-d277-404b-b6da-e5fa1a576df5", "value": 0 }
+    ]
+  },
+  "registry": [
+    {
+      "name": "Processor scheduling favors the game (Programs) over background services",
+      "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\PriorityControl",
+      "key": "Win32PrioritySeparation",
+      "value": 38
+    }
+  ]
+}
