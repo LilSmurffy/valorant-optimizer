@@ -80,8 +80,8 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           ./build/Test-Checksums.ps1 artifacts
-          Expand-Archive (Get-Item artifacts/*-portable.zip) "artifacts/RemedyOs-$env:ARCHITECTURE"
+          Expand-Archive (Get-Item artifacts/*-portable.zip).FullName "artifacts/RemedyOs-$env:ARCHITECTURE"
           & "artifacts/RemedyOs-$env:ARCHITECTURE/remedyos-cli.exe" status
           if ($LASTEXITCODE) { throw 'The command line tool does not start.' }
-          ./tests/Test-Installer.ps1 -Msi (Get-Item artifacts/*-setup.msi) -Install
+          ./tests/Test-Installer.ps1 -Msi (Get-Item artifacts/*-setup.msi).FullName -Install
           exit $LASTEXITCODE

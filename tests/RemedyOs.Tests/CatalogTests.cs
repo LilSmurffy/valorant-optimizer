@@ -15,12 +15,10 @@ public class CatalogTests
     [Fact]
     public void The_list_of_tweaks_in_the_documentation_is_up_to_date()
     {
-        var list = File.ReadAllText(Path.Combine(ProjectFolder(), @"docs\TWEAKS.md"));   // after a change, run build\New-TweakList.ps1
+        var list = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "TWEAKS.md")).ReplaceLineEndings("\n");   // after a change, run build\New-TweakList.ps1
         Assert.All(BuiltIn.Tweaks, t => Assert.All(new[] { $"### {t.Name}\n", t.Description, t.ExpectedBenefit, t.EvidenceNote, $"**Risk:** {t.Risk}", $"`{t.Id}`" }, text => Assert.Contains(text, list)));
         Assert.Equal(BuiltIn.Tweaks.Count(), list.Split("\n### ").Length - 1);
     }
-
-    private static string ProjectFolder([System.Runtime.CompilerServices.CallerFilePath] string file = "") => Path.GetFullPath(Path.Combine(Path.GetDirectoryName(file)!, @"..\.."));
 
     [Fact]
     public void Every_valorant_optimizer_tweak_is_still_there_with_the_same_target()

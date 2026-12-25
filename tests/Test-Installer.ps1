@@ -50,7 +50,11 @@ function Compare-Folder([string]$Folder) {
     Assert ($is.Count -gt 100) 'There are hardly any files.'
 }
 function Invoke-Installer([string[]]$Options, [int]$Expected = 0) {
-    $process = Start-Process msiexec.exe -ArgumentList ($Options + '/qn', '/norestart', '/l*v', "`"$temp\log.txt`"") -PassThru -Wait
+    # 1618: Windows runs only one installer at a time, and another one is busy
+    for ($try = 0; $try -eq 0 -or ($process.ExitCode -eq 1618 -and $try -lt 12); $try++) {
+        if ($try) { Start-Sleep 5 }
+        $process = Start-Process msiexec.exe -ArgumentList ($Options + '/qn', '/norestart', '/l*v', "`"$temp\log.txt`"") -PassThru -Wait
+    }
     if ($process.ExitCode -ne $Expected) { throw "Windows Installer ended with $($process.ExitCode) instead of $Expected. $((Get-Content "$temp\log.txt" | Select-String 'value 3|error \d{4}' | Select-Object -First 3) -join ' ')" }
 }
 

@@ -10,5 +10,6 @@
   <ItemGroup>
     <Using Include="Xunit" />
     <None Include="Fixtures\**" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\docs\TWEAKS.md" Link="TWEAKS.md" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
