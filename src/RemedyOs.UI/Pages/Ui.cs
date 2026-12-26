@@ -182,9 +182,13 @@ internal static class Ui
     // ---------- Services, tasks, registry values and so on ----------
 
     /// <summary>A state in words, for people.</summary>
-    public static string Show(ItemKind kind, string? value)
+    /// <param name="target">Tells which power setting it is. Without it, its number is shown.</param>
+    public static string Show(ItemKind kind, string? value, string? target = null)
     {
         if (value is null) return "not there";
+        if (kind == ItemKind.ActivePlan && Guid.TryParse(value, out var plan)) return App.Get<AppState>().System.Power.NameOf(plan);
+        if (kind == ItemKind.PowerSetting && target is not null && uint.TryParse(value, out var number) && PowerSettingHandler.TryParse(target, out _, out var setting, out _)
+            && App.Get<AppState>().System.Power.Settings().FirstOrDefault(s => s.Id == setting) is { } info) return PowerWorkspace.Show(info, PowerWorkspace.FindNote(setting.Setting), number);
         if (kind == ItemKind.PageFile) return PageFileHandler.Describe(value);
         if (kind == ItemKind.RegistryKey) return "there";
         if (kind == ItemKind.RegistryValue && RegFile.DecodeState(value) is { } data) return ItemEngine.Show($"{RegistryBrowser.TypeName(data.Kind)}: {RegistryBrowser.Describe(data)}");
@@ -205,7 +209,7 @@ internal static class Ui
             return false;
         }
         var machine = work.Any(w => items.ScopeOf(w.Change) == SettingScope.Machine);
-        var lines = work.Select(w => new ReviewLine(w.Change.Label, $"{Show(w.Change.Kind, w.Now)}  →  {Show(w.Change.Kind, w.Change.Value)}")).Concat(refused.Select(r => new ReviewLine(r.Change.Label, $"Left out. {r.Problem}")));
+        var lines = work.Select(w => new ReviewLine(w.Change.Label, $"{Show(w.Change.Kind, w.Now, w.Change.Target)}  →  {Show(w.Change.Kind, w.Change.Value, w.Change.Target)}")).Concat(refused.Select(r => new ReviewLine(r.Change.Label, $"Left out. {r.Problem}")));
         var point = RestorePointChoice.For(machine, risk is not null);
         if (!await ReviewAsync(page, title, lines, $"{footer}{(footer.Length > 0 ? "\n" : "")}{(machine ? "Windows may ask for administrator rights." : "No administrator rights needed.")} The original states are saved first, and you can put them back on the Backup & Recovery page.", "Change", risk, point: point)) return false;
         await state.ApplyItemsAsync([.. work.Select(w => w.Change)], point?.IsWanted == true);
@@ -216,7 +220,7 @@ internal static class Ui
     {
         if (state.IsBusy) return false;
         var changed = await Task.Run(() => state.System.Manage.Items.Changed().Where(c => ids.Contains(c.Id)).ToList());
-        if (changed.Count == 0 || !await ReviewAsync(page, $"Restore {changed.Count} original state{(changed.Count == 1 ? "" : "s")}?", changed.Select(c => new ReviewLine(c.Label, $"{Show(c.Id.Kind, c.Current)}  →  {Show(c.Id.Kind, c.Original)}")),
+        if (changed.Count == 0 || !await ReviewAsync(page, $"Restore {changed.Count} original state{(changed.Count == 1 ? "" : "s")}?", changed.Select(c => new ReviewLine(c.Label, $"{Show(c.Id.Kind, c.Current, c.Id.Target)}  →  {Show(c.Id.Kind, c.Original, c.Id.Target)}")),
             changed.Any(c => c.Scope == SettingScope.Machine) ? "Windows may ask for administrator rights." : "No administrator rights needed.", "Restore")) return false;
         await state.RestoreItemsAsync(ids);
         return true;

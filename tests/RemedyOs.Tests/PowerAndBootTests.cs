@@ -294,3 +294,83 @@ public sealed class RecordTests
         Assert.Throws<ArgumentException>(() => system.BeginGroup("../../evil"));
     }
 }
+
+/// <summary>What the power page shows and warns about.</summary>
+public sealed class PowerWorkspaceTests
+{
+    private static readonly Guid Processor = new("54533251-82be-4824-96c1-47b60b740d00");
+    private static PowerSettingInfo Info(string setting, string name, string unit = "%", params PowerChoice[] choices) => new(new(Processor, new(setting)), "Processor", name, "", unit, 0, 100, 1, choices, false);
+    private static readonly PowerSettingInfo Min0 = Info("893dee8e-2bef-41e0-89c6-b55d0929964c", "Min"), Min1 = Info("893dee8e-2bef-41e0-89c6-b55d0929964d", "Min 1"), Min2 = Info("893dee8e-2bef-41e0-89c6-b55d0929964e", "Min 2"),
+        Screen = Info("3c0bc021-c8a8-4e07-a973-6b14cbcb2b7e", "Display off", "Seconds"), Idle = Info("5d76a2ca-e8c0-402f-a133-2158492d58ad", "Idle", "", new(0, "On"), new(1, "Off")), Heat = Info("94d3a615-a899-4ac5-ae2b-e4d8f634367f", "Cooling"),
+        Odd = Info("aaaaaaaa-0000-0000-0000-000000000001", "Something hidden");
+    private static readonly PowerSettingInfo[] All = [Odd, Screen, Min2, Min1, Min0, Idle, Heat];
+    private static readonly OverlayPowerPlans Plans = new(World.UserPlan, [(new(World.UserPlan, "Mine"), All.ToDictionary(s => s.Id, _ => 5u)), (new(World.OtherPlan, "Other"), All.ToDictionary(s => s.Id, s => s == Min0 ? 50u : 5u))]) { Known = All };
+
+    private static IReadOnlyList<PowerSettingRow> Read(bool hybrid, Guid? other = null) => PowerWorkspace.Read(Plans, World.UserPlan, other, World.Pc(hybrid: hybrid).Hardware);
+
+    [Fact]
+    public void Known_settings_come_first_and_the_kinds_of_cores_are_named()
+    {
+        var rows = Read(hybrid: true);
+        Assert.Equal(All.Length, rows.Count);
+        Assert.Equal(["Slowest processor state (efficient cores)", "Slowest processor state (fast cores)"], rows.Take(2).Select(r => r.Name));
+        Assert.All(rows, r => Assert.Null(r.NoEffect));
+        Assert.True(rows.ToList().FindIndex(r => r.Info == Odd) > rows.ToList().FindIndex(r => r.Info == Screen));
+    }
+
+    [Fact]
+    public void With_one_kind_of_core_the_settings_for_other_kinds_do_nothing()
+    {
+        var rows = Read(hybrid: false);
+        Assert.Equal("Slowest processor state", rows[0].Name);
+        Assert.Equal([Min1, Min2], rows.Where(r => r.NoEffect is not null).Select(r => r.Info).OrderBy(i => i.Name));
+    }
+
+    [Fact]
+    public void Two_plans_are_compared() => Assert.Equal(Min0, Assert.Single(Read(true, World.OtherPlan), r => r.IsDifferent).Info);
+
+    [Theory]
+    [InlineData(0u, "never")] [InlineData(300u, "5 min")] [InlineData(90u, "1.5 min")]
+    public void Times_are_shown_in_minutes(uint value, string expected)
+    {
+        var before = System.Globalization.CultureInfo.CurrentCulture;
+        System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
+        try { Assert.Equal(expected, PowerWorkspace.Show(Screen, PowerWorkspace.FindNote(Screen.Id.Setting), value)); } finally { System.Globalization.CultureInfo.CurrentCulture = before; }
+    }
+
+    [Fact]
+    public void Only_a_new_risky_value_has_to_be_accepted()
+    {
+        var rows = Read(hybrid: true);
+        PowerSettingRow Row(PowerSettingInfo info) => rows.Single(r => r.Info == info);
+        Assert.NotNull(PowerWorkspace.FindRisk(Row(Min0), 100, 5));
+        Assert.NotNull(PowerWorkspace.FindRisk(Row(Min0), 5, 100));
+        Assert.Null(PowerWorkspace.FindRisk(Row(Min0), 20, 5));
+        Assert.Null(PowerWorkspace.FindRisk(Row(Min0) with { Ac = 100 }, 100, 10));
+        Assert.Contains("hot", PowerWorkspace.FindRisk(Row(Idle), 1, 5));
+        Assert.NotNull(PowerWorkspace.FindRisk(Row(Odd), 1, 5));
+        Assert.Contains("cools", Row(Heat).Protected);
+    }
+
+    [Fact]
+    public void Only_copies_that_nobody_uses_can_be_removed()
+    {
+        var plans = new OverlayPowerPlans(World.UserPlan, [(new(World.UserPlan, "Mine"), [])]);
+        var (copy, managed) = (Guid.NewGuid(), Guid.NewGuid());
+        foreach (var id in new[] { copy, managed }) plans.Duplicate(World.UserPlan, id, "Copy", $"Copy of Mine, {PowerPlanExtensions.MadeByUs}");
+        Assert.True(PowerWorkspace.CanRemove(plans, copy, managed));
+        Assert.False(PowerWorkspace.CanRemove(plans, managed, managed));
+        Assert.False(PowerWorkspace.CanRemove(plans, World.UserPlan, managed));
+        plans.Activate(copy);
+        Assert.False(PowerWorkspace.CanRemove(plans, copy, managed));
+    }
+
+    /// <summary>A plan stores the place in the list of choices. Reading the value behind it instead showed "Sleep" for "Hibernate".</summary>
+    [Fact]
+    public void Choices_are_numbered_like_windows_numbers_them()
+    {
+        var settings = new WindowsPowerPlans().Settings();
+        Assert.NotEmpty(settings);
+        Assert.All(settings.Where(s => s.Choices.Count > 0), s => Assert.Equal(Enumerable.Range(0, s.Choices.Count).Select(i => (uint)i), s.Choices.Select(c => c.Value)));
+    }
+}

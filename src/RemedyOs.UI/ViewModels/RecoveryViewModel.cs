@@ -13,7 +13,7 @@ public sealed record OriginalViewModel(string Setting, string Original, string O
 public sealed record ChangedItemRow(ChangedItem Item)
 {
     public string Name => Item.Label;
-    public string Detail => $"{KindName(Item.Id.Kind)}  ·  now: {Ui.Show(Item.Id.Kind, Item.Current)}  ·  original: {Ui.Show(Item.Id.Kind, Item.Original)}  ·  since {Item.Since.ToLocalTime():g}";
+    public string Detail => $"{KindName(Item.Id.Kind)}  ·  now: {Ui.Show(Item.Id.Kind, Item.Current, Item.Id.Target)}  ·  original: {Ui.Show(Item.Id.Kind, Item.Original, Item.Id.Target)}  ·  since {Item.Since.ToLocalTime():g}";
     public string RestoreLabel => $"Restore {Name}";
     public static string KindName(ItemKind kind) => kind switch { ItemKind.Startup => "Startup app", ItemKind.Provisioned => "App for new accounts", ItemKind.Dns => "DNS", ItemKind.PageFile => "Page file", ItemKind.RegistryValue => "Registry value", ItemKind.RegistryKey => "Registry key", ItemKind.Feature => "Windows feature", ItemKind.PowerSetting => "Power setting", ItemKind.PowerPlan => "Power plan", ItemKind.ActivePlan => "Plan in use", ItemKind.BootOption => "Boot option", _ => kind.ToString() };
 }

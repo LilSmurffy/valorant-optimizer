@@ -25,6 +25,7 @@ public static class PageMap
         new("Games", "Gaming Center", "\uE7FC", typeof(GamesPage), Tuning, "Measure the frames of a game", "Game sessions", "VALORANT FPS"),
         new("Processor", "CPU & Memory", "\uE950", typeof(ProcessorPage), Tuning, "Page file", "Programs that use the most memory"),
         new("Graphics", "GPU & Graphics", "\uF211", typeof(GraphicsPage), Tuning, "Screens and refresh rate", "Undervolting", "Shader cache"),
+        new("Power", "Power Management", "\uE83F", typeof(PowerPage), Tuning, "Power plans", "Core parking and boost", "Sleep and screen"),
         new("Network", "Network", "\uE968", typeof(NetworkPage), Tuning, "DNS servers", "Ping, jitter and packet loss"),
         new("Storage", "Storage", "\uEDA2", typeof(StoragePage), Tuning, "Clean up temporary files", "Recycle Bin", "Drive health", "Large folders"),
 

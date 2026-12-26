@@ -55,6 +55,10 @@ public static partial class Program
         root.Add(Command("apply", "Apply tweaks, then read them back.", (p, s) => ApplyAsync(p, s, p.GetValue(ids), p.GetValue(profile), p.GetValue(yes), p.GetValue(pointFirst)), ids, profile, yes, pointFirst));
         root.Add(Command("restore", "Put original settings back.", (p, s) => p.GetValue(itemTarget) is { } one ? RestoreItemAsync(p, s, p.GetValue(itemKind), one, p.GetValue(yes)) : RestoreAsync(p, s, p.GetValue(ids), p.GetValue(all), p.GetValue(yes)), ids, all, itemKind, itemTarget, yes));
         var pair = new Option<string[]>("--compare") { Description = "Two names, to see what one selects and the other does not.", AllowMultipleArgumentsPerToken = true };
+        var powerPlan = new Option<string?>("--plan") { Description = "The plan to show, by name or id. Default: the one in use." };
+        var otherPlan = new Option<string?>("--compare") { Description = "Show only what is different from this plan." };
+        var everything = new Option<bool>("--all") { Description = "Also the settings that Windows hides and RemedyOs has no explanation for." };
+        root.Add(Command("power", "Show the power plans and what they say. Changes nothing.", (p, s) => PowerAsync(p, s, p.GetValue(powerPlan), p.GetValue(otherPlan), p.GetValue(everything)), powerPlan, otherPlan, everything));
         root.Add(Command("health", "Look at protection, updates, drives and crashes. Changes nothing.", HealthAsync));
         root.Add(Command("advice", "Show what suits this PC, and why. Changes nothing.", AdviceAsync));
         root.Add(Command("profiles", "Show the profiles and what they select on this PC.", (p, s) => ProfilesAsync(p, s, p.GetValue(pair)), pair));
@@ -161,6 +165,26 @@ public static partial class Program
         var checks = HealthChecks.Judge(await HealthReader.ReadAsync(system, context, system.Engine.Audit(context)));
         if (parsed.GetValue(AsJson)) { PrintJson(checks); return Ok; }
         foreach (var c in checks.OrderBy(c => c.State)) Console.WriteLine($"  {c.State.ToString().ToUpperInvariant(),-10} {c.Title}: {c.Detail.Replace("\n", "\n" + new string(' ', 13), StringComparison.Ordinal)}");
+        return Ok;
+    }
+
+    private static async Task<int> PowerAsync(ParseResult parsed, RemedyOsSystem system, string? name, string? compare, bool all)
+    {
+        var plans = system.Power;
+        PowerPlan Find(string text) => plans.List().FirstOrDefault(p => p.Id.ToString().Equals(text, StringComparison.OrdinalIgnoreCase) || p.Name.Equals(text, StringComparison.CurrentCultureIgnoreCase)) ?? throw new InvalidOperationException($"There is no power plan \"{text}\".");
+        var active = plans.GetActive();
+        var plan = name is null ? new(active, plans.NameOf(active)) : Find(name);
+        var other = compare is null ? null : Find(compare);
+        var rows = PowerWorkspace.Read(plans, plan.Id, other?.Id, (await system.DetectAsync()).Hardware).Where(r => (all || r.Note is not null) && (other is null || r.IsDifferent)).ToList();
+        if (parsed.GetValue(AsJson))
+            return PrintJson(new { Plans = plans.List(), Active = active, Plan = plan, Settings = rows.Select(r => new { r.Name, r.Area, WindowsName = r.Info.Name, r.Ac, r.Dc, r.OtherAc, r.OtherDc, r.NoEffect, r.Protected, r.Note?.Text, r.Note?.Cost, Target = PowerSettingHandler.Target(plan.Id, r.Info.Id, false) }) });
+        foreach (var p in plans.List()) Console.WriteLine($"  {(p.Id == active ? "in use" : ""),-7} {p.Name}  {p.Id}");
+        Console.WriteLine($"\n  {plan.Name}{(other is null ? "" : $", and where {other.Name} is different")}: plugged in | on battery");
+        foreach (var area in rows.GroupBy(r => r.Area))
+        {
+            Console.WriteLine($"  {area.Key}");
+            foreach (var r in area) Console.WriteLine($"    {r.Name,-46} {r.Show(r.Ac)} | {r.Show(r.Dc)}{(other is null ? "" : $"   ({r.Show(r.OtherAc)} | {r.Show(r.OtherDc)})")}{(r.NoEffect is null ? "" : $"  {r.NoEffect}")}");
+        }
         return Ok;
     }
 

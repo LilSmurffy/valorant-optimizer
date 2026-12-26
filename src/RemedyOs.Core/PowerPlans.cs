@@ -16,6 +16,7 @@ public sealed record PowerSettingInfo(PowerSettingId Id, string Group, string Na
     public bool Accepts(uint value) => Choices.Count > 0 ? Choices.Any(c => c.Value == value) : value >= Minimum && value <= Maximum && (Step <= 1 || (value - Minimum) % Step == 0 || value == Maximum);
 }
 
+/// <param name="Value">The place in the list of possible values, which is what a plan stores.</param>
 public sealed record PowerChoice(uint Value, string Name);
 
 public interface IPowerPlans
@@ -121,10 +122,7 @@ public sealed class WindowsPowerPlans : IPowerPlans
                 {
                     var index = i;
                     if (ReadText((byte[]? b, ref uint s) => PowerReadPossibleFriendlyName(0, g, one, index, b, ref s)) is not { } label) break;
-                    var raw = new byte[4];
-                    uint size = 4;
-                    if (PowerReadPossibleValue(0, g, one, out _, index, raw, ref size) != 0 || size != 4) break;
-                    choices.Add(new(BitConverter.ToUInt32(raw), label));
+                    choices.Add(new(index, label));   // a plan stores the place in this list, not the value behind it
                 }
                 if (!isNumber && choices.Count == 0) continue;   // neither a number nor a choice, so there is nothing to offer
                 if (PowerReadValueMin(0, g, one, out var min) != 0) min = 0;
@@ -203,7 +201,6 @@ public sealed class WindowsPowerPlans : IPowerPlans
     [DllImport("powrprof.dll")] private static extern uint PowerReadDescription(nint root, in Guid scheme, nint subgroup, nint setting, byte[]? buffer, ref uint size);
     [DllImport("powrprof.dll", EntryPoint = "PowerReadDescription")] private static extern uint PowerReadDescriptionOf(nint root, nint scheme, in Guid subgroup, in Guid setting, byte[]? buffer, ref uint size);
     [DllImport("powrprof.dll")] private static extern uint PowerReadPossibleFriendlyName(nint root, in Guid subgroup, in Guid setting, uint index, byte[]? buffer, ref uint size);
-    [DllImport("powrprof.dll")] private static extern uint PowerReadPossibleValue(nint root, in Guid subgroup, in Guid setting, out uint type, uint index, byte[] buffer, ref uint size);
     [DllImport("powrprof.dll")] [return: MarshalAs(UnmanagedType.U1)] private static extern bool PowerIsSettingRangeDefined(in Guid subgroup, in Guid setting);
     [DllImport("powrprof.dll")] private static extern uint PowerReadValueMin(nint root, in Guid subgroup, in Guid setting, out uint value);
     [DllImport("powrprof.dll")] private static extern uint PowerReadValueMax(nint root, in Guid subgroup, in Guid setting, out uint value);

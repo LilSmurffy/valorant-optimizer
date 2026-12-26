@@ -23,7 +23,7 @@ public static partial class Program
         list.SetAction((p, _) => ListAsync(p, new RemedyOsSystem(p.GetValue(Sandbox)), p.GetValue(what)));
         root.Add(list);
 
-        var kind = new Option<ItemKind>("--kind") { Description = "Service, Task, Startup, Feature, Provisioned, Dns, PageFile, RegistryValue or RegistryKey.", Required = true };
+        var kind = new Option<ItemKind>("--kind") { Description = "Service, Task, Startup, Feature, Provisioned, Dns, PageFile, RegistryValue, RegistryKey, PowerSetting, PowerPlan, ActivePlan or BootOption.", Required = true };
         var target = new Option<string>("--target") { Description = "Which one, as 'list --json' shows it.", Required = true };
         var value = new Option<string?>("--value") { Description = "The new state, for example Manual or Disabled. Leave it out to remove a registry value." };
         root.Add(Command("set", "Change one service, task, startup app, feature, DNS or registry value. The original is saved first.", async (p, s) =>

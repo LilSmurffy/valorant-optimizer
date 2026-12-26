@@ -13,7 +13,7 @@
   The theme to start with.
 #>
 param(
-    [Parameter(Mandatory)][ValidateSet('Pages1', 'Pages2', 'Pages3', 'Basics', 'Optimize', 'Benchmark', 'Hardware', 'Network', 'Services', 'Startup', 'Apps', 'Registry', 'Recovery', 'Repair', 'Games', 'Library', 'Files', 'Options', 'Tweaks', 'Profiles', 'Overview', 'Palette', 'RegistrySearch', 'Endurance', 'AllBenchmarks')][string]$Part,
+    [Parameter(Mandatory)][ValidateSet('Pages1', 'Pages2', 'Pages3', 'Basics', 'Optimize', 'Benchmark', 'Hardware', 'Network', 'Services', 'Startup', 'Apps', 'Registry', 'Recovery', 'Repair', 'Games', 'Library', 'Files', 'Options', 'Tweaks', 'Profiles', 'Overview', 'Palette', 'RegistrySearch', 'Power', 'PowerCompare', 'Endurance', 'AllBenchmarks')][string]$Part,
     [string]$Exe = (Join-Path $PSScriptRoot '..\..\src\RemedyOs.UI\bin\x64\Release\net10.0-windows10.0.26100.0\win-x64\RemedyOs.exe'),
     [string]$Screenshots,
     [ValidateSet('Dark', 'Light', 'System')][string]$Theme = 'Dark'
@@ -54,7 +54,7 @@ try {
     Step 'Every third page of the menu opens, shows its title and reports no error' {
         Wait-Text '*%'
         $pages = @(Get-All 'ListItem' | Where-Object { $_.Cached.AutomationId -like 'Nav*' } | ForEach-Object { [pscustomobject]@{ Id = $_.Cached.AutomationId.Substring(3); Title = $_.Cached.Name } })
-        Assert ($pages.Count -ge 24) "The menu has only $($pages.Count) pages."
+        Assert ($pages.Count -ge 25) "The menu has only $($pages.Count) pages."
         for ($i = [int]$Part.Substring(5) - 1; $i -lt $pages.Count; $i += 3) {
             $page = $pages[$i]; Open-Page $page.Id; if ($page.Id -ne 'Dashboard') { Wait-Text $page.Title }
             [void](Wait-For { -not (Find-Name 'Reading' 'ProgressBar') } "$($page.Title) to finish reading" 40); Start-Sleep -Milliseconds 900
@@ -286,6 +286,33 @@ try {
         [void](Wait-For { Find-Name 'Change this value?' } 'the review'); Shot 'Registry-Review'; Click-Dialog 'PrimaryButton'; Wait-Value 'two'
         Open-Dialog (Find-Id 'RegUndo'); Click-Dialog 'PrimaryButton'; Wait-Value 'one'; Open-Dialog (Wait-For { if (Test-Button 'RegRedo') { Find-Id 'RegRedo' } } 'Redo'); Click-Dialog 'PrimaryButton'; Wait-Value 'two'; Shot 'Registry'
         Select-Element (Wait-For { Find-Name 'Test, *' 'ListItem' } 'the value'); Open-Dialog (Wait-For { if (Test-Button 'RegDelete') { Find-Id 'RegDelete' } } 'Delete value'); Click-Dialog 'PrimaryButton'; [void](Wait-For { -not (Find-Name 'Test, *' 'ListItem') } 'the value to go away')
+    }
+    }
+    if ($Part -in 'Power', 'PowerCompare') {
+    function Select-Option([string]$Box, [string]$Name) { Expand-Element (Find-Id $Box); Select-Element (Wait-For { Find-Name $Name 'ListItem' } $Name); Start-Sleep -Milliseconds 500 }
+    function Open-More([string]$Id) { Invoke-Element (Find-Id 'PowerMore'); Open-Dialog (Wait-For { Find-Id $Id } $Id) }
+    function New-Copy { Open-Dialog (Find-Id 'PowerCopy'); Set-Text (Find-Id 'PowerName') 'Quiet evening'; Click-Dialog 'PrimaryButton'; [void](Wait-For { Find-Name 'Make this power plan?' } 'the review'); Click-Dialog 'PrimaryButton'; Wait-Text 'RemedyOs made this copy*' }
+    }
+    if ($Part -eq 'Power') {
+    Step 'Power Management shows the plan in use, and searches the hidden settings' {
+        Open-Page 'Power'; Wait-TextOf 'PowerSummary' '* settings, * more that Windows hides'; Wait-Text 'Speed of the processor'; Shot 'Power'
+        Set-Text (Find-Id 'PowerSearch') 'concurrency'; Wait-TextOf 'PowerSummary' '* setting*'; [void](Wait-For { (Get-Texts) -notcontains 'Speed of the processor' } 'the search'); Set-Text (Find-Id 'PowerSearch') 'qqqq'; Wait-TextOf 'PowerSummary' 'Nothing fits.'; Set-Text (Find-Id 'PowerSearch') ''
+    }
+    Step 'A copy is made with a name, and a value in it is changed and put back' {
+        New-Copy
+        Open-Dialog (Wait-For { Find-Name 'Slowest processor state*' 'ListItem' } 'the setting'); Set-Text (Wait-For { Get-All 'Edit' (Find-Id 'PowerAc') | Select-Object -First 1 } 'the box for the value') '95'; Shot 'Power-Edit'; Click-Dialog 'PrimaryButton'
+        [void](Wait-For { Find-Name 'Change the plan "Quiet evening"?' } 'the review'); Assert (-not (Test-Button 'PrimaryButton')) 'A risky value has no extra tick.'; Shot 'Power-Review'; Switch-Element (Find-Id 'AcceptRisk'); Click-Dialog 'PrimaryButton'
+        [void](Wait-For { Find-Name 'Slowest processor state*plugged in 95 %*changed by RemedyOs' 'ListItem' } 'the new value')
+        Open-More 'PowerRestore'; Click-Dialog 'PrimaryButton'; [void](Wait-For { -not (Find-Name '*changed by RemedyOs' 'ListItem') } 'the original')
+    }
+    }
+    if ($Part -eq 'PowerCompare') {
+    Step 'Compare shows only what is different, and the copy can be used, left and removed' {
+        Open-Page 'Power'; Wait-TextOf 'PowerSummary' '* settings, *'; New-Copy
+        Select-Option 'PowerCompare' 'Balanced*'; Wait-TextOf 'PowerSummary' '* different setting*'; Shot 'Power-Compare'; Select-Option 'PowerCompare' 'Compare with*'
+        Open-Dialog (Find-Id 'PowerUse'); Click-Dialog 'PrimaryButton'; [void](Wait-For { -not (Test-Button 'PowerUse') } 'the copy to be in use')
+        Open-Page 'Recovery'; Open-Page 'Power'; Select-Option 'PowerPlanChoice' 'Balanced*'; Open-Dialog (Wait-For { if (Test-Button 'PowerUse') { Find-Id 'PowerUse' } } 'Use this plan'); Click-Dialog 'PrimaryButton'; [void](Wait-For { -not (Test-Button 'PowerUse') } 'Balanced to be in use')
+        Select-Option 'PowerPlanChoice' 'Quiet evening*'; Wait-Text 'RemedyOs made this copy*'; Open-More 'PowerRemove'; Switch-Element (Find-Id 'AcceptRisk'); Click-Dialog 'PrimaryButton'; [void](Wait-For { (Get-Texts) -notcontains 'RemedyOs made this copy, so you can try things here without touching your own plan.' } 'the copy to go away')
     }
     }
     if ($Part -eq 'RegistrySearch') {

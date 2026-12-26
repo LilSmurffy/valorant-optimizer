@@ -13,6 +13,7 @@ public static class PowerRules
         [new("9a66d8d7-4ff7-4ef9-b5a2-5a326ca2a469")] = "the level at which the battery counts as almost empty. Without it you lose your work",
         [new("94d3a615-a899-4ac5-ae2b-e4d8f634367f")] = "how Windows cools the processor",
         [new("3b04d4fd-1cc7-4f23-ab1c-d1337819c4bb")] = "the way the processor protects itself from heat",
+        [new("0e796bdb-100d-47d6-a2d5-f7d2daa51f51")] = "whether Windows asks for your password after sleep. That protects your files",
     };
 
     public static string? FindProtected(Guid setting) => Protected.GetValueOrDefault(setting);
