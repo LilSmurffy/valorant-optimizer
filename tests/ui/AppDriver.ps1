@@ -20,6 +20,10 @@ public static class WindowShot {
   public static void Type(IntPtr edit, string text) { SendMessage(edit, 0x000C, IntPtr.Zero, text); }
   // The command that a press of the button sends. A real press only works in the active window
   public static void Press(IntPtr dialog, int id, IntPtr button) { PostMessage(dialog, 0x0111, (IntPtr)id, button); }
+  [DllImport("kernel32.dll")] static extern IntPtr OpenThread(uint access, bool inherit, int id);
+  [DllImport("kernel32.dll")] static extern bool TerminateThread(IntPtr thread, uint code);
+  [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr handle);
+  public static void EndThread(int id) { IntPtr t = OpenThread(1, false, id); if (t != IntPtr.Zero) { TerminateThread(t, 1); CloseHandle(t); } }
   static WindowShot() { SetProcessDPIAware(); }
   public static void Save(IntPtr w, string file) {
     Rect r; GetWindowRect(w, out r);
@@ -70,10 +74,23 @@ function Select-File([string]$Path) {
     [WindowShot]::Type([IntPtr]$edit.Current.NativeWindowHandle, $Path)
     [WindowShot]::Press([IntPtr]$dialog.Current.NativeWindowHandle, 1, [IntPtr](Wait-For { Find-Id '1' $dialog } 'the Open button').Current.NativeWindowHandle)
 }
+# Where every thread of a stuck program is, if the debugger of the Windows SDK is on this PC
+function Get-Stacks {
+    $script:App.Refresh(); "        Window $($script:App.MainWindowHandle), answers: $($script:App.Responding), $($script:App.Threads.Count) threads, $([int]$script:App.TotalProcessorTime.TotalSeconds) s of processor time"
+    $debugger = 'x64', 'arm64' | ForEach-Object { "${env:ProgramFiles(x86)}\Windows Kits\10\Debuggers\$_\cdb.exe" } | Where-Object { Test-Path $_ } | Select-Object -First 1
+    if ($debugger) { & $debugger -pv -p $script:App.Id -c '.symfix; .reload; ~*k 45; q' 2>&1 | ForEach-Object { "        $_" } }
+}
+# A program that is stuck at its very end counts as ending already, so neither Stop-Process nor taskkill can end it. Its last thread can be ended
+function Remove-App {
+    Stop-Process -Id $script:App.Id -Force -ErrorAction SilentlyContinue
+    if ($script:App.WaitForExit(3000)) { return }
+    Get-CimInstance Win32_Thread -Filter "ProcessHandle='$($script:App.Id)'" | ForEach-Object { [WindowShot]::EndThread([int]$_.Handle) }
+    if (-not $script:App.WaitForExit(5000)) { "        The stuck RemedyOs, process $($script:App.Id), could not be ended." }
+}
 function Stop-App {
     Assert-Running
     $script:Stopped = $true
-    [void]$script:App.CloseMainWindow()
-    if (-not $script:App.WaitForExit(8000)) { Stop-Process -Id $script:App.Id; throw 'RemedyOs did not close by itself.' }
+    $asked = $script:App.CloseMainWindow()
+    if (-not $script:App.WaitForExit(8000)) { Get-Stacks; Remove-App; throw "RemedyOs did not close by itself. The window took the request: $asked" }
     if ($script:App.ExitCode -ne 0) { throw ('RemedyOs crashed while closing. Exit code 0x{0:X8}.' -f $script:App.ExitCode) }
 }

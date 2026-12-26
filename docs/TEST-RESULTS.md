@@ -63,6 +63,7 @@ The search did find other things, and these are fixed:
 | Found | How often | After the fix |
 | --- | --- | --- |
 | The app crashed inside WinUI, or hung, while its window closed | 7 of 277 starts under artificial load | Not seen again in 644 starts, but see below |
+| The program did not end after its window was closed, and stayed in memory until the user signs out. GitHub's first release build found it | Rarely. In 8 of 13 starts when .NET was made to clean up at that moment | None in 16 under the same condition |
 | The startup list needed 17 seconds while a game was running, because .NET opened the memory of other programs to learn their file | Always | 0.6 seconds, and no access to memory |
 | What was ticked in a list got lost when the list was read again | 4 of 5 | None in 6 runs. A seventh stopped at a mistake in the test, most likely because it looked for the list too early |
 | Power Management showed the values of the old plan under the name of a new copy | 2 of 9 | None in 10 |

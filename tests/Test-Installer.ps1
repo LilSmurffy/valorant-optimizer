@@ -118,7 +118,9 @@ try {
         }
         Step 'The installed app works' {
             $output = & (Join-Path $PSScriptRoot 'ui\Run-Tests.ps1') -Exe "$target\RemedyOs.exe" -Tests Basics
-            Assert (($output -match 'All steps passed') -and -not ($output -match '  FAIL  ')) (($output | Select-String '  FAIL  ' -Context 0, 2 | Out-String).Trim())
+            $isFine = ($output -match 'All steps passed') -and -not ($output -match '  FAIL  ')
+            if (-not $isFine) { $output }   # all of it, because what comes after the failed step may explain it
+            Assert $isFine 'See the output above.'
         }
         Step 'Repairing brings back a missing file' {
             Remove-Item "$target\CHANGELOG.md"

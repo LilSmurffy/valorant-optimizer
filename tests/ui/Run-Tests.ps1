@@ -4,7 +4,7 @@
 .PARAMETER Exe
   RemedyOs.exe to test. The default is the Release build.
 .PARAMETER Tests
-  Only these parts of Test-App.ps1.
+  Only these parts of Test-App.ps1, or Closing, which starts and closes the app again and again.
 .PARAMETER Screenshots
   Also saves pictures of the pages to this folder.
 #>
@@ -32,9 +32,9 @@ $waiting = [Collections.Generic.Queue[string]]::new($Tests); $running = [Collect
 while ($waiting.Count -or $running.Count) {
     while ($waiting.Count -and $running.Count -lt $AtOnce) {
         $test = $waiting.Dequeue(); $number++; $output = "$log\$number.txt"   # the same part can run several times at once
-        $shots = if ($Screenshots) { " -Screenshots '$Screenshots'" }
+        $script, $options = if ($test -eq 'Closing') { 'Test-Closing.ps1', '' } else { 'Test-App.ps1', " -Part $test$(if ($Screenshots) { " -Screenshots '$Screenshots'" })" }
         # The driver needs Windows PowerShell, which brings UI Automation along
-        $id = [HiddenDesktop]::Start("RemedyOs-$number-$PID", "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command `"& '$PSScriptRoot\Test-App.ps1' -Part $test -Exe '$Exe'$shots *>&1 | Out-File -Encoding utf8 -Width 400 '$output'; exit `$LASTEXITCODE`"")
+        $id = [HiddenDesktop]::Start("RemedyOs-$number-$PID", "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command `"& '$PSScriptRoot\$script' -Exe '$Exe'$options *>&1 | Out-File -Encoding utf8 -Width 400 '$output'; exit `$LASTEXITCODE`"")
         $process = Get-Process -Id $id; [void]$process.Handle
         $running.Add([pscustomobject]@{ Test = $test; Output = $output; Process = $process; Clock = [Diagnostics.Stopwatch]::StartNew() })
     }

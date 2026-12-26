@@ -16,7 +16,7 @@ function Step([string]$Name, [scriptblock]$Do, [switch]$Always) {
         if ((Test-Path $script:Dump) -and -not $script:App.HasExited) { [void]$script:App.WaitForExit(30000) }   # still writing the dump
         $script:Failed++; "  FAIL  $Name`n        $($_.Exception.Message)`n        $(Get-Scene)"
         if ($script:App.HasExited -and -not $script:Stopped) { $script:Crashed = $true; "        RemedyOs crashed, so the other steps were skipped. Exit code 0x{0:X8}." -f $script:App.ExitCode }
-        if (Test-Path $script:Dump) { "        Memory dump: $script:Dump" }
+        if (Test-Path $script:Dump) { "        RemedyOs crashed. Memory dump: $script:Dump, $((Get-Item $script:Dump).Length) bytes, written $((Get-Item $script:Dump).LastWriteTime.ToString('HH:mm:ss'))" }
         elseif ($script:Shots -and -not $script:Stopped) { try { Save-Shot (Join-Path $script:Shots "Failed-$PID-$($script:Failed).png") } catch { } }
     }
 }
