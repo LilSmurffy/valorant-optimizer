@@ -77,6 +77,9 @@ After changing `catalog.json`, run `.\build\New-TweakList.ps1`. It writes [TWEAK
 
 ARM64 may fail there without stopping the rest, because it was never tried on a real PC. The other window tests do not run on GitHub.
 
+When the app crashes in a window test, the output names a memory dump in the temporary folder. It can hold private things of that PC, so
+look at it there and do not share it. With `-Screenshots`, a failed step also leaves a picture.
+
 ## Measure
 
 ```powershell

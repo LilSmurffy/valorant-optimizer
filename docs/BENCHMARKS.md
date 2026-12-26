@@ -75,7 +75,7 @@ running and used about half of the processor, and the window was on an invisible
 | Processor, minimized | 0.01 % | under 0.5 % |
 | Memory of its own, as in Task Manager | 80 MB, minimized 69 MB | under 150 MB |
 | Memory including files shared with other programs | 208 MB | |
-| All pages opened four times, in two halves | Private memory after each round: 228, 284, 280, 289 MB and 221, 257, 260, 265 MB. Handles did not grow | no growth |
+| All pages opened four times, in two halves | Private memory after each round: 236, 288, 266, 289 MB and 237, 255, 271, 275 MB. Handles did not grow | no growth |
 
 The program files were in Windows' cache for these starts. The first start after switching on the PC takes longer and
 was not measured. Measure it yourself with [tests/ui/Measure-App.ps1](../tests/ui/Measure-App.ps1).

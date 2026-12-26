@@ -92,6 +92,7 @@ the owner's approval. The published version is 3.0.0-alpha.1.
 **Packages**
 - [x] Portable ZIP and installer for x64 and ARM64, with checksums and licence texts
 - [ ] Code signing
+- [ ] One crash in the window tests [has no explanation yet](docs/TEST-RESULTS.md#one-crash-without-an-explanation)
 
 ## Tried for real
 

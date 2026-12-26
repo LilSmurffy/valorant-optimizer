@@ -19,12 +19,12 @@ The PC: GIGABYTE G6 KF laptop, Core i7-13620H (6 fast and 4 efficient cores), RT
 
 | Test | Result |
 | --- | --- |
-| Unit tests | 760 of 760 passed |
-| Window tests, 33 parts | @@WINDOW@@ |
+| Unit tests | 764 of 764 passed |
+| Window tests, 35 parts | All passed on the final x64 package. 34 parts with 171 steps in two halves, then the part that runs all eight benchmarks |
 | Frame times against a program with a known pace | Passed: 94.1 FPS measured, 94.5 real |
-| Installer, read and unpacked, not installed | @@MSI@@ |
+| Installers for x64 and ARM64, read and unpacked, not installed | Passed: every file is the same as in the portable version, one shortcut, nothing else |
 | Checksums of the packages | Passed |
-| Links between documents | @@DOCS@@ |
+| Links between documents | 84 of 84 are fine |
 | Build with all warnings as errors | x64 and ARM64 passed |
 
 The window tests start the packaged app on an invisible desktop, press its buttons through the interface that screen readers
@@ -45,8 +45,30 @@ use, and compare Windows' settings before and after. Every part ended with "Wind
 | Backups of Valorant Optimizer | Unit tests, and an import in the sandbox |
 | Keyboard, names for screen readers | Window tests. Not tried by ear |
 | Light and dark theme, reduced motion | Window tests and pictures |
-| Other display scales | @@DPI@@ |
+| Other display scales | Every page at 960 × 540, the room that 200 % leaves on a full-HD screen: no button or field lies outside of the window, and pictures were looked at. The scale of the real screen was not changed |
 | Update of an installed version 3 | **Not run for version 4.** It passed for 3.0.0-alpha.1 with an installer of a higher number |
+
+## One crash without an explanation
+
+On 26 December the app crashed once in a window test, about four seconds after its start, while the Gaming Center opened for the first
+time. Windows recorded an access violation below WinUI's layout. There is no memory dump of it, so the cause is **not known**.
+
+It did not come back in 274 fresh starts that open the same page, in more than 3,000 automatic page changes with memory cleaned up at
+random moments, or in the final round. The test PC also runs Windhawk, which puts four mods into every program, RemedyOs included.
+Whether that had a part in it is not known either. The window tests now keep a memory dump of every crash.
+
+The search did find other things, and these are fixed:
+
+| Found | How often | After the fix |
+| --- | --- | --- |
+| A crash inside WinUI while the window closes | 7 of about 230 quick closes under artificial load | None in 443 |
+| The startup list needed 17 seconds while a game was running, because .NET opened the memory of other programs to learn their file | Always | 0.6 seconds, and no access to memory |
+| What was ticked in a list got lost when the list was read again | 4 of 5 | None in 8 |
+| Power Management showed the values of the old plan under the name of a new copy | 2 of 9 | None in 10 |
+| A file could not be saved while another program had it open | Once in a unit test | Tried again for a second, with tests |
+
+In one of the closing runs two of the four copies ended without an entry in Windows' log, one with exit code 1. That did not come back
+in the 443 starts after it, and is not explained.
 
 ## Not tested
 
