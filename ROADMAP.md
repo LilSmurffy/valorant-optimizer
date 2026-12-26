@@ -4,7 +4,7 @@ The state of RemedyOs against its project brief. Update this file with every cha
 
 `[x]` works and was tested · `[~]` partly · `[ ]` not built. The app has no buttons for things that are not built.
 
-Last updated: 26 December 2026 (phase 10), version 3.0.0-alpha.1, branch `winpulse-v2`.
+Last updated: 26 December 2026 (all phases done), version 3.0.0-alpha.1.
 
 ## Phases
 
@@ -19,7 +19,7 @@ Last updated: 26 December 2026 (phase 10), version 3.0.0-alpha.1, branch `winpul
 | 7 | Backup, recovery, safeguards | **Done, with the limits below.** Guide: [docs/RECOVERY.md](docs/RECOVERY.md). Single restores were tried for real. Everything else was tried in memory only, see "Not tested" |
 | 8 | Test and measure | **Done on one PC.** Clean build, code analysis, all unit and window tests on the packaged build, all benchmarks, and measurements. What was not tried for real is under "Not tested" |
 | 9 | Documentation, packages, GitHub workflows | **Done, with the limits below.** Portable ZIP, installer, checksums, release drafts, user guide. The tests and packages pass on GitHub. The release workflow has never run |
-| 10 | Pull request | **Open for review:** `winpulse-v2` into `main`. Merging is the owner's decision |
+| 10 | Pull request | **Done.** Merged into `main` on 26 December 2026, with the owner's approval |
 
 ## Modules
 
@@ -109,7 +109,7 @@ Last updated: 26 December 2026 (phase 10), version 3.0.0-alpha.1, branch `winpul
 
 ## Next, in this order
 
-1. The owner reads the pull request into `main` and decides about merging it
+1. The first pre-release: prepare the draft on GitHub. The owner checks and publishes it
 2. Try for real, with approval: removing an app, a Windows feature, the power plan and importing one, repairing a damaged
    record, "Restore everything". And the administrator prompt, on a PC where it is on
 3. Code signing

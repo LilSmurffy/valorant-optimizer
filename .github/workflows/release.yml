@@ -34,7 +34,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $release = $env:FINAL -eq 'true'
           # First, because it fails when the changelog is not ready
-          ./build/Get-ReleaseNotes.ps1 -Release:$release | Set-Content release-notes.md -Encoding utf8
+          [IO.File]::WriteAllText("$PWD/release-notes.md", ((./build/Get-ReleaseNotes.ps1 -Release:$release) -join "`n"))
           ./legacy/tests/Run-Tests.ps1
           if ($LASTEXITCODE) { throw 'The legacy tests failed.' }
           ./build/Publish.ps1 -Architecture x64 -Release:$release

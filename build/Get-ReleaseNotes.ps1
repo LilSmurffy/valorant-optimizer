@@ -26,7 +26,7 @@ $text
 | --- | --- |
 | ``RemedyOs-$version-win-x64-setup.msi`` | Most PCs. Installs for all users, in Program Files |
 | ``RemedyOs-$version-win-x64-portable.zip`` | Runs from any folder, without installing |
-| ``...-arm64-...`` | Windows on ARM. Never tried on such a PC |
+| ``...-arm64-...`` | Windows on ARM. Only tried on a virtual PC |
 
 The programs are not signed yet, so Windows may warn about them. Compare the file with its line in ``SHA256SUMS.txt`` first:
 
