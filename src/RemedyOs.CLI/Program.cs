@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using RemedyOs.Benchmark;
 using RemedyOs.Core;
+using RemedyOs.Diagnostics;
 using RemedyOs.Gaming;
 using RemedyOs.Hardware;
 using RemedyOs.Management;
@@ -54,6 +55,8 @@ public static partial class Program
         root.Add(Command("apply", "Apply tweaks, then read them back.", (p, s) => ApplyAsync(p, s, p.GetValue(ids), p.GetValue(profile), p.GetValue(yes), p.GetValue(pointFirst)), ids, profile, yes, pointFirst));
         root.Add(Command("restore", "Put original settings back.", (p, s) => p.GetValue(itemTarget) is { } one ? RestoreItemAsync(p, s, p.GetValue(itemKind), one, p.GetValue(yes)) : RestoreAsync(p, s, p.GetValue(ids), p.GetValue(all), p.GetValue(yes)), ids, all, itemKind, itemTarget, yes));
         var pair = new Option<string[]>("--compare") { Description = "Two names, to see what one selects and the other does not.", AllowMultipleArgumentsPerToken = true };
+        root.Add(Command("health", "Look at protection, updates, drives and crashes. Changes nothing.", HealthAsync));
+        root.Add(Command("advice", "Show what suits this PC, and why. Changes nothing.", AdviceAsync));
         root.Add(Command("profiles", "Show the profiles and what they select on this PC.", (p, s) => ProfilesAsync(p, s, p.GetValue(pair)), pair));
         root.Add(Command("drift", "Show what something else changed after RemedyOs did. Changes nothing.", DriftAsync));
         root.Add(Command("history", "Show what RemedyOs did on this PC.", HistoryAsync));
@@ -114,14 +117,8 @@ public static partial class Program
     {
         var context = await system.DetectAsync(AddedGames(system));
         if (parsed.GetValue(AsJson)) return PrintJson(context);
-        var pc = context.Hardware;
-        Console.WriteLine($"{(pc.IsLaptop ? "Laptop" : "Desktop"),-9} {pc.Model}");
-        Console.WriteLine($"{"Windows",-9} {pc.Os.Name}, build {pc.Os.Build}.{pc.Os.Revision}, {pc.Os.Architecture}");
-        var kinds = pc.Cpu.EfficiencyCores > 0 ? $" ({pc.Cpu.PerformanceCores} fast + {pc.Cpu.EfficiencyCores} efficient)" : "";
-        Console.WriteLine($"{"CPU",-9} {pc.Cpu.Name}, {pc.Cpu.Cores} cores{kinds}, {pc.Cpu.Threads} threads");
-        foreach (var gpu in pc.Gpus) Console.WriteLine($"{"Graphics",-9} {gpu.Name}, driver {gpu.DriverVersion}{(gpu.DriverDate is { } d ? $" ({d:yyyy-MM-dd})" : "")}");
-        Console.WriteLine($"{"Memory",-9} {pc.Memory.TotalBytes >> 30} GB in {pc.Memory.Modules.Count} module(s){(pc.Memory.Modules.Count > 0 ? $", {pc.Memory.Modules.Min(m => m.ConfiguredSpeed)} MT/s" : "")}");
-        foreach (var d in pc.Displays) Console.WriteLine($"{"Screen",-9} {d.Width}x{d.Height} at {d.RefreshHz} Hz (can do {d.MaxRefreshHz} Hz){(d.IsPrimary ? ", main" : "")}");
+        Console.WriteLine($"  {context.Hardware.Model}");
+        foreach (var (label, text) in SpecSheet.Of(context, system.Power.NameOf(system.Power.GetActive()))) Console.WriteLine($"  {label,-19} {text}");
         return Ok;
     }
 
@@ -156,6 +153,29 @@ public static partial class Program
     {
         string[] chosen = [.. Split(ids), .. profile is null ? [] : ProfileIds(system, context, profile)];
         return chosen.Length > 0 ? chosen : throw new InvalidOperationException("Choose tweaks with --profile or --id. 'remedyos-cli status' lists the ids.");
+    }
+
+    private static async Task<int> HealthAsync(ParseResult parsed, RemedyOsSystem system)
+    {
+        var context = await system.DetectAsync(AddedGames(system));
+        var checks = HealthChecks.Judge(await HealthReader.ReadAsync(system, context, system.Engine.Audit(context)));
+        if (parsed.GetValue(AsJson)) { PrintJson(checks); return Ok; }
+        foreach (var c in checks.OrderBy(c => c.State)) Console.WriteLine($"  {c.State.ToString().ToUpperInvariant(),-10} {c.Title}: {c.Detail.Replace("\n", "\n" + new string(' ', 13), StringComparison.Ordinal)}");
+        return Ok;
+    }
+
+    private static async Task<int> AdviceAsync(ParseResult parsed, RemedyOsSystem system)
+    {
+        var context = await system.DetectAsync(AddedGames(system));
+        var advice = Advice.All(context, system.Engine.Audit(context));
+        if (parsed.GetValue(AsJson)) { PrintJson(advice); return Ok; }
+        foreach (var a in advice)
+        {
+            Console.WriteLine($"  {a.Level switch { AdviceLevel.Important => "IMPORTANT", AdviceLevel.Suggestion => "SUGGESTION", _ => "LEAVE IT" },-11} {a.Title}");
+            Console.WriteLine($"  {"",-11} {a.Detail} Because: {a.Because}.");
+            if (a.Tweaks.Length > 0) Console.WriteLine($"  {"",-11} remedyos-cli plan --id {string.Join(",", a.Tweaks)}");
+        }
+        return Ok;
     }
 
     private static ProfileStore OwnProfiles(RemedyOsSystem system) => new(SettingsStore.FolderFor(system.IsSandbox), system.Engine.Catalog, TimeProvider.System);

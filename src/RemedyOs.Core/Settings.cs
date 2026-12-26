@@ -36,6 +36,8 @@ public sealed class AppSettings
     /// <summary>Which tweaks a game session uses, by game id. A game that is not listed uses what suits this PC.</summary>
     public Dictionary<string, string[]> GameProfiles { get; set; } = [];
     public List<string> RegistryBookmarks { get; set; } = [];
+    /// <summary>Recommendations the user does not want to see, by id.</summary>
+    public List<string> HiddenAdvice { get; set; } = [];
 }
 
 /// <summary>Preferences in %LOCALAPPDATA%\LilSmurffy\RemedyOs\settings.json. A damaged file falls back to defaults.</summary>
@@ -67,6 +69,7 @@ public sealed class SettingsStore(string folder)
         settings.Games ??= [];
         settings.GameProfiles ??= [];
         settings.RegistryBookmarks ??= [];
+        settings.HiddenAdvice ??= [];
         return settings;
     }
 

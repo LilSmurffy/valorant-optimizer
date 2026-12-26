@@ -13,7 +13,7 @@
   The theme to start with.
 #>
 param(
-    [Parameter(Mandatory)][ValidateSet('Pages1', 'Pages2', 'Pages3', 'Basics', 'Optimize', 'Benchmark', 'Hardware', 'Network', 'Services', 'Startup', 'Apps', 'Registry', 'Recovery', 'Repair', 'Games', 'Library', 'Files', 'Options', 'Tweaks', 'Profiles', 'Endurance', 'AllBenchmarks')][string]$Part,
+    [Parameter(Mandatory)][ValidateSet('Pages1', 'Pages2', 'Pages3', 'Basics', 'Optimize', 'Benchmark', 'Hardware', 'Network', 'Services', 'Startup', 'Apps', 'Registry', 'Recovery', 'Repair', 'Games', 'Library', 'Files', 'Options', 'Tweaks', 'Profiles', 'Overview', 'Palette', 'RegistrySearch', 'Endurance', 'AllBenchmarks')][string]$Part,
     [string]$Exe = (Join-Path $PSScriptRoot '..\..\src\RemedyOs.UI\bin\x64\Release\net10.0-windows10.0.26100.0\win-x64\RemedyOs.exe'),
     [string]$Screenshots,
     [ValidateSet('Dark', 'Light', 'System')][string]$Theme = 'Dark'
@@ -54,7 +54,7 @@ try {
     Step 'Every third page of the menu opens, shows its title and reports no error' {
         Wait-Text '*%'
         $pages = @(Get-All 'ListItem' | Where-Object { $_.Cached.AutomationId -like 'Nav*' } | ForEach-Object { [pscustomobject]@{ Id = $_.Cached.AutomationId.Substring(3); Title = $_.Cached.Name } })
-        Assert ($pages.Count -ge 22) "The menu has only $($pages.Count) pages."
+        Assert ($pages.Count -ge 24) "The menu has only $($pages.Count) pages."
         for ($i = [int]$Part.Substring(5) - 1; $i -lt $pages.Count; $i += 3) {
             $page = $pages[$i]; Open-Page $page.Id; if ($page.Id -ne 'Dashboard') { Wait-Text $page.Title }
             [void](Wait-For { -not (Find-Name 'Reading' 'ProgressBar') } "$($page.Title) to finish reading" 40); Start-Sleep -Milliseconds 900
@@ -86,20 +86,6 @@ try {
             Open-Dialog (Find-Id 'RestoreAll'); Click-Dialog 'PrimaryButton'; Wait-Text 'Restored * change*'
         }
         Wait-Text 'None. RemedyOs has nothing to put back.'
-    }
-    function Open-Palette([string]$Text) { Invoke-Element (Find-Id 'OpenPalette'); Set-Text (Wait-For { Find-Id 'PaletteBox' } 'the box to type in') $Text; Start-Sleep -Milliseconds 300 }
-    Step 'Command palette finds a tweak and opens it' {
-        Open-Page 'Settings'; Open-Palette 'game mode'; Shot 'Palette'
-        Invoke-Element (Wait-For { Find-Name '*Game Mode*, Tweak' 'ListItem' } 'the tweak'); Wait-Text 'Turns on Windows Game Mode*'; Assert (-not (Find-Id 'PaletteBox')) 'The palette stayed open.'
-    }
-    Step 'Command palette opens pages by other words, runs actions, and says when nothing fits' {
-        Open-Palette 'dns'; Invoke-Element (Wait-For { Find-Name 'DNS servers, Network' 'ListItem' } 'DNS servers'); Wait-Text 'Adapters'
-        Open-Palette 'light theme'; Invoke-Element (Wait-For { Find-Name 'Switch to the light theme, Action' 'ListItem' } 'the action'); [void](Wait-For { (Get-Setting 'Theme') -eq 'Light' } 'the light theme'); Shot 'Palette-Light'
-        Open-Palette 'qqqq'; Wait-Text 'Nothing fits.*'; Set-Text (Find-Id 'PaletteBox') 'about'; Invoke-Element (Wait-For { Find-Name 'About, *' 'ListItem' } 'About'); Wait-Text 'What RemedyOs does not do'
-    }
-    Step 'Another accent color is taken over at once and kept' {
-        Open-Page 'Settings'; Select-Element (Wait-For { Find-Name 'Teal' 'ListItem' } 'Teal'); [void](Wait-For { (Get-Setting 'Accent') -eq 'Teal' } 'the color to be saved'); Start-Sleep -Milliseconds 400; Shot 'Settings-Teal'
-        Switch-Element (Find-Id 'ReduceMotion'); [void](Wait-For { Get-Setting 'ReduceMotion' } 'the switch to be saved'); Switch-Element (Find-Id 'ReduceMotion')
     }
     Step 'Games page lists games or says there are none' {
         Open-Page 'Games'; Wait-Text 'Your real VALORANT FPS'
@@ -301,6 +287,11 @@ try {
         Open-Dialog (Find-Id 'RegUndo'); Click-Dialog 'PrimaryButton'; Wait-Value 'one'; Open-Dialog (Wait-For { if (Test-Button 'RegRedo') { Find-Id 'RegRedo' } } 'Redo'); Click-Dialog 'PrimaryButton'; Wait-Value 'two'; Shot 'Registry'
         Select-Element (Wait-For { Find-Name 'Test, *' 'ListItem' } 'the value'); Open-Dialog (Wait-For { if (Test-Button 'RegDelete') { Find-Id 'RegDelete' } } 'Delete value'); Click-Dialog 'PrimaryButton'; [void](Wait-For { -not (Find-Name 'Test, *' 'ListItem') } 'the value to go away')
     }
+    }
+    if ($Part -eq 'RegistrySearch') {
+    Step 'Registry: hidden until advanced mode is on' {
+        Assert (-not (Find-Id 'NavRegistry')) 'It is already there.'; Open-Page 'Settings'; Switch-Element (Find-Id 'Advanced'); Open-Page 'Registry'; Wait-TextOf 'RegNote' 'Choose a key.'
+    }
     Step 'Registry: search, filter, and keys that cannot be changed' {
         function Open-More([string]$Id) { $more = Find-Id 'MoreButton'; Invoke-Element $more; $item = Wait-For { Find-Id $Id } $Id; Open-Dialog $item }
         Set-Text (Find-Id 'RegPath') 'HKCU\Control Panel\Desktop'; Invoke-Element (Find-Id 'RegGo'); [void](Wait-For { Find-Name 'WallPaper, *' 'ListItem' } 'the values')
@@ -308,6 +299,22 @@ try {
         Open-More 'RegSearch'; Set-Text (Find-Id 'RegSearchBox') 'CursorBlinkRate'; Click-Dialog 'PrimaryButton'; Wait-TextOf 'RegSearchText' '1 result* for "CursorBlinkRate"*'; Shot 'Registry-Search'; Invoke-Element (Find-Id 'RegSearchClose')
         Set-Text (Find-Id 'RegPath') 'HKLM\SOFTWARE\Microsoft\Windows Defender'; Invoke-Element (Find-Id 'RegGo'); Wait-TextOf 'RegNote' '*does not change it*'; Assert (-not (Test-Button 'RegNewValue')) 'Defender could be changed.'
         Set-Text (Find-Id 'RegPath') 'HKLM\No\Such\Key'; Invoke-Element (Find-Id 'RegGo'); Wait-Text 'There is no such key'
+    }
+    }
+    if ($Part -eq 'Palette') {
+    function Open-Palette([string]$Text) { Invoke-Element (Find-Id 'OpenPalette'); Set-Text (Wait-For { Find-Id 'PaletteBox' } 'the box to type in') $Text; Start-Sleep -Milliseconds 300 }
+    Step 'Command palette finds a tweak and opens it' {
+        Open-Page 'Settings'; Open-Palette 'game mode'; Shot 'Palette'
+        Invoke-Element (Wait-For { Find-Name '*Game Mode*, Tweak' 'ListItem' } 'the tweak'); Wait-Text 'Turns on Windows Game Mode*'; Assert (-not (Find-Id 'PaletteBox')) 'The palette stayed open.'
+    }
+    Step 'Command palette opens pages by other words, runs actions, and says when nothing fits' {
+        Open-Palette 'dns'; Invoke-Element (Wait-For { Find-Name 'DNS servers, Network' 'ListItem' } 'DNS servers'); Wait-Text 'Adapters'
+        Open-Palette 'light theme'; Invoke-Element (Wait-For { Find-Name 'Switch to the light theme, Action' 'ListItem' } 'the action'); [void](Wait-For { (Get-Setting 'Theme') -eq 'Light' } 'the light theme'); Shot 'Palette-Light'
+        Open-Palette 'qqqq'; Wait-Text 'Nothing fits.*'; Set-Text (Find-Id 'PaletteBox') 'about'; Invoke-Element (Wait-For { Find-Name 'About, *' 'ListItem' } 'About'); Wait-Text 'What RemedyOs does not do'
+    }
+    Step 'Another accent color is taken over at once and kept' {
+        Open-Page 'Settings'; Select-Element (Wait-For { Find-Name 'Teal' 'ListItem' } 'Teal'); [void](Wait-For { (Get-Setting 'Accent') -eq 'Teal' } 'the color to be saved'); Start-Sleep -Milliseconds 400; Shot 'Settings-Teal'
+        Switch-Element (Find-Id 'ReduceMotion'); [void](Wait-For { Get-Setting 'ReduceMotion' } 'the switch to be saved'); Switch-Element (Find-Id 'ReduceMotion')
     }
     }
     if ($Part -eq 'Recovery') {
@@ -426,6 +433,27 @@ try {
         Open-Dialog (Get-More 'RegDeleteKey'); Click-Dialog 'PrimaryButton'; Wait-Path $key; Wait-Text 'Made 1 change'; Assert (-not (Find-Name 'Inner' 'ListItem')) 'The key is still listed.'
         New-Key 'Again'; Go "$key\Again"; Open-Dialog (Find-Id 'RegUndo'); Click-Dialog 'PrimaryButton'; Wait-Path $key; Assert (-not (Find-Name 'There is no such key')) 'It complains about the key that it just removed.'
         Invoke-Element (Get-More 'RegReload'); Start-Sleep -Milliseconds 500; Wait-Path $key
+    }
+    }
+    if ($Part -eq 'Overview') {
+    Step 'System Health looks at this PC, judges each fact and gives no score' {
+        Open-Page 'Health'; Wait-TextOf 'HealthSummary' '*Looked at *' 40; Shot 'Health'; $texts = Get-Texts
+        foreach ($name in 'Antivirus', 'Windows Update', 'Secure Boot', 'Free space', 'Saved originals') { Assert ($texts -contains $name) "$name is missing." }
+        Assert (-not ($texts -match 'score of|/ ?100')) 'There is a score.'
+        Invoke-Element (Find-Id 'HealthReload'); Start-Sleep -Milliseconds 300; Wait-TextOf 'HealthSummary' '*Looked at *' 40
+    }
+    Step 'The dashboard shows the result and opens the page' {
+        Open-Page 'Dashboard'; $card = Wait-For { $c = Find-Id 'OpenHealth'; if ($c -and $c.Current.Name -match 'attention') { $c } } 'the card'; Shot 'Dashboard-Health'; Invoke-Element $card; Wait-Text 'System Health'
+    }
+    Step 'Recommendations say why, and can be hidden and shown again' {
+        Open-Page 'Recommendations'; Wait-Text 'Because: *'; Shot 'Recommendations'; $hide = Find-Name 'Hide: *' 'Hyperlink'; if (-not $hide) { $hide = Find-Name 'Hide: *' 'Button' }
+        $title = $hide.Cached.Name.Substring(6); Invoke-Element $hide; [void](Wait-For { (Get-Texts) -notcontains $title } "'$title' to go away"); Assert (@(Get-Setting 'HiddenAdvice').Count -eq 1) 'It was not saved.'
+        Invoke-Element (Wait-For { Find-Id 'ShowHidden' } 'the link to the hidden ones'); [void](Wait-For { (Get-Texts) -contains $title } 'the hidden one')
+        Invoke-Element (Wait-For { foreach ($type in 'Hyperlink', 'Button') { if ($e = Find-Name "Show again: $title" $type) { return $e } } } 'Show again'); [void](Wait-For { -not (Find-Id 'ShowHidden') } 'the link to go away'); Wait-Text $title
+    }
+    Step 'A recommendation with tweaks opens the review' {
+        $review = Find-Name 'Review * tweak*' 'Button'
+        if ($review) { Open-Dialog $review; Wait-Text 'Highest risk: *'; Shot 'Recommendations-Review'; Click-Dialog 'CloseButton'; Assert (-not (Find-Name 'Something went wrong')) 'An error was shown.' }
     }
     }
     if ($Part -eq 'Tweaks') {

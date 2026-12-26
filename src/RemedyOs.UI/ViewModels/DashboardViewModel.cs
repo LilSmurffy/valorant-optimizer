@@ -25,10 +25,16 @@ public sealed partial class DashboardViewModel : ObservableObject
     [ObservableProperty] public partial IReadOnlyList<StatusCard> Cards { get; private set; } = [];
     [ObservableProperty] public partial bool IsReading { get; private set; } = true;
 
-    public DashboardViewModel(AppState state, LiveViewModel live)
+    [ObservableProperty] public partial string AdviceLabel { get; private set; } = "";
+    [ObservableProperty] public partial bool HasMoreAdvice { get; private set; }
+    private readonly HealthViewModel _health;
+    private readonly AppSettings _settings;
+
+    public DashboardViewModel(AppState state, LiveViewModel live, HealthViewModel health, AppSettings settings)
     {
-        (_state, Live) = (state, live);
+        (_state, Live, _health, _settings) = (state, live, health, settings);
         state.Refreshed += Refresh;
+        health.Loaded += () => { if (Cards.Count > 0) Cards = [HealthCard(), .. Cards.Skip(1)]; };
         if (state.Context is not null) Refresh();
     }
 
@@ -38,15 +44,12 @@ public sealed partial class DashboardViewModel : ObservableObject
         var pc = context.Hardware;
         PcName = pc.Model;
         PcSummary = $"{pc.Os.Name}, build {pc.Os.Build}.{pc.Os.Revision}";
-        var cores = pc.Cpu.EfficiencyCores > 0 ? $"{pc.Cpu.PerformanceCores} fast + {pc.Cpu.EfficiencyCores} efficient cores" : $"{pc.Cpu.Cores} cores";
-        Specifications =
-        [
-            new("Processor", $"{pc.Cpu.Name} ({cores}, {pc.Cpu.Threads} threads)"),
-            .. pc.Gpus.Select(g => new Fact("Graphics", $"{g.Name} (driver {g.DriverVersion}{(g.DriverDate is { } d ? $", {d:d}" : "")})")),
-            new("Memory", $"{Text.Gigabytes(pc.Memory.TotalBytes)} in {pc.Memory.Modules.Count} module{(pc.Memory.Modules.Count == 1 ? "" : "s")}{(pc.Memory.Modules.Count > 0 ? $", {pc.Memory.Modules.Min(m => m.ConfiguredSpeed)} MT/s" : "")}"),
-            .. pc.Displays.Select(d => new Fact(d.IsPrimary ? "Main screen" : "Screen", $"{d.Width} × {d.Height} at {d.RefreshHz} Hz (highest {d.MaxRefreshHz} Hz)")),
-        ];
-        Advice = [.. Optimization.Advice.For(context).Select(a => new AdviceItemViewModel(a))];
+        var plan = _state.System.Power;
+        Specifications = [.. SpecSheet.Of(context, plan.NameOf(plan.GetActive())).Select(l => new Fact(l.Label, l.Text))];
+        var advice = Optimization.Advice.All(context, _state.Audit).Where(a => a.Level != AdviceLevel.LeaveAlone && !_settings.HiddenAdvice.Contains(a.Id)).ToList();
+        Advice = [.. advice.Take(3).Select(a => new AdviceItemViewModel(a))];
+        AdviceLabel = $"All {advice.Count} recommendations";
+        HasMoreAdvice = advice.Count > 3;
         HasNoAdvice = Advice.Count == 0;
 
         var applied = _state.Audit.Count(t => t.Condition == TweakCondition.Applied);
@@ -56,15 +59,22 @@ public sealed partial class DashboardViewModel : ObservableObject
 
         var records = new[] { SettingScope.Machine, SettingScope.User }.Select(_state.System.Engine.LoadState).ToList();
         var saved = records.Sum(s => s.Baseline.Count + s.Items.Count) + records.Count(s => s.Power is not null);
-        var backup = _state.System.Engine.CheckRecords().Any(r => r.Condition != RecordCondition.Fine)
-            ? new StatusCard("Recovery", "Backup", "The saved originals cannot be read", "RemedyOs changes nothing there until this is solved. Open this to see what you can do.", "\uE7BA")
-            : new("Recovery", "Backup", saved == 0 ? "Nothing to restore" : $"{saved} original setting{(saved == 1 ? "" : "s")} saved", saved == 0 ? "RemedyOs has not changed this PC. Originals are saved before the first change." : "You can put them back one by one or all at once.", "\uE777");
-
         var last = HistoryGroups.Of(records.SelectMany(s => s.History)).FirstOrDefault();
         var drifts = _state.System.FindDrift(_state.Audit).Count;
-        var history = new StatusCard("History", "Changes", last is null ? "No changes yet" : $"Last change {last.Time.ToLocalTime():g}",
-            drifts > 0 ? $"{drifts} setting{(drifts == 1 ? " was" : "s were")} changed by something else since" : last is null ? "Everything RemedyOs does is listed here." : "Everything is as RemedyOs left it.", drifts > 0 ? "\uE7BA" : "\uE81C");
-        (Cards, IsReading) = ([optimize, backup, history], false);
+        var title = saved == 0 ? "Nothing to restore" : $"{saved} original setting{(saved == 1 ? "" : "s")} saved";
+        var backup = _state.System.Engine.CheckRecords().Any(r => r.Condition != RecordCondition.Fine)
+            ? new StatusCard("Recovery", "Backup", "The saved originals cannot be read", "RemedyOs changes nothing there until this is solved.", "\uE7BA")
+            : drifts > 0 ? new("History", "Changes", title, $"{drifts} setting{(drifts == 1 ? " was" : "s were")} changed by something else since", "\uE7BA")
+            : new("Recovery", "Backup", title, last is null ? "Originals are saved before the first change." : $"Last change {last.Time.ToLocalTime():g}. All is as RemedyOs left it.", "\uE777");
+        (Cards, IsReading) = ([HealthCard(), optimize, backup], false);
+        _ = _health.LoadAsync();
+    }
+
+    private StatusCard HealthCard()
+    {
+        var open = _health.Open;
+        return _health.Checks.Count == 0 ? new("Health", "Health", "Looking at this PC…", "Protection, updates, drives and crashes.", "\uE95E")
+            : new("Health", "Health", open.Count == 0 ? "Nothing needs your attention" : $"{open.Count} thing{(open.Count == 1 ? " needs" : "s need")} your attention", open.Count switch { 0 => $"{_health.Checks.Count} things were looked at.", <= 2 => string.Join(", ", open.Select(o => o.Title)), _ => $"{open[0].Title}, {open[1].Title} and {open.Count - 2} more" }, open.Count == 0 ? "\uE95E" : "\uE7BA");
     }
 }
 

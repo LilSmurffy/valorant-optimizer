@@ -139,6 +139,7 @@
         "dependencies": {
           "RemedyOs.Benchmark": "[3.0.0-alpha.1, )",
           "RemedyOs.Core": "[3.0.0-alpha.1, )",
+          "RemedyOs.Diagnostics": "[3.0.0-alpha.1, )",
           "RemedyOs.Gaming": "[3.0.0-alpha.1, )",
           "RemedyOs.Hardware": "[3.0.0-alpha.1, )",
           "RemedyOs.Management": "[3.0.0-alpha.1, )",
@@ -156,6 +157,18 @@
       },
       "remedyos.core": {
         "type": "Project"
+      },
+      "remedyos.diagnostics": {
+        "type": "Project",
+        "dependencies": {
+          "RemedyOs.Core": "[3.0.0-alpha.1, )",
+          "RemedyOs.Hardware": "[3.0.0-alpha.1, )",
+          "RemedyOs.Management": "[3.0.0-alpha.1, )",
+          "RemedyOs.Optimization": "[3.0.0-alpha.1, )",
+          "RemedyOs.Recovery": "[3.0.0-alpha.1, )",
+          "RemedyOs.Security": "[3.0.0-alpha.1, )",
+          "System.Management": "[10.0.16, )"
+        }
       },
       "remedyos.gaming": {
         "type": "Project",

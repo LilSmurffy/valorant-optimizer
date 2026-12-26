@@ -2,14 +2,35 @@ namespace RemedyOs.Core;
 
 public enum Vendor { Unknown, Intel, Amd, Nvidia, Qualcomm }
 
+/// <summary>Cores that share one third-level cache, and its size.</summary>
+public sealed record CacheGroup(long Bytes, int Threads);
+
 public sealed record CpuInfo(string Name, Vendor Vendor, int Cores, int Threads, int PerformanceCores, int EfficiencyCores, int BaseMhz)
 {
     /// <summary>Intel CPUs with two kinds of cores. AMD chips that mix core types are not counted.</summary>
     public bool IsIntelHybrid => Vendor == Vendor.Intel && EfficiencyCores > 0;
     public bool IsX3D => Vendor == Vendor.Amd && Name.Contains("X3D", StringComparison.OrdinalIgnoreCase);
+    /// <summary>Ryzen processors with two chiplets have two. Empty when Windows does not say.</summary>
+    public IReadOnlyList<CacheGroup> CacheGroups { get; init; } = [];
+    /// <summary>One chiplet has much more cache than the other, so it matters where a game runs.</summary>
+    public bool HasMixedCache => CacheGroups.Count > 1 && CacheGroups.Max(c => c.Bytes) >= CacheGroups.Min(c => c.Bytes) * 2;
 }
 
-public sealed record GpuInfo(string Name, Vendor Vendor, string DriverVersion, DateTime? DriverDate);
+public sealed record GpuInfo(string Name, Vendor Vendor, string DriverVersion, DateTime? DriverDate)
+{
+    /// <summary>Part of the processor, and using the memory of the PC. Null when Windows does not say.</summary>
+    public bool? IsIntegrated { get; init; }
+    public long? MemoryBytes { get; init; }
+    public bool IsArc => Vendor == Vendor.Intel && Name.Contains("Arc", StringComparison.Ordinal);
+}
+
+/// <param name="Kind">SSD or Hard disk.</param>
+/// <param name="Bus">NVMe, SATA, USB and so on.</param>
+public sealed record DriveSummary(string Name, string Kind, string Bus, long Bytes, bool HasWindows);
+
+/// <param name="IsOn">Null when Windows does not say.</param>
+/// <param name="MemoryIntegrity">The protection of the kernel that uses virtualization. RemedyOs never changes it.</param>
+public sealed record VirtualizationInfo(bool? IsOn, bool? MemoryIntegrity, bool IsVirtualMachine);
 
 public sealed record MemoryModule(long Bytes, int RatedSpeed, int ConfiguredSpeed);
 
@@ -26,6 +47,7 @@ public sealed record OsInfo(string Name, int Build, int Revision, string Archite
     public string Edition { get; init; } = "";
     /// <summary>Microsoft sends preview builds only to PCs that share optional diagnostic data.</summary>
     public bool IsInsider { get; init; }
+    public bool IsArm => Architecture.Equals("arm64", StringComparison.OrdinalIgnoreCase);
     public bool IsEnterprise => Edition.StartsWith("Enterprise", StringComparison.OrdinalIgnoreCase) || Edition.StartsWith("Education", StringComparison.OrdinalIgnoreCase) || Edition.StartsWith("IoTEnterprise", StringComparison.OrdinalIgnoreCase);
 }
 
@@ -40,6 +62,10 @@ public sealed record HardwareProfile(
     public GraphicsScheduling? Scheduling { get; init; }
     /// <summary>True on laptops, unless Windows said otherwise. A desktop with a UPS over USB also has one.</summary>
     public bool HasBattery { get => field || IsLaptop; init; }
+    public IReadOnlyList<DriveSummary> Drives { get; init; } = [];
+    public VirtualizationInfo Virtualization { get; init; } = new(null, null, false);
+    /// <summary>A graphics chip in the processor and a card of its own, which take turns on many laptops.</summary>
+    public bool HasHybridGraphics => Gpus.Any(g => g.IsIntegrated == true) && Gpus.Any(g => g.IsIntegrated == false);
     public DisplayInfo? PrimaryDisplay => Displays.FirstOrDefault(d => d.IsPrimary);
 }
 

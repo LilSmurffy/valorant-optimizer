@@ -39,9 +39,10 @@
       </ItemsRepeater>
 
       <StackPanel Spacing="8">
-        <TextBlock Text="Worth doing yourself" Style="{StaticResource SectionTitle}" />
+        <TextBlock Text="Recommendations" Style="{StaticResource SectionTitle}" />
         <TextBlock Text="Nothing stands out on this PC." Style="{StaticResource Secondary}" Visibility="{x:Bind Model.HasNoAdvice, Mode=OneWay}" />
         <c:AdviceList Advice="{x:Bind Model.Advice, Mode=OneWay}" />
+        <Button Content="{x:Bind Model.AdviceLabel, Mode=OneWay}" Tag="Recommendations" Click="OnOpen" Visibility="{x:Bind Model.HasMoreAdvice, Mode=OneWay}" AutomationProperties.AutomationId="OpenRecommendations" />
       </StackPanel>
 
       <StackPanel Spacing="8">

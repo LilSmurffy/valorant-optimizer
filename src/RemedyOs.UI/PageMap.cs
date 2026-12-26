@@ -18,6 +18,8 @@ public static class PageMap
     public static IReadOnlyList<PageInfo> All { get; } =
     [
         new("Dashboard", "Dashboard", "\uE80F", typeof(DashboardPage), Overview, "Live readings", "Specifications"),
+        new("Health", "System Health", "\uE95E", typeof(HealthPage), Overview, "Antivirus, updates and Secure Boot", "Drives, battery and crashes"),
+        new("Recommendations", "Recommendations", "\uE82F", typeof(RecommendationsPage), Overview, "Advice for this PC"),
 
         new("Optimize", "Smart Optimize", "\uE945", typeof(OptimizePage), Tuning, "Balanced, Gaming and other presets"),
         new("Games", "Gaming Center", "\uE7FC", typeof(GamesPage), Tuning, "Measure the frames of a game", "Game sessions", "VALORANT FPS"),

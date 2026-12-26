@@ -65,6 +65,13 @@ internal static class Ui
         TweakCondition.Interrupted => "SystemFillColorCriticalBrush", _ => "TextFillColorSecondaryBrush",
     }];
 
+    public static Brush HealthBrush(Diagnostics.HealthState state) => (Brush)Application.Current.Resources[state switch
+    {
+        Diagnostics.HealthState.Fine => "SystemFillColorSuccessBrush", Diagnostics.HealthState.Attention => "SystemFillColorCautionBrush", Diagnostics.HealthState.Problem => "SystemFillColorCriticalBrush", _ => "TextFillColorSecondaryBrush",
+    }];
+
+    public static Brush AdviceBrush(AdviceLevel level) => (Brush)Application.Current.Resources[level switch { AdviceLevel.Important => "SystemFillColorCautionBrush", AdviceLevel.LeaveAlone => "SystemFillColorSuccessBrush", _ => "TextFillColorSecondaryBrush" }];
+
     public static Brush ResultBrush(bool hasFailed) => (Brush)Application.Current.Resources[hasFailed ? "SystemFillColorCautionBrush" : "SystemFillColorSuccessBrush"];
 
     private static TextBlock Plain(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap };

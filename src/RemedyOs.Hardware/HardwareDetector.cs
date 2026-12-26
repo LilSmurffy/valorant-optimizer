@@ -13,32 +13,42 @@ public static class HardwareDetector
     public static HardwareProfile Detect()
     {
         // The WMI queries do not depend on each other, and each takes a while
-        var system = Task.Run(() => Query("SELECT Manufacturer, Model, PCSystemType FROM Win32_ComputerSystem").FirstOrDefault());
+        var system = Task.Run(() => Query("SELECT Manufacturer, Model, PCSystemType, HypervisorPresent FROM Win32_ComputerSystem").FirstOrDefault());
         var chassis = Task.Run(() => Query("SELECT ChassisTypes FROM Win32_SystemEnclosure").SelectMany(c => c["ChassisTypes"] as ushort[] ?? []).ToList());
         var cpu = Task.Run(ReadCpu);
         var gpus = Task.Run(ReadGpus);
         var memory = Task.Run(ReadMemory);
-        Task.WaitAll(system, chassis, cpu, gpus, memory);
+        var drives = Task.Run(ReadDrives);
+        var integrity = Task.Run(ReadMemoryIntegrity);
+        Task.WaitAll(system, chassis, cpu, gpus, memory, drives, integrity);
 
         const int mobile = 2;
         var laptop = system.Result is { } s && Number(s["PCSystemType"]) == mobile || chassis.Result.Any(c => LaptopChassis.Contains(c));
         var model = system.Result is { } m ? $"{m["Manufacturer"]} {m["Model"]}".Trim() : "";
-        return new HardwareProfile(model.Length == 0 ? "Unknown PC" : model, laptop, cpu.Result, gpus.Result, memory.Result, ReadDisplays(), ReadOs()) { Scheduling = GraphicsKernel.ReadScheduling(), HasBattery = SystemMonitor.ReadBattery() is not null };
+        return new HardwareProfile(model.Length == 0 ? "Unknown PC" : model, laptop, cpu.Result.Cpu, gpus.Result, memory.Result, ReadDisplays(), ReadOs()) 
+        {
+            Drives = drives.Result, Virtualization = new(system.Result?["HypervisorPresent"] is true ? true : cpu.Result.Virtualization, integrity.Result, IsVirtualMachine(model)),
+            Scheduling = GraphicsKernel.ReadScheduling(), HasBattery = SystemMonitor.ReadBattery() is not null };
     }
 
-    private static CpuInfo ReadCpu()
+    /// <summary>The names the common virtual machines give themselves.</summary>
+    public static bool IsVirtualMachine(string model) => new[] { "Virtual Machine", "VMware", "VirtualBox", "QEMU", "KVM", "Parallels", "Xen" }.Any(n => model.Contains(n, StringComparison.OrdinalIgnoreCase));
+
+    private static (CpuInfo Cpu, bool? Virtualization) ReadCpu()
     {
-        var item = Query("SELECT Name, Manufacturer, NumberOfCores, NumberOfLogicalProcessors, MaxClockSpeed FROM Win32_Processor").FirstOrDefault();
+        var item = Query("SELECT Name, Manufacturer, NumberOfCores, NumberOfLogicalProcessors, MaxClockSpeed, VirtualizationFirmwareEnabled FROM Win32_Processor").FirstOrDefault();
         var vendor = (item?["Manufacturer"] as string) switch { "GenuineIntel" => Vendor.Intel, "AuthenticAMD" => Vendor.Amd, { } q when q.Contains("Qualcomm", StringComparison.Ordinal) => Vendor.Qualcomm, _ => Vendor.Unknown };
         var cores = (int)Number(item?["NumberOfCores"]);
         var classes = Native.CoresByClass();
         var fast = classes.Count > 1 ? classes.Last().Value : cores;
         var slow = classes.Count > 1 ? classes.SkipLast(1).Sum(c => c.Value) : 0;
-        return new CpuInfo((item?["Name"] as string ?? "Unknown CPU").Trim(), vendor, cores, (int)Number(item?["NumberOfLogicalProcessors"]), fast, slow, (int)Number(item?["MaxClockSpeed"]));
+        return (new CpuInfo((item?["Name"] as string ?? "Unknown CPU").Trim(), vendor, cores, (int)Number(item?["NumberOfLogicalProcessors"]), fast, slow, (int)Number(item?["MaxClockSpeed"])) { CacheGroups = Native.CacheGroups() },
+            item?["VirtualizationFirmwareEnabled"] as bool?);
     }
 
     private static List<GpuInfo> ReadGpus()
     {
+        var known = GraphicsAdapters.Read();
         var list = new List<GpuInfo>();
         foreach (var item in Query("SELECT Name, PNPDeviceID, DriverVersion, DriverDate FROM Win32_VideoController"))
         {
@@ -50,7 +60,7 @@ public static class HardwareDetector
             if (vendor == Vendor.Unknown) continue;
             DateTime? date = item["DriverDate"] is string d && d.Length >= 8
                 && DateTime.TryParseExact(d[..8], "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed) ? parsed : null;
-            list.Add(new GpuInfo(item["Name"] as string ?? "Unknown GPU", vendor, item["DriverVersion"] as string ?? "", date));
+            list.Add(new GpuInfo(item["Name"] as string ?? "Unknown GPU", vendor, item["DriverVersion"] as string ?? "", date) { IsIntegrated = known.GetValueOrDefault(item["Name"] as string ?? "")?.IsIntegrated, MemoryBytes = known.GetValueOrDefault(item["Name"] as string ?? "")?.MemoryBytes });
         }
         return list;
     }
@@ -60,6 +70,24 @@ public static class HardwareDetector
         var modules = Query("SELECT Capacity, Speed, ConfiguredClockSpeed FROM Win32_PhysicalMemory")
             .Select(m => new MemoryModule(Number(m["Capacity"]), (int)Number(m["Speed"]), (int)Number(m["ConfiguredClockSpeed"]))).ToList();
         return new MemoryInfo(modules.Sum(m => m.Bytes), modules);
+    }
+
+    private static List<DriveSummary> ReadDrives()
+    {
+        const string storage = @"root\Microsoft\Windows\Storage";
+        var letter = Path.GetPathRoot(Environment.SystemDirectory)![0];
+        var windows = Query("SELECT DriveLetter, DiskNumber FROM MSFT_Partition", storage).FirstOrDefault(p => Number(p["DriveLetter"]) == letter)?["DiskNumber"] is { } n ? Number(n) : -1;
+        return
+        [
+            .. Query("SELECT DeviceId, FriendlyName, MediaType, BusType, Size FROM MSFT_PhysicalDisk", storage).Select(d => new DriveSummary((d["FriendlyName"] as string ?? "Drive").Trim(),
+                Number(d["MediaType"]) switch { 3 => "Hard disk", 4 => "SSD", _ => "Drive" }, Number(d["BusType"]) switch { 7 => "USB", 8 => "RAID", 11 => "SATA", 12 => "SD card", 17 => "NVMe", _ => "" }, Number(d["Size"]), d["DeviceId"] as string == $"{windows}")),
+        ];
+    }
+
+    private static bool? ReadMemoryIntegrity()
+    {
+        const uint hypervisorEnforcedCodeIntegrity = 2;
+        return Query("SELECT SecurityServicesRunning FROM Win32_DeviceGuard", @"root\Microsoft\Windows\DeviceGuard").FirstOrDefault()?["SecurityServicesRunning"] is uint[] running ? running.Contains(hypervisorEnforcedCodeIntegrity) : null;
     }
 
     private static List<DisplayInfo> ReadDisplays()
@@ -98,11 +126,11 @@ public static class HardwareDetector
         };
     }
 
-    private static List<ManagementBaseObject> Query(string text)
+    private static List<ManagementBaseObject> Query(string text, string place = @"root\cimv2")
     {
         try
         {
-            using var search = new ManagementObjectSearcher(text);
+            using var search = new ManagementObjectSearcher(place, text);
             return [.. search.Get().Cast<ManagementBaseObject>()];
         }
         catch (Exception e) when (e is ManagementException or COMException or UnauthorizedAccessException) { return []; }

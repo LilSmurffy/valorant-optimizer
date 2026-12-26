@@ -3,6 +3,7 @@
     <Project Path="src/RemedyOs.Benchmark/RemedyOs.Benchmark.csproj" />
     <Project Path="src/RemedyOs.CLI/RemedyOs.CLI.csproj" />
     <Project Path="src/RemedyOs.Core/RemedyOs.Core.csproj" />
+    <Project Path="src/RemedyOs.Diagnostics/RemedyOs.Diagnostics.csproj" />
     <Project Path="src/RemedyOs.Gaming/RemedyOs.Gaming.csproj" />
     <Project Path="src/RemedyOs.Hardware/RemedyOs.Hardware.csproj" />
     <Project Path="src/RemedyOs.Management/RemedyOs.Management.csproj" />
