@@ -160,15 +160,19 @@ public sealed class WholeFileTests : IDisposable
     private static BenchmarkRun Run(string test) => new(new(2026, 12, 26, 10, 0, 0, TimeSpan.Zero), test, "Balanced", false, []);
 
     [Fact]
-    public async Task A_file_that_another_program_has_open_for_a_moment_is_still_saved()
+    public void A_file_that_another_program_has_open_for_a_moment_is_still_saved()
     {
         WholeFile.Write(Small, "old");
-        var reader = new FileStream(Small, FileMode.Open, FileAccess.Read, FileShare.Read);
-        var saving = Task.Run(() => WholeFile.Write(Small, "new"), TestContext.Current.CancellationToken);
-        await Task.Delay(200, TestContext.Current.CancellationToken);
-        Assert.False(saving.IsCompleted);   // Windows refuses to replace a file that is open like this
-        await reader.DisposeAsync();
-        await saving;
+        Exception? problem = null;
+        // Threads of its own: on a busy PC the shared ones came back only after WholeFile had given up
+        var saving = new Thread(() => problem = Record.Exception(() => WholeFile.Write(Small, "new")));
+        using (new FileStream(Small, FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            saving.Start();
+            Assert.False(saving.Join(200));   // Windows refuses to replace a file that is open like this
+        }
+        saving.Join();
+        Assert.Null(problem);
         Assert.Equal("new", WholeFile.Read(Small));
         Assert.Single(Directory.GetFiles(_folder));
     }
