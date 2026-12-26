@@ -13,7 +13,7 @@
   The theme to start with.
 #>
 param(
-    [Parameter(Mandatory)][ValidateSet('Pages1', 'Pages2', 'Pages3', 'Basics', 'Optimize', 'Benchmark', 'Hardware', 'Network', 'Services', 'Startup', 'Apps', 'Registry', 'Recovery', 'Repair', 'Games', 'Library', 'SessionChoice', 'Measured', 'Files', 'Options', 'Tweaks', 'Profiles', 'Overview', 'Palette', 'RegistrySearch', 'Power', 'PowerCompare', 'Endurance', 'AllBenchmarks')][string]$Part,
+    [Parameter(Mandatory)][ValidateSet('Pages1', 'Pages2', 'Pages3', 'Basics', 'Optimize', 'Benchmark', 'Hardware', 'Network', 'Services', 'Startup', 'Apps', 'Registry', 'Recovery', 'Repair', 'Games', 'Library', 'SessionChoice', 'Measured', 'Files', 'Options', 'Tweaks', 'Detector', 'Profiles', 'Overview', 'Palette', 'RegistrySearch', 'Power', 'PowerCompare', 'Endurance', 'AllBenchmarks')][string]$Part,
     [string]$Exe = (Join-Path $PSScriptRoot '..\..\src\RemedyOs.UI\bin\x64\Release\net10.0-windows10.0.26100.0\win-x64\RemedyOs.exe'),
     [string]$Screenshots,
     [ValidateSet('Dark', 'Light', 'System')][string]$Theme = 'Dark'
@@ -48,6 +48,12 @@ if ($Part -eq 'Library') {
 }
 # A PC on which Game Mode was switched off, so that a session has something to switch on
 if ($Part -eq 'SessionChoice') { @('Windows Registry Editor Version 5.00', '', '[HKEY_CURRENT_USER\Software\Microsoft\GameBar]', '"AutoGameModeEnabled"=dword:00000000') | Set-Content (Join-Path $script:Data 'sandbox.reg') }
+
+# A PC that somebody "tuned" with advice from old forums
+if ($Part -eq 'Detector') {
+    @('Windows Registry Editor Version 5.00', '', '[HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile]', '"SystemResponsiveness"=dword:00000000', '',
+        '[HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters]', '"TcpWindowSize"=dword:0000faf0', '"Tcp1323Opts"=dword:00000001', '', '[HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\GraphicsDrivers]', '"TdrLevel"=dword:00000000') | Set-Content (Join-Path $script:Data 'sandbox.reg')
+}
 
 # Invented measurements, only for the folder of this test
 if ($Part -eq 'Measured') {
@@ -570,6 +576,28 @@ try {
         Open-Page 'Privacy'; $box = Find-Name 'Select *' 'CheckBox'
         if ($box) { Switch-Element $box; Open-Dialog (Wait-For { if (Test-Button 'Review') { Find-Id 'Review' } } 'the review button'); if (Find-Id 'AcceptRisk') { Approve-Risk } else { Click-Dialog 'PrimaryButton' }; Wait-Text 'Applied 1 change'; Choose-Filter 'Set by RemedyOs'; Wait-Text 'Applied by RemedyOs' }
         Shot 'Privacy'; Wait-Text 'App permissions'; Assert ([bool](Find-Name 'Open the settings for Camera' 'Button')) 'No way to the camera settings.'; Move-Page 100; Shot 'Privacy-Permissions'
+    }
+    }
+    if ($Part -eq 'Detector') {
+    Step 'A scan finds the bad values that were put into the sandbox' {
+        Open-Page 'Detector'; Wait-TextOf 'ScanSummary' 'Not looked yet.'; Assert (-not (Find-Id 'AllowCorrections')) 'Corrections are offered before anything was found.'
+        Invoke-Element (Find-Id 'Scan'); Wait-TextOf 'ScanSummary' '* finding*' 60; Shot 'Detector'
+        foreach ($title in 'SystemResponsiveness is set to a value Windows does not accept', 'TCP values from old Windows versions are set', 'Windows no longer restarts a graphics driver that hangs') { [void](Wait-For { Find-Name $title 'Button' } $title) }
+    }
+    Step 'Only looking is the default, and a finding explains itself' {
+        Assert (-not (Find-Name 'Correct: *' 'CheckBox')) 'There is a box although corrections are not allowed.'; Assert (-not (Find-Id 'ReviewCorrections')) 'There is a review button.'
+        Expand-Element (Find-Name 'SystemResponsiveness is set*' 'Button'); Wait-Text 'Why it matters'; Wait-Text 'Side effects'; Wait-Text 'Way back'; Wait-Text 'SystemResponsiveness is 0*'; [void](Wait-For { Find-Name 'Documentation' 'Hyperlink' } 'the link'); Shot 'Detector-Finding'
+    }
+    Step 'Allowed, chosen, reviewed: the finding goes away, and the original is saved' {
+        Switch-Element (Find-Id 'AllowCorrections'); $box = Wait-For { Find-Name 'Correct: SystemResponsiveness*' 'CheckBox' } 'the box'; Assert (-not (Test-Button 'ReviewCorrections')) 'Nothing is chosen, but the button works.'
+        Switch-Element $box; Switch-Element (Find-Name 'Correct: TCP values*' 'CheckBox'); Wait-TextOf 'ReviewCorrections' 'Review 2 corrections'; Shot 'Detector-Allowed'
+        Open-Dialog (Find-Id 'ReviewCorrections'); Wait-Text 'Correct 2 findings?'; Shot 'Detector-Review'; Click-Dialog 'PrimaryButton'
+        [void](Wait-For { -not (Find-Name 'SystemResponsiveness is set*' 'Button') -and -not (Find-Name 'TCP values from old*' 'Button') } 'the corrected findings to go away' 60); [void](Wait-For { Find-Name 'Windows no longer restarts*' 'Button' } 'the finding that was not chosen')
+        Open-Page 'Recovery'; Wait-Text 'SystemResponsiveness'; Shot 'Detector-Recovery'
+    }
+    Step 'Put back, it is found again' {
+        $row = Find-Name 'Restore *SystemResponsiveness*' 'Button'; Open-Dialog $row; Click-Dialog 'PrimaryButton'; Wait-Text 'Restored 1 change'
+        Open-Page 'Detector'; Invoke-Element (Find-Id 'Scan'); [void](Wait-For { Find-Name 'SystemResponsiveness is set*' 'Button' } 'the finding again' 60)
     }
     }
     if ($Part -eq 'Profiles') {

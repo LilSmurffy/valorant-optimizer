@@ -65,6 +65,11 @@ internal static class Ui
         TweakCondition.Interrupted => "SystemFillColorCriticalBrush", _ => "TextFillColorSecondaryBrush",
     }];
 
+    public static Brush ConfidenceBrush(Diagnostics.Confidence confidence) => HealthBrush(confidence switch
+    {
+        Diagnostics.Confidence.Certain => Diagnostics.HealthState.Problem, Diagnostics.Confidence.Likely => Diagnostics.HealthState.Attention, _ => Diagnostics.HealthState.Unknown,
+    });
+
     public static Brush HealthBrush(Diagnostics.HealthState state) => (Brush)Application.Current.Resources[state switch
     {
         Diagnostics.HealthState.Fine => "SystemFillColorSuccessBrush", Diagnostics.HealthState.Attention => "SystemFillColorCautionBrush", Diagnostics.HealthState.Problem => "SystemFillColorCriticalBrush", _ => "TextFillColorSecondaryBrush",

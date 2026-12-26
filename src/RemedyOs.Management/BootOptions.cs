@@ -69,6 +69,7 @@ public sealed class WindowsBootOptions : IBootOptions
 
     private static string? ReadStore(string option)
     {
+        const int NotFound = unchecked((int)0xD0000225);   // "not found" of the kernel, as an HRESULT
         using var boot = Open();
         using var input = boot.GetMethodParameters("GetElement");
         input["Type"] = Numbers[option];
@@ -80,7 +81,9 @@ public sealed class WindowsBootOptions : IBootOptions
                 return option == "tscsyncpolicy" ? BootOptionHandler.SyncPolicies.ElementAtOrDefault((int)Convert.ToInt64(element["Integer"])) ?? BootOptionHandler.SyncPolicies[0]
                     : element["Boolean"] is true ? BootOptionHandler.On : BootOptionHandler.Off;
         }
-        catch (ManagementException) { return null; }   // the option is not set
+        // The option is not set. Which of the two Windows throws depends on its version.
+        catch (ManagementException) { return null; }
+        catch (System.Runtime.InteropServices.COMException e) when (e.HResult == NotFound) { return null; }
     }
 
     public void Write(string option, string? value)

@@ -60,6 +60,7 @@ public static partial class Program
         var everything = new Option<bool>("--all") { Description = "Also the settings that Windows hides and RemedyOs has no explanation for." };
         root.Add(Command("power", "Show the power plans and what they say. Changes nothing.", (p, s) => PowerAsync(p, s, p.GetValue(powerPlan), p.GetValue(otherPlan), p.GetValue(everything)), powerPlan, otherPlan, everything));
         root.Add(Command("health", "Look at protection, updates, drives and crashes. Changes nothing.", HealthAsync));
+        root.Add(Command("scan", "Look for settings that do harm or nothing, such as leftovers of tweaking tools. Changes nothing.", ScanAsync));
         root.Add(Command("advice", "Show what suits this PC, and why. Changes nothing.", AdviceAsync));
         root.Add(Command("profiles", "Show the profiles and what they select on this PC.", (p, s) => ProfilesAsync(p, s, p.GetValue(pair)), pair));
         root.Add(Command("drift", "Show what something else changed after RemedyOs did. Changes nothing.", DriftAsync));
@@ -186,6 +187,22 @@ public static partial class Program
             Console.WriteLine($"  {area.Key}");
             foreach (var r in area) Console.WriteLine($"    {r.Name,-46} {r.Show(r.Ac)} | {r.Show(r.Dc)}{(other is null ? "" : $"   ({r.Show(r.OtherAc)} | {r.Show(r.OtherDc)})")}{(r.NoEffect is null ? "" : $"  {r.NoEffect}")}");
         }
+        return Ok;
+    }
+
+    private static async Task<int> ScanAsync(ParseResult parsed, RemedyOsSystem system)
+    {
+        var context = await DetectAsync(system);
+        var result = await DetectorReader.ScanAsync(system, context, system.Engine.Audit(context));
+        if (parsed.GetValue(AsJson)) { PrintJson(result); return Ok; }
+        foreach (var f in result.Findings)
+        {
+            Console.WriteLine($"  {FindingText.Of(f.Confidence).ToUpperInvariant()}: {f.Title}");
+            foreach (var (label, text) in FindingText.Lines(f)) Console.WriteLine($"      {label + ":",-14} {text}");
+            Console.WriteLine();
+        }
+        Console.WriteLine(FindingText.Summary(result));
+        if (result.Unread.Count > 0) Console.WriteLine($"Could not be read: {string.Join(", ", result.Unread)}.");
         return Ok;
     }
 

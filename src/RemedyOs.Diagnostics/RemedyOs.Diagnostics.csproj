@@ -7,5 +7,6 @@
     <ProjectReference Include="..\RemedyOs.Management\RemedyOs.Management.csproj" />
     <ProjectReference Include="..\RemedyOs.Optimization\RemedyOs.Optimization.csproj" />
     <PackageReference Include="System.Management" />
+    <InternalsVisibleTo Include="RemedyOs.Tests" />
   </ItemGroup>
 </Project>
