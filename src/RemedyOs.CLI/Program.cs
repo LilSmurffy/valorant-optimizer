@@ -101,7 +101,8 @@ public static partial class Program
 
     private static string[] Split(string[]? ids) => [.. (ids ?? []).SelectMany(i => i.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))];
     /// <summary>The games the user pointed to on the Games page.</summary>
-    private static List<AddedGame> AddedGames(RemedyOsSystem system) => new SettingsStore(SettingsStore.FolderFor(system.IsSandbox)).Load().Games;
+    private static AppSettings SettingsOf(RemedyOsSystem system) => new SettingsStore(SettingsStore.FolderFor(system.IsSandbox)).Load();
+    private static Task<SystemContext> DetectAsync(RemedyOsSystem system) { var settings = SettingsOf(system); return system.DetectAsync(settings.Games, settings.GamePrograms); }
     private static ChangeCoordinator Coordinator(RemedyOsSystem system) => new(system, Environment.ProcessPath!);
     private static int PrintJson(object value) { Console.WriteLine(JsonSerializer.Serialize(value, Json)); return Ok; }
     private static string N(double? value, string unit = "", string format = "0") => value is { } v ? v.ToString(format, CultureInfo.CurrentCulture) + unit : "not available";
@@ -119,7 +120,7 @@ public static partial class Program
 
     private static async Task<int> InfoAsync(ParseResult parsed, RemedyOsSystem system)
     {
-        var context = await system.DetectAsync(AddedGames(system));
+        var context = await DetectAsync(system);
         if (parsed.GetValue(AsJson)) return PrintJson(context);
         Console.WriteLine($"  {context.Hardware.Model}");
         foreach (var (label, text) in SpecSheet.Of(context, system.Power.NameOf(system.Power.GetActive()))) Console.WriteLine($"  {label,-19} {text}");
@@ -128,7 +129,7 @@ public static partial class Program
 
     private static async Task<int> StatusAsync(ParseResult parsed, RemedyOsSystem system)
     {
-        var context = await system.DetectAsync(AddedGames(system));
+        var context = await DetectAsync(system);
         var audit = system.Engine.Audit(context);
         var advice = Advice.For(context);
         if (parsed.GetValue(AsJson))
@@ -161,7 +162,7 @@ public static partial class Program
 
     private static async Task<int> HealthAsync(ParseResult parsed, RemedyOsSystem system)
     {
-        var context = await system.DetectAsync(AddedGames(system));
+        var context = await DetectAsync(system);
         var checks = HealthChecks.Judge(await HealthReader.ReadAsync(system, context, system.Engine.Audit(context)));
         if (parsed.GetValue(AsJson)) { PrintJson(checks); return Ok; }
         foreach (var c in checks.OrderBy(c => c.State)) Console.WriteLine($"  {c.State.ToString().ToUpperInvariant(),-10} {c.Title}: {c.Detail.Replace("\n", "\n" + new string(' ', 13), StringComparison.Ordinal)}");
@@ -190,7 +191,7 @@ public static partial class Program
 
     private static async Task<int> AdviceAsync(ParseResult parsed, RemedyOsSystem system)
     {
-        var context = await system.DetectAsync(AddedGames(system));
+        var context = await DetectAsync(system);
         var advice = Advice.All(context, system.Engine.Audit(context));
         if (parsed.GetValue(AsJson)) { PrintJson(advice); return Ok; }
         foreach (var a in advice)
@@ -210,7 +211,7 @@ public static partial class Program
 
     private static async Task<int> ProfilesAsync(ParseResult parsed, RemedyOsSystem system, string[]? compare)
     {
-        var context = await system.DetectAsync(AddedGames(system));
+        var context = await DetectAsync(system);
         if (compare is { Length: > 0 })
         {
             if (compare.Length != 2) throw new InvalidOperationException("Name two profiles, for example: profiles --compare Balanced Gaming");
@@ -231,7 +232,7 @@ public static partial class Program
 
     private static async Task<int> DriftAsync(ParseResult parsed, RemedyOsSystem system)
     {
-        var found = system.FindDrift(system.Engine.Audit(await system.DetectAsync(AddedGames(system))));
+        var found = system.FindDrift(system.Engine.Audit(await DetectAsync(system)));
         if (parsed.GetValue(AsJson)) { PrintJson(found); return Ok; }
         if (found.Count == 0) Console.WriteLine("  Everything is still as RemedyOs left it.");
         foreach (var d in found) Console.WriteLine($"  {d.Name}{(d.Setting.Length > 0 ? $", {d.Setting}" : "")}: RemedyOs set {d.Wrote}, now {d.Now}");
@@ -240,7 +241,7 @@ public static partial class Program
 
     private static async Task<int> PlanAsync(ParseResult parsed, RemedyOsSystem system, string[]? ids, string? profile)
     {
-        var context = await system.DetectAsync(AddedGames(system));
+        var context = await DetectAsync(system);
         var plan = system.Engine.Plan(Select(system, context, ids, profile), context);
         if (parsed.GetValue(AsJson)) { PrintJson(new { Changes = plan.Changes.Select(c => new { c.Id, c.Settings }), plan.Problems, plan.NeedsAdministrator, plan.Restart, plan.HighestRisk }); return plan.Problems.Count == 0 ? Ok : Failed; }
         return PrintPlan(plan) ? Ok : Failed;
@@ -262,7 +263,7 @@ public static partial class Program
 
     private static async Task<int> ApplyAsync(ParseResult parsed, RemedyOsSystem system, string[]? ids, string? profile, bool yes, bool pointFirst)
     {
-        var context = await system.DetectAsync(AddedGames(system));
+        var context = await DetectAsync(system);
         var chosen = Select(system, context, ids, profile);
         var plan = system.Engine.Plan(chosen, context);
         if (!parsed.GetValue(AsJson) && !PrintPlan(plan)) return Failed;
@@ -313,13 +314,13 @@ public static partial class Program
     private static async Task<int> ImportAsync(RemedyOsSystem system, FileInfo? file, bool yes)
     {
         if (file is not null) return await ImportRecoveryAsync(system, file, yes);
-        Console.WriteLine(await Coordinator(system).ImportLegacyAsync(await system.DetectAsync(AddedGames(system))));
+        Console.WriteLine(await Coordinator(system).ImportLegacyAsync(await DetectAsync(system)));
         return Ok;
     }
 
     private static Task<int> GamesAsync(ParseResult parsed, RemedyOsSystem system)
     {
-        var games = GameDetector.Detect(LauncherFolders.Real(), AddedGames(system));
+        var games = GameDetector.Detect(LauncherFolders.Real(), SettingsOf(system).Games, SettingsOf(system).GamePrograms);
         if (parsed.GetValue(AsJson)) return Task.FromResult(PrintJson(games));
         if (games.Count == 0) Console.WriteLine("No games were found.");
         foreach (var g in games) Console.WriteLine($"  {g.Name,-32} {g.Source,-12} {g.Note ?? "per-game settings available"}");

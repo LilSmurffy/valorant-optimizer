@@ -13,7 +13,7 @@
   The theme to start with.
 #>
 param(
-    [Parameter(Mandatory)][ValidateSet('Pages1', 'Pages2', 'Pages3', 'Basics', 'Optimize', 'Benchmark', 'Hardware', 'Network', 'Services', 'Startup', 'Apps', 'Registry', 'Recovery', 'Repair', 'Games', 'Library', 'Files', 'Options', 'Tweaks', 'Profiles', 'Overview', 'Palette', 'RegistrySearch', 'Power', 'PowerCompare', 'Endurance', 'AllBenchmarks')][string]$Part,
+    [Parameter(Mandatory)][ValidateSet('Pages1', 'Pages2', 'Pages3', 'Basics', 'Optimize', 'Benchmark', 'Hardware', 'Network', 'Services', 'Startup', 'Apps', 'Registry', 'Recovery', 'Repair', 'Games', 'Library', 'SessionChoice', 'Measured', 'Files', 'Options', 'Tweaks', 'Profiles', 'Overview', 'Palette', 'RegistrySearch', 'Power', 'PowerCompare', 'Endurance', 'AllBenchmarks')][string]$Part,
     [string]$Exe = (Join-Path $PSScriptRoot '..\..\src\RemedyOs.UI\bin\x64\Release\net10.0-windows10.0.26100.0\win-x64\RemedyOs.exe'),
     [string]$Screenshots,
     [ValidateSet('Dark', 'Light', 'System')][string]$Theme = 'Dark'
@@ -45,6 +45,21 @@ if ($Part -eq 'Library') {
     $entry = @{ Path = 'HKCU\Software\Microsoft\GameBar'; ValueName = 'AutoGameModeEnabled'; Existed = $true; Kind = 'DWord'; Data = '0'; TweakId = 'game-mode'; Captured = '2026-01-01T00:00:00+00:00'; Source = 'RemedyOs' }
     $state = @{ Schema = 1; Baseline = @($entry); Applied = @(@{ Id = 'game-mode'; State = 'Applied'; Changed = '2026-01-01T00:00:00+00:00' }); Session = @{ GameId = 'added-0123456789'; GameName = $gameName; TweakIds = @('game-mode'); Started = '2026-01-01T00:00:00+00:00' } } | ConvertTo-Json -Depth 5 -Compress
     @('Windows Registry Editor Version 5.00', '', '[HKEY_CURRENT_USER\Software\RemedyOs]', ('"State"="{0}"' -f $state.Replace('\', '\\').Replace('"', '\"')), '', '[HKEY_CURRENT_USER\Software\Microsoft\GameBar]', '"AutoGameModeEnabled"=dword:00000001') | Set-Content (Join-Path $script:Data 'sandbox.reg')
+}
+# A PC on which Game Mode was switched off, so that a session has something to switch on
+if ($Part -eq 'SessionChoice') { @('Windows Registry Editor Version 5.00', '', '[HKEY_CURRENT_USER\Software\Microsoft\GameBar]', '"AutoGameModeEnabled"=dword:00000000') | Set-Content (Join-Path $script:Data 'sandbox.reg') }
+
+# Invented measurements, only for the folder of this test
+if ($Part -eq 'Measured') {
+    $random = [Random]::new(7)
+    $runs = foreach ($n in 0..5) {
+        $fps = 118 + 6 * $n; $ms = 1000 / $fps
+        $fpsSeries = @(1..300 | ForEach-Object { [Math]::Round($fps + 12 * [Math]::Sin($_ / 25) + $random.NextDouble() * 6 - 3, 1) }); $series = @($fpsSeries | ForEach-Object { [Math]::Round(1000 / $_ * (1.15 + $random.NextDouble() * 0.5), 2) }); foreach ($k in 40, 41, 170) { $series[$k] = 48 - 4 * $n }
+        @{ Time = "2026-12-$(10 + $n)T20:15:00+00:00"; GameId = 'added-0123456789'; Game = $gameName; PowerPlan = 'Balanced'; OnBattery = $false; Session = "$(if ($n -gt 2) { 'Turn on Game Mode' })"
+            Usage = @{ CpuAverage = 41; CpuHighest = 83; Gpu = 'Invented graphics card'; GpuAverage = 96 - $n; GpuHighest = 100; RamHighest = 11GB; VideoMemoryHighest = 5GB; TemperatureHighest = 74 }
+            Frames = @{ Source = 'DirectX 10 to 12'; Seconds = 180; Frames = 180 * $fps; AverageFps = $fps; OnePercentLow = 0.68 * $fps; PointOnePercentLow = 0.45 * $fps; MedianMs = $ms; SlowestMs = 48; EvenPercent = 98.2; Series = $series; NinetyFivePercentMs = 1.3 * $ms; NinetyNinePercentMs = 1.47 * $ms; FpsSeries = $fpsSeries; Stutters = @(24, 102) } }
+    }
+    ConvertTo-Json @($runs) -Depth 6 -Compress | Set-Content (Join-Path $script:Data 'games.json')
 }
 function Get-Setting([string]$Name) { (Get-Content (Join-Path $script:Data 'settings.json') -Raw | ConvertFrom-Json).$Name }
 
@@ -401,8 +416,8 @@ try {
     function Open-Menu([string]$Item) { Invoke-Element (Wait-For { Find-Name $gameName 'Button' } 'the More button'); $script:Item = Wait-For { Find-Name $Item 'MenuItem' } "'$Item' in the menu"; $script:Item }
     Step 'A session that was cut off is shown, blocks a new one, and ends with one button' {
         Open-Page 'Games'; Wait-Text 'A session was cut off'; Shot 'Games-Leftover'
-        # A game that RemedyOs can do nothing for must not have a menu, because it would be empty
-        $texts = Get-Texts; for ($i = 1; $i -lt $texts.Count; $i++) { if ($texts[$i] -like '*does not know which program file*') { Assert (-not (Find-Name $texts[$i - 1] 'Button')) "$($texts[$i - 1]) has an empty menu." } }
+        # A game whose program is unknown can be told which one it is
+        $texts = Get-Texts; for ($i = 1; $i -lt $texts.Count; $i++) { if ($texts[$i] -like '*does not know which program file*') { Assert ([bool](Find-Name $texts[$i - 1] 'Button')) "$($texts[$i - 1]) has no menu." } }
         Invoke-Element (Wait-For { Find-Name "Start a session for $gameName" 'Button' } 'our game'); Wait-Text 'End the earlier session first'
         Invoke-Element (Find-Id 'EndLeftover'); Wait-Text 'Restored 1 change'; [void](Wait-For { -not (Find-Id 'EndLeftover') } 'the message to go away')
     }
@@ -410,12 +425,6 @@ try {
         $use = Find-Name "Use the fast graphics card for $gameName" 'Button'; if (-not $use) { return }   # only on PCs with two graphics chips
         Open-Dialog $use; Click-Dialog 'PrimaryButton'; Wait-Text '*set by RemedyOs*'; Assert (-not (Find-Name "Use the fast graphics card for $gameName" 'Button')) 'It is still offered.'
         Open-Dialog (Open-Menu "Restore the graphics preference of $gameName"); Click-Dialog 'PrimaryButton'; Wait-Text 'Restored 1 change'; [void](Wait-For { Find-Name "Use the fast graphics card for $gameName" 'Button' } 'the button to come back')
-    }
-    Step 'Session settings are kept, and End now puts everything back' {
-        Open-Dialog (Open-Menu "Choose session settings for $gameName"); $boxes = @(Get-All 'CheckBox' (Find-Id 'Dialog')); Assert ($boxes.Count -gt 1) 'There is nothing to choose.'
-        foreach ($b in $boxes) { $on = $b.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Current.ToggleState -eq 'On'; if ($on -ne ($b.Cached.Name -eq 'Turn on Game Mode')) { Switch-Element $b } }
-        Shot 'Games-Settings'; Click-Dialog 'PrimaryButton'; [void](Wait-For { "$((Get-Setting 'GameProfiles').'added-0123456789')" -eq 'game-mode' } 'the choice to be saved' 5)
-        Open-Dialog (Find-Name "Start a session for $gameName" 'Button'); Click-Dialog 'PrimaryButton'; Wait-Text 'The settings are on. Start the game now.*'; Invoke-Element (Find-Id 'EndSession'); Wait-Text 'The session ended'; Wait-Text 'Your own settings are back.'
     }
     Step 'Measuring frames says when the game is not running, and when it shows none' {
         Invoke-Element (Open-Menu "Measure the frames of $gameName"); Wait-Text '*is not running. Start the game first.*'
@@ -428,6 +437,49 @@ try {
         Invoke-Element (Find-Id 'ReloadGames'); Start-Sleep 2; Wait-Text "Second$PID"; Assert ((Get-Setting 'Games').Count -eq 2) 'It was not saved.'
         Invoke-Element (Wait-For { Find-Name "Second$PID" 'Button' } 'the More button'); Invoke-Element (Wait-For { Find-Name "Remove Second$PID from this list" 'MenuItem' } 'Remove'); [void](Wait-For { -not (Find-Name "Second$PID" 'Text') } 'the game to go away')
         Assert (Test-Path $second) 'Removing it from the list deleted the program.'
+    }
+    }
+    if ($Part -eq 'SessionChoice') {
+    function Open-Menu([string]$Item) { Invoke-Element (Wait-For { Find-Name $gameName 'Button' } 'the More button'); $script:Item = Wait-For { Find-Name $Item 'MenuItem' } "'$Item' in the menu"; $script:Item }
+    Step 'Session settings are kept, and End now puts everything back' {
+        # On the first visit RemedyOs looks for programs, and then reads the games again
+        Open-Page 'Games'; Start-Sleep 4; Open-Dialog (Open-Menu "Choose session settings for $gameName"); $boxes = @(Get-All 'CheckBox' (Find-Id 'Dialog')); Assert ($boxes.Count -gt 1) 'There is nothing to choose.'
+        foreach ($b in $boxes) { $on = $b.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Current.ToggleState -eq 'On'; if ($on -ne ($b.Cached.Name -eq 'Turn on Game Mode')) { Switch-Element $b } }
+        Shot 'Games-Settings'; Click-Dialog 'PrimaryButton'; [void](Wait-For { "$((Get-Setting 'GameProfiles').'added-0123456789')" -eq 'game-mode' } 'the choice to be saved' 5)
+        Open-Dialog (Find-Name "Start a session for $gameName" 'Button'); Click-Dialog 'PrimaryButton'; Wait-Text 'The settings are on. Start the game now.*'; Invoke-Element (Find-Id 'EndSession'); Wait-Text 'The session ended'; Wait-Text 'Your own settings are back.'
+    }
+    }
+    if ($Part -eq 'Measured') {
+    function Open-Menu([string]$Item, [string]$Of = $gameName) { Invoke-Element (Wait-For { Find-Name $Of 'Button' } 'the More button'); Wait-For { Find-Name $Item 'MenuItem' } "'$Item' in the menu" }
+    Step 'Earlier measurements are listed, drawn and explained' {
+        Open-Page 'Games'; $list = Wait-For { Find-Id 'Runs' } 'the measurements'; $rows = Wait-For { $r = @(Get-All 'ListItem' $list); if ($r.Count -ge 6) { , $r } } 'six measurements'
+        Assert ($rows[0].Current.Name -like '*average 148 FPS*') "The newest is not first: $($rows[0].Current.Name)"
+        Assert ((Find-Id 'TrendChart').Current.Name -like '*Average: lowest 118 FPS, highest 148 FPS*') 'The chart says something else.'
+        foreach ($at in 45, 75, 100) { Move-Page $at; Shot "Games-Measured-$at" }
+        Assert ([bool]((Get-Texts) -like '*more than two rounds of the same game usually differ*')) 'There is no comparison.'
+        Select-Element $rows[5]; Wait-TextOf 'ReportTitle' '*21,240 frames*'; Wait-Text 'There is no earlier measurement*'
+    }
+    Step 'Details explain a game with what was measured' {
+        Open-Dialog (Find-Name "About $gameName" 'Button'); Wait-Text 'Processor and graphics card are in balance'; Wait-Text 'What suits it on this PC'; Shot 'Games-About'; Click-Dialog 'CloseButton'
+    }
+    Step 'A session with a power plan of its own shows that, and goes back' {
+        Open-Dialog (Open-Menu "Choose session settings for $gameName"); $box = Find-Id 'SessionPlan'; Expand-Element $box; Start-Sleep -Milliseconds 400
+        $plans = @(Get-All 'ListItem' $box); Assert ($plans.Count -ge 2) 'There is no power plan.'; $other = $plans | Select-Object -Skip 1 | Select-Object -Last 1; $name = $other.Current.Name; Select-Element $other; Start-Sleep -Milliseconds 300
+        $quiet = @(Get-All 'CheckBox' (Find-Id 'Dialog')) | Where-Object { $_.Cached.Name -notlike '* *' } | Select-Object -First 1; if ($quiet) { Switch-Element $quiet }
+        Shot 'Games-Settings'; Click-Dialog 'PrimaryButton'; [void](Wait-For { (Get-Setting 'GameSessions').'added-0123456789'.Plan } 'the plan to be saved' 5)
+        Open-Dialog (Find-Name "Start a session for $gameName" 'Button'); $texts = Get-Texts; Shot 'Games-Session-Plan'
+        Assert ([bool]($texts -like "*$name")) "The review does not name the plan $name."; if ($quiet) { Assert ($texts -contains 'Efficiency mode for programs in the background') 'The review does not name the held back program.' }
+        if (Find-Id 'AcceptRisk') { Approve-Risk } else { Click-Dialog 'PrimaryButton' }
+        Wait-Text 'The settings are on. Start the game now.*'; Invoke-Element (Find-Id 'EndSession'); Wait-Text 'The session ended'; Wait-Text 'Your own settings are back.'
+    }
+    Step 'The program of a game can be chosen from its folder' {
+        # Only on a PC with a game whose program is in doubt
+        $texts = Get-Texts; $at = 1..($texts.Count - 1) | Where-Object { $texts[$_] -like '*does not know which program file*' } | Select-Object -First 1; if (-not $at) { return }
+        $name = $texts[$at - 1]; Open-Dialog (Open-Menu "Choose the program of $name" $name); Wait-Text "Which program is $name*"; Shot 'Games-Program'
+        Click-Dialog 'PrimaryButton'; [void](Wait-For { @((Get-Setting 'GamePrograms').PSObject.Properties).Count -gt 0 } 'the choice to be saved')
+    }
+    Step 'Measurements can be forgotten' {
+        Open-Dialog (Wait-For { Find-Id 'ForgetRuns' } 'the button'); Click-Dialog 'PrimaryButton'; Wait-Text 'Nothing is measured yet.*'; Assert (-not (Find-Id 'Runs')) 'The list is still there.'
     }
     }
     if ($Part -eq 'Files') {

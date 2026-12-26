@@ -3,7 +3,7 @@
     <Grid Padding="32,20,32,32">
     <StackPanel Spacing="8" MaxWidth="{StaticResource PageMaxWidth}">
       <TextBlock Text="Gaming Center" Style="{StaticResource PageTitle}" />
-      <TextBlock Text="Found through Riot, Steam, Epic Games, Battle.net, Minecraft and Roblox. RemedyOs never opens or changes a game's files, memory or anti-cheat, and never touches its graphics quality." Style="{StaticResource Secondary}" />
+      <TextBlock Text="Sessions, measurements and settings for the games on this PC. RemedyOs never changes a game's files, memory or anti-cheat, and never touches its graphics quality." Style="{StaticResource Secondary}" />
 
       <Border Style="{StaticResource Card}" Visibility="{x:Bind Model.HasLeftover, Mode=OneWay}">
         <StackPanel Spacing="8">
@@ -29,8 +29,10 @@
         </Grid>
       </Border>
 
-      <TextBlock Text="No games were found." Visibility="{x:Bind Model.HasNoGames, Mode=OneWay}" />
-      <ItemsControl ItemsSource="{x:Bind Model.Games, Mode=OneWay}" IsTabStop="False" Margin="0,8,0,0">
+      <TextBlock Text="Your games" Style="{StaticResource SectionTitle}" />
+      <TextBlock Text="Found through Riot, Steam, Epic Games, Battle.net, the EA app, Ubisoft Connect, the Xbox app, Minecraft and Roblox." Style="{StaticResource Secondary}" />
+      <TextBlock Text="No games were found. You can add one yourself." Visibility="{x:Bind Model.HasNoGames, Mode=OneWay}" />
+      <ItemsControl ItemsSource="{x:Bind Model.Games, Mode=OneWay}" IsTabStop="False">
         <ItemsControl.ItemTemplate>
           <DataTemplate x:DataType="vm:GameViewModel">
             <Border Style="{StaticResource Card}" Margin="0,0,0,8" Padding="16,12">
@@ -39,16 +41,19 @@
                 <StackPanel VerticalAlignment="Center">
                   <TextBlock Text="{x:Bind Name}" TextWrapping="Wrap" />
                   <TextBlock Style="{StaticResource Secondary}"><Run Text="{x:Bind Source}" /><Run Text="  ·  " /><Run Text="{x:Bind Detail}" /></TextBlock>
+                  <TextBlock Text="{x:Bind LastText}" Style="{StaticResource Secondary}" Visibility="{x:Bind HasLast}" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                   <Button Content="Use fast graphics" Tag="{x:Bind TweakId}" Click="OnApply" Visibility="{x:Bind CanApply}" AutomationProperties.Name="{x:Bind ApplyLabel}" />
                   <Button Content="Start session" Tag="{x:Bind}" Click="OnStartSession" Visibility="{x:Bind HasProcess}" AutomationProperties.Name="{x:Bind SessionLabel}" />
+                  <Button Content="Details" Tag="{x:Bind}" Click="OnAbout" AutomationProperties.Name="{x:Bind AboutLabel}" />
                   <Button Tag="{x:Bind}" Visibility="{x:Bind HasMenu}" AutomationProperties.Name="{x:Bind Name}" ToolTipService.ToolTip="More">
                     <FontIcon Glyph="&#xE712;" FontSize="14" />
                     <Button.Flyout>
                       <MenuFlyout>
                         <MenuFlyoutItem Text="Choose session settings" Tag="{x:Bind}" Click="OnProfile" Visibility="{x:Bind HasProcess}" AutomationProperties.Name="{x:Bind ProfileLabel}" />
                         <MenuFlyoutItem Text="Measure frames" Tag="{x:Bind}" Click="OnMeasure" Visibility="{x:Bind HasProcess}" AutomationProperties.Name="{x:Bind MeasureLabel}" />
+                        <MenuFlyoutItem Text="Choose its program" Tag="{x:Bind}" Click="OnProgram" Visibility="{x:Bind CanChooseProgram}" AutomationProperties.Name="{x:Bind ProgramLabel}" />
                         <MenuFlyoutItem Text="Restore graphics preference" Tag="{x:Bind}" Click="OnRestore" Visibility="{x:Bind CanRestore}" AutomationProperties.Name="{x:Bind RestoreLabel}" />
                         <MenuFlyoutItem Text="Remove from this list" Tag="{x:Bind}" Click="OnRemove" Visibility="{x:Bind IsAdded}" AutomationProperties.Name="{x:Bind RemoveLabel}" />
                       </MenuFlyout>
@@ -64,20 +69,69 @@
         <Button Content="Add a game" Click="OnAdd" AutomationProperties.AutomationId="AddGame" />
         <Button Content="Look again" Click="OnReload" AutomationProperties.AutomationId="ReloadGames" />
       </StackPanel>
-      <TextBlock Text="A session switches on the chosen settings, waits for the game, and puts your own settings back when the game ends. Roblox: RemedyOs offers no FastFlags, because Roblox accepts only a short list and nothing shows that those raise FPS." Style="{StaticResource Secondary}" />
+      <TextBlock Text="A session switches on what you chose for the game, waits for it, and puts your own settings back when it ends. After a power failure, RemedyOs offers to do that at the next start." Style="{StaticResource Secondary}" />
 
-      <Border Style="{StaticResource Card}" Visibility="{x:Bind Model.HasReport, Mode=OneWay}">
-        <StackPanel Spacing="8">
-          <TextBlock Text="{x:Bind Model.ReportTitle, Mode=OneWay}" Style="{StaticResource BodyStrongTextBlockStyle}" TextWrapping="Wrap" />
-          <c:Sparkline Height="120" History="{x:Bind Model.Chart, Mode=OneWay}" />
-          <TextBlock Text="{x:Bind Model.ChartText, Mode=OneWay}" Style="{StaticResource Secondary}" />
-          <c:FactList Facts="{x:Bind Model.Report, Mode=OneWay}" />
+      <TextBlock Text="Windows settings for games" Style="{StaticResource SectionTitle}" />
+      <Border Style="{StaticResource Card}">
+        <ItemsControl ItemsSource="{x:Bind Model.Settings, Mode=OneWay}" IsTabStop="False">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:GameSetting">
+              <Grid ColumnSpacing="16" Margin="0,8">
+                <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                <StackPanel><TextBlock TextWrapping="Wrap"><Run Text="{x:Bind Name}" /><Run Text=":  " /><Run Text="{x:Bind State}" FontWeight="SemiBold" /></TextBlock><TextBlock Text="{x:Bind Detail}" Style="{StaticResource Secondary}" /></StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                  <Button Content="Set" Tag="{x:Bind Apply}" Click="OnApply" Visibility="{x:Bind CanApply}" AutomationProperties.Name="{x:Bind ApplyLabel}" />
+                  <Button Content="Restore" Tag="{x:Bind Restore}" Click="OnRestoreSetting" Visibility="{x:Bind CanRestore}" AutomationProperties.Name="{x:Bind RestoreLabel}" />
+                  <Button Tag="{x:Bind Settings}" Click="OnOpenSettings" Visibility="{x:Bind CanOpen}" AutomationProperties.Name="{x:Bind OpenLabel}" ToolTipService.ToolTip="Open Windows Settings"><FontIcon Glyph="&#xE8A7;" FontSize="14" /></Button>
+                </StackPanel>
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </Border>
+
+      <TextBlock Text="Measured games" Style="{StaticResource SectionTitle}" />
+      <TextBlock Text="Nothing is measured yet. Start a game, then choose Measure frames in its menu, or let a session do it." Visibility="{x:Bind Model.HasNoRuns, Mode=OneWay}" />
+      <Border Style="{StaticResource Card}" Visibility="{x:Bind Model.HasRuns, Mode=OneWay}">
+        <StackPanel Spacing="12">
+          <Grid ColumnSpacing="8">
+            <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+            <ComboBox ItemsSource="{x:Bind Model.Measured, Mode=OneWay}" SelectedItem="{x:Bind Model.MeasuredGame, Mode=TwoWay}" MinWidth="240" AutomationProperties.Name="Measured game" AutomationProperties.AutomationId="MeasuredGame" />
+            <Button Grid.Column="1" Content="Forget these measurements" Click="OnForget" AutomationProperties.AutomationId="ForgetRuns" />
+          </Grid>
+          <StackPanel Spacing="4" Visibility="{x:Bind Model.HasTrend, Mode=OneWay}">
+            <TextBlock Text="Average and 1% low of every measurement" />
+            <c:LineChart Height="180" Data="{x:Bind Model.Trend, Mode=OneWay}" AutomationProperties.AutomationId="TrendChart" />
+          </StackPanel>
+          <Grid ColumnSpacing="8" Padding="16,0,12,0">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="1.6*" /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition Width="1.2*" /><ColumnDefinition Width="1.2*" /><ColumnDefinition Width="1.6*" /></Grid.ColumnDefinitions>
+            <TextBlock Text="Measured" Style="{StaticResource Secondary}" /><TextBlock Grid.Column="1" Text="Minutes" Style="{StaticResource Secondary}" /><TextBlock Grid.Column="2" Text="Average" Style="{StaticResource Secondary}" /><TextBlock Grid.Column="3" Text="1% low" Style="{StaticResource Secondary}" />
+            <TextBlock Grid.Column="4" Text="Hitches a minute" Style="{StaticResource Secondary}" /><TextBlock Grid.Column="5" Text="Graphics card" Style="{StaticResource Secondary}" /><TextBlock Grid.Column="6" Text="Power plan" Style="{StaticResource Secondary}" />
+          </Grid>
+          <ListView ItemsSource="{x:Bind Model.Runs, Mode=OneWay}" SelectionMode="Single" SelectionChanged="OnRunSelected" x:Name="RunList" MaxHeight="220" Margin="0,-8,0,0" AutomationProperties.Name="Measurements" AutomationProperties.AutomationId="Runs">
+            <ListView.ItemTemplate>
+              <DataTemplate x:DataType="vm:RunRow">
+                <Grid ColumnSpacing="8" AutomationProperties.Name="{x:Bind Label}">
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="1.6*" /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition Width="1.2*" /><ColumnDefinition Width="1.2*" /><ColumnDefinition Width="1.6*" /></Grid.ColumnDefinitions>
+                  <TextBlock Text="{x:Bind When}" TextWrapping="Wrap" /><TextBlock Grid.Column="1" Text="{x:Bind Length}" /><TextBlock Grid.Column="2" Text="{x:Bind Average}" FontWeight="SemiBold" /><TextBlock Grid.Column="3" Text="{x:Bind Low}" />
+                  <TextBlock Grid.Column="4" Text="{x:Bind Hitches}" /><TextBlock Grid.Column="5" Text="{x:Bind Gpu}" /><TextBlock Grid.Column="6" Text="{x:Bind Plan}" TextWrapping="Wrap" />
+                </Grid>
+              </DataTemplate>
+            </ListView.ItemTemplate>
+          </ListView>
+          <StackPanel Spacing="8" Visibility="{x:Bind Model.HasReport, Mode=OneWay}">
+            <TextBlock Text="{x:Bind Model.ReportTitle, Mode=OneWay}" Style="{StaticResource BodyStrongTextBlockStyle}" TextWrapping="Wrap" AutomationProperties.AutomationId="ReportTitle" />
+            <TextBlock Text="Slowest frame in each part of the recording. Lower and flatter is better" Style="{StaticResource Secondary}" />
+            <c:LineChart Height="150" Data="{x:Bind Model.FrameTimes, Mode=OneWay}" AutomationProperties.AutomationId="FrameTimeChart" />
+            <TextBlock Text="Frames per second" Style="{StaticResource Secondary}" />
+            <c:LineChart Height="150" Data="{x:Bind Model.FrameRate, Mode=OneWay}" AutomationProperties.AutomationId="FrameRateChart" />
+            <c:FactList Facts="{x:Bind Model.Report, Mode=OneWay}" />
+          </StackPanel>
         </StackPanel>
       </Border>
 
-      <TextBlock Text="Your real VALORANT FPS" Style="{StaticResource SectionTitle}" />
-      <TextBlock Text="From the game's own log files. Compare the same game mode only: deathmatch always runs faster than a normal match." Style="{StaticResource Secondary}" />
-      <TextBlock Text="No finished rounds were found. Play a match first." Visibility="{x:Bind Model.HasNoSessions, Mode=OneWay}" />
+      <TextBlock Text="Your real VALORANT FPS" Visibility="{x:Bind Model.HasSessions, Mode=OneWay}" Style="{StaticResource SectionTitle}" />
+      <TextBlock Visibility="{x:Bind Model.HasSessions, Mode=OneWay}" Text="From the game's own log files. Compare the same game mode only: deathmatch always runs faster than a normal match." Style="{StaticResource Secondary}" />
       <Border Style="{StaticResource Card}" Visibility="{x:Bind Model.HasSessions, Mode=OneWay}">
         <StackPanel Spacing="6">
           <Grid ColumnSpacing="8">

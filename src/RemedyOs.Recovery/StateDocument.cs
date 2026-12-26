@@ -71,7 +71,14 @@ public sealed record WrittenState(string? Value);
 public sealed record RemovedApp(string FamilyName, string Name, DateTimeOffset Time);
 
 /// <summary>Tweaks that go back by themselves when a game ends.</summary>
-public sealed record TemporarySession(string GameId, string GameName, string[] TweakIds, DateTimeOffset Started);
+public sealed record TemporarySession(string GameId, string GameName, string[] TweakIds, DateTimeOffset Started)
+{
+    /// <summary>The power plan of this session, and the one to go back to. Null when the session leaves the plan alone.</summary>
+    public Guid? Plan { get; init; }
+    public Guid? PlanBefore { get; init; }
+    /// <summary>Programs in efficiency mode for as long as the session lasts.</summary>
+    public string[] Quiet { get; init; } = [];
+}
 
 /// <param name="Group">The same for everything that was done with one click. Null in records from version 3.</param>
 public sealed record HistoryEntry(DateTimeOffset Time, string Action, string Target, bool Success, string Detail, string? Group = null);

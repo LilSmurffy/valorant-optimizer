@@ -10,10 +10,12 @@ namespace RemedyOs.Optimization;
 public sealed class OptimizationEngine(
     Catalog catalog, IRegistry registry, IPowerPlans power, StateStore machineState, StateStore userState, IChangeLock changeLock, TimeProvider clock)
 {
-    public const string PlanName = "RemedyOs";
+    public const string PlanName = "RemedyOs", SessionPlan = "session-plan";
     private const string SourceRemedyOs = "RemedyOs", SourceLegacy = "Valorant Optimizer";
 
     public Catalog Catalog => catalog;
+    /// <summary>Called when a session is over, with the programs that it held back.</summary>
+    public Action<IReadOnlyCollection<string>>? SessionClosed { get; init; }
 
     private StateStore Store(SettingScope scope) => scope == SettingScope.Machine ? machineState : userState;
     /// <summary>What is saved, for showing it. Looks empty when it cannot be read; <see cref="CheckRecords"/> says so.</summary>
@@ -281,7 +283,9 @@ public sealed class OptimizationEngine(
     /// Puts back the originals of the given tweaks, or of everything when <paramref name="ids"/> is null. Works from
     /// the saved state alone, so it also restores tweaks that a newer catalog no longer has.
     /// </summary>
-    public IReadOnlyList<TweakOutcome> Restore(IReadOnlyCollection<string>? ids, SettingScope scope)
+    public IReadOnlyList<TweakOutcome> Restore(IReadOnlyCollection<string>? ids, SettingScope scope) => Restore(ids, scope, endSession: ids is null);
+
+    private IReadOnlyList<TweakOutcome> Restore(IReadOnlyCollection<string>? ids, SettingScope scope, bool endSession)
     {
         using var held = changeLock.Take();
         var store = Store(scope);
@@ -294,8 +298,14 @@ public sealed class OptimizationEngine(
         if (state.Power is { } unclaimed && ids is null && unclaimed.Claims.Count == 0)
             outcomes.Add(Attempt("power-plan", () => RemovePlan(state)));   // an imported plan nobody claims
         // A session is over once nothing it set is left
-        var sessionEnded = state.Session is { } session && !session.TweakIds.Any(id => state.FindApplied(id) is not null);
-        if (sessionEnded) state.Session = null;
+        var sessionEnded = state.Session is { } session && !session.TweakIds.Any(id => state.FindApplied(id) is not null) && (endSession || session is { PlanBefore: null, Quiet: [] });
+        if (sessionEnded)
+        {
+            // After the tweaks, because putting those back can also switch the plan
+            if (state.Session is { PlanBefore: { } before, Plan: { } used }) outcomes.Add(Attempt(SessionPlan, () => { if (power.GetActive() == used && power.Exists(before)) power.Activate(before); }));
+            SessionClosed?.Invoke(state.Session!.Quiet);
+            state.Session = null;
+        }
         if (outcomes.Count == 0 && !sessionEnded) return outcomes;
         foreach (var o in outcomes) state.Log(clock.GetUtcNow(), "Restore", o.Id, o.Kind == OutcomeKind.Changed, o.Detail);
         store.Save(state);
@@ -308,19 +318,25 @@ public sealed class OptimizationEngine(
     /// Applies tweaks that are to go back when a game ends. Notes them first, so that after a crash RemedyOs still
     /// knows they were temporary. Tweaks the user already applied for good are left out.
     /// </summary>
-    public IReadOnlyList<TweakOutcome> BeginSession(DetectedGame game, IEnumerable<string> ids, SystemContext context, SettingScope scope)
+    /// <param name="plan">A power plan for as long as the session lasts. Only in the user's part.</param>
+    /// <param name="quiet">Programs that the caller puts into efficiency mode. Noted here, so that they can be let go after a crash.</param>
+    public IReadOnlyList<TweakOutcome> BeginSession(DetectedGame game, IEnumerable<string> ids, SystemContext context, SettingScope scope, Guid? plan = null, IReadOnlyCollection<string>? quiet = null)
     {
+        var before = power.GetActive();
+        if (plan == before || (plan is { } wanted && !power.Exists(wanted))) plan = null;
         if (Store(scope).Load().Session is { } open) throw new InvalidOperationException($"A session for {open.GameName} is still open. End it first.");
         var temporary = TemporaryIds(ids, context).Where(s => s.Tweak.Definition.Scope == scope).Select(s => s.Id).ToArray();
-        if (temporary.Length == 0) return [];
+        if (temporary.Length == 0 && plan is null && quiet is not { Count: > 0 }) return [];
+        var outcomes = new List<TweakOutcome>();
         using (changeLock.Take())
         {
             var state = Store(scope).Load();
-            state.Session = new(game.Id, game.Name, temporary, clock.GetUtcNow());
-            state.Log(clock.GetUtcNow(), "Session start", game.Name, true, string.Join(", ", temporary));
+            state.Session = new(game.Id, game.Name, temporary, clock.GetUtcNow()) { Plan = plan, PlanBefore = plan is null ? null : before, Quiet = [.. quiet ?? []] };
+            state.Log(clock.GetUtcNow(), "Session start", game.Name, true, string.Join(", ", temporary.Concat(plan is { } p ? [$"power plan {power.NameOf(p)}"] : []).Concat(quiet ?? [])));
             Store(scope).Save(state);
+            if (plan is { } own) outcomes.Add(Attempt(SessionPlan, () => power.Activate(own)) is { Kind: OutcomeKind.Changed } fine ? fine with { Detail = $"{power.NameOf(own)} is on until the game ends." } : new(SessionPlan, OutcomeKind.Failed, "Windows did not switch the power plan."));
         }
-        return Apply(temporary, context, scope);
+        return [.. outcomes, .. Apply(temporary, context, scope)];
     }
 
     /// <summary>What a session would really change: nothing that needs a restart, and nothing that is already in use.</summary>
@@ -330,7 +346,7 @@ public sealed class OptimizationEngine(
     public IReadOnlyList<TweakOutcome> EndSession(SettingScope scope)
     {
         if (Store(scope).Load().Session is not { } session) return [];
-        return Restore(session.TweakIds, scope);
+        return Restore(session.TweakIds, scope, endSession: true);
     }
 
     private TweakOutcome RestoreOne(string id, StateDocument state) => Attempt(id, () =>

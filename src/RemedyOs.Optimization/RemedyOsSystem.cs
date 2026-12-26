@@ -21,15 +21,18 @@ public sealed class RemedyOsSystem
     /// <summary>The plan Windows is really using. In the sandbox that is not the plan the sandbox pretends to use.</summary>
     public string RealPlanName { get { var real = new WindowsPowerPlans(); return real.NameOf(real.GetActive()); } }
 
+    public IEfficiencyMode Efficiency { get; }
+
     public RemedyOsSystem(bool sandbox)
     {
+        Efficiency = sandbox ? new PretendEfficiencyMode() : new EfficiencyMode();
         IsSandbox = sandbox;
         var overlay = sandbox ? new OverlayRegistry(new WindowsRegistry()) : null;
         if (overlay is not null) Prepare(overlay);
         Registry = new GuardedRegistry(overlay as IRegistry ?? new WindowsRegistry());
         Power = sandbox ? new OverlayPowerPlans(new WindowsPowerPlans()) : new WindowsPowerPlans();
         (_machine, _user, _lock) = (new(Registry, SettingScope.Machine), new(Registry, SettingScope.User), sandbox ? new NoChangeLock() : new SystemChangeLock());
-        Engine = new OptimizationEngine(Catalog.LoadBuiltIn(), Registry, Power, _machine, _user, _lock, TimeProvider.System);
+        Engine = new OptimizationEngine(Catalog.LoadBuiltIn(), Registry, Power, _machine, _user, _lock, TimeProvider.System) { SessionClosed = programs => Efficiency.End(programs) };
         Manage = new ManagementSystem(Registry, overlay, Power, _machine, _user, _lock, TimeProvider.System)
         {
             Watched = [.. Engine.Catalog.Tweaks.Where(t => !t.PerGame).SelectMany(t => t.Registry, (t, c) => (c.Address, $"{t.Name}: {c.Name}"))],
@@ -176,10 +179,11 @@ public sealed class RemedyOsSystem
     }
 
     /// <param name="added">Games the user pointed to.</param>
-    public async Task<SystemContext> DetectAsync(IReadOnlyList<AddedGame>? added = null)
+    /// <param name="programs">Which program belongs to a game, by game id.</param>
+    public async Task<SystemContext> DetectAsync(IReadOnlyList<AddedGame>? added = null, IReadOnlyDictionary<string, string>? programs = null)
     {
         var hardware = Task.Run(HardwareDetector.Detect);
-        var games = Task.Run(() => GameDetector.Detect(LauncherFolders.Real(), added));
+        var games = Task.Run(() => GameDetector.Detect(LauncherFolders.Real(), added, programs));
         var signedIn = Task.Run(Elevation.IsSignedInUser);
         var antivirus = Task.Run(AntivirusStatus.IsOn);
         return new SystemContext(await hardware, await games)
@@ -188,6 +192,11 @@ public sealed class RemedyOsSystem
         };
     }
 }
+
+/// <summary>What a session does beside switching tweaks on.</summary>
+/// <param name="Plan">A power plan to use meanwhile.</param>
+/// <param name="Quiet">Programs that run in the efficiency mode of Windows meanwhile.</param>
+public sealed record SessionExtras(Guid? Plan, IReadOnlyCollection<string> Quiet);
 
 /// <param name="Wrote">What RemedyOs set it to.</param>
 public sealed record Drift(string Name, string Setting, string Wrote, string Now, string? TweakId, ItemId? Item);
@@ -345,14 +354,15 @@ public sealed class ChangeCoordinator(RemedyOsSystem system, string helperPath)
     /// Keeps the given tweaks on until the game ends or <paramref name="stop"/> is cancelled, then puts everything back.
     /// With the administrator prompt on, one helper does the machine-wide part from start to end, so there is one prompt.
     /// </summary>
-    public async Task<IReadOnlyList<TweakOutcome>> RunSessionAsync(DetectedGame game, IReadOnlyCollection<string> ids, SystemContext context, IGameWatch watch, IProgress<GamePhase>? progress, CancellationToken stop)
+    public async Task<IReadOnlyList<TweakOutcome>> RunSessionAsync(DetectedGame game, IReadOnlyCollection<string> ids, SystemContext context, IGameWatch watch, IProgress<GamePhase>? progress, CancellationToken stop, SessionExtras? extras = null)
     {
         _group = system.BeginGroup();
         if (game.Process is not { Length: > 0 } process) throw new InvalidOperationException("RemedyOs does not know which program this game runs as.");
         if (OpenSessions().FirstOrDefault() is { } open) throw new InvalidOperationException($"A session for {open.GameName} was cut off earlier. End it first.");
-        var chosen = system.Engine.TemporaryIds(ids, context);
-        if (chosen.Count == 0) throw new InvalidOperationException("There is nothing to change for this game: every chosen setting is already in use.");
-        RequireRecords(chosen.Select(c => c.Tweak.Definition.Scope));
+        var chosen = SessionChanges(ids, context, extras);
+        ids = [.. chosen.Select(c => c.Id)];
+        if (chosen.Count == 0 && !NeedsExtras(extras)) throw new InvalidOperationException("There is nothing to change for this game: every chosen setting is already in use.");
+        RequireRecords(chosen.Select(c => c.Tweak.Definition.Scope).Append(SettingScope.User));
         var outcomes = new List<TweakOutcome>();
         var machine = chosen.Where(c => c.Tweak.Definition.Scope == SettingScope.Machine).Select(c => c.Id).ToList();
         Task<int?>? helper = null;
@@ -360,7 +370,8 @@ public sealed class ChangeCoordinator(RemedyOsSystem system, string helperPath)
         using var stopHelper = new EventWaitHandle(false, EventResetMode.ManualReset, StopName(stopId));
         try
         {
-            outcomes.AddRange(await Task.Run(() => system.Engine.BeginSession(game, ids, context, SettingScope.User), CancellationToken.None));
+            outcomes.AddRange(await Task.Run(() => system.Engine.BeginSession(game, ids, context, SettingScope.User, extras?.Plan, extras?.Quiet), CancellationToken.None));
+            if (extras?.Quiet is { Count: > 0 } quiet) await Task.Run(() => system.Efficiency.Begin(quiet), CancellationToken.None);
             if (machine.Count > 0 && CanChangeMachine) outcomes.AddRange(await Task.Run(() => system.Engine.BeginSession(game, ids, context, SettingScope.Machine), CancellationToken.None));
             else if (machine.Count > 0) helper = Elevation.RunElevatedAsync(helperPath, ["worker", "session", "--game", game.Id, "--process", process, "--stop", stopId.ToString("N"), .. Ids(machine), "--group", _group!], CancellationToken.None);
             // The helper ending early means that the prompt was declined, or that it failed. The rest of the session goes on
@@ -374,6 +385,22 @@ public sealed class ChangeCoordinator(RemedyOsSystem system, string helperPath)
             else if (helper is null) outcomes.AddRange(await Task.Run(() => system.Engine.EndSession(SettingScope.Machine), CancellationToken.None));
             progress?.Report(GamePhase.Ended);
         }
+        return outcomes;
+    }
+
+    /// <summary>What a session would really change. One with a power plan of its own leaves out the settings that would change the plan again.</summary>
+    public IReadOnlyList<TweakStatus> SessionChanges(IReadOnlyCollection<string> ids, SystemContext context, SessionExtras? extras) =>
+        [.. system.Engine.TemporaryIds(ids, context).Where(t => !NeedsPlan(extras) || t.Tweak.Definition.Power.Length == 0)];
+
+    public bool NeedsExtras(SessionExtras? extras) => NeedsPlan(extras) || extras?.Quiet.Count > 0;
+    private bool NeedsPlan(SessionExtras? extras) => extras?.Plan is { } plan && plan != system.Power.GetActive() && system.Power.Exists(plan);
+
+    /// <summary>Closes a session that was cut off.</summary>
+    public async Task<IReadOnlyList<TweakOutcome>> EndLeftoverAsync()
+    {
+        var ids = OpenSessions().SelectMany(s => s.TweakIds).Distinct().ToList();
+        List<TweakOutcome> outcomes = ids.Count > 0 ? [.. await RestoreAsync(ids)] : [];
+        outcomes.AddRange(await Task.Run(() => system.Engine.EndSession(SettingScope.User)));   // the plan and the held back programs
         return outcomes;
     }
 

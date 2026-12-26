@@ -38,6 +38,12 @@ function Click-Dialog([ValidateSet('PrimaryButton', 'CloseButton')][string]$Id) 
     Invoke-Element (Wait-For { if ($d = Find-Id 'Dialog') { Find-Id $Id $d } } "the dialog's $Id" 6)
     [void](Wait-For { -not (Find-Id 'Dialog') } 'the dialog to close' 6)
 }
+# Scrolls the page itself, not a list in it
+function Move-Page([double]$Percent) {
+    $can = [Windows.Automation.PropertyCondition]::new([Windows.Automation.ScrollPattern]::VerticallyScrollableProperty, $true)
+    $page = @($script:Root.FindAll($script:Tree::Descendants, $can)) | Where-Object { $_.Current.BoundingRectangle.Width -gt 500 } | Sort-Object { -$_.Current.BoundingRectangle.Height } | Select-Object -First 1
+    if ($page) { $page.GetCurrentPattern([Windows.Automation.ScrollPattern]::Pattern).SetScrollPercent(-1, $Percent); Start-Sleep -Milliseconds 400 }
+}
 function Set-Text($Element, [string]$Text) { $Element.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).SetValue($Text) }
 function Get-Value($Element) { $Element.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).Current.Value }
 function Get-TextOf([string]$Id) { (Wait-For { Find-Id $Id } $Id).Current.Name }

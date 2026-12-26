@@ -9,18 +9,67 @@ public sealed record FrameSecond(double Fps, double SlowestMs, int Second);
 
 /// <param name="Source">Which part of Windows reported the frames.</param>
 /// <param name="EvenPercent">Share of frames that took at most one and a half times as long as the middle one.</param>
-/// <param name="Series">Slowest frame time in each slice of the recording, for a chart.</param>
+/// <param name="Series">Slowest frame time in each slice of the recording, for a chart. All slices are equally long.</param>
 public sealed record FrameReport(string Source, double Seconds, int Frames, double AverageFps, double OnePercentLow, double PointOnePercentLow, double MedianMs, double SlowestMs, double EvenPercent, IReadOnlyList<double> Series)
 {
     private const int Slices = 300;
+    /// <summary>With fewer frames than these, the slowest thousandth is only a handful of them, and says nothing.</summary>
+    public const int EnoughForLowest = 10_000;
+
+    public bool HasPointOnePercentLow => Frames >= EnoughForLowest;
+    /// <summary>95 of 100 frames, and 99 of 100, took at most this long.</summary>
+    public double NinetyFivePercentMs { get; init; }
+    public double NinetyNinePercentMs { get; init; }
+    /// <summary>Frames per second in each slice.</summary>
+    public IReadOnlyList<double> FpsSeries { get; init; } = [];
+    /// <summary>When a hitch came, in seconds from the start.</summary>
+    public IReadOnlyList<double> Stutters { get; init; } = [];
+    public double StuttersPerMinute => Seconds > 0 ? 60 * Stutters.Count / Seconds : 0;
 
     public static FrameReport From(string source, IReadOnlyList<double> frameTimesMs)
     {
         var run = FramePacing.Summarize(frameTimesMs);
-        var median = frameTimesMs.Order().ElementAt(frameTimesMs.Count / 2);
-        var size = Math.Max(1, (int)Math.Ceiling(frameTimesMs.Count / (double)Slices));
+        var sorted = frameTimesMs.Order().ToArray();
+        double At(double part) => sorted[Math.Min(sorted.Length - 1, (int)(sorted.Length * part))];
+        var (median, total) = (sorted[sorted.Length / 2], frameTimesMs.Sum());
+        var (slowest, count) = (new double[Math.Min(Slices, frameTimesMs.Count)], new double[Math.Min(Slices, frameTimesMs.Count)]);
+        var (slice, time) = (total / slowest.Length, 0.0);
+        foreach (var frame in frameTimesMs)
+        {
+            // A long frame covers several slices
+            var (first, last) = ((int)(time / slice), Math.Min(slowest.Length - 1, (int)((time + frame) / slice)));
+            for (var i = Math.Min(first, last); i <= last; i++)
+            {
+                slowest[i] = Math.Max(slowest[i], frame);
+                count[i] += Math.Max(0, Math.Min(time + frame, (i + 1) * slice) - Math.Max(time, i * slice)) / frame;
+            }
+            time += frame;
+        }
         return new(source, frameTimesMs.Sum() / 1000, frameTimesMs.Count, run.AverageFps, run.OnePercentLow, run.PointOnePercentLow, median, frameTimesMs.Max(),
-            100.0 * frameTimesMs.Count(t => t <= median * 1.5) / frameTimesMs.Count, [.. frameTimesMs.Chunk(size).Select(c => c.Max())]);
+            100.0 * frameTimesMs.Count(t => t <= median * 1.5) / frameTimesMs.Count, slowest)
+        {
+            NinetyFivePercentMs = At(0.95), NinetyNinePercentMs = At(0.99), FpsSeries = [.. count.Select(c => 1000 * c / slice)], Stutters = FindStutters(frameTimesMs),
+        };
+    }
+
+    /// <summary>A hitch: a frame that took more than twice as long as the 30 before it on average, and at least 8 ms longer. A steadily low frame rate is not one.</summary>
+    public static IReadOnlyList<double> FindStutters(IReadOnlyList<double> frameTimesMs)
+    {
+        const int before = 30, start = 10;
+        const double factor = 2, atLeastMs = 8;
+        var (usual, sum, time) = (new Queue<double>(before), 0.0, 0.0);
+        var found = new List<double>();
+        foreach (var frame in frameTimesMs)
+        {
+            var average = usual.Count > 0 ? sum / usual.Count : frame;
+            if (usual.Count >= start && frame > factor * average && frame - average > atLeastMs) found.Add(time / 1000);
+            // A change that stays, such as a new scene, becomes the usual within these frames
+            if (usual.Count == before) sum -= usual.Dequeue();
+            usual.Enqueue(frame);
+            sum += frame;
+            time += frame;
+        }
+        return found;
     }
 }
 

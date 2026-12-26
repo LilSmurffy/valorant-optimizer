@@ -27,7 +27,7 @@ public partial class App : Application
             .AddSingleton(new FileLog(Path.Combine(folder, "Logs")) { Enabled = settings.LoggingEnabled })
             .AddSingleton(new RemedyOsSystem(sandbox))
             .AddSingleton(s => new ChangeCoordinator(s.GetRequiredService<RemedyOsSystem>(), helper))
-            .AddSingleton(new FrameCapture(helper)).AddSingleton(new BenchmarkHistory(folder))
+            .AddSingleton(new FrameCapture(helper)).AddSingleton(new BenchmarkHistory(folder)).AddSingleton(new GameRuns(folder))
             .AddSingleton(s => new ProfileStore(folder, s.GetRequiredService<RemedyOsSystem>().Engine.Catalog, TimeProvider.System))
             .AddSingleton<AppState>().AddSingleton<MonitorService>().AddSingleton<LiveViewModel>()
             .AddSingleton<PowerViewModel>().AddSingleton<HealthViewModel>().AddSingleton<RecommendationsViewModel>().AddSingleton<DashboardViewModel>().AddSingleton<OptimizeViewModel>().AddSingleton<GamesViewModel>().AddSingleton<ProcessorViewModel>().AddSingleton<GraphicsViewModel>()

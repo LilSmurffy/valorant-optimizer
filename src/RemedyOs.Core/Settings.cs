@@ -17,6 +17,17 @@ public sealed record AddedGame(string Id, string Name, string Executable)
     }
 }
 
+/// <summary>What a session of one game does beside its tweaks.</summary>
+public sealed class GameSession
+{
+    /// <summary>A power plan for as long as the game runs.</summary>
+    public Guid? Plan { get; set; }
+    /// <summary>Programs that run in efficiency mode meanwhile, without ".exe".</summary>
+    public string[] Quiet { get; set; } = [];
+    /// <summary>Also measure the frames.</summary>
+    public bool Measure { get; set; }
+}
+
 public sealed class AppSettings
 {
     public AppTheme Theme { get; set; } = AppTheme.System;
@@ -35,6 +46,9 @@ public sealed class AppSettings
     public List<AddedGame> Games { get; set; } = [];
     /// <summary>Which tweaks a game session uses, by game id. A game that is not listed uses what suits this PC.</summary>
     public Dictionary<string, string[]> GameProfiles { get; set; } = [];
+    public Dictionary<string, GameSession> GameSessions { get; set; } = [];
+    /// <summary>Which program is the game, where no launcher says so. By game id.</summary>
+    public Dictionary<string, string> GamePrograms { get; set; } = [];
     public List<string> RegistryBookmarks { get; set; } = [];
     /// <summary>Recommendations the user does not want to see, by id.</summary>
     public List<string> HiddenAdvice { get; set; } = [];
@@ -69,6 +83,10 @@ public sealed class SettingsStore(string folder)
         settings.Games ??= [];
         settings.GameProfiles ??= [];
         settings.RegistryBookmarks ??= [];
+        settings.GameSessions ??= [];
+        settings.GamePrograms ??= [];
+        foreach (var session in settings.GameSessions.Values.Where(s => s is not null)) session.Quiet ??= [];
+        foreach (var id in settings.GameSessions.Where(s => s.Value is null).Select(s => s.Key).ToList()) settings.GameSessions.Remove(id);
         settings.HiddenAdvice ??= [];
         return settings;
     }

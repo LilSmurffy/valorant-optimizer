@@ -128,6 +128,15 @@ internal static class Ui
     public static Task<bool> FillInAsync(FrameworkElement page, string title, UIElement content, string action) =>
         AskAsync(page, new ContentDialog { Title = title, Content = content, PrimaryButtonText = action });
 
+    /// <summary>A dialog that only shows something.</summary>
+    public static async Task ShowAsync(FrameworkElement page, string title, UIElement content)
+    {
+        var dialog = new ContentDialog { Title = title, Content = content };
+        var shown = AskAsync(page, dialog);
+        dialog.CloseButtonText = "Close";
+        await shown;
+    }
+
     // ---------- Tweaks ----------
 
     public static async Task ApplyAsync(FrameworkElement page, AppState state, IReadOnlyCollection<string> ids)
@@ -138,16 +147,16 @@ internal static class Ui
         if (await ReviewTweaksAsync(page, plan.Changes, plan.Problems, $"Make {plan.Changes.Count} change{(plan.Changes.Count == 1 ? "" : "s")}?", "Original values are saved first.", "Apply", point)) await state.ApplyAsync(ids, point?.IsWanted == true);
     }
 
-    public static Task<bool> ReviewTweaksAsync(FrameworkElement page, IReadOnlyList<TweakStatus> changes, IReadOnlyList<PlanProblem> problems, string title, string footer, string action, RestorePointChoice? point = null)
+    public static Task<bool> ReviewTweaksAsync(FrameworkElement page, IReadOnlyList<TweakStatus> changes, IReadOnlyList<PlanProblem> problems, string title, string footer, string action, RestorePointChoice? point = null, IReadOnlyList<ReviewLine>? more = null)
     {
         var plan = new ChangePlan(changes, [], problems);
         var risky = changes.Where(c => c.Tweak.Definition.Risk > RiskLevel.Low).Select(c => c.Tweak.Name).ToList();
         var lost = changes.Where(c => c.Tweak.Definition.Irreversible is not null).Select(c => c.Tweak.Name).ToList();
         string[] accept = [.. risky.Count > 0 ? [$"I accept the higher risk of: {string.Join(", ", risky)}."] : Array.Empty<string>(), .. lost.Count > 0 ? [$"I understand that something is deleted for good by: {string.Join(", ", lost)}."] : Array.Empty<string>()];
-        return ReviewAsync(page, title, changes.Select(c => new ReviewLine(c.Tweak.Name, [.. c.Settings.Where(s => !s.Ok).Select(s => $"{s.Label}: {s.Current}  →  {s.Wanted}"), .. Notes(c)])),
+        return ReviewAsync(page, title, (more ?? []).Concat(changes.Select(c => new ReviewLine(c.Tweak.Name, [.. c.Settings.Where(s => !s.Ok).Select(s => $"{s.Label}: {s.Current}  →  {s.Wanted}"), .. Notes(c)]))),
             $"Highest risk: {plan.HighestRisk}. {(plan.NeedsAdministrator ? "Windows may ask for administrator rights." : "No administrator rights needed.")} {plan.Restart switch { RestartNeed.Restart => "Restart Windows afterwards for full effect.", RestartNeed.SignOut => "Sign out and in again afterwards for full effect.", _ => "" }}\n{footer}",
             action, accept.Length == 0 ? null : string.Join(" ", accept),
-            problems.Count > 0 ? string.Join(" ", problems.Select(p => $"{p.Id}: {p.Message}")) : changes.Count == 0 ? "There is nothing to change." : null, point);
+            problems.Count > 0 ? string.Join(" ", problems.Select(p => $"{p.Id}: {p.Message}")) : changes.Count == 0 && more is not { Count: > 0 } ? "There is nothing to change." : null, point);
     }
 
     /// <summary>What the user should know before a tweak is applied, besides the values.</summary>
