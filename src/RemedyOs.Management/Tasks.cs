@@ -3,7 +3,11 @@ using RemedyOs.Core;
 
 namespace RemedyOs.Management;
 
-public sealed record TaskEntry(string Path, string Name, string Author, string Description, bool IsEnabled, bool IsRunning, DateTime? LastRun, DateTime? NextRun, bool AtSignInOrStart, bool IsPartOfWindows, string? Protected);
+public sealed record TaskEntry(string Path, string Name, string Author, string Description, bool IsEnabled, bool IsRunning, DateTime? LastRun, DateTime? NextRun, bool AtSignInOrStart, bool IsPartOfWindows, string? Protected)
+{
+    /// <summary>What it starts, for a task that starts a program. Empty when it does something else or when the details are private.</summary>
+    public string Command { get; init; } = "";
+}
 
 /// <summary>Scheduled tasks, through the Task Scheduler's own interface.</summary>
 public sealed class TaskHandler : IItemHandler
@@ -63,7 +67,7 @@ public sealed class TaskHandler : IItemHandler
             {
                 try
                 {
-                    string path = task.Path, author = "", description = "";
+                    string path = task.Path, author = "", description = "", command = "";
                     var early = false;
                     try
                     {
@@ -71,10 +75,11 @@ public sealed class TaskHandler : IItemHandler
                         author = Text(definition.RegistrationInfo.Author);
                         description = Text(definition.RegistrationInfo.Description);
                         foreach (var trigger in definition.Triggers) early |= (int)trigger.Type is atBoot or atLogon;
+                        foreach (var action in definition.Actions) if ((int)action.Type == 0) { command = $"\"{((string)action.Path).Trim('"')}\" {action.Arguments as string}"; break; }
                     }
                     catch (Exception e) when (e is COMException or UnauthorizedAccessException) { /* the details are private, the state is not */ }
                     list.Add(new(path, (string)task.Name, author, description, (bool)task.Enabled, (int)task.State == running, Date(task.LastRunTime), Date(task.NextRunTime), early,
-                        path.StartsWith(@"\Microsoft\", StringComparison.OrdinalIgnoreCase), FindProtected(path)));
+                        path.StartsWith(@"\Microsoft\", StringComparison.OrdinalIgnoreCase), FindProtected(path)) { Command = command });
                 }
                 catch (Exception e) when (e is COMException or FileNotFoundException or UnauthorizedAccessException) { /* removed while reading, or not visible to this user */ }
             }

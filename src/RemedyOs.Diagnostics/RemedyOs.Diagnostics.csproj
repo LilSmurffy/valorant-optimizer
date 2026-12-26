@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\RemedyOs.Core\RemedyOs.Core.csproj" />
+    <ProjectReference Include="..\RemedyOs.Security\RemedyOs.Security.csproj" />
+    <ProjectReference Include="..\RemedyOs.Recovery\RemedyOs.Recovery.csproj" />
+    <ProjectReference Include="..\RemedyOs.Benchmark\RemedyOs.Benchmark.csproj" />
+    <ProjectReference Include="..\RemedyOs.Hardware\RemedyOs.Hardware.csproj" />
+    <ProjectReference Include="..\RemedyOs.Management\RemedyOs.Management.csproj" />
+    <ProjectReference Include="..\RemedyOs.Optimization\RemedyOs.Optimization.csproj" />
+    <PackageReference Include="System.Management" />
+    <InternalsVisibleTo Include="RemedyOs.Tests" />
+  </ItemGroup>
+</Project>

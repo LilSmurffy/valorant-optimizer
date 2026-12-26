@@ -74,7 +74,7 @@ public static partial class Program
     private static async Task<int> ImportRecoveryAsync(RemedyOsSystem system, FileInfo file, bool yes)
     {
         var bytes = ApprovedFile.Read(file.FullName, RecoveryFile.MaxBytes);
-        var context = await system.DetectAsync(AddedGames(system));
+        var context = await DetectAsync(system);
         var preview = system.Preview(RecoveryFile.Parse(bytes), context);
         foreach (var line in preview.Lines) Console.WriteLine($"  {line.Name}\n    now {line.Now}, original {line.Original}");
         if (preview.Left > 0) Console.WriteLine($"  {preview.Left} left out: they are protected, unknown, or for something that is not on this PC.");

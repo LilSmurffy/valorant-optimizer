@@ -1,4 +1,4 @@
-<UserControl x:Class="RemedyOs.UI.Controls.ItemList" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:RemedyOs.UI.ViewModels" IsTabStop="False">
+<UserControl x:Class="RemedyOs.UI.Controls.ItemList" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:RemedyOs.UI.ViewModels" xmlns:c="using:RemedyOs.UI.Controls" IsTabStop="False">
   <Grid RowSpacing="8">
     <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
     <SelectorBar x:Name="Tabs" SelectionChanged="OnTab" Margin="-12,0,0,0" AutomationProperties.Name="Kind" />
@@ -34,6 +34,7 @@
             </DataTemplate>
           </ListView.ItemTemplate>
         </ListView>
+        <c:Skeleton IsActive="{x:Bind Model.IsFirstLoad, Mode=OneWay}" />
         <TextBlock x:Name="Empty" Text="Nothing to show." Style="{StaticResource Secondary}" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" />
       </Grid>
     </Border>

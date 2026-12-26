@@ -1,9 +1,13 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using RemedyOs.Core;
 using RemedyOs.Optimization;
 
 namespace RemedyOs.UI.ViewModels;
 
-public sealed partial class TweakViewModel(TweakStatus status, Action selectionChanged) : ObservableObject
+/// <summary>One value a tweak changes: what it was, what it is, and what the tweak makes of it.</summary>
+public sealed record SettingRow(string Label, string Before, string Now, string Wanted);
+
+public sealed partial class TweakViewModel(TweakStatus status, Action selectionChanged, Func<string, string> nameOf) : ObservableObject
 {
     private TweakDefinition Definition => status.Tweak.Definition;
 
@@ -14,20 +18,36 @@ public sealed partial class TweakViewModel(TweakStatus status, Action selectionC
     public string Id => status.Id;
     public string Name => status.Tweak.Name;
     public string Description => Definition.Description;
+    public string Technical => Definition.Technical;
     public string Category => Definition.Category;
     public string Benefit => Definition.ExpectedBenefit;
-    public string Evidence => $"{Definition.Evidence}. {Definition.EvidenceNote}";
+    public string Disadvantages => Definition.Irreversible is { } lost ? $"{Definition.Disadvantages}\nCannot be undone: {lost}" : Definition.Disadvantages;
+    public Evidence EvidenceKind => Definition.Evidence;
+    public string EvidenceLetter => Definition.Evidence switch { Optimization.Evidence.Documented => "A", Optimization.Evidence.Measured => "B", _ => "C" };
+    public string EvidenceName => Definition.Evidence switch { Optimization.Evidence.Documented => "Class A: documented by the maker", Optimization.Evidence.Measured => "Class B: a benefit was measured", _ => "Class C: depends on the PC" };
+    public string Evidence => $"{EvidenceName}. {Definition.EvidenceNote}";
     public string Facts => string.Join("  ·  ", new[]
     {
         $"{Definition.Risk} risk", Definition.RequiresAdministrator ? "needs administrator rights" : "no administrator rights needed",
-        Definition.Restart == RestartNeed.Restart ? "restart for full effect" : null, status.Tweak.Fit.Fit == Fit.Optional ? status.Reason : null,
+        Definition.Restart switch { RestartNeed.Restart => "restart for full effect", RestartNeed.SignOut => "sign out for full effect", _ => null },
+        status.Tweak.Fit.Fit == Fit.Optional && status.Reason.Length > 0 ? status.Reason : null,
     }.OfType<string>());
+
+    public string More => string.Join("\n", new[]
+    {
+        Definition.Profiles.Length > 0 ? $"Part of: {string.Join(", ", Definition.Profiles.Select(Profiles.NameOf))}" : "Not part of any profile",
+        Definition.DependsOn.Length > 0 ? $"Needs: {string.Join(", ", Definition.DependsOn.Select(nameOf))}" : null,
+        Definition.ConflictsWith.Length > 0 ? $"Cannot be combined with: {string.Join(", ", Definition.ConflictsWith.Select(nameOf))}" : null,
+        Definition.Windows.MinBuild > 19041 ? $"From Windows build {Definition.Windows.MinBuild}{(Definition.Windows.MaxBuild is { } last ? $" to {last}" : "")}" : null,
+        Definition.Tested switch { TestStatus.RealPc => "Applied and restored by RemedyOs on a real PC, in the sandbox and in simulated tests", TestStatus.Sandbox => "Applied and restored by RemedyOs in the sandbox and in simulated tests, not yet on a real PC", _ => "Tried in simulated tests only" },
+    }.OfType<string>());
+
     public Uri Reference => new(Definition.References[0]);
     public bool CanSelect => status.NeedsWork;
     public bool CanRestore => status.IsRestorable;
     public bool IsNotApplicable => status.Condition == TweakCondition.NotApplicable;
     public string Reason => status.Reason;
-    public string Settings => string.Join(Environment.NewLine, status.Settings.Select(s => s.Ok ? $"{s.Label}: {s.Current}" : $"{s.Label}: {s.Current}  →  {s.Wanted}"));
+    public IReadOnlyList<SettingRow> Settings => [.. status.Settings.Select(s => new SettingRow(s.Label, s.Original ?? s.Current, s.Current, s.Wanted))];
     public TweakCondition Condition => status.Condition;
     public string SelectLabel => $"Select {Name}";
     public string RestoreLabel => $"Restore {Name}";
@@ -42,49 +62,83 @@ public sealed partial class TweakViewModel(TweakStatus status, Action selectionC
     {
         TweakCondition.Applied => "\uE930", TweakCondition.AlreadySet => "\uE73E", TweakCondition.ChangedSince => "\uE7BA", TweakCondition.Interrupted => "\uEA39", TweakCondition.NotApplicable => "\uE738", _ => "\uECC8",
     };
+
+    public bool Matches(string query) => TextMatch.Score(query, Name, $"{Id} {Category} {Description} {Technical}") > 0;
 }
 
-public sealed record TweakGroup(string Title, IReadOnlyList<TweakViewModel> Tweaks);
+public sealed record TweakHeader(string Title, string Count);
 
-/// <summary>A list of tweaks with checkboxes. Optimize, Privacy and Graphics each show their own part of the catalog.</summary>
+public sealed record TweakFilter(string Name, Func<TweakViewModel, bool> Shows)
+{
+    public override string ToString() => Name;
+}
+
+/// <summary>A list of tweaks with checkboxes. Each page shows its own part of the catalog.</summary>
 public partial class TweakListViewModel : ObservableObject
 {
     private readonly Func<TweakStatus, bool> _shows;
     private bool _selecting;
     private string? _highlight;
+    private IReadOnlyList<TweakViewModel> _tweaks = [];
 
-    [ObservableProperty] public partial IReadOnlyList<TweakGroup> Groups { get; private set; } = [];
+    /// <summary>Headers and tweaks in one list, so that only what is on the screen has to be drawn.</summary>
+    [ObservableProperty] public partial IReadOnlyList<object> Rows { get; private set; } = [];
     [ObservableProperty] public partial IReadOnlyList<TweakViewModel> NotForThisPc { get; private set; } = [];
     [ObservableProperty] public partial bool HasNotForThisPc { get; private set; }
     [ObservableProperty] public partial string ReviewText { get; private set; } = "";
     [ObservableProperty] public partial bool CanReview { get; private set; }
+    [ObservableProperty] public partial string Search { get; set; } = "";
+    [ObservableProperty] public partial TweakFilter Filter { get; set; }
+    [ObservableProperty] public partial string Summary { get; private set; } = "";
+
+    public IReadOnlyList<TweakFilter> Filters { get; } =
+    [
+        new("Everything for this PC", _ => true), new("Not set yet", t => t.CanSelect), new("Set by RemedyOs", t => t.CanRestore), new("Changed since", t => t.Condition is TweakCondition.ChangedSince or TweakCondition.Interrupted),
+        new("Selected", t => t.IsSelected), new("Class A: documented", t => t.EvidenceKind == Evidence.Documented), new("Class B: measured", t => t.EvidenceKind == Evidence.Measured), new("Class C: depends on the PC", t => t.EvidenceKind == Evidence.Unmeasured),
+    ];
 
     public AppState State { get; }
-    protected IEnumerable<TweakViewModel> All => Groups.SelectMany(g => g.Tweaks);
+    protected IEnumerable<TweakViewModel> All => _tweaks;
     public IReadOnlyList<string> SelectedIds => [.. All.Where(t => t.IsSelected).Select(t => t.Id)];
 
-    protected TweakListViewModel(AppState state, Func<TweakStatus, bool> shows)
+    public TweakListViewModel(AppState state, Func<TweakStatus, bool>? shows = null)
     {
-        (State, _shows) = (state, shows);
+        (State, _shows, Filter) = (state, shows ?? (_ => true), Filters[0]);
         state.Refreshed += Refresh;
         state.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(AppState.IsBusy)) Count(); };
         if (state.Context is not null) Refresh();
     }
 
+    partial void OnSearchChanged(string value) => Arrange();
+    partial void OnFilterChanged(TweakFilter value) => Arrange();
+
+    protected virtual bool Shows(TweakStatus tweak) => _shows(tweak);
     /// <summary>What is selected after a fresh look at Windows.</summary>
     protected virtual IEnumerable<string> Preselect() => SelectedIds;
     protected virtual void OnUserSelected() { }
 
-    private void Refresh()
+    protected void Refresh()
     {
         var open = All.Where(t => t.IsExpanded).Select(t => t.Id).ToHashSet();
         var chosen = Preselect().ToList();
-        var tweaks = State.Audit.Where(_shows).Select(t => new TweakViewModel(t, OnSelectionChanged) { IsExpanded = open.Contains(t.Id) }).ToList();
-        Groups = [.. tweaks.Where(t => !t.IsNotApplicable).GroupBy(t => t.Category).Select(g => new TweakGroup(g.Key, [.. g]))];
+        var names = State.System.Engine.Catalog.Tweaks.ToDictionary(t => t.Id, t => t.Name);
+        var tweaks = State.Audit.Where(Shows).Select(t => new TweakViewModel(t, OnSelectionChanged, id => names.GetValueOrDefault(id, id)) { IsExpanded = open.Contains(t.Id) }).ToList();
+        _tweaks = [.. tweaks.Where(t => !t.IsNotApplicable)];
         NotForThisPc = [.. tweaks.Where(t => t.IsNotApplicable)];
         HasNotForThisPc = NotForThisPc.Count > 0;
         Select(chosen);
+        Arrange();
         if (_highlight is { } id) Highlight(id);
+    }
+
+    /// <summary>Applies the search and the filter. What is hidden stays selected, and the button still counts it.</summary>
+    private void Arrange()
+    {
+        var query = Search?.Trim() ?? "";
+        var filter = Filter ?? Filters[0];
+        var found = _tweaks.Where(t => filter.Shows(t) && (query.Length == 0 || t.Matches(query))).ToList();
+        Rows = [.. found.GroupBy(t => t.Category).SelectMany(g => g.Prepend<object>(new TweakHeader(g.Key, $"{g.Count()}")))];
+        Summary = found.Count == _tweaks.Count ? $"{found.Count} tweaks" : $"{found.Count} of {_tweaks.Count}";
     }
 
     protected void Select(IEnumerable<string> ids)
@@ -95,6 +149,8 @@ public partial class TweakListViewModel : ObservableObject
         _selecting = false;
         Count();
     }
+
+    public void SelectNone() { Select([]); OnUserSelected(); Count(); }
 
     private void OnSelectionChanged()
     {
@@ -110,55 +166,80 @@ public partial class TweakListViewModel : ObservableObject
         ReviewText = count == 0 ? (All.Any(t => t.CanSelect) ? "Nothing selected" : "Nothing to change") : $"Review {count} change{(count == 1 ? "" : "s")}";
     }
 
-    /// <summary>Opens one tweak, for example from a search.</summary>
+    /// <summary>Shows one tweak alone and opened, for example after a search in the palette.</summary>
     public void Highlight(string id)
     {
-        _highlight = null;
-        if (All.Any(t => t.Id == id)) foreach (var t in All) t.IsExpanded = t.Id == id;
-        else if (Groups.Count == 0) _highlight = id;
+        _highlight = _tweaks.Count == 0 ? id : null;
+        if (_tweaks.FirstOrDefault(t => t.Id == id) is not { } tweak) return;
+        foreach (var t in _tweaks) t.IsExpanded = t == tweak;
+        (Filter, Search) = (Filters[0], tweak.Name);
     }
 }
 
-public sealed class PrivacyViewModel(AppState state) : TweakListViewModel(state, t => t.Tweak.Definition.Category == "Privacy");
+/// <summary>The pages that show one part of the catalog, and Tweak Explorer, which shows all of it.</summary>
+public sealed class TweakModels(AppState state)
+{
+    public const string Explorer = "Tweaks";
+    private readonly Dictionary<string, TweakListViewModel> _models = [];
 
-public sealed partial class OptimizeViewModel(AppState state) : TweakListViewModel(state, Shows)
+    public TweakListViewModel For(string page) => _models.TryGetValue(page, out var model) ? model : _models[page] = page switch
+    {
+        "Privacy" => Of("Privacy"), "WindowsAi" => Of("Windows AI"), "Personalization" => Of("Start and taskbar", "Look and feel"), Explorer => new(state), _ => throw new ArgumentOutOfRangeException(nameof(page)),
+    };
+
+    private TweakListViewModel Of(params string[] categories) => new(state, t => categories.Contains(t.Tweak.Definition.Category));
+}
+
+public sealed partial class OptimizeViewModel(AppState state) : TweakListViewModel(state)
 {
     [ObservableProperty] public partial Profile Profile { get; private set; } = Profile.Balanced;
     [ObservableProperty] public partial string ProfileText { get; private set; } = "";
-    private IReadOnlyList<string>? _imported;
+    /// <summary>The profile whose tweaks are listed. It stays when the user changes a tick, so that the list does not jump.</summary>
+    private Profile _listed = Profile.Balanced;
+    private IReadOnlyList<string>? _opened;
 
-    /// <summary>Everything a profile can choose. Other privacy choices are on their own page.</summary>
-    public static bool Shows(TweakStatus t) => t.Tweak.Definition.Category != "Privacy" || t.Tweak.Definition.Profiles.Length > 0;
+    /// <summary>The name of the user's own profile that was opened last, for saving it again.</summary>
+    public string? OpenedName { get; private set; }
 
-    protected override IEnumerable<string> Preselect() => Profile == Profile.Custom ? _imported ?? SelectedIds : State.System.Engine.SelectProfile(Profile, State.Context!);
+    /// <summary>A profile lists its own tweaks and what is in use already. Custom lists everything.</summary>
+    protected override bool Shows(TweakStatus t) => _listed == Profile.Custom || t.Tweak.Definition.Profiles.Contains(_listed) || t.IsRestorable;
+
+    protected override IEnumerable<string> Preselect() => Profile == Profile.Custom ? _opened ?? SelectedIds : State.System.Engine.SelectProfile(Profile, State.Context!);
 
     public void Choose(Profile profile)
     {
-        if (Profile == profile && ProfileText.Length > 0) return;
-        (Profile, _imported) = (profile, null);
-        if (State.Context is { } context && profile != Profile.Custom) Select(State.System.Engine.SelectProfile(profile, context));
-        else Count();
+        if (Profile == profile && _listed == profile && ProfileText.Length > 0) return;
+        var ticked = SelectedIds;
+        (Profile, _listed, OpenedName) = (profile, profile, null);
+        _opened = profile == Profile.Custom ? ticked : null;
+        Show();
     }
 
-    /// <summary>Selects the tweaks of a profile file. Nothing is applied before the user has reviewed it.</summary>
-    public void Import(IReadOnlyList<string> ids)
+    /// <summary>Selects the tweaks of a saved profile or a file. Nothing is applied before the user has reviewed it.</summary>
+    public void Open(string? name, IReadOnlyList<string> ids)
     {
-        (Profile, _imported) = (Profile.Custom, Groups.Count == 0 ? ids : null);
-        Select(ids);
+        (Profile, _listed, _opened, OpenedName) = (Profile.Custom, Profile.Custom, ids, name);
+        Show();
+    }
+
+    /// <summary>True after a tick by hand: the list then still has only the tweaks of the profile it started from.</summary>
+    [ObservableProperty] public partial bool CanShowAll { get; private set; }
+    public void ShowAll() { _listed = Profile.Custom; Refresh(); }
+
+    private void Show()
+    {
+        if (State.Context is null) { Count(); return; }
+        Refresh();
+        _opened = null;
     }
 
     // A hand-made choice is no longer one of the presets
-    protected override void OnUserSelected() => (Profile, _imported) = (Profile.Custom, null);
+    protected override void OnUserSelected() => (Profile, _opened) = (Profile.Custom, null);
 
     protected override void Count()
     {
         base.Count();
-        ProfileText = Profile switch
-        {
-            Profile.Balanced => "Safe everyday settings. Gaming adds more.",
-            Profile.Gaming => "Balanced, plus settings that favor frame times over power use.",
-            Profile.Aggressive => "Gaming, plus optional settings that are not recommended for every PC.",
-            _ => "Your own selection.",
-        };
+        CanShowAll = Profile == Profile.Custom && _listed != Profile.Custom;
+        ProfileText = Profile == Profile.Custom && OpenedName is { } name ? $"Your profile \"{name}\"." : Profiles.Describe(Profile);
     }
 }

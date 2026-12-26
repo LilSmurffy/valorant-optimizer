@@ -27,11 +27,12 @@ public partial class App : Application
             .AddSingleton(new FileLog(Path.Combine(folder, "Logs")) { Enabled = settings.LoggingEnabled })
             .AddSingleton(new RemedyOsSystem(sandbox))
             .AddSingleton(s => new ChangeCoordinator(s.GetRequiredService<RemedyOsSystem>(), helper))
-            .AddSingleton(new FrameCapture(helper)).AddSingleton(new BenchmarkHistory(folder))
+            .AddSingleton(new FrameCapture(helper)).AddSingleton(new BenchmarkHistory(folder)).AddSingleton(new GameRuns(folder)).AddSingleton(new SnapshotStore(folder)).AddSingleton(new StarterProgram(helper))
+            .AddSingleton(s => new ProfileStore(folder, s.GetRequiredService<RemedyOsSystem>().Engine.Catalog, TimeProvider.System))
             .AddSingleton<AppState>().AddSingleton<MonitorService>().AddSingleton<LiveViewModel>()
-            .AddSingleton<DashboardViewModel>().AddSingleton<OptimizeViewModel>().AddSingleton<GamesViewModel>().AddSingleton<ProcessorViewModel>().AddSingleton<GraphicsViewModel>()
-            .AddSingleton<AppsViewModel>().AddSingleton<ServicesViewModel>().AddSingleton<StorageViewModel>().AddSingleton<PrivacyViewModel>().AddSingleton<NetworkViewModel>().AddSingleton<RegistryViewModel>()
-            .AddSingleton<BenchmarkViewModel>().AddSingleton<RecoveryViewModel>().AddSingleton<SettingsViewModel>()
+            .AddSingleton<PowerViewModel>().AddSingleton<HealthViewModel>().AddSingleton<DetectorViewModel>().AddSingleton<RecommendationsViewModel>().AddSingleton<DashboardViewModel>().AddSingleton<OptimizeViewModel>().AddSingleton<GamesViewModel>().AddSingleton<ProcessorViewModel>().AddSingleton<GraphicsViewModel>()
+            .AddSingleton<ListModels>().AddSingleton<StorageViewModel>().AddSingleton<TweakModels>().AddSingleton<ProfileManagerViewModel>().AddSingleton<NetworkViewModel>().AddSingleton<RegistryViewModel>()
+            .AddSingleton<BenchmarkViewModel>().AddSingleton<SnapshotsViewModel>().AddSingleton<DiagnosticsViewModel>().AddSingleton<RecoveryViewModel>().AddSingleton<ChangeHistoryViewModel>().AddSingleton<SettingsViewModel>()
             .BuildServiceProvider();
 
         UnhandledException += (_, e) =>
@@ -45,6 +46,7 @@ public partial class App : Application
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
         Get<FileLog>().Write($"{ProductInfo.Name} {ProductInfo.Version} started{(Get<RemedyOsSystem>().IsSandbox ? " in sandbox mode" : "")}.");
+        Look.ApplyAccent(Get<AppSettings>().Accent);
         Window = new MainWindow();
         Window.Activate();
     }

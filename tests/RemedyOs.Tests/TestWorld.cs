@@ -43,6 +43,7 @@ internal sealed class World
     public World()
     {
         Dictionary<PowerSettingId, uint> values = new() { [Pcie] = 2, [Idle] = 100, [IdleP] = 100, [Parking] = 50 };
+        foreach (var change in Catalog.LoadBuiltIn().Tweaks.SelectMany(t => t.Power)) values.TryAdd(change.Id, change.Fine == PowerFine.Higher ? change.Value - 5 : change.Value + 5);
         Power = new(UserPlan, [(new(UserPlan, "Mine"), new(values)), (new(OtherPlan, "Other"), new(values)), (new(PowerPlanExtensions.Balanced, "Balanced"), new(values))]);
         Engine = Create();
     }

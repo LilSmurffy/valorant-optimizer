@@ -16,7 +16,7 @@ public class CatalogTests
     public void The_list_of_tweaks_in_the_documentation_is_up_to_date()
     {
         var list = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "TWEAKS.md")).ReplaceLineEndings("\n");   // after a change, run build\New-TweakList.ps1
-        Assert.All(BuiltIn.Tweaks, t => Assert.All(new[] { $"### {t.Name}\n", t.Description, t.ExpectedBenefit, t.EvidenceNote, $"**Risk:** {t.Risk}", $"`{t.Id}`" }, text => Assert.Contains(text, list)));
+        Assert.All(BuiltIn.Tweaks, t => Assert.All(new[] { $"### {t.Name}\n", t.Description, t.Technical, t.Disadvantages, t.ExpectedBenefit, t.EvidenceNote, $"**Risk:** {t.Risk}", $"`{t.Id}`" }, text => Assert.Contains(text, list)));
         Assert.Equal(BuiltIn.Tweaks.Count(), list.Split("\n### ").Length - 1);
     }
 
@@ -42,21 +42,21 @@ public class CatalogTests
 
     private static TweakDefinition Sample(string path = @"HKLM\SOFTWARE\Test", string id = "sample") => new()
     {
-        Id = id, Name = "n", Description = "d", Category = "c", References = ["https://example.com"], Profiles = [Profile.Gaming], Risk = RiskLevel.Low,
-        ExpectedBenefit = "b", Evidence = Evidence.Unmeasured, EvidenceNote = "e", RequiresAdministrator = path.StartsWith("HKLM", StringComparison.Ordinal),
+        Id = id, Name = "n", Description = "d", Category = "Games", References = ["https://example.com"], Profiles = [Profile.Gaming], Risk = RiskLevel.Low,
+        Technical = "t", Disadvantages = "x", ExpectedBenefit = "b", Evidence = Evidence.Unmeasured, EvidenceNote = "e", RequiresAdministrator = path.StartsWith("HKLM", StringComparison.Ordinal),
         Registry = [new() { Path = path, Name = id, Kind = Microsoft.Win32.RegistryValueKind.DWord, Value = "1" }],
     };
 
-    private static IReadOnlyList<string> Problems(params TweakDefinition[] tweaks) => new Catalog(1, "1", tweaks).Validate();
+    private static IReadOnlyList<string> Problems(params TweakDefinition[] tweaks) => new Catalog(Catalog.CurrentSchema, "1", tweaks).Validate();
 
     [Fact] public void A_plain_entry_is_accepted() => Assert.Empty(Problems(Sample()));
     [Fact] public void Duplicate_ids_are_refused() => Assert.NotEmpty(Problems(Sample(), Sample()));
     [Fact] public void Wrong_administrator_flag_is_refused() => Assert.NotEmpty(Problems(Sample() with { RequiresAdministrator = false }));
     [Fact] public void Unknown_dependency_is_refused() => Assert.NotEmpty(Problems(Sample() with { DependsOn = ["nope"] }));
     [Fact] public void Missing_reference_is_refused() => Assert.NotEmpty(Problems(Sample() with { References = [] }));
-    [Fact] public void High_risk_outside_aggressive_is_refused() => Assert.NotEmpty(Problems(Sample() with { Risk = RiskLevel.High }));
+    [Fact] public void High_risk_outside_performance_is_refused() => Assert.NotEmpty(Problems(Sample() with { Risk = RiskLevel.High }));
     [Fact] public void Wrong_value_type_is_refused() => Assert.NotEmpty(Problems(Sample() with { Registry = [Sample().Registry[0] with { Value = "abc" }] }));
-    [Fact] public void Unknown_fields_are_refused() => Assert.Throws<JsonException>(() => Catalog.Parse("""{"schema":1,"version":"1","tweaks":[],"script":"x"}"""));
+    [Fact] public void Unknown_fields_are_refused() => Assert.Throws<JsonException>(() => Catalog.Parse("""{"schema":2,"version":"1","tweaks":[],"script":"x"}"""));
 
     [Theory]
     [InlineData(@"HKLM\SOFTWARE\Policies\Microsoft\Windows Defender")]
@@ -88,7 +88,8 @@ public class CatalogTests
 /// <summary>The same invented PCs that Valorant Optimizer was tested with.</summary>
 public class ApplicabilityTests
 {
-    private static string Fits(SystemContext pc) => string.Join(' ', Catalog.LoadBuiltIn().Tweaks.Where(t => t.Category is not ("Privacy" or "Graphics"))
+    private static readonly string[] Old = ["cpu-idle", "p-cores-awake", "pcie-full-speed", "game-first", "use-fast-gpu", "no-background-recording", "game-mode"];
+    private static string Fits(SystemContext pc) => string.Join(' ', Catalog.LoadBuiltIn().Tweaks.Where(t => Old.Contains(t.Id)).OrderBy(t => Array.IndexOf(Old, t.Id))
         .Select(t => $"{t.Id}={Applicability.Decide(t, pc).Fit switch { Fit.Recommended => "yes", Fit.Optional => "optional", _ => "skip" }}"));
 
     [Fact] public void Intel_hybrid_laptop_with_two_gpus() => Assert.Equal("cpu-idle=yes p-cores-awake=yes pcie-full-speed=yes game-first=yes use-fast-gpu=yes no-background-recording=yes game-mode=yes", Fits(World.Laptop));
@@ -100,11 +101,11 @@ public class ApplicabilityTests
     [Fact] public void Old_windows_is_not_supported() => Assert.DoesNotContain("=yes", Fits(World.Pc(build: 17763)));
 
     [Fact]
-    public void Optional_tweaks_only_join_the_aggressive_profile()
+    public void What_is_meant_for_another_kind_of_pc_only_joins_performance()
     {
         var engine = new World().Engine;
         Assert.DoesNotContain("cpu-idle", engine.SelectProfile(Profile.Gaming, World.Pc()));
-        Assert.Contains("cpu-idle", engine.SelectProfile(Profile.Aggressive, World.Pc()));
+        Assert.Contains("cpu-idle", engine.SelectProfile(Profile.Performance, World.Pc()));
         Assert.Empty(engine.SelectProfile(Profile.Custom, World.Pc()));
     }
 

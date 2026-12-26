@@ -16,6 +16,7 @@ public sealed partial class ProcessorPage : Page
     protected override void OnNavigatedFrom(NavigationEventArgs e) => App.Get<MonitorService>().Want(this, false);
 
     private void OnOptimize(object sender, RoutedEventArgs e) => App.Window.GoTo("Optimize");
+    private void OnPower(object sender, RoutedEventArgs e) => App.Window.GoTo("Power");
     private void OnMeasure(object sender, RoutedEventArgs e) => Ui.Run(Model.MeasureAsync);
     private void OnTaskManager(object sender, RoutedEventArgs e) => Ui.Run(() => { Ui.Open(Path.Combine(Environment.SystemDirectory, "Taskmgr.exe")); return Task.CompletedTask; });
     private void OnAutomatic(object sender, RoutedEventArgs e) => Ui.Run(() => ChangeAsync(PageFileHandler.Automatic, null));

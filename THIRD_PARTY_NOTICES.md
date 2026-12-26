@@ -18,8 +18,12 @@ Please keep this in mind before adding code under the GPL or a similar licence.
 
 ## Projects that were studied
 
-These were read as technical references. **No code, text or data was copied from them**, and each setting in
-RemedyOs cites the original vendor documentation instead.
+These were read as technical references. **No code, text, data, pictures or layouts were copied from them**, and each setting
+in RemedyOs cites the original vendor documentation instead.
+
+The developers of ZOICWARE and AutoOS allowed the use of their public projects as references, on the condition that they are
+not copied one-to-one. Thank you! What was looked at, what RemedyOs does differently, and what it leaves out is written down in
+[docs/REFERENCE-AUDIT.md](docs/REFERENCE-AUDIT.md).
 
 | Project | Licence |
 | --- | --- |

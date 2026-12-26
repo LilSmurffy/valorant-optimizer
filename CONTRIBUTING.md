@@ -17,7 +17,7 @@ point to it. Placebo tweaks, registry cleaners, memory cleaners and timer hacks 
 ## Code
 
 - No button without a function, and no made-up value. If Windows does not provide a reading, show "not available".
-- Do not copy code from projects under the GPL or AGPL. See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+- Do not copy code from projects under the GPL or AGPL. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 - Write to Windows only through the engine, so that saving, checking and restoring always happen.
 - Tests must not change the PC they run on. Use the sandbox or the in-memory registry.
 - Warnings are errors.

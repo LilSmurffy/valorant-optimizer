@@ -29,6 +29,10 @@ public sealed partial class StoragePage : Page
     private void OnOpenBin(object sender, RoutedEventArgs e) => Ui.Run(() => { Ui.Open("shell:RecycleBinFolder"); return Task.CompletedTask; });
     private void OnSettings(object sender, RoutedEventArgs e) => Ui.Run(() => { Ui.Open("ms-settings:storagesense"); return Task.CompletedTask; });
     private void OnMeasure(object sender, RoutedEventArgs e) => Ui.Run(() => Model.MeasureFolderAsync(Model.Folder));
+    private void OnLargeFiles(object sender, RoutedEventArgs e) => Ui.Run(Model.FindLargeFilesAsync);
+    private void OnShowFile(object sender, RoutedEventArgs e) => Ui.Run(() => { Ui.ShowInExplorer((string)((Button)sender).Tag); return Task.CompletedTask; });
+    private void OnRecommendations(object sender, RoutedEventArgs e) => Ui.Run(() => { Ui.Open("ms-settings:storagerecommendations"); return Task.CompletedTask; });
+    private void OnStorageSense(object sender, RoutedEventArgs e) => Ui.Run(() => { Ui.Open("ms-settings:storagepolicies"); return Task.CompletedTask; });
     private void OnInside(object sender, RoutedEventArgs e) => Ui.Run(() => Model.MeasureFolderAsync((string)((Button)sender).Tag));
     private void OnUp(object sender, RoutedEventArgs e) => Ui.Run(() => Path.GetDirectoryName(Model.Folder.Trim().TrimEnd('\\')) is { Length: > 0 } parent ? Model.MeasureFolderAsync(parent) : Task.CompletedTask);
     private void OnStop(object sender, RoutedEventArgs e) => Model.Stop();

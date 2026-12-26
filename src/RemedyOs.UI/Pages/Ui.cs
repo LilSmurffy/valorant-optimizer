@@ -65,6 +65,20 @@ internal static class Ui
         TweakCondition.Interrupted => "SystemFillColorCriticalBrush", _ => "TextFillColorSecondaryBrush",
     }];
 
+    public static Brush ConfidenceBrush(Diagnostics.Confidence confidence) => HealthBrush(confidence switch
+    {
+        Diagnostics.Confidence.Certain => Diagnostics.HealthState.Problem, Diagnostics.Confidence.Likely => Diagnostics.HealthState.Attention, _ => Diagnostics.HealthState.Unknown,
+    });
+
+    public static Brush HealthBrush(Diagnostics.HealthState state) => (Brush)Application.Current.Resources[state switch
+    {
+        Diagnostics.HealthState.Fine => "SystemFillColorSuccessBrush", Diagnostics.HealthState.Attention => "SystemFillColorCautionBrush", Diagnostics.HealthState.Problem => "SystemFillColorCriticalBrush", _ => "TextFillColorSecondaryBrush",
+    }];
+
+    public static Brush AdviceBrush(AdviceLevel level) => (Brush)Application.Current.Resources[level switch { AdviceLevel.Important => "SystemFillColorCautionBrush", AdviceLevel.LeaveAlone => "SystemFillColorSuccessBrush", _ => "TextFillColorSecondaryBrush" }];
+
+    public static Brush ResultBrush(bool hasFailed) => (Brush)Application.Current.Resources[hasFailed ? "SystemFillColorCautionBrush" : "SystemFillColorSuccessBrush"];
+
     private static TextBlock Plain(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap };
     private static TextBlock Secondary(string text) => new() { Text = text, Style = (Style)Application.Current.Resources["Secondary"] };
 
@@ -119,6 +133,15 @@ internal static class Ui
     public static Task<bool> FillInAsync(FrameworkElement page, string title, UIElement content, string action) =>
         AskAsync(page, new ContentDialog { Title = title, Content = content, PrimaryButtonText = action });
 
+    /// <summary>A dialog that only shows something.</summary>
+    public static async Task ShowAsync(FrameworkElement page, string title, UIElement content)
+    {
+        var dialog = new ContentDialog { Title = title, Content = content };
+        var shown = AskAsync(page, dialog);
+        dialog.CloseButtonText = "Close";
+        await shown;
+    }
+
     // ---------- Tweaks ----------
 
     public static async Task ApplyAsync(FrameworkElement page, AppState state, IReadOnlyCollection<string> ids)
@@ -129,27 +152,62 @@ internal static class Ui
         if (await ReviewTweaksAsync(page, plan.Changes, plan.Problems, $"Make {plan.Changes.Count} change{(plan.Changes.Count == 1 ? "" : "s")}?", "Original values are saved first.", "Apply", point)) await state.ApplyAsync(ids, point?.IsWanted == true);
     }
 
-    public static Task<bool> ReviewTweaksAsync(FrameworkElement page, IReadOnlyList<TweakStatus> changes, IReadOnlyList<PlanProblem> problems, string title, string footer, string action, RestorePointChoice? point = null)
+    public static Task<bool> ReviewTweaksAsync(FrameworkElement page, IReadOnlyList<TweakStatus> changes, IReadOnlyList<PlanProblem> problems, string title, string footer, string action, RestorePointChoice? point = null, IReadOnlyList<ReviewLine>? more = null)
     {
         var plan = new ChangePlan(changes, [], problems);
         var risky = changes.Where(c => c.Tweak.Definition.Risk > RiskLevel.Low).Select(c => c.Tweak.Name).ToList();
-        return ReviewAsync(page, title, changes.Select(c => new ReviewLine(c.Tweak.Name, [.. c.Settings.Where(s => !s.Ok).Select(s => $"{s.Label}: {s.Current}  →  {s.Wanted}")])),
-            $"Highest risk: {plan.HighestRisk}. {(plan.NeedsAdministrator ? "Windows may ask for administrator rights." : "No administrator rights needed.")} {(plan.Restart == RestartNeed.Restart ? "Restart Windows afterwards for full effect." : "")}\n{footer}",
-            action, risky.Count == 0 ? null : $"I accept the higher risk of: {string.Join(", ", risky)}",
-            problems.Count > 0 ? string.Join(" ", problems.Select(p => $"{p.Id}: {p.Message}")) : changes.Count == 0 ? "There is nothing to change." : null, point);
+        var lost = changes.Where(c => c.Tweak.Definition.Irreversible is not null).Select(c => c.Tweak.Name).ToList();
+        string[] accept = [.. risky.Count > 0 ? [$"I accept the higher risk of: {string.Join(", ", risky)}."] : Array.Empty<string>(), .. lost.Count > 0 ? [$"I understand that something is deleted for good by: {string.Join(", ", lost)}."] : Array.Empty<string>()];
+        return ReviewAsync(page, title, (more ?? []).Concat(changes.Select(c => new ReviewLine(c.Tweak.Name, [.. c.Settings.Where(s => !s.Ok).Select(s => $"{s.Label}: {s.Current}  →  {s.Wanted}"), .. Notes(c)]))),
+            $"Highest risk: {plan.HighestRisk}. {(plan.NeedsAdministrator ? "Windows may ask for administrator rights." : "No administrator rights needed.")} {plan.Restart switch { RestartNeed.Restart => "Restart Windows afterwards for full effect.", RestartNeed.SignOut => "Sign out and in again afterwards for full effect.", _ => "" }}\n{footer}",
+            action, accept.Length == 0 ? null : string.Join(" ", accept),
+            problems.Count > 0 ? string.Join(" ", problems.Select(p => $"{p.Id}: {p.Message}")) : changes.Count == 0 && more is not { Count: > 0 } ? "There is nothing to change." : null, point);
+    }
+
+    /// <summary>What the user should know before a tweak is applied, besides the values.</summary>
+    private static IEnumerable<string> Notes(TweakStatus tweak)
+    {
+        if (tweak.Condition == TweakCondition.ChangedSince) yield return "Something else changed this after RemedyOs had set it. Applying it again overwrites that change.";
+        if (!tweak.Tweak.Definition.Disadvantages.StartsWith("None known", StringComparison.Ordinal)) yield return $"Disadvantage: {tweak.Tweak.Definition.Disadvantages}";
+        if (tweak.Tweak.Definition.Irreversible is { } lost) yield return $"Cannot be undone: {lost}";
     }
 
     public static async Task RestoreAsync(FrameworkElement page, AppState state, string id)
     {
-        if (!state.IsBusy && await ConfirmAsync(page, "Restore the original?", "RemedyOs puts back the value Windows had before this tweak.", "Restore")) await state.RestoreAsync([id]);
+        var isChanged = state.Audit.FirstOrDefault(t => t.Id == id)?.Condition == TweakCondition.ChangedSince;
+        if (!state.IsBusy && await ConfirmAsync(page, "Restore the original?", $"RemedyOs puts back the value Windows had before this tweak.{(isChanged ? " Something else changed it in the meantime, and restoring overwrites that change too." : "")}", "Restore")) await state.RestoreAsync([id]);
+    }
+
+    /// <summary>Asks for the name of a profile until it is a usable one. Null when the user cancelled.</summary>
+    public static Task<string?> AskNameAsync(FrameworkElement page, ProfileStore store, string title, string name, string? except = null) =>
+        AskTextAsync(page, title, name, ProfileStore.MaxName, text => store.Refuse(text, except), "Save", "NewProfileName");
+
+    /// <summary>Asks for a short text. The button only works while there is nothing wrong with it.</summary>
+    /// <param name="refuse">What is wrong with a text, or null.</param>
+    public static async Task<string?> AskTextAsync(FrameworkElement page, string title, string text, int longest, Func<string, string?> refuse, string button, string id = "NewName")
+    {
+        var box = new TextBox { Text = text, MaxLength = longest, SelectionStart = text.Length };
+        AutomationProperties.SetAutomationId(box, id);
+        AutomationProperties.SetName(box, title);
+        var problem = Secondary("");
+        AutomationProperties.SetLiveSetting(problem, Microsoft.UI.Xaml.Automation.Peers.AutomationLiveSetting.Polite);
+        var dialog = new ContentDialog { Title = title, Content = new StackPanel { Spacing = 8, Children = { box, problem } }, PrimaryButtonText = button };
+        void Check() { problem.Text = refuse(box.Text) ?? ""; dialog.IsPrimaryButtonEnabled = problem.Text.Length == 0; }
+        box.TextChanged += (_, _) => Check();
+        Check();
+        return await AskAsync(page, dialog) ? box.Text.Trim() : null;
     }
 
     // ---------- Services, tasks, registry values and so on ----------
 
     /// <summary>A state in words, for people.</summary>
-    public static string Show(ItemKind kind, string? value)
+    /// <param name="target">Tells which power setting it is. Without it, its number is shown.</param>
+    public static string Show(ItemKind kind, string? value, string? target = null)
     {
         if (value is null) return "not there";
+        if (kind == ItemKind.ActivePlan && Guid.TryParse(value, out var plan)) return App.Get<AppState>().System.Power.NameOf(plan);
+        if (kind == ItemKind.PowerSetting && target is not null && uint.TryParse(value, out var number) && PowerSettingHandler.TryParse(target, out _, out var setting, out _)
+            && App.Get<AppState>().System.Power.Settings().FirstOrDefault(s => s.Id == setting) is { } info) return PowerWorkspace.Show(info, PowerWorkspace.FindNote(setting.Setting), number);
         if (kind == ItemKind.PageFile) return PageFileHandler.Describe(value);
         if (kind == ItemKind.RegistryKey) return "there";
         if (kind == ItemKind.RegistryValue && RegFile.DecodeState(value) is { } data) return ItemEngine.Show($"{RegistryBrowser.TypeName(data.Kind)}: {RegistryBrowser.Describe(data)}");
@@ -170,9 +228,9 @@ internal static class Ui
             return false;
         }
         var machine = work.Any(w => items.ScopeOf(w.Change) == SettingScope.Machine);
-        var lines = work.Select(w => new ReviewLine(w.Change.Label, $"{Show(w.Change.Kind, w.Now)}  →  {Show(w.Change.Kind, w.Change.Value)}")).Concat(refused.Select(r => new ReviewLine(r.Change.Label, $"Left out. {r.Problem}")));
+        var lines = work.Select(w => new ReviewLine(w.Change.Label, $"{Show(w.Change.Kind, w.Now, w.Change.Target)}  →  {Show(w.Change.Kind, w.Change.Value, w.Change.Target)}")).Concat(refused.Select(r => new ReviewLine(r.Change.Label, $"Left out. {r.Problem}")));
         var point = RestorePointChoice.For(machine, risk is not null);
-        if (!await ReviewAsync(page, title, lines, $"{footer}{(footer.Length > 0 ? "\n" : "")}{(machine ? "Windows may ask for administrator rights." : "No administrator rights needed.")} The original states are saved first, and you can put them back on the Recovery page.", "Change", risk, point: point)) return false;
+        if (!await ReviewAsync(page, title, lines, $"{footer}{(footer.Length > 0 ? "\n" : "")}{(machine ? "Windows may ask for administrator rights." : "No administrator rights needed.")} The original states are saved first, and you can put them back on the Backup & Recovery page.", "Change", risk, point: point)) return false;
         await state.ApplyItemsAsync([.. work.Select(w => w.Change)], point?.IsWanted == true);
         return true;
     }
@@ -181,7 +239,7 @@ internal static class Ui
     {
         if (state.IsBusy) return false;
         var changed = await Task.Run(() => state.System.Manage.Items.Changed().Where(c => ids.Contains(c.Id)).ToList());
-        if (changed.Count == 0 || !await ReviewAsync(page, $"Restore {changed.Count} original state{(changed.Count == 1 ? "" : "s")}?", changed.Select(c => new ReviewLine(c.Label, $"{Show(c.Id.Kind, c.Current)}  →  {Show(c.Id.Kind, c.Original)}")),
+        if (changed.Count == 0 || !await ReviewAsync(page, $"Restore {changed.Count} original state{(changed.Count == 1 ? "" : "s")}?", changed.Select(c => new ReviewLine(c.Label, $"{Show(c.Id.Kind, c.Current, c.Id.Target)}  →  {Show(c.Id.Kind, c.Original, c.Id.Target)}")),
             changed.Any(c => c.Scope == SettingScope.Machine) ? "Windows may ask for administrator rights." : "No administrator rights needed.", "Restore")) return false;
         await state.RestoreItemsAsync(ids);
         return true;
@@ -191,6 +249,14 @@ internal static class Ui
 
     /// <summary>Opens a page of Windows Settings, a folder or a web page that RemedyOs itself chose.</summary>
     public static void Open(string target) => Process.Start(new ProcessStartInfo(target) { UseShellExecute = true })?.Dispose();
+
+    /// <summary>Opens the folder of a file with the file selected.</summary>
+    public static void ShowInExplorer(string file)
+    {
+        if (!File.Exists(file)) { App.Get<AppState>().Notify(NoticeKind.Info, "The file is not there any more", file); return; }
+        // A path cannot contain quotation marks, so it stays one argument
+        Process.Start(new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"), $"/select,\"{file}\"") { UseShellExecute = false })?.Dispose();
+    }
 
     public static void OpenFolder(string folder) { Directory.CreateDirectory(folder); Open(folder); }
 

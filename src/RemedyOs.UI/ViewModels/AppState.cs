@@ -31,7 +31,7 @@ public sealed partial class AppState(RemedyOsSystem system, ChangeCoordinator ch
 
     public Task LoadAsync() => RunAsync("Could not read this PC", async () =>
     {
-        Context = await system.DetectAsync(settings.Games);
+        Context = await system.DetectAsync(settings.Games, settings.GamePrograms);
         await RefreshAsync();
     });
 

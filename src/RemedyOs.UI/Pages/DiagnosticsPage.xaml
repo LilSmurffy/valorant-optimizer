@@ -1,0 +1,80 @@
+<Page x:Class="RemedyOs.UI.Pages.DiagnosticsPage" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:RemedyOs.UI.ViewModels" xmlns:c="using:RemedyOs.UI.Controls" xmlns:local="using:RemedyOs.UI.Pages">
+  <Page.Resources>
+    <DataTemplate x:Key="Plain" x:DataType="vm:PlainRow">
+      <StackPanel Margin="0,4"><TextBlock Text="{x:Bind Title}" TextWrapping="Wrap" /><TextBlock Text="{x:Bind Detail}" Style="{StaticResource Secondary}" /></StackPanel>
+    </DataTemplate>
+  </Page.Resources>
+  <ScrollViewer Style="{StaticResource PageScroll}">
+    <Grid Padding="32,20,32,32">
+      <StackPanel Spacing="12" MaxWidth="{StaticResource PageMaxWidth}">
+        <Grid ColumnSpacing="8">
+          <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+          <TextBlock Text="System Diagnostics" Style="{StaticResource PageTitle}" />
+          <Button Grid.Column="1" Content="Save a report" Click="OnReport" VerticalAlignment="Center" ToolTipService.ToolTip="One text file for somebody who helps you. Nothing is sent." AutomationProperties.AutomationId="SaveReport" />
+          <Button Grid.Column="2" Content="Look again" Click="OnReload" VerticalAlignment="Center" AutomationProperties.AutomationId="DiagnosticsReload" />
+        </Grid>
+        <TextBlock Text="What Windows wrote down itself when something went wrong. RemedyOs only reads it, and sends nothing anywhere." Style="{StaticResource Secondary}" />
+        <TextBlock Text="{x:Bind Model.Summary, Mode=OneWay}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="DiagnosticsSummary" />
+        <ProgressBar IsIndeterminate="{x:Bind Model.IsLoading, Mode=OneWay}" Visibility="{x:Bind Model.IsLoading, Mode=OneWay}" AutomationProperties.Name="Reading" />
+        <c:Skeleton Rows="4" IsActive="{x:Bind Model.IsFirstLoad, Mode=OneWay}" />
+
+        <Border Style="{StaticResource Card}" Visibility="{x:Bind Model.HasProblems, Mode=OneWay}">
+          <StackPanel Spacing="12">
+            <ComboBox Header="Show" ItemsSource="{x:Bind Model.Filters, Mode=OneWay}" SelectedItem="{x:Bind Model.Filter, Mode=TwoWay}" MinWidth="260" AutomationProperties.AutomationId="ProblemFilter" />
+            <ListView ItemsSource="{x:Bind Model.Problems, Mode=OneWay}" SelectionMode="None" MaxHeight="420" AutomationProperties.Name="Problems" AutomationProperties.AutomationId="Problems">
+              <ListView.ItemContainerStyle><Style TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}"><Setter Property="HorizontalContentAlignment" Value="Stretch" /><Setter Property="Padding" Value="4,0,16,0" /></Style></ListView.ItemContainerStyle>
+              <ListView.ItemTemplate>
+                <DataTemplate x:DataType="vm:ProblemRow">
+                  <Grid ColumnSpacing="14" Padding="0,8">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                    <FontIcon Glyph="{x:Bind Glyph}" FontSize="16" VerticalAlignment="Top" Margin="0,2,0,0" Foreground="{x:Bind local:Ui.HealthBrush(State)}" />
+                    <StackPanel Grid.Column="1"><TextBlock Text="{x:Bind Title}" TextWrapping="Wrap" /><TextBlock Text="{x:Bind Detail}" Style="{StaticResource Secondary}" /></StackPanel>
+                    <TextBlock Grid.Column="2" Text="{x:Bind Time}" Style="{StaticResource Secondary}" />
+                  </Grid>
+                </DataTemplate>
+              </ListView.ItemTemplate>
+            </ListView>
+            <HyperlinkButton Content="What the stop codes of Windows mean" NavigateUri="https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-code-reference2" Padding="0" />
+          </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource Card}">
+          <StackPanel Spacing="8">
+            <TextBlock Text="How long Windows takes to start" Style="{StaticResource BodyStrongTextBlockStyle}" />
+            <TextBlock Text="{x:Bind Model.StartsText, Mode=OneWay}" TextWrapping="Wrap" AutomationProperties.AutomationId="StartTimesText" />
+            <c:LineChart Data="{x:Bind Model.Starts, Mode=OneWay}" Height="180" Visibility="{x:Bind local:BenchmarkPage.IsThere(Model.Starts), Mode=OneWay}" AutomationProperties.AutomationId="StartsChart" />
+            <TextBlock Text="What slowed it down" Margin="0,8,0,0" />
+            <TextBlock Text="{x:Bind Model.SlowText, Mode=OneWay}" Style="{StaticResource Secondary}" AutomationProperties.AutomationId="SlowText" />
+            <ItemsControl ItemsSource="{x:Bind Model.Slow, Mode=OneWay}" ItemTemplate="{StaticResource Plain}" IsTabStop="False" />
+          </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource Card}">
+          <StackPanel Spacing="8">
+            <TextBlock Text="Programs that Windows holds up" Style="{StaticResource BodyStrongTextBlockStyle}" />
+            <TextBlock Text="{x:Bind Model.HeldUpText, Mode=OneWay}" Style="{StaticResource Secondary}" AutomationProperties.AutomationId="HeldUpText" />
+            <ItemsControl ItemsSource="{x:Bind Model.HeldUp, Mode=OneWay}" ItemTemplate="{StaticResource Plain}" IsTabStop="False" />
+          </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource Card}">
+          <StackPanel Spacing="8">
+            <TextBlock Text="Files written at a crash" Style="{StaticResource BodyStrongTextBlockStyle}" />
+            <TextBlock Text="{x:Bind Model.FilesText, Mode=OneWay}" Style="{StaticResource Secondary}" AutomationProperties.AutomationId="CrashFilesText" />
+            <ItemsControl ItemsSource="{x:Bind Model.Files, Mode=OneWay}" IsTabStop="False">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:CrashFileRow">
+                  <Grid ColumnSpacing="12" Margin="0,4">
+                    <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                    <StackPanel><TextBlock Text="{x:Bind Name}" TextWrapping="Wrap" /><TextBlock Text="{x:Bind Detail}" Style="{StaticResource Secondary}" /></StackPanel>
+                    <Button Grid.Column="1" Content="Show in folder" Tag="{x:Bind}" Click="OnFile" VerticalAlignment="Center" AutomationProperties.Name="{x:Bind ShowName}" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </Grid>
+  </ScrollViewer>
+</Page>

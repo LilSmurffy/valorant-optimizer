@@ -15,8 +15,8 @@ public sealed partial class DashboardPage : Page
     public DashboardPage() => InitializeComponent();
     protected override void OnNavigatedTo(NavigationEventArgs e) => App.Get<MonitorService>().Want(this, true);
     protected override void OnNavigatedFrom(NavigationEventArgs e) => App.Get<MonitorService>().Want(this, false);
-    private void OnOptimize(object sender, RoutedEventArgs e) => App.Window.GoTo("Optimize");
-    private void OnRecovery(object sender, RoutedEventArgs e) => App.Window.GoTo("Recovery");
+    private void OnOpen(object sender, RoutedEventArgs e) => App.Window.GoTo((string)((Button)sender).Tag);
+    private void OnReload(object sender, RoutedEventArgs e) => Ui.Run(App.Get<AppState>().LoadAsync);
 }
 
 public sealed partial class OptimizePage : Page
@@ -29,8 +29,26 @@ public sealed partial class OptimizePage : Page
     protected override void OnNavigatedFrom(NavigationEventArgs e) => Model.PropertyChanged -= OnModelChanged;
     private void OnModelChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) { if (e.PropertyName == nameof(Model.Profile)) ShowProfile(); }
 
-    private void ShowProfile() => Profiles.SelectedItem = Profiles.Items.First(i => (string)i.Tag == Model.Profile.ToString());
-    private void OnProfile(SelectorBar sender, SelectorBarSelectionChangedEventArgs e) { if (sender.SelectedItem?.Tag is string tag) Model.Choose(Enum.Parse<Profile>(tag)); }
+    /// <summary>After a tick by hand the bar moves to Custom, but the list stays as it is.</summary>
+    private void ShowProfile()
+    {
+        _isShowing = true;
+        ProfileBar.SelectedItem = ProfileBar.Items.First(i => (string)i.Tag == Model.Profile.ToString());
+        _isShowing = false;
+    }
+
+    private bool _isShowing;
+    private void OnProfile(SelectorBar sender, SelectorBarSelectionChangedEventArgs e) { if (!_isShowing && sender.SelectedItem?.Tag is string tag) Model.Choose(Enum.Parse<Profile>(tag)); }
+    private void OnShowAll(object sender, RoutedEventArgs e) => Model.ShowAll();
+
+    private void OnSave(object sender, RoutedEventArgs e) => Ui.Run(async () =>
+    {
+        var profiles = App.Get<ProfileManagerViewModel>();
+        // What is set already belongs to the choice as well, although it has no box to tick
+        string[] ids = [.. Model.SelectedIds.Union(Model.State.Audit.Where(t => t.Condition == TweakCondition.Applied).Select(t => t.Id))];
+        if (ids.Length == 0) { Model.State.Notify(NoticeKind.Info, "Nothing to save", "Tick some tweaks first."); return; }
+        if (await Ui.AskNameAsync(this, profiles.Store, "Save this choice as a profile", profiles.Store.FreeName(Model.OpenedName ?? "My profile")) is { } name) await profiles.AddAsync(name, ids);
+    });
 }
 
 public sealed partial class RecoveryPage : Page
@@ -102,11 +120,23 @@ public sealed partial class SettingsPage : Page
     public SettingsPage() => InitializeComponent();
     private void OnOpenLogs(object sender, RoutedEventArgs e) => Ui.Run(() => { Model.OpenLogs(); return Task.CompletedTask; });
     private void OnCheckUpdates(object sender, RoutedEventArgs e) => Ui.Run(() => Model.CheckUpdatesAsync(quiet: false));
-    private void OnExportProfile(object sender, RoutedEventArgs e) => Ui.Run(Model.ExportProfileAsync);
-    private void OnImportProfile(object sender, RoutedEventArgs e) => Ui.Run(async () =>
+}
+
+public sealed partial class AboutPage : Page
+{
+    public SettingsViewModel Model { get; } = App.Get<SettingsViewModel>();
+    public AboutPage() => InitializeComponent();
+}
+
+public sealed partial class HistoryPage : Page
+{
+    public ChangeHistoryViewModel Model { get; } = App.Get<ChangeHistoryViewModel>();
+    public HistoryPage() => InitializeComponent();
+
+    private void OnRestore(object sender, RoutedEventArgs e) => Ui.Run(async () =>
     {
-        if (await Ui.PickFileAsync(".json") is not { } file) return;
-        App.Window.GoTo("Optimize");
-        Model.ImportProfile(file);
+        var drift = ((DriftRow)((Button)sender).Tag).Drift;
+        if (drift.TweakId is { } id) await Ui.RestoreAsync(this, Model.State, id);
+        else if (drift.Item is { } item) await Ui.RestoreItemsAsync(this, Model.State, [item]);
     });
 }

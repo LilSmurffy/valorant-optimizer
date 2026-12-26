@@ -3,7 +3,7 @@
     <Grid MaxWidth="{StaticResource PageMaxWidth}" RowSpacing="8">
       <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
       <StackPanel>
-        <TextBlock Text="Registry" Style="{StaticResource PageTitle}" />
+        <TextBlock Text="Registry Tools" Style="{StaticResource PageTitle}" />
         <TextBlock Text="Every change shows the old and the new value first, and the original is saved. Places that belong to security, updates or anti-cheat can only be read. There is no registry cleaner here, because those do not make Windows faster." Style="{StaticResource Secondary}" />
       </StackPanel>
       <Grid Grid.Row="1" ColumnSpacing="8">

@@ -15,8 +15,8 @@ dotnet build RemedyOs.slnx -c Release
 | Command | What it does | Time |
 | --- | --- | --- |
 | `dotnet test --project tests/RemedyOs.Tests -c Release` | Engine, recovery, rules, detection, import. Uses made-up PCs and in-memory settings | 10 s |
-| `.\tests\ui\Run-Tests.ps1` | Uses every page of the real app, in the sandbox. Runs on invisible desktops, so you can keep using the PC. `-Tests Apps,Games` runs only some parts | 5 min |
-| `.\tests\ui\Run-Tests.ps1 -Tests AllBenchmarks` | Presses "Run all tests" on the Benchmark page. Puts full load on the processor and the graphics chips, so not while a game runs | 2 min |
+| `.\tests\ui\Run-Tests.ps1` | Uses every page of the real app, in the sandbox. Runs on invisible desktops, so you can keep using the PC. `-Tests Apps,Games` runs only some parts | 10 min |
+| `.\tests\ui\Run-Tests.ps1 -Tests AllBenchmarks` | Presses "Run all tests" in the Benchmark Lab. Puts full load on the processor and the graphics chips, so not while a game runs | 2 min |
 | `.\tests\ui\Test-Frames.ps1` | Checks the frame times against a program with a known pace. Needs an administrator terminal | 15 s |
 | `.\tests\Test-Installer.ps1 -Msi <file>` | Reads and unpacks an installer, and compares every file with the build. Installs nothing | 10 s |
 | `.\tests\Test-Docs.ps1` | Links between the documents | 1 s |
@@ -77,6 +77,9 @@ After changing `catalog.json`, run `.\build\New-TweakList.ps1`. It writes [TWEAK
 
 ARM64 may fail there without stopping the rest, because it was never tried on a real PC. The other window tests do not run on GitHub.
 
+When the app crashes in a window test, the output names a memory dump in the temporary folder. It can hold private things of that PC, so
+look at it there and do not share it. With `-Screenshots`, a failed step also leaves a picture.
+
 ## Measure
 
 ```powershell
@@ -84,9 +87,11 @@ powershell -ExecutionPolicy Bypass -File tests\ui\Measure-App.ps1 -Exe artifacts
 ```
 
 The script needs Windows PowerShell, which is why the command names it. Always measure the packaged build and close other
-programs first. Put new numbers in the README together with the PC they came from.
+programs first. Put new numbers in [BENCHMARKS.md](BENCHMARKS.md) together with the PC they came from.
 
 ## Projects
+
+How they work together is in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 | Project | Contains |
 | --- | --- |
@@ -96,7 +101,8 @@ programs first. Put new numbers in the README together with the PC they came fro
 | `RemedyOs.Gaming` | Game detection, Valorant logs |
 | `RemedyOs.Recovery` | Saved originals, history, import and export |
 | `RemedyOs.Management` | Services, tasks, startup, features, apps, network, storage, page file, snapshots, restore points |
-| `RemedyOs.Optimization` | `catalog.json`, rules, the engine, game sessions, advice |
+| `RemedyOs.Optimization` | `catalog.json`, rules, the engine, profiles, game sessions |
+| `RemedyOs.Diagnostics` | Health, recommendations, Bad Tweak Detector, snapshots of measurements, crashes |
 | `RemedyOs.Benchmark` | Synthetic tests, frame times, comparisons |
 | `RemedyOs.CLI` | `remedyos-cli.exe`, which is also the helper with administrator rights |
 | `RemedyOs.UI` | The WinUI 3 app |

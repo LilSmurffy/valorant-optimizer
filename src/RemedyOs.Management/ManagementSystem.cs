@@ -13,21 +13,26 @@ public sealed class ManagementSystem
     public AppManager Apps { get; }
     public StartupHandler Startup { get; }
     public RegistryBrowser Registry { get; }
+    public IPowerPlans Power { get; }
     /// <summary>The registry values that belong in a snapshot: those the tweaks can change.</summary>
     public IReadOnlyList<(RegistryAddress Address, string Label)> Watched { get; init; } = [];
 
     /// <param name="overlay">The registry in memory, in the sandbox only.</param>
-    public ManagementSystem(IRegistry registry, OverlayRegistry? overlay, StateStore machine, StateStore user, IChangeLock changeLock, TimeProvider clock)
+    /// <param name="power">Already in memory in the sandbox, like the registry.</param>
+    public ManagementSystem(IRegistry registry, OverlayRegistry? overlay, IPowerPlans power, StateStore machine, StateStore user, IChangeLock changeLock, TimeProvider clock)
     {
         IItemHandler Safe(IItemHandler handler) => overlay is null ? handler : new OverlayHandler(handler);
         // These three write through the registry given, which is already in memory in the sandbox
         Startup = new StartupHandler(registry);
+        Power = power;
         var keys = Safe(new RegistryKeyHandler());
         Items = new ItemEngine(new Dictionary<ItemKind, IItemHandler>
         {
             [ItemKind.Startup] = Startup, [ItemKind.RegistryValue] = new RegistryValueHandler(registry), [ItemKind.PageFile] = new PageFileHandler(registry),
             [ItemKind.RegistryKey] = keys, [ItemKind.Service] = Safe(new ServiceHandler()), [ItemKind.Task] = Safe(new TaskHandler()),
             [ItemKind.Feature] = Safe(new FeatureHandler()), [ItemKind.Provisioned] = Safe(new ProvisionedHandler()), [ItemKind.Dns] = Safe(new DnsHandler()),
+            [ItemKind.PowerSetting] = new PowerSettingHandler(power), [ItemKind.PowerPlan] = new PowerPlanHandler(power), [ItemKind.ActivePlan] = new ActivePlanHandler(power),
+            [ItemKind.BootOption] = Safe(new BootOptionHandler(new WindowsBootOptions())),
         }, machine, user, changeLock, clock);
         Apps = new AppManager(overlay is null ? new WindowsAppPackages() : new SandboxAppPackages(new WindowsAppPackages()), user, changeLock, clock);
         Registry = new RegistryBrowser(overlay, keys as OverlayHandler);

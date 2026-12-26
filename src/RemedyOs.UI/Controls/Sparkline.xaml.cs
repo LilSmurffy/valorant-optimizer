@@ -33,10 +33,7 @@ public sealed partial class Sparkline : UserControl
         if (History is not { Samples.Count: > 0 } history || ActualWidth <= 0 || ActualHeight <= 0) return;
         AutomationProperties.SetName(this, history.Describe());
 
-        var stroke = (Brush)Application.Current.Resources["PulseBrush"];
-        var fill = (Brush)Application.Current.Resources["PulseFillBrush"];
-        if (Resolve("PulseBrush") is { } s) stroke = s;
-        if (Resolve("PulseFillBrush") is { } f) fill = f;
+        var (stroke, fill) = (Look.Brush(this, "PulseBrush"), Look.Brush(this, "PulseFillBrush"));
         var run = new List<Point>();
         for (var i = 0; i <= history.Samples.Count; i++)
         {
@@ -54,12 +51,6 @@ public sealed partial class Sparkline : UserControl
             run.Clear();
         }
         UpdateReadout();
-    }
-
-    private Brush? Resolve(string key)
-    {
-        var theme = ActualTheme == ElementTheme.Light ? "Light" : "Default";
-        return Application.Current.Resources.ThemeDictionaries[theme] is ResourceDictionary d && d.TryGetValue(key, out var value) ? value as Brush : null;
     }
 
     private void UpdateReadout()

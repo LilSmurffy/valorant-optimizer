@@ -12,18 +12,20 @@ How to get your own settings back, from the easy case to a PC that no longer sta
 | **Recovery files** | `Documents\RemedyOs` | When you choose Export |
 | **Snapshots** | `Documents\RemedyOs\Snapshots` | When you choose Take a snapshot |
 | Your **power plan** as a file | `Documents\RemedyOs` | When you choose Save my power plan |
-| **Restore point** | Windows | When you ask for it, on the Recovery page or in a review |
+| **Restore point** | Windows | When you ask for it, on the page Backup & Recovery or in a review |
 
-The original of a setting is saved once and never overwritten. It is on the drive before the setting changes, so a power
+The original of a setting is saved once and never overwritten. Since version 4, each record carries a checksum, so that damage is noticed. It is on the drive before the setting changes, so a power
 cut in between does not lose it. Uninstalling or deleting RemedyOs does not remove the originals.
 
-**Good habit:** choose **Recovery > Export** after bigger changes, and keep a copy on another drive.
+**Good habit:** choose **Backup & Recovery > Export** after bigger changes, and keep a copy on another drive.
 
 ## RemedyOs still starts
 
-Open **Recovery**.
+Open **Backup & Recovery**.
 
-- **One thing:** press Restore next to it. Tweaks are restored on the page where you applied them.
+- **One thing:** press Restore next to it. Tweaks are restored on the page where you applied them, single power settings on the page
+  Power Management.
+- **One click:** Change History shows every click with all its parts, and what something else changed since.
 - **Everything:** press Restore everything.
 - **Back to a day:** choose a snapshot and press Compare with Windows. You see each difference before anything changes.
   This also takes back what Windows and other programs changed since then.
@@ -43,7 +45,7 @@ installer, that is `cd "$env:ProgramFiles\RemedyOs"`:
 
 ## "Saved originals are damaged"
 
-RemedyOs then changes nothing there, because it could mistake changed values for the originals. The Recovery page shows
+RemedyOs then changes nothing there, because it could mistake changed values for the originals. The page Backup & Recovery shows
 **Repair**, and `.\remedyos-cli.exe repair` does the same:
 
 1. The damaged record is kept under another name, `State.damaged-<time>`.
@@ -57,7 +59,7 @@ newer version.
 
 For example after cleaning tools or a new user account. If you have a recovery file:
 
-- In the app: **Recovery > Recovery files > Import**
+- In the app: **Backup & Recovery > Recovery files > Import**
 - On the command line: `.\remedyos-cli.exe import-recovery --file <file>`
 
 Choose the `.json` file. Backups of Valorant Optimizer work too. You see the list first. Importing changes no setting: it
@@ -100,11 +102,12 @@ alone.
 
 - Deleted temporary files, and an emptied Recycle Bin
 - Data of a removed app, and removed apps that Windows no longer has files for
+- The snapshots of Recall, if you switch Recall off for good
 
 RemedyOs says so before it does one of these.
 
 ## What was tried
 
-Single restores were tried on a real Windows. Repair, import, "Restore everything" and going back to a snapshot were
+Single restores were tried on a real Windows with version 3, and none yet with version 4. Repair, import, "Restore everything" and going back to a snapshot were
 tried with automatic tests in memory only. Importing a power plan, Safe Mode and System Restore were **not** tried. See
-the [roadmap](../ROADMAP.md).
+the [test results](TEST-RESULTS.md).

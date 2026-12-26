@@ -4,15 +4,26 @@
     <ScrollViewer Style="{StaticResource PageScroll}">
       <Grid Padding="32,20,32,32">
       <StackPanel Spacing="8" MaxWidth="{StaticResource PageMaxWidth}">
-        <TextBlock Text="Optimize" Style="{StaticResource PageTitle}" />
-        <TextBlock Text="Chosen for this PC. You see every change before it happens, and each one can be undone. More choices are on the Privacy and Graphics pages." Style="{StaticResource Secondary}" />
-        <SelectorBar x:Name="Profiles" SelectionChanged="OnProfile" Margin="-12,4,0,0" AutomationProperties.Name="Profile">
-          <SelectorBarItem Text="Balanced" Tag="Balanced" AutomationProperties.AutomationId="ProfileBalanced" />
-          <SelectorBarItem Text="Gaming" Tag="Gaming" AutomationProperties.AutomationId="ProfileGaming" />
-          <SelectorBarItem Text="Aggressive" Tag="Aggressive" AutomationProperties.AutomationId="ProfileAggressive" />
-          <SelectorBarItem Text="Custom" Tag="Custom" AutomationProperties.AutomationId="ProfileCustom" />
-        </SelectorBar>
-        <TextBlock Text="{x:Bind Model.ProfileText, Mode=OneWay}" Style="{StaticResource Secondary}" />
+        <TextBlock Text="Smart Optimize" Style="{StaticResource PageTitle}" />
+        <TextBlock Text="Chosen for this PC. You see every change before it happens, and each one can be undone. A profile lists only what fits this PC; Tweak Explorer has everything." Style="{StaticResource Secondary}" />
+        <ScrollViewer HorizontalScrollMode="Auto" HorizontalScrollBarVisibility="Auto" VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled" IsTabStop="False" Margin="-12,4,0,0">
+          <SelectorBar x:Name="ProfileBar" SelectionChanged="OnProfile" AutomationProperties.Name="Profile">
+            <SelectorBarItem Text="Balanced" Tag="Balanced" AutomationProperties.AutomationId="ProfileBalanced" />
+            <SelectorBarItem Text="Gaming" Tag="Gaming" AutomationProperties.AutomationId="ProfileGaming" />
+            <SelectorBarItem Text="Competitive" Tag="Competitive" AutomationProperties.AutomationId="ProfileCompetitive" />
+            <SelectorBarItem Text="Performance" Tag="Performance" AutomationProperties.AutomationId="ProfilePerformance" />
+            <SelectorBarItem Text="Battery Saver" Tag="BatterySaver" AutomationProperties.AutomationId="ProfileBatterySaver" />
+            <SelectorBarItem Text="Privacy" Tag="Privacy" AutomationProperties.AutomationId="ProfilePrivacy" />
+            <SelectorBarItem Text="Minimal" Tag="Minimal" AutomationProperties.AutomationId="ProfileMinimal" />
+            <SelectorBarItem Text="Custom" Tag="Custom" AutomationProperties.AutomationId="ProfileCustom" />
+          </SelectorBar>
+        </ScrollViewer>
+        <Grid ColumnSpacing="8">
+          <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+          <TextBlock Text="{x:Bind Model.ProfileText, Mode=OneWay}" Style="{StaticResource Secondary}" VerticalAlignment="Center" />
+          <HyperlinkButton Grid.Column="1" Content="Show every tweak" Click="OnShowAll" Visibility="{x:Bind Model.CanShowAll, Mode=OneWay}" AutomationProperties.AutomationId="ShowAll" />
+          <Button Grid.Column="2" Content="Save as a profile" Click="OnSave" AutomationProperties.AutomationId="SaveProfile" />
+        </Grid>
 
         <c:TweakList Model="{x:Bind Model}" />
       </StackPanel></Grid>

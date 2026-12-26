@@ -8,7 +8,13 @@ public static class Switch { public const string On = "Enabled", Off = "Disabled
 
 /// <param name="Source">Where Windows keeps the entry, in words.</param>
 /// <param name="Protected">Why it cannot be switched here, or null.</param>
-public sealed record StartupEntry(string Target, string Name, string Command, string Source, bool IsEnabled, SettingScope Scope, string? Protected);
+public sealed record StartupEntry(string Target, string Name, string Command, string Source, bool IsEnabled, SettingScope Scope, string? Protected)
+{
+    public ProgramFile File { get; init; } = ProgramFile.Unknown;
+    /// <summary>What it has used since it started, or null when it does not run now or cannot be measured.</summary>
+    public RunningUse? Use { get; init; }
+    public bool IsStoreApp => Target.StartsWith(@"app\", StringComparison.Ordinal);
+}
 
 /// <summary>
 /// Programs that start when you sign in. Turned off the way Task Manager does it: the entry stays, and Windows is told
@@ -84,8 +90,16 @@ public sealed class StartupHandler(IRegistry registry) : IItemHandler
     public IReadOnlyList<StartupEntry> List()
     {
         var list = new List<StartupEntry>();
-        void Add(string target, string name, string command, string source) =>
-            list.Add(new(target, name, command, source, Read(target) != Switch.Off, ScopeOf(target), ProtectedSettings.FindStartup(target, command)));
+        var running = RunningUse.Read();
+        void Add(string target, string name, string command, string source)
+        {
+            // A shortcut that leads to something other than a file, such as a web page, is not a missing program
+            var file = target.StartsWith(@"app\", StringComparison.Ordinal) ? ProgramFile.Unknown
+                : target.StartsWith("folder", StringComparison.Ordinal) ? ProgramFiles.TargetOf(command) is { } leads ? ProgramFiles.Describe($"\"{leads}\"") : ProgramFile.Unknown
+                : ProgramFiles.Describe(command);
+            list.Add(new(target, name, command, source, Read(target) != Switch.Off, ScopeOf(target), ProtectedSettings.FindStartup(target, command))
+            { File = file, Use = file.Path is { } path ? running.GetValueOrDefault(path) : null });
+        }
         void Run(RegistryKey hive, string path, string place, string source)
         {
             using var key = hive.OpenSubKey(path);

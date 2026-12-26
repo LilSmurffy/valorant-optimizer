@@ -30,6 +30,8 @@ public sealed partial class CleanupRow(CleanupPlace place, Action changed) : Obs
 
 public sealed record FolderRow(string Path, string Name, string Size, double Percent, bool IsFolder, string Files);
 
+public sealed record FileRow(string Path, string Name, string Where, string Size);
+
 public sealed partial class StorageViewModel : ObservableObject
 {
     private CancellationTokenSource? _stop;
@@ -46,6 +48,8 @@ public sealed partial class StorageViewModel : ObservableObject
     [ObservableProperty] public partial IReadOnlyList<FolderRow> Folders { get; private set; } = [];
     [ObservableProperty] public partial bool IsMeasuring { get; private set; }
     [ObservableProperty] public partial string MeasureText { get; private set; } = "";
+    [ObservableProperty] public partial IReadOnlyList<FileRow> LargeFiles { get; private set; } = [];
+    [ObservableProperty] public partial IReadOnlyList<Fact> WindowsFiles { get; private set; } = [];
 
     public StorageViewModel(AppState state)
     {
@@ -72,6 +76,11 @@ public sealed partial class StorageViewModel : ObservableObject
             new("TRIM", trim ? "On. Windows tells SSDs which space is free, which keeps them fast." : "Off. SSDs get slower without it."),
         ];
         Advice = [.. StorageTools.Advice(volumes, found, trim).Select(a => new AdviceItemViewModel(new(Optimization.AdviceLevel.Important, a, "")))];
+        WindowsFiles = await Task.Run(() => (IReadOnlyList<Fact>)
+        [
+            .. StorageTools.WindowsFiles().Select(f => new Fact(f.Name, $"{(f.Bytes is { } b ? CleanupRow.Megabytes(b) : "Only administrators can see its size")}. {f.Why}")),
+            new("Storage Sense", StorageTools.IsStorageSenseOn() switch { true => "On. Windows removes old temporary files by itself.", false => "Off. Windows cleans up only when you ask it to.", _ => "Never set. Windows cleans up only when space runs low." }),
+        ]);
         await PreviewAsync();
     }
 
@@ -117,7 +126,7 @@ public sealed partial class StorageViewModel : ObservableObject
         folder = folder.Trim().Trim('"');
         if (!Path.IsPathFullyQualified(folder) || !Directory.Exists(folder)) { State.Notify(NoticeKind.Warning, "There is no such folder", folder); return; }
         using var stop = _stop = new CancellationTokenSource();
-        (IsMeasuring, Folder) = (true, folder);
+        (IsMeasuring, Folder, LargeFiles) = (true, folder, []);
         try
         {
             const int shown = 40;
@@ -126,6 +135,26 @@ public sealed partial class StorageViewModel : ObservableObject
             var total = Math.Max(1, sizes.Sum(s => s.Bytes));
             Folders = [.. sizes.Take(shown).Select(s => new FolderRow(s.Path, s.Name, CleanupRow.Megabytes(s.Bytes), 100.0 * s.Bytes / total, s.IsFolder, s.IsFolder ? $"{s.Files:N0} files" : "file"))];
             MeasureText = $"{CleanupRow.Megabytes(sizes.Sum(s => s.Bytes))} in total{(sizes.Count > shown ? $". The {shown} largest of {sizes.Count} are shown" : "")}. Folders that need administrator rights are left out.";
+        }
+        catch (OperationCanceledException) { MeasureText = "Stopped"; }
+        finally { (_stop, IsMeasuring) = (null, false); }
+    }
+
+    /// <summary>Only finds them. What happens with a file is decided in File Explorer.</summary>
+    public async Task FindLargeFilesAsync()
+    {
+        if (IsMeasuring) return;
+        var folder = Folder.Trim().Trim('"');
+        if (!Path.IsPathFullyQualified(folder) || !Directory.Exists(folder)) { State.Notify(NoticeKind.Warning, "There is no such folder", folder); return; }
+        using var stop = _stop = new CancellationTokenSource();
+        (IsMeasuring, Folder, Folders, LargeFiles) = (true, folder, [], []);
+        try
+        {
+            const int shown = 30;
+            var progress = new Progress<string>(text => { if (IsMeasuring) MeasureText = text; });
+            var files = await Task.Run(() => StorageTools.LargestFiles(folder, shown, progress, stop.Token));
+            LargeFiles = [.. files.Select(f => new FileRow(f.Path, Path.GetFileName(f.Path), $"{Path.GetDirectoryName(f.Path)}  ·  changed {f.Changed:d}", CleanupRow.Megabytes(f.Bytes)))];
+            MeasureText = files.Count == 0 ? "There are no files here that you can read." : $"The {files.Count} largest files in this folder and below. RemedyOs does not delete them. Games and programs need theirs: remove those in Windows Settings instead.";
         }
         catch (OperationCanceledException) { MeasureText = "Stopped"; }
         finally { (_stop, IsMeasuring) = (null, false); }

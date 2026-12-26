@@ -17,9 +17,25 @@ public sealed record AddedGame(string Id, string Name, string Executable)
     }
 }
 
+/// <summary>What a session of one game does beside its tweaks.</summary>
+public sealed class GameSession
+{
+    /// <summary>A power plan for as long as the game runs.</summary>
+    public Guid? Plan { get; set; }
+    /// <summary>Programs that run in efficiency mode meanwhile, without ".exe".</summary>
+    public string[] Quiet { get; set; } = [];
+    /// <summary>Also measure the frames.</summary>
+    public bool Measure { get; set; }
+}
+
 public sealed class AppSettings
 {
     public AppTheme Theme { get; set; } = AppTheme.System;
+    /// <summary>A name from <see cref="Accents"/>.</summary>
+    public string Accent { get; set; } = Accents.Default;
+    /// <summary>No movement in the window, even when Windows allows it.</summary>
+    public bool ReduceMotion { get; set; }
+    public bool IsMenuOpen { get; set; } = true;
     public int RefreshSeconds { get; set; } = 2;
     public bool LoggingEnabled { get; set; } = true;
     /// <summary>Shows the registry page.</summary>
@@ -30,7 +46,12 @@ public sealed class AppSettings
     public List<AddedGame> Games { get; set; } = [];
     /// <summary>Which tweaks a game session uses, by game id. A game that is not listed uses what suits this PC.</summary>
     public Dictionary<string, string[]> GameProfiles { get; set; } = [];
+    public Dictionary<string, GameSession> GameSessions { get; set; } = [];
+    /// <summary>Which program is the game, where no launcher says so. By game id.</summary>
+    public Dictionary<string, string> GamePrograms { get; set; } = [];
     public List<string> RegistryBookmarks { get; set; } = [];
+    /// <summary>Recommendations the user does not want to see, by id.</summary>
+    public List<string> HiddenAdvice { get; set; } = [];
 }
 
 /// <summary>Preferences in %LOCALAPPDATA%\LilSmurffy\RemedyOs\settings.json. A damaged file falls back to defaults.</summary>
@@ -40,15 +61,16 @@ public sealed class SettingsStore(string folder)
     private readonly string _file = Path.Combine(folder, "settings.json");
 
     /// <summary>The sandbox has its own settings, so that trying things out there leaves the real ones alone.</summary>
-    /// <remarks>Tests point the sandbox somewhere else with REMEDYOS_SANDBOX_FOLDER, so that several can run at once.</remarks>
-    public static string FolderFor(bool sandbox) => !sandbox ? ProductInfo.UserDataFolder
-        : Environment.GetEnvironmentVariable("REMEDYOS_SANDBOX_FOLDER") is { Length: > 0 } folder && Path.IsPathFullyQualified(folder) ? folder : Path.Combine(ProductInfo.UserDataFolder, "Sandbox");
+    public static string FolderFor(bool sandbox) => !sandbox ? ProductInfo.UserDataFolder : TestFolder ?? Path.Combine(ProductInfo.UserDataFolder, "Sandbox");
+
+    /// <summary>Tests point the sandbox somewhere else with REMEDYOS_SANDBOX_FOLDER, so that several can run at once.</summary>
+    public static string? TestFolder => Environment.GetEnvironmentVariable("REMEDYOS_SANDBOX_FOLDER") is { Length: > 0 } folder && Path.IsPathFullyQualified(folder) ? folder : null;
 
     public AppSettings Load()
     {
         try
         {
-            var settings = File.Exists(_file) ? JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(_file), Json) ?? new() : new();
+            var settings = WholeFile.Read(_file) is { } text ? JsonSerializer.Deserialize<AppSettings>(text, Json) ?? new() : new();
             return Check(settings);
         }
         catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException) { return new(); }
@@ -58,18 +80,21 @@ public sealed class SettingsStore(string folder)
     {
         settings.RefreshSeconds = Math.Clamp(settings.RefreshSeconds, 1, 30);
         settings.StartPage ??= "Dashboard";
+        if (settings.Accent != Accents.Windows && (settings.Accent is null || !Accents.Presets.ContainsKey(settings.Accent))) settings.Accent = Accents.Default;
         settings.Games ??= [];
         settings.GameProfiles ??= [];
         settings.RegistryBookmarks ??= [];
+        settings.GameSessions ??= [];
+        settings.GamePrograms ??= [];
+        foreach (var session in settings.GameSessions.Values.Where(s => s is not null)) session.Quiet ??= [];
+        foreach (var id in settings.GameSessions.Where(s => s.Value is null).Select(s => s.Key).ToList()) settings.GameSessions.Remove(id);
+        settings.HiddenAdvice ??= [];
         return settings;
     }
 
     public void Save(AppSettings settings)
     {
-        Directory.CreateDirectory(folder);
-        var temporary = _file + ".tmp";
-        File.WriteAllText(temporary, JsonSerializer.Serialize(settings, Json));
-        File.Move(temporary, _file, overwrite: true);
+        WholeFile.Write(_file, JsonSerializer.Serialize(settings, Json));
     }
 }
 

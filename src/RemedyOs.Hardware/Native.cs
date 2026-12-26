@@ -36,6 +36,39 @@ internal static class Native
         finally { Marshal.FreeHGlobal(buffer); }
     }
 
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool GetLogicalProcessorInformationEx(int relationship, nint buffer, ref uint length);
+
+    /// <summary>One entry for each third-level cache.</summary>
+    public static List<CacheGroup> CacheGroups()
+    {
+        const int relationCache = 2, thirdLevel = 3;
+        var list = new List<CacheGroup>();
+        uint length = 0;
+        GetLogicalProcessorInformationEx(relationCache, 0, ref length);
+        if (length == 0) return list;
+        var buffer = Marshal.AllocHGlobal((int)length);
+        try
+        {
+            if (!GetLogicalProcessorInformationEx(relationCache, buffer, ref length)) return list;
+            for (var at = 0; at < length;)
+            {
+                var size = Marshal.ReadInt32(buffer, at + 4);
+                if (size <= 0) break;
+                // CACHE_RELATIONSHIP starts at 8: Level at 8, CacheSize at 12, GroupCount at 38, then masks of 16 bytes each
+                if (Marshal.ReadByte(buffer, at + 8) == thirdLevel)
+                {
+                    var groups = Math.Max(1, (int)Marshal.ReadInt16(buffer, at + 38));
+                    var threads = Enumerable.Range(0, groups).Sum(g => System.Numerics.BitOperations.PopCount((ulong)Marshal.ReadInt64(buffer, at + 40 + g * 16)));
+                    list.Add(new((uint)Marshal.ReadInt32(buffer, at + 12), threads));
+                }
+                at += size;
+            }
+            return list;
+        }
+        finally { Marshal.FreeHGlobal(buffer); }
+    }
+
     // ---------- Displays ----------
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
