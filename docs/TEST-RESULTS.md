@@ -8,7 +8,7 @@ What was really run for 4.0.0-alpha.1, and what was not. All on 26 December 2026
 | --- | --- | --- |
 | **Unit tested** | Rules and calculations, with made-up PCs | All of the engine, detection rules, recovery, comparisons |
 | **Sandbox tested** | The real app on a real PC, changes only in memory | Every page, and applying and restoring all tweaks that fit that PC |
-| **Virtual machine tested** | Real changes on a PC that is thrown away | **Nothing of version 4 yet.** GitHub's virtual PCs ran the installer and basic window tests of 3.0.0-alpha.1 |
+| **Virtual machine tested** | Real changes on a PC that is thrown away | The installer, on new virtual PCs of GitHub. **No tweak and no other change of version 4 yet** |
 | **Physical hardware tested** | Real changes on a real PC | Seven changes with 3.0.0-alpha.1, see [the roadmap](../ROADMAP.md#tried-for-real). **None with version 4** |
 | **Untested** | | See the end of this page |
 
@@ -23,6 +23,7 @@ The PC: GIGABYTE G6 KF laptop, Core i7-13620H (6 fast and 4 efficient cores), RT
 | Window tests, 35 parts | All passed on the final x64 package. 34 parts with 171 steps in two halves, then the part that runs all eight benchmarks |
 | Frame times against a program with a known pace | Passed: 94.1 FPS measured, 94.5 real |
 | Installers for x64 and ARM64, read and unpacked, not installed | Passed: every file is the same as in the portable version, one shortcut, nothing else |
+| Installers for x64 and ARM64 on new virtual PCs of GitHub | Passed: install, basic window tests of the installed app in the sandbox, repair, remove. Saved originals and preferences stayed |
 | Checksums of the packages | Passed |
 | Links between documents | 84 of 84 are fine |
 | Build with all warnings as errors | x64 and ARM64 passed |
