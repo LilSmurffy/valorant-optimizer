@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Microsoft.UI.Composition.SystemBackdrops;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
@@ -49,9 +50,11 @@ public sealed partial class MainWindow : Window
             Look.IsClosed = true;
             Toasts.Clear();
             App.Get<MonitorService>().Dispose();
-            // WinUI would now take its objects apart while .NET may still release some of them on another thread. Rarely, that
-            // crashes inside WinUI. Everything is saved at this point, so the program ends here instead
-            Environment.Exit(0);
+            // Everything is saved at this point, so Windows ends the program here and at once. Both ordinary ways fail now and then:
+            // - WinUI takes its objects apart while .NET still releases some of them on another thread, and crashes
+            // - Environment.Exit stops all other threads first. WinUI's library then waits forever for something that never comes, and
+            //   the program stays in memory until the user signs out. Not even Task Manager can end it, because it counts as ending already
+            TerminateProcess(-1, 0);
         };
         AppWindow.Closing += OnClosing;
 
@@ -60,6 +63,9 @@ public sealed partial class MainWindow : Window
         _ = _state.LoadAsync();
         if (_settings.CheckUpdatesAtStart) Ui.Run(() => App.Get<SettingsViewModel>().CheckUpdatesAsync(quiet: true));
     }
+
+    /// <param name="process">-1 is this program.</param>
+    [DllImport("kernel32.dll")] private static extern bool TerminateProcess(nint process, uint exitCode);
 
     /// <summary>A game session has to put its settings back before the window goes away.</summary>
     private void OnClosing(AppWindow sender, AppWindowClosingEventArgs e)

@@ -423,10 +423,17 @@ public sealed class SandboxTests
     {
         var system = Create(out _);
         var snapshot = Snapshot.Take(system);
-        Assert.Empty(snapshot.Compare(system).Changes);
+        // The services and tasks are the real ones of this PC. What a second, untouched system sees as well was changed by Windows during the test
+        IEnumerable<(ItemChange Change, string? Now)> Changed()
+        {
+            var here = snapshot.Compare(system).Changes;
+            var byWindows = snapshot.Compare(Create(out _)).Changes.Select(c => c.Change.Id).ToHashSet();
+            return here.Where(c => !byWindows.Contains(c.Change.Id));
+        }
+        Assert.Empty(Changed());
         var service = snapshot.Items.First(i => i.Kind == ItemKind.Service && i.Value != ServiceHandler.Disabled);
         system.Items.Apply([service with { Value = ServiceHandler.Disabled }], SettingScope.Machine);
-        var found = Assert.Single(snapshot.Compare(system).Changes);
+        var found = Assert.Single(Changed());
         Assert.Equal((service.Target, service.Value, ServiceHandler.Disabled), (found.Change.Target, found.Change.Value, found.Now));
 
         var edited = snapshot with { Items = [new(ItemKind.RegistryValue, @"HKCU\Software\x\\y", "DWord|1", "x"), new(ItemKind.Service, "WinDefend", ServiceHandler.Disabled, "x")] };

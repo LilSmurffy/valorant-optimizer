@@ -422,10 +422,12 @@ public sealed class RecoverySystemTests
     {
         var snapshot = Snapshot.Take(_system.Manage);
         Assert.Contains(snapshot.Items, i => i.Kind == ItemKind.RegistryValue && RegFile.ParseTarget(i.Target).Equals(World.Scheduling));
-        Assert.Empty(snapshot.Compare(_system.Manage).Changes);
+        // The services and tasks are the real ones of this PC, and Windows may change one of them during the test
+        IEnumerable<(ItemChange Change, string? Now)> Changed(Snapshot from) => from.Compare(_system.Manage).Changes.Where(c => c.Change.Kind == ItemKind.RegistryValue);
+        Assert.Empty(Changed(snapshot));
         _system.Registry.Write(World.Scheduling, RegistryData.DWord(41));
-        Assert.Equal("DWord|41", Assert.Single(snapshot.Compare(_system.Manage).Changes).Now);
+        Assert.Equal("DWord|41", Assert.Single(Changed(snapshot)).Now);
         var edited = snapshot with { Items = [Set(Test, 1), .. snapshot.Items] };
-        Assert.Single(edited.Compare(_system.Manage).Changes);
+        Assert.Equal(World.Scheduling, RegFile.ParseTarget(Assert.Single(Changed(edited)).Change.Target));
     }
 }
