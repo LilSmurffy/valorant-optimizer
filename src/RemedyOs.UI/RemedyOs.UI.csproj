@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>RemedyOs</AssemblyName>
+    <RootNamespace>RemedyOs.UI</RootNamespace>
+    <TargetPlatformMinVersion>10.0.19041.0</TargetPlatformMinVersion>
+    <Platforms>x64;ARM64</Platforms>
+    <Platform Condition="'$(Platform)' == '' or '$(Platform)' == 'AnyCPU'">x64</Platform>
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">win-$(Platform.ToLowerInvariant())</RuntimeIdentifier>
+    <SelfContained Condition="'$(SelfContained)' == ''">false</SelfContained>
+    <UseWinUI>true</UseWinUI>
+    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <EnableMsixTooling>true</EnableMsixTooling>
+    <ApplicationIcon>..\..\assets\RemedyOs.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <ItemGroup>
+    <Content Include="..\..\assets\RemedyOs.ico" Link="Assets\RemedyOs.ico" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\assets\RemedyOs-256.png" Link="Assets\RemedyOs-256.png" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" />
+    <ProjectReference Include="..\RemedyOs.Benchmark\RemedyOs.Benchmark.csproj" />
+    <ProjectReference Include="..\RemedyOs.Optimization\RemedyOs.Optimization.csproj" />
+  </ItemGroup>
+
+  <!-- The app starts remedyos-cli.exe for the few steps that need administrator rights, so it must sit next to it -->
+  <Target Name="CopyHelper" AfterTargets="Build" Condition="'$(PublishProtocol)' == '' and '$(SelfContained)' != 'true'">
+    <MSBuild Projects="..\RemedyOs.CLI\RemedyOs.CLI.csproj" Properties="Configuration=$(Configuration)" RemoveProperties="Platform;RuntimeIdentifier;SelfContained;TargetFramework" />
+    <ItemGroup><HelperFile Include="..\RemedyOs.CLI\bin\$(Configuration)\$(TargetFramework)\remedyos-cli.*;..\RemedyOs.CLI\bin\$(Configuration)\$(TargetFramework)\System.CommandLine.dll" /></ItemGroup>
+    <Copy SourceFiles="@(HelperFile)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
+    <!-- The helper looks for the Windows version of System.Management here, unlike the app itself -->
+    <ItemGroup><HelperRuntimeFile Include="..\RemedyOs.CLI\bin\$(Configuration)\$(TargetFramework)\runtimes\win\**\*" /></ItemGroup>
+    <Copy SourceFiles="@(HelperRuntimeFile)" DestinationFiles="@(HelperRuntimeFile->'$(OutDir)runtimes\win\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+  </Target>
+</Project>

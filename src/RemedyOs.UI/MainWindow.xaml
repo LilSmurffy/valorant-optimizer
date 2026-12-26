@@ -1,0 +1,56 @@
+<Window
+    x:Class="RemedyOs.UI.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="RemedyOs">
+  <Grid x:Name="Root" Background="{ThemeResource GraphiteBrush}">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+
+    <TitleBar x:Name="AppTitleBar" Title="RemedyOs" IsPaneToggleButtonVisible="True" PaneToggleRequested="OnPaneToggle">
+      <TitleBar.IconSource><ImageIconSource ImageSource="ms-appx:///Assets/RemedyOs-256.png" /></TitleBar.IconSource>
+      <AutoSuggestBox x:Name="Search" Width="360" PlaceholderText="Search pages and tweaks" QueryIcon="Find"
+                      AutomationProperties.Name="Search pages and tweaks"
+                      TextChanged="OnSearchChanged" SuggestionChosen="OnSearchChosen" QuerySubmitted="OnSearchSubmitted">
+        <AutoSuggestBox.KeyboardAccelerators>
+          <KeyboardAccelerator Key="F" Modifiers="Control" Invoked="OnFocusSearch" />
+        </AutoSuggestBox.KeyboardAccelerators>
+      </AutoSuggestBox>
+    </TitleBar>
+
+    <StackPanel Grid.Row="1" Spacing="4" Padding="16,0,16,0">
+      <InfoBar x:Name="SandboxBar" Severity="Informational" IsClosable="False" Title="Sandbox"
+               Message="Changes happen in memory only. Nothing is written to Windows, and everything is forgotten when you close RemedyOs." />
+      <InfoBar x:Name="Notice" />
+    </StackPanel>
+
+    <NavigationView x:Name="Navigation" Grid.Row="2" IsBackButtonVisible="Collapsed" IsPaneToggleButtonVisible="False" IsSettingsVisible="False"
+                    OpenPaneLength="220" SelectionChanged="OnNavigate" IsTitleBarAutoPaddingEnabled="False">
+      <NavigationView.MenuItems>
+        <NavigationViewItem Content="Dashboard" Tag="Dashboard" AutomationProperties.AutomationId="NavDashboard"><NavigationViewItem.Icon><FontIcon Glyph="&#xE9D9;" /></NavigationViewItem.Icon></NavigationViewItem>
+        <NavigationViewItem Content="Optimize" Tag="Optimize" AutomationProperties.AutomationId="NavOptimize"><NavigationViewItem.Icon><FontIcon Glyph="&#xE945;" /></NavigationViewItem.Icon></NavigationViewItem>
+        <NavigationViewItem Content="Games" Tag="Games" AutomationProperties.AutomationId="NavGames"><NavigationViewItem.Icon><FontIcon Glyph="&#xE7FC;" /></NavigationViewItem.Icon></NavigationViewItem>
+        <NavigationViewItemSeparator />
+        <NavigationViewItem Content="Processor and memory" Tag="Processor" AutomationProperties.AutomationId="NavProcessor"><NavigationViewItem.Icon><FontIcon Glyph="&#xE950;" /></NavigationViewItem.Icon></NavigationViewItem>
+        <NavigationViewItem Content="Graphics" Tag="Graphics" AutomationProperties.AutomationId="NavGraphics"><NavigationViewItem.Icon><FontIcon Glyph="&#xF211;" /></NavigationViewItem.Icon></NavigationViewItem>
+        <NavigationViewItem Content="Storage" Tag="Storage" AutomationProperties.AutomationId="NavStorage"><NavigationViewItem.Icon><FontIcon Glyph="&#xEDA2;" /></NavigationViewItem.Icon></NavigationViewItem>
+        <NavigationViewItem Content="Network" Tag="Network" AutomationProperties.AutomationId="NavNetwork"><NavigationViewItem.Icon><FontIcon Glyph="&#xE968;" /></NavigationViewItem.Icon></NavigationViewItem>
+        <NavigationViewItemSeparator />
+        <NavigationViewItem Content="Apps" Tag="Apps" AutomationProperties.AutomationId="NavApps"><NavigationViewItem.Icon><FontIcon Glyph="&#xE71D;" /></NavigationViewItem.Icon></NavigationViewItem>
+        <NavigationViewItem Content="Startup and services" Tag="Services" AutomationProperties.AutomationId="NavServices"><NavigationViewItem.Icon><FontIcon Glyph="&#xE9F5;" /></NavigationViewItem.Icon></NavigationViewItem>
+        <NavigationViewItem Content="Privacy" Tag="Privacy" AutomationProperties.AutomationId="NavPrivacy"><NavigationViewItem.Icon><FontIcon Glyph="&#xE72E;" /></NavigationViewItem.Icon></NavigationViewItem>
+        <NavigationViewItem x:Name="RegistryItem" Content="Registry" Tag="Registry" AutomationProperties.AutomationId="NavRegistry"><NavigationViewItem.Icon><FontIcon Glyph="&#xE74C;" /></NavigationViewItem.Icon></NavigationViewItem>
+        <NavigationViewItemSeparator />
+        <NavigationViewItem Content="Benchmark" Tag="Benchmark" AutomationProperties.AutomationId="NavBenchmark"><NavigationViewItem.Icon><FontIcon Glyph="&#xEC4A;" /></NavigationViewItem.Icon></NavigationViewItem>
+        <NavigationViewItem Content="Recovery" Tag="Recovery" AutomationProperties.AutomationId="NavRecovery"><NavigationViewItem.Icon><FontIcon Glyph="&#xE777;" /></NavigationViewItem.Icon></NavigationViewItem>
+      </NavigationView.MenuItems>
+      <NavigationView.FooterMenuItems>
+        <NavigationViewItem Content="Settings" Tag="Settings" AutomationProperties.AutomationId="NavSettings"><NavigationViewItem.Icon><FontIcon Glyph="&#xE713;" /></NavigationViewItem.Icon></NavigationViewItem>
+      </NavigationView.FooterMenuItems>
+      <Frame x:Name="Pages" />
+    </NavigationView>
+  </Grid>
+</Window>

@@ -1,0 +1,4 @@
+<Project>
+  <!-- Stops the settings for the C# projects, which mean nothing to the installer -->
+  <PropertyGroup><RestorePackagesWithLockFile>true</RestorePackagesWithLockFile></PropertyGroup>
+</Project>

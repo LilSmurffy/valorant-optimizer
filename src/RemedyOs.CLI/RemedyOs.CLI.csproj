@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>remedyos-cli</AssemblyName>
+    <RootNamespace>RemedyOs.CLI</RootNamespace>
+    <ApplicationIcon>..\..\assets\RemedyOs.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\RemedyOs.Core\RemedyOs.Core.csproj" />
+    <ProjectReference Include="..\RemedyOs.Security\RemedyOs.Security.csproj" />
+    <ProjectReference Include="..\RemedyOs.Hardware\RemedyOs.Hardware.csproj" />
+    <ProjectReference Include="..\RemedyOs.Recovery\RemedyOs.Recovery.csproj" />
+    <ProjectReference Include="..\RemedyOs.Optimization\RemedyOs.Optimization.csproj" />
+    <ProjectReference Include="..\RemedyOs.Gaming\RemedyOs.Gaming.csproj" />
+    <ProjectReference Include="..\RemedyOs.Benchmark\RemedyOs.Benchmark.csproj" />
+    <ProjectReference Include="..\RemedyOs.Management\RemedyOs.Management.csproj" />
+    <PackageReference Include="System.CommandLine" />
+  </ItemGroup>
+</Project>

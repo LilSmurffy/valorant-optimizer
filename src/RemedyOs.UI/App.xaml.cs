@@ -1,0 +1,51 @@
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.UI.Xaml;
+using RemedyOs.Benchmark;
+using RemedyOs.Core;
+using RemedyOs.Optimization;
+using RemedyOs.UI.ViewModels;
+
+namespace RemedyOs.UI;
+
+public partial class App : Application
+{
+    private static ServiceProvider _services = null!;
+    public static MainWindow Window { get; private set; } = null!;
+    public static T Get<T>() where T : notnull => _services.GetRequiredService<T>();
+
+    public App()
+    {
+        InitializeComponent();
+        var sandbox = Environment.GetCommandLineArgs().Contains("--sandbox", StringComparer.OrdinalIgnoreCase);
+        // The sandbox keeps its own preferences and log, so trying things out leaves the real ones alone
+        var folder = SettingsStore.FolderFor(sandbox);
+        var store = new SettingsStore(folder);
+        var settings = store.Load();
+        var helper = Path.Combine(AppContext.BaseDirectory, "remedyos-cli.exe");
+        _services = new ServiceCollection()
+            .AddSingleton(store).AddSingleton(settings)
+            .AddSingleton(new FileLog(Path.Combine(folder, "Logs")) { Enabled = settings.LoggingEnabled })
+            .AddSingleton(new RemedyOsSystem(sandbox))
+            .AddSingleton(s => new ChangeCoordinator(s.GetRequiredService<RemedyOsSystem>(), helper))
+            .AddSingleton(new FrameCapture(helper)).AddSingleton(new BenchmarkHistory(folder))
+            .AddSingleton<AppState>().AddSingleton<MonitorService>().AddSingleton<LiveViewModel>()
+            .AddSingleton<DashboardViewModel>().AddSingleton<OptimizeViewModel>().AddSingleton<GamesViewModel>().AddSingleton<ProcessorViewModel>().AddSingleton<GraphicsViewModel>()
+            .AddSingleton<AppsViewModel>().AddSingleton<ServicesViewModel>().AddSingleton<StorageViewModel>().AddSingleton<PrivacyViewModel>().AddSingleton<NetworkViewModel>().AddSingleton<RegistryViewModel>()
+            .AddSingleton<BenchmarkViewModel>().AddSingleton<RecoveryViewModel>().AddSingleton<SettingsViewModel>()
+            .BuildServiceProvider();
+
+        UnhandledException += (_, e) =>
+        {
+            Get<FileLog>().Write($"Unexpected error: {e.Exception}");
+            e.Handled = true;
+            Get<AppState>().Notify(NoticeKind.Error, "Something went wrong", e.Message);
+        };
+    }
+
+    protected override void OnLaunched(LaunchActivatedEventArgs args)
+    {
+        Get<FileLog>().Write($"{ProductInfo.Name} {ProductInfo.Version} started{(Get<RemedyOsSystem>().IsSandbox ? " in sandbox mode" : "")}.");
+        Window = new MainWindow();
+        Window.Activate();
+    }
+}

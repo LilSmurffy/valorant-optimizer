@@ -1,0 +1,60 @@
+# Started by hand only. It prepares a DRAFT release, which nobody else can see. The owner reads it and publishes it.
+name: Prepare a release draft
+
+on:
+  workflow_dispatch:
+    inputs:
+      final:
+        description: Final version (3.0.0). Off makes a pre-release (3.0.0-alpha.1).
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  draft:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write      # create the draft
+      id-token: write      # sign the build provenance
+      attestations: write
+    env:
+      FINAL: ${{ inputs.final }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - name: Test and package
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $release = $env:FINAL -eq 'true'
+          # First, because it fails when the changelog is not ready
+          ./build/Get-ReleaseNotes.ps1 -Release:$release | Set-Content release-notes.md -Encoding utf8
+          ./legacy/tests/Run-Tests.ps1
+          if ($LASTEXITCODE) { throw 'The legacy tests failed.' }
+          ./build/Publish.ps1 -Architecture x64 -Release:$release
+          ./build/Publish.ps1 -Architecture arm64 -Release:$release -SkipTests
+          ./build/Test-Checksums.ps1 artifacts
+          Get-Content artifacts/SHA256SUMS-x64.txt, artifacts/SHA256SUMS-arm64.txt | Set-Content artifacts/SHA256SUMS.txt -Encoding ascii
+          ./tests/Test-Installer.ps1 -Msi (Get-Item artifacts/*-win-x64-setup.msi).FullName -Install
+          if ($LASTEXITCODE) { throw 'The installer test failed.' }
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            artifacts/*.zip
+            artifacts/*.msi
+      - name: Create the draft
+        shell: powershell
+        run: |
+          $version = (Get-Item artifacts/RemedyOs-x64/RemedyOs.exe).VersionInfo.ProductVersion
+          if (git ls-remote --tags origin "refs/tags/v$version") { throw "Version $version was released already. Raise it in Directory.Build.props." }
+          $files = @((Get-ChildItem artifacts/*.zip, artifacts/*.msi).FullName) + 'artifacts/SHA256SUMS.txt'
+          $options = @('--draft', '--target', $env:GITHUB_SHA, '--title', "RemedyOs $version", '--notes-file', 'release-notes.md')
+          if ($env:FINAL -ne 'true') { $options += '--prerelease' }
+          gh release create "v$version" @files @options
+          if ($LASTEXITCODE) { throw 'The draft was not created.' }

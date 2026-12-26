@@ -1,0 +1,87 @@
+name: Build and test
+
+on:
+  push:
+    branches: [main, winpulse-v2]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - run: dotnet restore RemedyOs.slnx --locked-mode
+      - run: dotnet build RemedyOs.slnx -c Release --no-restore
+      - run: dotnet test --project tests/RemedyOs.Tests -c Release --no-build
+      - name: Links between the documents
+        shell: powershell
+        run: ./tests/Test-Docs.ps1
+      - name: Legacy PowerShell tests
+        shell: powershell
+        run: ./legacy/tests/Run-Tests.ps1
+
+  package:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        architecture: [x64, arm64]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - shell: powershell
+        run: ./build/Publish.ps1 -Architecture ${{ matrix.architecture }} -SkipTests
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: RemedyOs-${{ matrix.architecture }}
+          path: |
+            artifacts/*.zip
+            artifacts/*.msi
+            artifacts/SHA256SUMS-*.txt
+          if-no-files-found: error
+          retention-days: 14
+
+  # Every job gets a new Windows that is thrown away afterwards, so RemedyOs can really be installed and removed here
+  install:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { architecture: x64, runner: windows-latest }
+          - { architecture: arm64, runner: windows-11-arm }
+    runs-on: ${{ matrix.runner }}
+    continue-on-error: ${{ matrix.architecture == 'arm64' }}   # ARM64 is not supported yet. This shows how far it is
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: RemedyOs-${{ matrix.architecture }}
+          path: artifacts
+      - name: Install, start, repair and remove
+        shell: powershell
+        env:
+          ARCHITECTURE: ${{ matrix.architecture }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          ./build/Test-Checksums.ps1 artifacts
+          Expand-Archive (Get-Item artifacts/*-portable.zip).FullName "artifacts/RemedyOs-$env:ARCHITECTURE"
+          & "artifacts/RemedyOs-$env:ARCHITECTURE/remedyos-cli.exe" status
+          if ($LASTEXITCODE) { throw 'The command line tool does not start.' }
+          ./tests/Test-Installer.ps1 -Msi (Get-Item artifacts/*-setup.msi).FullName -Install
+          exit $LASTEXITCODE

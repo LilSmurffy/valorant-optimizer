@@ -1,0 +1,33 @@
+# Third-party notices
+
+RemedyOs itself is under the [MIT License](LICENSE). A release also contains the software below. The full licence
+texts are in the `licenses` folder of each release.
+
+| Software | Version | Licence |
+| --- | --- | --- |
+| .NET runtime, System.Management, System.CodeDom, System.CommandLine, Microsoft.Extensions.DependencyInjection | 10.0 (System.CommandLine 2.0) | MIT |
+| CommunityToolkit.Mvvm | 8.4.2 | MIT |
+| Windows App SDK (WinUI 3, Base, Foundation, InteractiveExperiences) | 2.7.2 | Microsoft Software License Terms. Its files may be distributed with an application |
+| WebView2 SDK (comes with WinUI 3, RemedyOs does not use it) | 1.0.3719.77 | Microsoft, BSD style |
+
+Used for building and testing only, not part of a release: xunit.v3 (Apache-2.0), Windows SDK Build Tools (Microsoft).
+The installer is made with the WiX Toolset 5.0.2 (MS-RL). It contains WiX's standard pages and texts, but no program of it.
+
+The Windows App SDK terms do not allow its files to become subject to a licence that requires source disclosure.
+Please keep this in mind before adding code under the GPL or a similar licence.
+
+## Projects that were studied
+
+These were read as technical references. **No code, text or data was copied from them**, and each setting in
+RemedyOs cites the original vendor documentation instead.
+
+| Project | Licence |
+| --- | --- |
+| [nohuto/win-config](https://github.com/nohuto/win-config), [nohuto/regkit](https://github.com/nohuto/regkit) | AGPL-3.0 |
+| [nohuto/gpu-oc-uv](https://github.com/nohuto/gpu-oc-uv), [nohuto/game-tools](https://github.com/nohuto/game-tools), [nohuto/app-guides](https://github.com/nohuto/app-guides) | GPL-3.0 |
+| [hellzerg/optimizer](https://github.com/hellzerg/optimizer) | GPL-3.0 |
+| [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) | MPL-2.0 |
+| [ChrisTitusTech/winutil](https://github.com/ChrisTitusTech/winutil), [Raphire/Win11Debloat](https://github.com/Raphire/Win11Debloat) | MIT |
+| [PresentMon](https://github.com/GameTechDev/PresentMon) | MIT |
+
+Windows, Valorant, Steam and all other product names belong to their owners. RemedyOs is not affiliated with them.

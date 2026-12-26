@@ -1,0 +1,100 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace RemedyOs.Core;
+
+public enum AppTheme { System, Dark, Light }
+
+/// <summary>A game the user pointed to, because no launcher lists it.</summary>
+public sealed record AddedGame(string Id, string Name, string Executable)
+{
+    public static AddedGame From(string executable)
+    {
+        var name = Path.GetFileNameWithoutExtension(executable);
+        // The id has to stay the same for the same file, and must be safe inside a tweak id
+        var hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(executable.ToLowerInvariant())))[..10].ToLowerInvariant();
+        return new($"added-{hash}", name, executable);
+    }
+}
+
+public sealed class AppSettings
+{
+    public AppTheme Theme { get; set; } = AppTheme.System;
+    public int RefreshSeconds { get; set; } = 2;
+    public bool LoggingEnabled { get; set; } = true;
+    /// <summary>Shows the registry page.</summary>
+    public bool AdvancedMode { get; set; }
+    public string StartPage { get; set; } = "Dashboard";
+    /// <summary>Off by default: RemedyOs goes online only when asked to.</summary>
+    public bool CheckUpdatesAtStart { get; set; }
+    public List<AddedGame> Games { get; set; } = [];
+    /// <summary>Which tweaks a game session uses, by game id. A game that is not listed uses what suits this PC.</summary>
+    public Dictionary<string, string[]> GameProfiles { get; set; } = [];
+    public List<string> RegistryBookmarks { get; set; } = [];
+}
+
+/// <summary>Preferences in %LOCALAPPDATA%\LilSmurffy\RemedyOs\settings.json. A damaged file falls back to defaults.</summary>
+public sealed class SettingsStore(string folder)
+{
+    private static readonly JsonSerializerOptions Json = new() { WriteIndented = true, Converters = { new JsonStringEnumConverter() } };
+    private readonly string _file = Path.Combine(folder, "settings.json");
+
+    /// <summary>The sandbox has its own settings, so that trying things out there leaves the real ones alone.</summary>
+    /// <remarks>Tests point the sandbox somewhere else with REMEDYOS_SANDBOX_FOLDER, so that several can run at once.</remarks>
+    public static string FolderFor(bool sandbox) => !sandbox ? ProductInfo.UserDataFolder
+        : Environment.GetEnvironmentVariable("REMEDYOS_SANDBOX_FOLDER") is { Length: > 0 } folder && Path.IsPathFullyQualified(folder) ? folder : Path.Combine(ProductInfo.UserDataFolder, "Sandbox");
+
+    public AppSettings Load()
+    {
+        try
+        {
+            var settings = File.Exists(_file) ? JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(_file), Json) ?? new() : new();
+            return Check(settings);
+        }
+        catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException) { return new(); }
+    }
+
+    private static AppSettings Check(AppSettings settings)
+    {
+        settings.RefreshSeconds = Math.Clamp(settings.RefreshSeconds, 1, 30);
+        settings.StartPage ??= "Dashboard";
+        settings.Games ??= [];
+        settings.GameProfiles ??= [];
+        settings.RegistryBookmarks ??= [];
+        return settings;
+    }
+
+    public void Save(AppSettings settings)
+    {
+        Directory.CreateDirectory(folder);
+        var temporary = _file + ".tmp";
+        File.WriteAllText(temporary, JsonSerializer.Serialize(settings, Json));
+        File.Move(temporary, _file, overwrite: true);
+    }
+}
+
+/// <summary>A small local log. Never holds account names, and never leaves the PC.</summary>
+public sealed class FileLog(string folder)
+{
+    private const long MaxBytes = 1024 * 1024;
+    private readonly Lock _gate = new();
+
+    public bool Enabled { get; set; } = true;
+    public string Folder { get; } = folder;
+
+    public void Write(string message)
+    {
+        if (!Enabled) return;
+        lock (_gate)
+        {
+            try
+            {
+                Directory.CreateDirectory(Folder);
+                var file = Path.Combine(Folder, "remedyos.log");
+                if (File.Exists(file) && new FileInfo(file).Length > MaxBytes) File.Move(file, file + ".old", overwrite: true);
+                File.AppendAllText(file, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {message}{Environment.NewLine}");
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* a log must never break the app */ }
+        }
+    }
+}

@@ -1,2 +1,10 @@
-# Saved originals of this one PC, needed by Undo.ps1. Keep them, but don't share them.
+# Build output
+bin/
+obj/
+artifacts/
+.vs/
+*.user
+TestResults/
+
+# Saved originals written by Valorant Optimizer 1.0. Keep them, but do not share them.
 backups/

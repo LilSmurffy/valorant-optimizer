@@ -1,0 +1,15 @@
+<UserControl x:Class="RemedyOs.UI.Controls.MetricCard" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:RemedyOs.UI.ViewModels" xmlns:c="using:RemedyOs.UI.Controls">
+  <Border Style="{StaticResource Card}">
+    <Grid RowSpacing="4">
+      <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+      <Grid ColumnSpacing="8">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition /></Grid.ColumnDefinitions>
+        <FontIcon Glyph="{x:Bind Metric.Glyph, Mode=OneWay}" FontSize="16" Foreground="{ThemeResource PulseBrush}" />
+        <TextBlock Grid.Column="1" Text="{x:Bind Metric.Title, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{x:Bind Metric.Title, Mode=OneWay}" />
+      </Grid>
+      <TextBlock Grid.Row="1" Text="{x:Bind Metric.Value, Mode=OneWay}" Style="{StaticResource SubtitleTextBlockStyle}" />
+      <c:Sparkline Grid.Row="2" MinHeight="44" History="{x:Bind Metric.History, Mode=OneWay}" />
+      <TextBlock Grid.Row="3" Text="{x:Bind Metric.Detail, Mode=OneWay}" Style="{StaticResource Secondary}" MaxLines="2" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{x:Bind Metric.Detail, Mode=OneWay}" />
+    </Grid>
+  </Border>
+</UserControl>

@@ -1,0 +1,23 @@
+<Page x:Class="RemedyOs.UI.Pages.PrivacyPage" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="using:RemedyOs.UI.Controls">
+  <Grid>
+    <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+    <ScrollViewer Style="{StaticResource PageScroll}">
+      <Grid Padding="32,20,32,32">
+      <StackPanel Spacing="8" MaxWidth="{StaticResource PageMaxWidth}">
+        <TextBlock Text="Privacy" Style="{StaticResource PageTitle}" />
+        <TextBlock Text="Documented Windows settings only. They decide what Windows sends and suggests, and make nothing faster. Security, updates and network services stay as they are. RemedyOs itself collects nothing." Style="{StaticResource Secondary}" />
+        <c:TweakList Model="{x:Bind Model}" />
+        <TextBlock Text="In Windows Settings" Style="{StaticResource SectionTitle}" />
+        <TextBlock Text="Permissions for each app, such as camera, microphone and location, belong to Windows." Style="{StaticResource Secondary}" />
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <Button Content="General" Tag="ms-settings:privacy" Click="OnOpen" />
+          <Button Content="Diagnostic data" Tag="ms-settings:privacy-feedback" Click="OnOpen" />
+          <Button Content="Location" Tag="ms-settings:privacy-location" Click="OnOpen" />
+          <Button Content="Camera" Tag="ms-settings:privacy-webcam" Click="OnOpen" />
+          <Button Content="Microphone" Tag="ms-settings:privacy-microphone" Click="OnOpen" />
+        </StackPanel>
+      </StackPanel></Grid>
+    </ScrollViewer>
+    <c:ReviewBar Grid.Row="1" Model="{x:Bind Model}" />
+  </Grid>
+</Page>

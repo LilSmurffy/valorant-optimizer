@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\RemedyOs.Core\RemedyOs.Core.csproj" />
+    <InternalsVisibleTo Include="RemedyOs.Tests" />
+  </ItemGroup>
+</Project>

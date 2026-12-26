@@ -1,0 +1,457 @@
+<#
+.SYNOPSIS
+  Uses the pages of RemedyOs like a person would, and checks the result. Runs in sandbox mode only. Run-Tests.ps1 runs all parts.
+.DESCRIPTION
+  Needs a signed-in desktop. Buttons that open a part of Windows, such as Settings or Task Manager, are only looked for and not pressed.
+.PARAMETER Part
+  The parts do not depend on each other and can run at the same time.
+.PARAMETER Exe
+  RemedyOs.exe to test. The default is the Release build.
+.PARAMETER Screenshots
+  Also saves pictures of the pages to this folder.
+#>
+param(
+    [Parameter(Mandatory)][ValidateSet('Basics', 'Optimize', 'Benchmark', 'Hardware', 'Network', 'Services', 'Apps', 'Registry', 'Recovery', 'Repair', 'Games', 'Library', 'Files', 'Options', 'Endurance', 'AllBenchmarks')][string]$Part,
+    [string]$Exe = (Join-Path $PSScriptRoot '..\..\src\RemedyOs.UI\bin\x64\Release\net10.0-windows10.0.26100.0\win-x64\RemedyOs.exe'),
+    [string]$Screenshots
+)
+$ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'TestKit.ps1')
+. (Join-Path $PSScriptRoot 'ListKit.ps1')
+
+# A "game" of our own: a program that does nothing for a few seconds. And a folder with files of a known size
+$gameName = "RemedyOsTestGame$PID"; $game = Join-Path $script:Data "$gameName.exe"
+Add-Type -OutputAssembly $game -OutputType ConsoleApplication -TypeDefinition 'class Game { static void Main() { System.Threading.Thread.Sleep(5000); } }'
+$files = Join-Path $script:Data 'Measure'; New-Item -ItemType Directory -Force "$files\Big" | Out-Null
+[IO.File]::WriteAllBytes("$files\Big\a.bin", [byte[]]::new(3MB)); [IO.File]::WriteAllBytes("$files\small.bin", [byte[]]::new(1MB))
+@{ AdvancedMode = ($Part -in 'Files', 'Endurance'); Games = @(@{ Id = 'added-0123456789'; Name = $gameName; Executable = $game }) } | ConvertTo-Json -Depth 4 | Set-Content (Join-Path $script:Data 'settings.json')
+
+# A PC whose record of originals is damaged, with the copy from before the last change next to it. Only in the memory of the sandbox
+if ($Part -eq 'Repair') {
+    $entry = @{ Path = 'HKLM\SYSTEM\CurrentControlSet\Control\PriorityControl'; ValueName = 'Win32PrioritySeparation'; Existed = $true; Kind = 'DWord'; Data = '2'; TweakId = 'game-first'; Captured = '2026-01-01T00:00:00+00:00'; Source = 'RemedyOs' }
+    $good = @{ Schema = 1; Baseline = @($entry) } | ConvertTo-Json -Depth 5 -Compress
+    $keys = 'HKEY_LOCAL_MACHINE\SOFTWARE\RemedyOs', 'HKEY_CURRENT_USER\Software\RemedyOs'
+    @('Windows Registry Editor Version 5.00', '', "[$($keys[0])]", '"State"="{ damaged"', ('"State.previous"="{0}"' -f $good.Replace('\', '\\').Replace('"', '\"')),
+        '', "[$($keys[1])]", '"State"=-', '"State.previous"=-', '', '[HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\PriorityControl]', '"Win32PrioritySeparation"=dword:00000026') | Set-Content (Join-Path $script:Data 'sandbox.reg')
+    $other = @{ Path = 'HKCU\Software\Microsoft\GameBar'; ValueName = 'AutoGameModeEnabled'; Existed = $true; Kind = 'DWord'; Data = '77'; TweakId = 'game-mode'; Captured = '2026-01-01T00:00:00+00:00'; Source = 'RemedyOs' }
+    $recovery = Join-Path $script:Data 'my-recovery.json'; @{ Machine = @{ Schema = 1 }; User = @{ Schema = 1; Baseline = @($other) } } | ConvertTo-Json -Depth 6 | Set-Content $recovery
+}
+
+# A PC that was switched off in the middle of a session: its setting is still on, and the session is still open
+if ($Part -eq 'Library') {
+    $entry = @{ Path = 'HKCU\Software\Microsoft\GameBar'; ValueName = 'AutoGameModeEnabled'; Existed = $true; Kind = 'DWord'; Data = '0'; TweakId = 'game-mode'; Captured = '2026-01-01T00:00:00+00:00'; Source = 'RemedyOs' }
+    $state = @{ Schema = 1; Baseline = @($entry); Applied = @(@{ Id = 'game-mode'; State = 'Applied'; Changed = '2026-01-01T00:00:00+00:00' }); Session = @{ GameId = 'added-0123456789'; GameName = $gameName; TweakIds = @('game-mode'); Started = '2026-01-01T00:00:00+00:00' } } | ConvertTo-Json -Depth 5 -Compress
+    @('Windows Registry Editor Version 5.00', '', '[HKEY_CURRENT_USER\Software\RemedyOs]', ('"State"="{0}"' -f $state.Replace('\', '\\').Replace('"', '\"')), '', '[HKEY_CURRENT_USER\Software\Microsoft\GameBar]', '"AutoGameModeEnabled"=dword:00000001') | Set-Content (Join-Path $script:Data 'sandbox.reg')
+}
+function Get-Setting([string]$Name) { (Get-Content (Join-Path $script:Data 'settings.json') -Raw | ConvertFrom-Json).$Name }
+
+Start-Test $Exe $Screenshots
+try {
+    if ($Part -eq 'Basics') {
+    Step 'Starts in sandbox mode and says so' { Wait-Text 'Changes happen in memory only*' }
+    Step 'Dashboard shows this PC and live readings' {
+        $bios = Get-CimInstance Win32_ComputerSystem
+        Wait-Text "*$($bios.Model)*"
+        [void](Wait-For { (Get-Texts) -match '^\d+ %$' } 'a live percentage'); Shot 'Dashboard'
+    }
+    Step 'Dashboard buttons open their pages' {
+        Invoke-Element (Find-Id 'OpenOptimize'); Wait-Text 'Safe everyday settings.*'
+        Open-Page 'Dashboard'; Invoke-Element (Wait-For { Find-Id 'OpenRecovery' } 'the button'); Wait-Text 'Saved originals'
+    }
+    Step 'Import of a Valorant Optimizer backup, if there is one' {
+        $import = Find-Id 'ImportLegacy'
+        if ($import) { Invoke-Element $import; Wait-Text 'Imported * original value*'; Assert (-not (Find-Id 'ImportLegacy')) 'Import is still offered.' }
+        Shot 'Recovery'
+        Assert (-not (Find-Id 'Export').Current.IsEnabled) 'Export must be off in the sandbox.'
+    }
+    Step 'Restore everything asks first, then restores' {
+        $all = Find-Id 'RestoreAll'
+        if ($all.Current.IsEnabled) {
+            Open-Dialog $all; Click-Dialog 'CloseButton'; Assert (Find-Id 'RestoreAll').Current.IsEnabled 'Cancel restored something.'
+            Open-Dialog (Find-Id 'RestoreAll'); Click-Dialog 'PrimaryButton'; Wait-Text 'Restored * change*'
+        }
+        Wait-Text 'None. RemedyOs has nothing to put back.'
+    }
+    Step 'Search finds a tweak and opens it' {
+        Open-Page 'Settings'
+        Set-Text (Wait-For { Find-Name 'Search pages and tweaks' 'Edit' } 'the search box') 'game mode'
+        Invoke-Element (Wait-For { Find-Id 'Search' } 'the search'); Wait-Text 'Turns on Windows Game Mode*'
+    }
+    Step 'Games page lists games or says there are none' {
+        Open-Page 'Games'; Wait-Text 'Your real VALORANT FPS'
+        [void](Wait-For { (Get-Texts) -match '^(No finished rounds|Slowest round)' } 'the FPS table or its empty message')
+    }
+    Step 'Menu button closes and opens the menu' {
+        $toggle = Get-All 'Button' | Where-Object { $_.Cached.AutomationId -like '*PaneToggle*' } | Select-Object -First 1; Assert ([bool]$toggle) 'No menu button.'
+        Invoke-Element $toggle; Start-Sleep -Milliseconds 400; Invoke-Element $toggle
+    }
+    }
+    if ($Part -eq 'Optimize') {
+    Step 'This PC as it was before Valorant Optimizer, so that there is something to change' {
+        Open-Page 'Recovery'; Wait-Text 'Saved originals'
+        if ($import = Find-Id 'ImportLegacy') { Invoke-Element $import; Wait-Text 'Imported * original value*' }
+        if ((Find-Id 'RestoreAll').Current.IsEnabled) { Open-Dialog (Find-Id 'RestoreAll'); Click-Dialog 'PrimaryButton'; Wait-Text 'Restored * change*' }
+    }
+    Step 'Asking for a second dialog while one is open is harmless' {
+        Open-Page 'Optimize'; Select-Element (Find-Id 'ProfileGaming'); Start-Sleep -Milliseconds 300
+        $review = Find-Id 'Review'; Invoke-Element $review; Invoke-Element $review; [void](Wait-For { Find-Id 'Dialog' } 'the dialog'); Invoke-Element $review; Start-Sleep -Milliseconds 500
+        Click-Dialog 'CloseButton'
+        # As fast as possible for a while, to hit every moment of opening and closing
+        $until = (Get-Date).AddSeconds(5)
+        while ((Get-Date) -lt $until) { Invoke-Element $review; if ($d = Find-Id 'Dialog') { if ($c = Find-Id 'CloseButton' $d) { Invoke-Element $c } } }
+        Start-Sleep -Milliseconds 600; if (Find-Id 'Dialog') { Click-Dialog 'CloseButton' }
+        Assert (-not (Find-Name 'Something went wrong')) 'An error was shown.'
+    }
+    Step 'Each profile can be chosen' {
+        Open-Page 'Optimize'
+        foreach ($p in @{ Gaming = 'Balanced, plus*' }, @{ Aggressive = 'Gaming, plus*' }, @{ Custom = 'Your own selection.' }, @{ Balanced = 'Safe everyday*' }, @{ Gaming = 'Balanced, plus*' }) {
+            Select-Element (Find-Id "Profile$($p.Keys)"); Wait-Text "$($p.Values)"
+        }
+    }
+    Step 'Review shows before and after, and Cancel changes nothing' {
+        $review = Find-Id 'Review'; Assert $review.Current.IsEnabled 'Nothing to review: this PC already has every Gaming setting.'
+        Open-Dialog $review; Wait-Text 'Highest risk: *'; Assert ([bool]((Get-Texts) -match [char]0x2192)) 'No before and after values.'
+        Shot 'Review'; Click-Dialog 'CloseButton'; Assert (-not (Find-Name 'Applied by RemedyOs')) 'Cancel applied something.'
+    }
+    Step 'Apply, then the page shows it as applied' {
+        Open-Dialog (Find-Id 'Review'); Click-Dialog 'PrimaryButton'; Wait-Text 'Applied * change*'; Wait-Text 'Applied by RemedyOs'
+        Assert (-not (Find-Id 'Review').Current.IsEnabled) 'There is still something to apply.'
+    }
+    Step 'One tweak can be restored by itself' {
+        Expand-Element (Find-Name 'Let the CPU rest*' 'Button'); Expand-Element (Find-Name 'Turn off power saving*' 'Button')
+        Start-Sleep -Milliseconds 700; Shot 'Optimize'
+        $applied = @(Get-Texts | Where-Object { $_ -eq 'Applied by RemedyOs' }).Count
+        Open-Dialog (Wait-For { Find-Name 'Restore Turn off*' 'Button' } 'a Restore button'); Click-Dialog 'PrimaryButton'; Wait-Text 'Restored 1 change'
+        Assert (@(Get-Texts | Where-Object { $_ -eq 'Applied by RemedyOs' }).Count -eq $applied - 1) 'The wrong number of tweaks was restored.'
+    }
+    Step 'Changing a checkbox switches to Custom' {
+        Select-Element (Find-Id 'ProfileGaming'); Start-Sleep -Milliseconds 300
+        Switch-Element (Wait-For { Find-Name 'Select *' 'CheckBox' } 'a checkbox'); Wait-Text 'Your own selection.'
+    }
+    }
+    if ($Part -eq 'Benchmark') {
+    Step 'Benchmark can be stopped' {
+        Open-Page 'Benchmark'; Invoke-Element (Find-Id 'BenchPacing'); Invoke-Element (Wait-For { $b = Find-Id 'BenchStop'; if ($b -and $b.Current.IsEnabled) { $b } } 'the Stop button'); Wait-Text 'Cancelled'
+    }
+    Step 'Benchmark runs, shows a result, then compares with it' {
+        # The sandbox only pretends to switch plans, so the result must name the plan that was really measured
+        $real = (powercfg.exe /getactivescheme) -replace '^.*?\((.*)\).*$', '$1'
+        [void](Wait-For { (Find-Id 'BenchAll').Current.IsEnabled } 'the buttons'); Invoke-Element (Find-Id 'BenchPacing'); Wait-Text "*, plan $real, *" 25
+        Assert (-not (Find-Name 'Cancelled')) 'The old notice is still there.'; Assert (-not (Find-Id 'BenchCompare').Current.IsEnabled) 'Compare must be off in the sandbox.'
+        [void](Wait-For { (Find-Id 'BenchAll').Current.IsEnabled } 'the buttons'); Invoke-Element (Find-Id 'BenchNetwork'); Wait-Text 'Lost packets' 25; Shot 'Benchmark'
+        [void](Wait-For { (Find-Id 'BenchAll').Current.IsEnabled } 'the buttons'); Invoke-Element (Find-Id 'BenchNetwork'); Start-Sleep 1; [void](Wait-For { (Find-Id 'BenchAll').Current.IsEnabled } 'the second result' 25)
+        Assert ([bool]((Get-Texts) -match 'last time|No real difference|^Was ')) 'The second result was not compared with the first.'
+    }
+    Step 'Benchmark: storage works on a PC that never ran it, and start times are read' {
+        $folder = Join-Path $env:LOCALAPPDATA 'LilSmurffy\RemedyOs\Benchmark'; $was = Test-Path $folder
+        Invoke-Element (Find-Id 'BenchStorage'); Wait-Text 'Reading small pieces' 60; Assert ((Test-Path $folder) -eq $was) 'The test left its folder behind.'
+        [void](Wait-For { (Find-Id 'BenchAll').Current.IsEnabled } 'the buttons'); Invoke-Element (Find-Id 'StartTimes'); Wait-TextOf 'StartTimesText' '*s*' 30; Assert ((Get-TextOf 'StartTimesText') -match 'desktop after|has not recorded|administrator') 'No start times and no reason.'
+    }
+    Step 'Themes, refresh time and log switch work' {
+        Open-Page 'Settings'
+        foreach ($name in 'Light', 'Dark', 'Same as Windows') {
+            $theme = Find-Id 'Theme'; Expand-Element $theme; Select-Element (Wait-For { Find-Name $name 'ListItem' } $name); Start-Sleep -Milliseconds 500; Shot "Settings-$($name -replace ' ')"
+            if ($name -eq 'Light') { Open-Page 'Dashboard'; Start-Sleep 1; Shot 'Dashboard-Light'; Open-Page 'Settings' }
+        }
+        $refresh = Find-Id 'Refresh'; $value = $refresh.GetCurrentPattern([Windows.Automation.RangeValuePattern]::Pattern)
+        $value.SetValue(5); Assert ($value.Current.Value -eq 5) 'The refresh time was not kept.'; $value.SetValue(2)
+        Switch-Element (Find-Id 'Logging'); Switch-Element (Find-Id 'Logging')
+    }
+    }
+    if ($Part -eq 'Hardware') {
+    Step 'Processor page: programs, power plan and page file' {
+        Open-Page 'Processor'; Wait-Text 'Slowest processor state'; [void](Wait-For { (Get-Texts) -match '^\d[\d,.]* MB$|GB$' } 'the programs'); Shot 'Processor'
+        $before = Get-TextOf 'PageFileState'
+        Open-Dialog (Find-Id 'PageFileFixed'); Click-Dialog 'PrimaryButton'; Approve-Risk; Wait-Text 'Made 1 change'; Wait-TextOf 'PageFileState' '*8*192*'
+        Open-Dialog (Find-Id 'PageFileRestore'); Click-Dialog 'PrimaryButton'; Wait-Text 'Restored 1 change'; Wait-TextOf 'PageFileState' $before
+        Assert ([bool](Find-Id 'TaskManager')) 'No Task Manager button.'
+    }
+    Step 'Graphics page: cards, screens and the undervolting guide' {
+        Open-Page 'Graphics'; Wait-Text 'Driver *'; Expand-Element (Find-Id 'Undervolting'); Wait-Text '*never changes a voltage*'; Shot 'Graphics'
+    }
+    Step 'Storage page: cleaning asks first and deletes nothing in the sandbox' {
+        Open-Page 'Storage'; Wait-Text 'TRIM'; [void](Wait-For { -not ((Get-Texts) -eq "Measuring$([char]0x2026)") } 'the sizes' 30)
+        Assert (-not (Test-Button 'Clean')) 'Something is chosen by itself.'; Shot 'Storage'
+        $box = Get-All 'CheckBox' | Where-Object { $_.Cached.IsEnabled } | Select-Object -First 1
+        if ($box) {
+            Switch-Element $box; Open-Dialog (Wait-For { if (Test-Button 'Clean') { Find-Id 'Clean' } } 'the Clean button')
+            Assert (-not (Find-Id 'PrimaryButton' (Find-Id 'Dialog')).Current.IsEnabled) 'Deleting was possible without the tick.'; Shot 'Storage-Clean'
+            Approve-Risk; Wait-Text 'Sandbox: nothing was deleted'
+        }
+        if (Test-Button 'EmptyBin') { Open-Dialog (Find-Id 'EmptyBin'); Click-Dialog 'CloseButton' }
+    }
+    Step 'Storage page: measures a folder, goes in and up' {
+        Set-Text (Find-Id 'Folder') $files; Invoke-Element (Find-Id 'FolderMeasure'); Wait-TextOf 'FolderText' '4.0 MB in total*'
+        $texts = Get-Texts; Assert (($texts -contains '3.0 MB') -and ($texts -contains '1.0 MB')) 'Wrong sizes.'
+        Invoke-Element (Wait-For { Find-Name 'Big' 'Button' } 'the Open button'); Wait-TextOf 'FolderText' '3.0 MB in total*'
+        Invoke-Element (Find-Id 'FolderUp'); Wait-TextOf 'FolderText' '4.0 MB in total*'
+        Set-Text (Find-Id 'Folder') 'Z:\nothing here'; Invoke-Element (Find-Id 'FolderMeasure'); Wait-Text 'There is no such folder'
+    }
+    }
+    if ($Part -eq 'Network') {
+    Step 'Network page: delay test' {
+        Open-Page 'Network'; Wait-Text 'Adapters'; Set-Text (Wait-For { Find-Id 'PingTarget' } 'the address') '127.0.0.1'; Invoke-Element (Find-Id 'Ping'); Wait-Text '30 of 30 from 127.0.0.1, 0 % lost' 25; Shot 'Network'
+        Set-Text (Find-Id 'PingTarget') 'not a name!'; Invoke-Element (Find-Id 'Ping'); Wait-Text 'This is not a name or an address'
+    }
+    Step 'Network page: DNS can be changed and restored' {
+        $was = @(Get-Texts | Where-Object { $_ -like 'IPv4: *. IPv6: *' })
+        Open-Dialog (Wait-For { Find-Name 'Change the DNS servers of*' 'Button' } 'the DNS button')
+        Select-Element (Wait-For { Find-Name 'Quad9*' 'RadioButton' } 'Quad9'); Shot 'Network-DNS'; Click-Dialog 'PrimaryButton'
+        [void](Wait-For { Find-Name 'Change the DNS servers of *?' } 'the review'); Click-Dialog 'PrimaryButton'; Wait-Text 'Made 2 changes'; Wait-Text 'IPv4: Quad9. IPv6: Quad9'
+        Open-Dialog (Wait-For { Find-Name 'Restore the DNS servers of*' 'Button' } 'the restore button'); Click-Dialog 'PrimaryButton'; Wait-Text 'Restored 2 changes'
+        [void](Wait-For { -not (Compare-Object $was @(Get-Texts | Where-Object { $_ -like 'IPv4: *. IPv6: *' })) } 'the old DNS servers')
+        # Own servers are checked
+        Open-Dialog (Find-Name 'Change the DNS servers of*' 'Button'); Select-Element (Wait-For { Find-Name 'Other servers' 'RadioButton' } 'Other servers'); Set-Text (Wait-For { Find-Id 'DnsV4' } 'the address box') '1.2.3.4.5'
+        Click-Dialog 'PrimaryButton'; Wait-Text 'These addresses do not work'
+    }
+    }
+    if ($Part -eq 'Services') {
+    Step 'Services: change one, see it, restore it' {
+        Open-Page 'Services'; Wait-List; Open-Tab 'Services'; Search-List 'Spooler'; Select-Row '*pooler*'
+        Assert ((Get-TextOf 'ListMore') -like '*Service name: Spooler*') 'No details.'
+        Open-Dialog (Find-Id 'ListManual'); Click-Dialog 'PrimaryButton'; Wait-Text 'Made 1 change'; Wait-Text 'Changed by RemedyOs'; Shot 'Services'
+        Select-Row '*pooler*'; Open-Dialog (Wait-For { if (Test-Button 'ListRestore') { Find-Id 'ListRestore' } } 'Restore original'); Click-Dialog 'PrimaryButton'; Wait-Text 'Restored 1 change'
+        [void](Wait-For { -not ((Get-Texts) -eq 'Changed by RemedyOs') } 'the mark to go away')
+    }
+    Step 'Services: disabling a part of Windows needs an extra tick' {
+        Select-Row '*pooler*'; Open-Dialog (Find-Id 'ListOff'); Assert ([bool](Find-Id 'AcceptRisk')) 'No extra tick.'
+        # Offered and already ticked, unless Windows makes no restore points on this PC
+        $on = (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore' -ErrorAction SilentlyContinue).RPSessionInterval -ne 0; $box = Find-Id 'RestorePointFirst'
+        Assert ([bool]$box -eq $on) 'The restore point is offered wrongly.'
+        if ($box) { Assert ($box.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Current.ToggleState -eq 'On') 'The restore point is not ticked.' }
+        Shot 'Services-Risk'; Approve-Risk; Wait-Text 'Made 1 change'
+        Select-Row '*pooler*'; Open-Dialog (Wait-For { if (Test-Button 'ListRestore') { Find-Id 'ListRestore' } } 'Restore original'); Click-Dialog 'PrimaryButton'; Wait-Text 'Restored 1 change'
+    }
+    Step 'Services: security services cannot be changed' {
+        Search-List 'MpsSvc'; Select-Row '*irewall*'; foreach ($b in 'ListManual', 'ListOff', 'ListOn') { Assert (-not (Test-Button $b)) "$b is possible for the firewall." }
+        Assert ((Get-TextOf 'ListMore') -like '*Protected: belongs to*') 'It does not say why.'
+    }
+    Step 'Startup apps: anti-cheat and Windows Security cannot be switched' {
+        Search-List ''; Open-Tab 'Startup'
+        foreach ($name in 'Riot Vanguard', 'SecurityHealth') {
+            Search-List $name; Start-Sleep -Milliseconds 300; if (-not @(Get-Rows)) { continue }   # not on every PC
+            Select-Row '*'; foreach ($b in 'ListOff', 'ListOn') { Assert (-not (Test-Button $b)) "$b is possible for $name." }
+            Assert ((Get-TextOf 'ListMore') -like '*Protected: belongs to*') 'It does not say why.'; Shot 'Services-Protected'
+        }
+    }
+    Step 'Startup apps and tasks: switch one off and restore it' {
+        foreach ($tab in 'Startup', 'Tasks') {
+            Search-List ''; Open-Tab $tab; Start-Sleep -Milliseconds 300
+            $row = @(Get-Rows | Where-Object { $_.Current.Name -match ', (On|Enabled)$' })[0]
+            if (-not $row) { continue }
+            $name = $row.Current.Name -replace ', (On|Enabled)$'
+            Select-Row ((Escape $name) + ', *'); Open-Dialog (Find-Id 'ListOff'); if (Find-Id 'AcceptRisk') { Approve-Risk } else { Click-Dialog 'PrimaryButton' }; Wait-Text 'Made 1 change'
+            [void](Get-Row ((Escape $name) + ', *Disabled*')); Shot "Services-$tab"
+            Select-Row ((Escape $name) + ', *'); Open-Dialog (Wait-For { if (Test-Button 'ListRestore') { Find-Id 'ListRestore' } } 'Restore original'); Click-Dialog 'PrimaryButton'; Wait-Text 'Restored 1 change'
+        }
+    }
+    }
+    if ($Part -eq 'Apps') {
+    Step 'Apps: every list opens, and programs are only listed' {
+        Open-Page 'Apps'; Wait-List; foreach ($tab in 'NewAccounts', 'Features', 'Programs') { Open-Tab $tab; Assert (@(Get-Rows).Count -gt 0 -or $tab -eq 'NewAccounts') "$tab is empty."; Shot "Apps-$tab" }
+        Assert (-not (Find-Id 'ListRemove')) 'Programs must not have a Remove button.'; Assert (Test-Button 'ListSettings') 'No way to Windows Settings.'
+    }
+    Step 'Apps: remove one, then install it again on the Recovery page' {
+        Open-Tab 'Apps'; Start-Sleep -Milliseconds 500; Select-Row '*'; $count = Get-TextOf 'ListCount'; $name = ((Get-TextOf 'ListMore') -split "`r?`n")[0]
+        Open-Dialog (Find-Id 'ListRemove'); Approve-Risk; Wait-Text 'Removed 1 app'; [void](Wait-For { (Get-TextOf 'ListCount') -ne $count } 'the list to get shorter')
+        Open-Page 'Recovery'; Invoke-Element (Wait-For { Find-Name "Install $name again" 'Button' } 'the Install button'); Wait-Text "$name is installed again"
+    }
+    Step 'Privacy: choose, review, apply' {
+        Open-Page 'Privacy'; $box = Find-Name 'Select *' 'CheckBox'
+        if ($box) { Switch-Element $box; Open-Dialog (Wait-For { if (Test-Button 'Review') { Find-Id 'Review' } } 'the review button'); if (Find-Id 'AcceptRisk') { Approve-Risk } else { Click-Dialog 'PrimaryButton' }; Wait-Text 'Applied 1 change'; Wait-Text 'Applied by RemedyOs' }
+        Shot 'Privacy'
+    }
+    }
+    if ($Part -eq 'Registry') {
+    Step 'Registry: hidden until advanced mode is on' {
+        Assert (-not (Find-Id 'NavRegistry')) 'It is already there.'; Open-Page 'Settings'; Switch-Element (Find-Id 'Advanced'); Open-Page 'Registry'; Wait-TextOf 'RegNote' 'Choose a key.'
+    }
+    Step 'Registry: new key and value, edit, undo and redo' {
+        function Go([string]$Path) { Set-Text (Find-Id 'RegPath') $Path; Invoke-Element (Find-Id 'RegGo'); [void](Wait-For { (Get-Value (Find-Id 'RegPath')) -eq $Path -and (Get-TextOf 'RegNote') -match 'key|value' } "the key $Path") }
+        function Wait-Value([string]$Text) { [void](Wait-For { (Get-Texts) -contains $Text } "the value $Text") }
+        Go 'HKCU\Software'; Open-Dialog (Find-Id 'RegNewKey'); Set-Text (Find-Id 'RegKeyName') 'RemedyOsUiTest'; Click-Dialog 'PrimaryButton'; [void](Wait-For { Find-Name 'Make this key?' } 'the review'); Click-Dialog 'PrimaryButton'; Wait-Text 'Made 1 change'
+        Go 'HKCU\Software\RemedyOsUiTest'
+        Open-Dialog (Find-Id 'RegNewValue'); Set-Text (Find-Id 'RegValueName') 'Test'; Set-Text (Find-Id 'RegValueText') 'one'; Click-Dialog 'PrimaryButton'; [void](Wait-For { Find-Name 'Make this value?' } 'the review'); Click-Dialog 'PrimaryButton'; Wait-Value 'one'
+        Select-Element (Wait-For { Find-Name 'Test, *' 'ListItem' } 'the value'); Open-Dialog (Wait-For { if (Test-Button 'RegEdit') { Find-Id 'RegEdit' } } 'Edit'); Set-Text (Find-Id 'RegValueText') 'two'; Click-Dialog 'PrimaryButton'
+        [void](Wait-For { Find-Name 'Change this value?' } 'the review'); Shot 'Registry-Review'; Click-Dialog 'PrimaryButton'; Wait-Value 'two'
+        Open-Dialog (Find-Id 'RegUndo'); Click-Dialog 'PrimaryButton'; Wait-Value 'one'; Open-Dialog (Wait-For { if (Test-Button 'RegRedo') { Find-Id 'RegRedo' } } 'Redo'); Click-Dialog 'PrimaryButton'; Wait-Value 'two'; Shot 'Registry'
+        Select-Element (Wait-For { Find-Name 'Test, *' 'ListItem' } 'the value'); Open-Dialog (Wait-For { if (Test-Button 'RegDelete') { Find-Id 'RegDelete' } } 'Delete value'); Click-Dialog 'PrimaryButton'; [void](Wait-For { -not (Find-Name 'Test, *' 'ListItem') } 'the value to go away')
+    }
+    Step 'Registry: search, filter, and keys that cannot be changed' {
+        function Open-More([string]$Id) { $more = Find-Id 'MoreButton'; Invoke-Element $more; $item = Wait-For { Find-Id $Id } $Id; Open-Dialog $item }
+        Set-Text (Find-Id 'RegPath') 'HKCU\Control Panel\Desktop'; Invoke-Element (Find-Id 'RegGo'); [void](Wait-For { Find-Name 'WallPaper, *' 'ListItem' } 'the values')
+        Set-Text (Find-Id 'RegFilter') 'WallpaperStyle'; [void](Wait-For { -not (Find-Name 'CursorBlinkRate, *' 'ListItem') } 'the filter'); Assert ([bool](Find-Name 'WallpaperStyle, *' 'ListItem')) 'The filter hides too much.'
+        Open-More 'RegSearch'; Set-Text (Find-Id 'RegSearchBox') 'CursorBlinkRate'; Click-Dialog 'PrimaryButton'; Wait-TextOf 'RegSearchText' '1 result* for "CursorBlinkRate"*'; Shot 'Registry-Search'; Invoke-Element (Find-Id 'RegSearchClose')
+        Set-Text (Find-Id 'RegPath') 'HKLM\SOFTWARE\Microsoft\Windows Defender'; Invoke-Element (Find-Id 'RegGo'); Wait-TextOf 'RegNote' '*does not change it*'; Assert (-not (Test-Button 'RegNewValue')) 'Defender could be changed.'
+        Set-Text (Find-Id 'RegPath') 'HKLM\No\Such\Key'; Invoke-Element (Find-Id 'RegGo'); Wait-Text 'There is no such key'
+    }
+    }
+    if ($Part -eq 'Recovery') {
+    Step 'Recovery: snapshot, compare, restore points, power plan file' {
+        Open-Page 'Recovery'; Wait-Text 'Windows restore points'; Invoke-Element (Find-Id 'TakeSnapshot'); Wait-Text 'Snapshot of * states saved' 40
+        $box = Wait-For { Find-Id 'Snapshots' } 'the list of snapshots'; Expand-Element $box; Select-Element (Wait-For { Find-Name 'RemedyOs-snapshot-*' 'ListItem' } 'the snapshot'); Start-Sleep -Milliseconds 400
+        Invoke-Element (Find-Id 'CompareSnapshot'); Wait-Text 'Nothing changed since the snapshot' 40; Shot 'Recovery-Modules'
+        Invoke-Element (Find-Id 'MakeRestorePoint'); Wait-Text 'Not available in the sandbox*'
+        Invoke-Element (Find-Id 'ExportPlan'); Wait-Text 'Power plan saved'; Assert (@(Get-ChildItem (Join-Path $script:Data 'Files') -Filter *.pow).Count -eq 1) 'No power plan file.'
+    }
+    }
+    if ($Part -eq 'Repair') {
+    Step 'A damaged record is shown on the dashboard and explained on the Recovery page' {
+        Wait-Text 'The saved originals cannot be read'; Invoke-Element (Find-Id 'OpenRecovery'); Wait-Text 'Saved originals are damaged'; Wait-TextOf 'CheckText' '1 problem with the saved originals'
+        Assert (-not (Find-Id 'RestoreAll').Current.IsEnabled) 'There is nothing readable to restore.'; Assert (-not (Find-Name 'None. RemedyOs has nothing to put back.' 'Text')) 'It claims that nothing was saved.'; Shot 'Recovery-Damaged'
+    }
+    Step 'Repair goes back to the copy, and then the original can be restored' {
+        Open-Dialog (Find-Id 'Repair'); Shot 'Recovery-Repair'; Click-Dialog 'PrimaryButton'; Wait-Text 'Repaired 1 record'; Wait-TextOf 'CheckText' 'Checked: the saved original can go back.'
+        Assert (-not (Find-Id 'Repair')) 'Repair is still offered.'; Shot 'Recovery-Repaired'
+        Open-Dialog (Find-Id 'RestoreAll'); Click-Dialog 'PrimaryButton'; Wait-Text 'Restored 1 change'; Wait-Text 'None. RemedyOs has nothing to put back.'
+    }
+    Step 'A recovery file is chosen, reviewed, taken over and restored' {
+        Invoke-Element (Find-Id 'ImportRecovery'); Select-File $recovery
+        [void](Wait-For { Find-Name 'Take over 1 saved original?' } 'the review'); Shot 'Recovery-Import'; Click-Dialog 'PrimaryButton'; Wait-Text '1 original taken over'
+        Open-Dialog (Find-Id 'RestoreAll'); Click-Dialog 'PrimaryButton'; Wait-Text 'Restored 1 change'
+    }
+    Step 'Other files are refused, and a power plan is not really added in the sandbox' {
+        Invoke-Element (Find-Id 'ImportRecovery'); Select-File (Join-Path $script:Data 'settings.json'); Wait-Text 'Could not read this file'; Wait-Text 'This is not a recovery file*'
+        Invoke-Element (Find-Id 'ExportPlan'); Wait-Text 'Power plan saved'; $plan = (Get-ChildItem (Join-Path $script:Data 'Files') -Filter *.pow | Select-Object -First 1).FullName
+        Invoke-Element (Find-Id 'ImportPlan'); Select-File $plan; [void](Wait-For { Find-Name 'Add this power plan to Windows?' } 'the question'); Click-Dialog 'PrimaryButton'; Wait-Text 'Not available in the sandbox*'
+    }
+    }
+    if ($Part -eq 'Games') {
+    Step 'This PC as it was before Valorant Optimizer, so that there is something to change' {
+        Open-Page 'Recovery'; Wait-Text 'Saved originals'
+        if ($import = Find-Id 'ImportLegacy') { Invoke-Element $import; Wait-Text 'Imported * original value*' }
+        if ((Find-Id 'RestoreAll').Current.IsEnabled) { Open-Dialog (Find-Id 'RestoreAll'); Click-Dialog 'PrimaryButton'; Wait-Text 'Restored * change*' }
+    }
+    Step 'Settings: export a profile, check for updates' {
+        Open-Page 'Settings'; Invoke-Element (Find-Id 'ExportProfile'); Wait-Text 'Profile with * saved'; Assert (@(Get-ChildItem (Join-Path $script:Data 'Files') -Filter *profile*.json).Count -eq 1) 'No profile file.'
+        # With or without a connection there has to be an answer
+        Invoke-Element (Find-Id 'CheckUpdates'); [void](Wait-For { (Get-TextOf 'UpdateText') -match 'has not published|newest version|is available|could not be reached' } 'an answer' 25); Shot 'Settings-Modules'
+    }
+    Step 'Games: session settings, then a whole session with a program that ends by itself' {
+        Open-Page 'Games'; $start = Wait-For { Find-Name "Start a session for $gameName" 'Button' } 'our game'
+        Open-Dialog $start; Shot 'Games-Session'; if (Find-Id 'AcceptRisk') { Approve-Risk } else { Click-Dialog 'PrimaryButton' }
+        Wait-Text 'The settings are on. Start the game now.*'; Start-Process $game -WindowStyle Hidden; Wait-Text 'The game is running.*'; Shot 'Games'; Wait-Text 'The session ended' 25; Wait-Text 'Your own settings are back.'
+        Assert ([bool](Select-String -Path (Join-Path $script:Data 'Logs\remedyos.log') -Pattern "Session for $gameName" -SimpleMatch -Quiet)) 'The session is not in the log.'
+    }
+    Step 'Closing RemedyOs during a session ends the session first' {
+        Open-Dialog (Wait-For { Find-Name "Start a session for $gameName" 'Button' } 'our game'); if (Find-Id 'AcceptRisk') { Approve-Risk } else { Click-Dialog 'PrimaryButton' }
+        Wait-Text 'The settings are on. Start the game now.*'
+        # The next step closes the window and fails if that takes too long or does not end cleanly
+    }
+    }
+    if ($Part -eq 'Library') {
+    function Open-Menu([string]$Item) { Invoke-Element (Wait-For { Find-Name $gameName 'Button' } 'the More button'); $script:Item = Wait-For { Find-Name $Item 'MenuItem' } "'$Item' in the menu"; $script:Item }
+    Step 'A session that was cut off is shown, blocks a new one, and ends with one button' {
+        Open-Page 'Games'; Wait-Text 'A session was cut off'; Shot 'Games-Leftover'
+        # A game that RemedyOs can do nothing for must not have a menu, because it would be empty
+        $texts = Get-Texts; for ($i = 1; $i -lt $texts.Count; $i++) { if ($texts[$i] -like '*does not know which program file*') { Assert (-not (Find-Name $texts[$i - 1] 'Button')) "$($texts[$i - 1]) has an empty menu." } }
+        Invoke-Element (Wait-For { Find-Name "Start a session for $gameName" 'Button' } 'our game'); Wait-Text 'End the earlier session first'
+        Invoke-Element (Find-Id 'EndLeftover'); Wait-Text 'Restored 1 change'; [void](Wait-For { -not (Find-Id 'EndLeftover') } 'the message to go away')
+    }
+    Step 'Fast graphics for one game is set and taken back' {
+        $use = Find-Name "Use the fast graphics card for $gameName" 'Button'; if (-not $use) { return }   # only on PCs with two graphics chips
+        Open-Dialog $use; Click-Dialog 'PrimaryButton'; Wait-Text '*set by RemedyOs*'; Assert (-not (Find-Name "Use the fast graphics card for $gameName" 'Button')) 'It is still offered.'
+        Open-Dialog (Open-Menu "Restore the graphics preference of $gameName"); Click-Dialog 'PrimaryButton'; Wait-Text 'Restored 1 change'; [void](Wait-For { Find-Name "Use the fast graphics card for $gameName" 'Button' } 'the button to come back')
+    }
+    Step 'Session settings are kept, and End now puts everything back' {
+        Open-Dialog (Open-Menu "Choose session settings for $gameName"); $boxes = @(Get-All 'CheckBox' (Find-Id 'Dialog')); Assert ($boxes.Count -gt 1) 'There is nothing to choose.'
+        foreach ($b in $boxes) { $on = $b.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Current.ToggleState -eq 'On'; if ($on -ne ($b.Cached.Name -eq 'Turn on Game Mode')) { Switch-Element $b } }
+        Shot 'Games-Settings'; Click-Dialog 'PrimaryButton'; [void](Wait-For { "$((Get-Setting 'GameProfiles').'added-0123456789')" -eq 'game-mode' } 'the choice to be saved' 5)
+        Open-Dialog (Find-Name "Start a session for $gameName" 'Button'); Click-Dialog 'PrimaryButton'; Wait-Text 'The settings are on. Start the game now.*'; Invoke-Element (Find-Id 'EndSession'); Wait-Text 'The session ended'; Wait-Text 'Your own settings are back.'
+    }
+    Step 'Measuring frames says when the game is not running, and when it shows none' {
+        Invoke-Element (Open-Menu "Measure the frames of $gameName"); Wait-Text '*is not running. Start the game first.*'
+        $admin = [Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole('Administrators'); if (-not $admin) { return }   # Windows would ask
+        Start-Process $game -WindowStyle Hidden; Invoke-Element (Open-Menu "Measure the frames of $gameName"); Invoke-Element (Wait-For { Find-Id 'StopMeasuring' } 'Stop'); Wait-Text 'No frames were seen'
+    }
+    Step 'A game is added from a file, stays after looking again, and is removed' {
+        $second = Join-Path $script:Data "Second$PID.exe"; Copy-Item $game $second
+        Invoke-Element (Find-Id 'AddGame'); Select-File $second; Wait-Text "Second$PID"; Invoke-Element (Find-Id 'AddGame'); Select-File $second; Wait-Text 'Already in the list'
+        Invoke-Element (Find-Id 'ReloadGames'); Start-Sleep 2; Wait-Text "Second$PID"; Assert ((Get-Setting 'Games').Count -eq 2) 'It was not saved.'
+        Invoke-Element (Wait-For { Find-Name "Second$PID" 'Button' } 'the More button'); Invoke-Element (Wait-For { Find-Name "Remove Second$PID from this list" 'MenuItem' } 'Remove'); [void](Wait-For { -not (Find-Name "Second$PID" 'Text') } 'the game to go away')
+        Assert (Test-Path $second) 'Removing it from the list deleted the program.'
+    }
+    }
+    if ($Part -eq 'Files') {
+    function Go([string]$Path) { Set-Text (Find-Id 'RegPath') $Path; Invoke-Element (Find-Id 'RegGo'); Wait-Path $Path }
+    function Wait-Path([string]$Path) { [void](Wait-For { (Get-Value (Find-Id 'RegPath')) -eq $Path -and (Get-TextOf 'RegNote') -match 'key|value' } "the key $Path") }
+    function Get-More([string]$Id) { Invoke-Element (Find-Id 'MoreButton'); Wait-For { Find-Id $Id } $Id }
+    function New-Key([string]$Name) { Open-Dialog (Find-Id 'RegNewKey'); Set-Text (Find-Id 'RegKeyName') $Name; Click-Dialog 'PrimaryButton'; [void](Wait-For { Find-Name 'Make this key?' } 'the review'); Click-Dialog 'PrimaryButton'; Wait-Text 'Made 1 change' }
+    $key = "HKCU\Software\RemedyOsFiles$PID"
+    Step 'Registry: a bookmark brings the key back, and Up goes one key up' {
+        Open-Page 'Registry'; Go 'HKCU\Control Panel\Desktop'; Expand-Element (Find-Id 'RegBookmarks'); Invoke-Element (Wait-For { Find-Name 'Add this key' 'MenuItem' } 'Add this key')
+        [void](Wait-For { "$(Get-Setting 'RegistryBookmarks')" -eq 'HKCU\Control Panel\Desktop' } 'the bookmark to be saved'); Invoke-Element (Find-Id 'RegUp'); Wait-Path 'HKCU\Control Panel'
+        Expand-Element (Find-Id 'RegBookmarks'); Invoke-Element (Wait-For { Find-Name 'HKCU\Control Panel\Desktop' 'MenuItem' } 'the bookmark'); Wait-Path 'HKCU\Control Panel\Desktop'
+        Expand-Element (Find-Id 'RegBookmarks'); Invoke-Element (Wait-For { Find-Name 'Remove this key' 'MenuItem' } 'Remove this key'); [void](Wait-For { -not (Get-Setting 'RegistryBookmarks') } 'the bookmark to go away')
+    }
+    Step 'Registry: a file is reviewed and imported, and the key exported again' {
+        Go 'HKCU\Software'; New-Key "RemedyOsFiles$PID"; Go $key; $file = Join-Path $script:Data 'values.reg'
+        @('Windows Registry Editor Version 5.00', '', "[HKEY_CURRENT_USER\Software\RemedyOsFiles$PID]", '"One"="first"', '"Two"=dword:00000010') | Set-Content $file -Encoding Unicode
+        Invoke-Element (Get-More 'RegImport'); Select-File $file; [void](Wait-For { Find-Id 'Dialog' } 'the review'); Shot 'Registry-Import'; Click-Dialog 'PrimaryButton'; Wait-Text 'Made 2 changes'
+        [void](Wait-For { (Find-Name 'One, *' 'ListItem') -and (Find-Name 'Two, *' 'ListItem') } 'both values')
+        Invoke-Element (Get-More 'RegExport'); Wait-Text '2 values exported'; $text = Get-Content (Get-ChildItem (Join-Path $script:Data 'Files') -Filter *.reg | Select-Object -First 1).FullName -Raw
+        Assert ($text -like '*"One"="first"*' -and $text -like '*"Two"=dword:00000010*') 'The exported file is wrong.'
+    }
+    Step 'Registry: files that are broken or touch protected settings are refused' {
+        $file = Join-Path $script:Data 'broken.reg'; 'This is no registry file' | Set-Content $file; Invoke-Element (Get-More 'RegImport'); Select-File $file; Wait-Text 'Nothing to import'
+        $file = Join-Path $script:Data 'defender.reg'; @('Windows Registry Editor Version 5.00', '', '[HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows Defender]', '"DisableAntiSpyware"=dword:00000001') | Set-Content $file -Encoding Unicode
+        Invoke-Element (Get-More 'RegImport'); Select-File $file; Wait-Text '*Defender*'; if (Find-Id 'Dialog') { Shot 'Registry-Refused'; Assert (-not (Find-Id 'PrimaryButton' (Find-Id 'Dialog')).Current.IsEnabled) 'A Defender setting could be imported.'; Click-Dialog 'CloseButton' }
+    }
+    Step 'Registry: only empty keys can be deleted, and undoing a new key leaves it' {
+        Go $key; Invoke-Element (Get-More 'RegDeleteKey'); Wait-Text 'This key is not empty'; New-Key 'Inner'; Go "$key\Inner"
+        Open-Dialog (Get-More 'RegDeleteKey'); Click-Dialog 'PrimaryButton'; Wait-Path $key; Wait-Text 'Made 1 change'; Assert (-not (Find-Name 'Inner' 'ListItem')) 'The key is still listed.'
+        New-Key 'Again'; Go "$key\Again"; Open-Dialog (Find-Id 'RegUndo'); Click-Dialog 'PrimaryButton'; Wait-Path $key; Assert (-not (Find-Name 'There is no such key')) 'It complains about the key that it just removed.'
+        Invoke-Element (Get-More 'RegReload'); Start-Sleep -Milliseconds 500; Wait-Path $key
+    }
+    }
+    if ($Part -eq 'Options') {
+    Step 'Processor page: Windows decides about the page file, and the buttons work' {
+        Open-Page 'Processor'; Wait-Text 'Slowest processor state'; Invoke-Element (Find-Id 'MeasurePrograms')
+        if (-not (Test-Button 'PageFileAuto')) { Open-Dialog (Find-Id 'PageFileFixed'); Click-Dialog 'PrimaryButton'; Approve-Risk; Wait-TextOf 'PageFileState' '*8*192*' }
+        Open-Dialog (Wait-For { if (Test-Button 'PageFileAuto') { Find-Id 'PageFileAuto' } } 'Let Windows decide'); Click-Dialog 'PrimaryButton'; Wait-Text '* 1 change'; [void](Wait-For { -not (Test-Button 'PageFileAuto') } 'the page to show it')
+        Invoke-Element (Find-Id 'PowerOptimize'); Wait-Text 'Safe everyday settings.*'
+    }
+    Step 'Recovery: going back to a snapshot takes back a change made since' {
+        Open-Page 'Recovery'; Invoke-Element (Wait-For { Find-Id 'TakeSnapshot' } 'the button'); Wait-Text 'Snapshot of * states saved' 40
+        Open-Page 'Services'; Wait-List; Open-Tab 'Services'; Search-List 'Spooler'; Select-Row '*pooler*'; Open-Dialog (Find-Id 'ListManual'); Click-Dialog 'PrimaryButton'; Wait-Text 'Made 1 change'
+        Invoke-Element (Find-Id 'ListReload'); Wait-List; [void](Get-Row '*pooler*Manual*')
+        Open-Page 'Recovery'; $box = Wait-For { Find-Id 'Snapshots' } 'the list of snapshots'; Expand-Element $box; Select-Element (Wait-For { Find-Name 'RemedyOs-snapshot-*' 'ListItem' } 'the snapshot'); Start-Sleep -Milliseconds 400
+        Invoke-Element (Find-Id 'CompareSnapshot'); [void](Wait-For { Find-Name 'Go back to *1 state differs' } 'the review' 40); Shot 'Recovery-GoBack'
+        if (Find-Id 'AcceptRisk') { Approve-Risk } else { Click-Dialog 'PrimaryButton' }; Wait-Text 'Made 1 change'
+        Invoke-Element (Find-Id 'CompareSnapshot'); Wait-Text 'Nothing changed since the snapshot' 40; Invoke-Element (Find-Id 'CheckBackups'); Wait-TextOf 'CheckText' '*'
+    }
+    Step 'Settings: a profile file is opened, and other files are refused' {
+        $file = Join-Path $script:Data 'my-profile.json'; @{ Schema = 1; Name = 'Mine'; Tweaks = @('game-mode', 'not-a-tweak'); GameProfiles = @{} } | ConvertTo-Json | Set-Content $file
+        Open-Page 'Settings'; Invoke-Element (Find-Id 'ImportProfile'); Select-File $file; Wait-Text 'Profile opened. Nothing has changed yet'; Wait-Text 'Your own selection.'
+        Open-Page 'Settings'; 'no profile' | Set-Content $file; Invoke-Element (Find-Id 'ImportProfile'); Select-File $file; Wait-Text '*not a*profile*'
+    }
+    Step 'Settings are kept: RemedyOs starts with the chosen page' {
+        Open-Page 'Settings'; Switch-Element (Find-Id 'CheckAtStart'); [void](Wait-For { Get-Setting 'CheckUpdatesAtStart' } 'the switch to be saved'); Switch-Element (Find-Id 'CheckAtStart'); [void](Wait-For { -not (Get-Setting 'CheckUpdatesAtStart') } 'the switch to be saved')
+        $page = Find-Id 'StartPage'; Expand-Element $page; Select-Element (Wait-For { Find-Name 'Storage' 'ListItem' } 'Storage'); [void](Wait-For { (Get-Setting 'StartPage') -eq 'Storage' } 'the page to be saved')
+        Stop-App; Start-App (Resolve-Path $Exe).Path; Wait-Text 'TRIM'
+    }
+    }
+    # Not part of the normal run, because it puts full load on the processor and the graphics chips
+    if ($Part -eq 'AllBenchmarks') {
+    Step 'All benchmarks run one after the other, and each one has a result' {
+        Open-Page 'Benchmark'; Invoke-Element (Find-Id 'BenchAll'); Start-Sleep 2; [void](Wait-For { (Find-Id 'BenchAll').Current.IsEnabled } 'the end of all tests' 170); Shot 'Benchmark-All'
+        Assert (-not (Find-Name '*did not finish')) "Some tests failed: $((Get-Texts) -match '^(Graphics|Storage|Memory|Processor|Connection|Use while).*: ' -join '; ')"
+        $done = @(Get-Content (Join-Path $script:Data 'benchmarks.json') -Raw | ConvertFrom-Json | ForEach-Object { $_ }); Assert ($done.Count -eq 7) "Only $($done.Count) of 7 tests have a result."
+        foreach ($t in $done) { "        $($t.Test): $(($t.Results | ForEach-Object { '{0} {1:0.#} {2}' -f $_.Name, $_.Value, $_.Unit }) -join ', ')" }
+    }
+    }
+    if ($Part -eq 'Endurance') {
+    Step 'Every page is opened four times, and memory and handles stop growing' {
+        $pages = @(Get-All 'ListItem' | ForEach-Object { $_.Cached.AutomationId } | Where-Object { $_ -like 'Nav*' } | ForEach-Object { $_.Substring(3) }); Assert ($pages.Count -ge 14) "Only $($pages.Count) pages."
+        $rounds = foreach ($round in 1..4) {
+            foreach ($page in $pages) { Open-Page $page }
+            Open-Page 'Dashboard'; Start-Sleep 2; $script:App.Refresh()
+            [pscustomobject]@{ MB = [int]($script:App.PrivateMemorySize64 / 1MB); Handles = $script:App.HandleCount; Threads = $script:App.Threads.Count }
+        }
+        Write-Output "        After each round: $(($rounds | ForEach-Object { "$($_.MB) MB, $($_.Handles) handles, $($_.Threads) threads" }) -join '; ')"
+        # The first rounds fill caches. After that, another round must not cost much
+        Assert ($rounds[3].MB - $rounds[1].MB -lt 60) 'The memory keeps growing.'; Assert ($rounds[3].Handles - $rounds[1].Handles -lt 200) 'The handles keep growing.'
+    }
+    }
+}
+finally { Complete-Test }
