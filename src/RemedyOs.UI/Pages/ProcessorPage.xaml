@@ -2,7 +2,7 @@
   <ScrollViewer Style="{StaticResource PageScroll}">
     <Grid Padding="32,20,32,32">
     <StackPanel Spacing="8" MaxWidth="{StaticResource PageMaxWidth}">
-      <TextBlock Text="Processor and memory" Style="{StaticResource PageTitle}" />
+      <TextBlock Text="CPU &amp; Memory" Style="{StaticResource PageTitle}" />
       <Grid ColumnSpacing="12" Height="170">
         <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition /></Grid.ColumnDefinitions>
         <c:MetricCard Metric="{x:Bind Model.Live.Processor}" /><c:MetricCard Grid.Column="1" Metric="{x:Bind Model.Live.Memory}" />
@@ -28,7 +28,7 @@
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
-          <Button Content="Change on the Optimize page" Click="OnOptimize" Margin="0,8,0,0" AutomationProperties.AutomationId="PowerOptimize" />
+          <Button Content="Change on the Smart Optimize page" Click="OnOptimize" Margin="0,8,0,0" AutomationProperties.AutomationId="PowerOptimize" />
         </StackPanel>
       </Border>
 

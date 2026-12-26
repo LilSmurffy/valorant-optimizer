@@ -20,6 +20,11 @@ public sealed record AddedGame(string Id, string Name, string Executable)
 public sealed class AppSettings
 {
     public AppTheme Theme { get; set; } = AppTheme.System;
+    /// <summary>A name from <see cref="Accents"/>.</summary>
+    public string Accent { get; set; } = Accents.Default;
+    /// <summary>No movement in the window, even when Windows allows it.</summary>
+    public bool ReduceMotion { get; set; }
+    public bool IsMenuOpen { get; set; } = true;
     public int RefreshSeconds { get; set; } = 2;
     public bool LoggingEnabled { get; set; } = true;
     /// <summary>Shows the registry page.</summary>
@@ -58,6 +63,7 @@ public sealed class SettingsStore(string folder)
     {
         settings.RefreshSeconds = Math.Clamp(settings.RefreshSeconds, 1, 30);
         settings.StartPage ??= "Dashboard";
+        if (settings.Accent != Accents.Windows && (settings.Accent is null || !Accents.Presets.ContainsKey(settings.Accent))) settings.Accent = Accents.Default;
         settings.Games ??= [];
         settings.GameProfiles ??= [];
         settings.RegistryBookmarks ??= [];

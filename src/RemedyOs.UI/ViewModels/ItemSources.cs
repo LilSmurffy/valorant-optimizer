@@ -25,16 +25,20 @@ internal static class ListParts
     public static string Count(IReadOnlyList<ItemRow> rows, string one, string many) => rows.Count == 1 ? $"1 {one}" : $"{rows.Count} {many}";
 }
 
-/// <summary>Services, startup apps and scheduled tasks.</summary>
-public sealed class ServicesViewModel(AppState state) : ItemListViewModel(state, Create(state))
+/// <summary>The lists of services, startup apps, tasks, apps and features. Each page keeps its list while the app runs.</summary>
+public sealed class ListModels(AppState state)
 {
-    private static IReadOnlyList<ListSource> Create(AppState state)
+    private readonly Dictionary<string, ItemListViewModel> _models = [];
+
+    public ItemListViewModel For(string page) => _models.TryGetValue(page, out var model) ? model : _models[page] = new(state, page switch
     {
-        var items = state.System.Manage.Items;
-        static string? RiskOfDisabling(IReadOnlyList<ItemRow> rows) => rows.Any(r => r.IsFromWindows || r.HasNote)
-            ? "Some of these are part of Windows or needed by something else. I accept that a feature may stop working until I restore them." : null;
-        return
-        [
+        "Startup" => [Startup(state)], "Services" => [Services(state)], "Tasks" => [Tasks(state)], "Features" => [Features(state)], "Apps" => Apps(state), _ => throw new ArgumentOutOfRangeException(nameof(page)),
+    });
+
+    private static string? RiskOfDisabling(IReadOnlyList<ItemRow> rows) => rows.Any(r => r.IsFromWindows || r.HasNote)
+        ? "Some of these are part of Windows or needed by something else. I accept that a feature may stop working until I restore them." : null;
+
+    private static ListSource Startup(AppState state) =>
             new("Startup", "Startup apps", "Programs that start when you sign in. Switching one off changes nothing else about it, and works the same way as in Task Manager.", () =>
             {
                 var changed = ListParts.ChangedIds(state);
@@ -46,8 +50,12 @@ public sealed class ServicesViewModel(AppState state) : ItemListViewModel(state,
                 ListParts.Set(state, "ListOff", "Switch off", "\uE711", Switch.Off, r => $"Stop {ListParts.Count(r, "program", "programs")} from starting by itself?"),
                 ListParts.Set(state, "ListOn", "Switch on", "\uE73E", Switch.On, r => $"Let {ListParts.Count(r, "program", "programs")} start when you sign in?"),
                 ListParts.Restore(state),
-            ]),
-            new("Services", "Services", "Fewer services do not make a PC faster by themselves: idle ones use no processor time. Change one when you know that you do not need it.", () =>
+            ]);
+
+    private static ListSource Services(AppState state)
+    {
+        var items = state.System.Manage.Items;
+        return new("Services", "Services", "Fewer services do not make a PC faster by themselves: idle ones use no processor time. Change one when you know that you do not need it.", () =>
             {
                 var changed = ListParts.ChangedIds(state);
                 var memory = MemoryByProcess();
@@ -72,8 +80,13 @@ public sealed class ServicesViewModel(AppState state) : ItemListViewModel(state,
                 ListParts.Set(state, "ListOn", "Start with Windows", "\uE73E", ServiceHandler.Automatic, r => $"Start {ListParts.Count(r, "service", "services")} with Windows?"),
                 ListParts.Set(state, "ListDelayed", "Start with Windows, later", "\uE823", ServiceHandler.Delayed, r => $"Start {ListParts.Count(r, "service", "services")} a little after Windows?"),
                 ListParts.Restore(state),
-            ]),
-            new("Tasks", "Scheduled tasks", "Things Windows and programs do at certain times. Most Windows tasks run only while the PC is idle.", () =>
+            ]);
+    }
+
+    private static ListSource Tasks(AppState state)
+    {
+        var items = state.System.Manage.Items;
+        return new("Tasks", "Scheduled tasks", "Things Windows and programs do at certain times. Most Windows tasks run only while the PC is idle.", () =>
             {
                 var changed = ListParts.ChangedIds(state);
                 return [.. TaskHandler.List().Select(t =>
@@ -91,8 +104,7 @@ public sealed class ServicesViewModel(AppState state) : ItemListViewModel(state,
                 ListParts.Set(state, "ListOff", "Switch off", "\uE711", Switch.Off, r => $"Switch off {ListParts.Count(r, "task", "tasks")}?", RiskOfDisabling),
                 ListParts.Set(state, "ListOn", "Switch on", "\uE73E", Switch.On, r => $"Switch on {ListParts.Count(r, "task", "tasks")}?"),
                 ListParts.Restore(state),
-            ]),
-        ];
+            ]);
     }
 
     private static Dictionary<int, long> MemoryByProcess()
@@ -102,12 +114,8 @@ public sealed class ServicesViewModel(AppState state) : ItemListViewModel(state,
             using (p) try { list[p.Id] = p.PrivateMemorySize64; } catch (InvalidOperationException) { /* it ended meanwhile */ }
         return list;
     }
-}
 
-/// <summary>Installed apps, apps for new accounts, Windows features and classic programs.</summary>
-public sealed class AppsViewModel(AppState state) : ItemListViewModel(state, Create(state))
-{
-    private static IReadOnlyList<ListSource> Create(AppState state)
+    private static IReadOnlyList<ListSource> Apps(AppState state)
     {
         var (items, apps) = (state.System.Manage.Items, state.System.Manage.Apps);
         return
@@ -139,7 +147,17 @@ public sealed class AppsViewModel(AppState state) : ItemListViewModel(state, Cre
                 ListParts.Restore(state),
             ]),
 
-            new("Features", "Features", "Optional parts of Windows. Windows keeps the files, so each one can come back without a download in most cases.", () =>
+            new("Programs", "Programs", "RemedyOs only lists these. Each has its own uninstaller, which Windows Settings starts.", () =>
+                [.. AppManager.Programs().Select(p => new ItemRow(p.Name, p.Name, p.Publisher, p.Bytes is { } b ? $"{b / 1048576.0:0} MB" : "", $"Version {p.Version}") { CanChange = false })],
+            [ListParts.All],
+            [new("ListSettings", "Open Windows Settings", "\uE713", _ => true, (_, _) => { Ui.Open("ms-settings:appsfeatures"); return Task.FromResult(false); }, NeedsRows: false)]),
+        ];
+    }
+
+    private static ListSource Features(AppState state)
+    {
+        var items = state.System.Manage.Items;
+        return new("Features", "Features", "Optional parts of Windows. Windows keeps the files, so each one can come back without a download in most cases.", () =>
             {
                 var changed = ListParts.ChangedIds(state);
                 return [.. FeatureHandler.List().Select(f =>
@@ -154,13 +172,7 @@ public sealed class AppsViewModel(AppState state) : ItemListViewModel(state, Cre
                 ListParts.Set(state, "ListOff", "Switch off", "\uE711", Switch.Off, r => $"Switch off {ListParts.Count(r, "feature", "features")}?", _ => "Programs that use these features stop working until I switch them on again.", "This can take a few minutes."),
                 ListParts.Set(state, "ListOn", "Switch on", "\uE73E", Switch.On, r => $"Switch on {ListParts.Count(r, "feature", "features")}?", footer: "This can take a few minutes."),
                 ListParts.Restore(state),
-            ]),
-
-            new("Programs", "Programs", "RemedyOs only lists these. Each has its own uninstaller, which Windows Settings starts.", () =>
-                [.. AppManager.Programs().Select(p => new ItemRow(p.Name, p.Name, p.Publisher, p.Bytes is { } b ? $"{b / 1048576.0:0} MB" : "", $"Version {p.Version}") { CanChange = false })],
-            [ListParts.All],
-            [new("ListSettings", "Open Windows Settings", "\uE713", _ => true, (_, _) => { Ui.Open("ms-settings:appsfeatures"); return Task.FromResult(false); }, NeedsRows: false)]),
-        ];
+            ]);
     }
 
     private static async Task<bool> RemoveAsync(AppState state, FrameworkElement page, IReadOnlyList<ItemRow> rows)
@@ -168,9 +180,9 @@ public sealed class AppsViewModel(AppState state) : ItemListViewModel(state, Cre
         if (state.IsBusy) return false;
         var apps = rows.Select(r => (AppEntry)r.Source!).ToList();
         if (!await Ui.ReviewAsync(page, $"Remove {ListParts.Count(rows, "app", "apps")}?", apps.Select(a => new ReviewLine(a.Name, [.. new[] { a.Warning, a.NeededBy.Count > 0 ? $"Needed by {string.Join(", ", a.NeededBy)}" : null }.OfType<string>()])),
-            "Only for your account. RemedyOs notes what was removed, so you can install it again from the Recovery page, as a new app without your data.", "Remove",
+            "Only for your account. RemedyOs notes what was removed, so you can install it again from the Backup & Recovery page, as a new app without your data.", "Remove",
             "The data these apps saved on this PC is deleted with them. I accept that this cannot be undone.")) return false;
-        await state.RunAsync("Could not remove", async () => await state.ReportAsync("Removed", "You can install them again from the Recovery page.", await Task.Run(() => state.System.Manage.Apps.RemoveAsync([.. apps.Select(a => a.FamilyName)])), "app"));
+        await state.RunAsync("Could not remove", async () => await state.ReportAsync("Removed", "You can install them again from the Backup & Recovery page.", await Task.Run(() => state.System.Manage.Apps.RemoveAsync([.. apps.Select(a => a.FamilyName)])), "app"));
         return true;
     }
 }

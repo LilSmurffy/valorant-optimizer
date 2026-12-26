@@ -4,7 +4,7 @@
     <ScrollViewer Style="{StaticResource PageScroll}">
       <Grid Padding="32,20,32,32">
       <StackPanel Spacing="8" MaxWidth="{StaticResource PageMaxWidth}">
-        <TextBlock Text="Optimize" Style="{StaticResource PageTitle}" />
+        <TextBlock Text="Smart Optimize" Style="{StaticResource PageTitle}" />
         <TextBlock Text="Chosen for this PC. You see every change before it happens, and each one can be undone. More choices are on the Privacy and Graphics pages." Style="{StaticResource Secondary}" />
         <SelectorBar x:Name="Profiles" SelectionChanged="OnProfile" Margin="-12,4,0,0" AutomationProperties.Name="Profile">
           <SelectorBarItem Text="Balanced" Tag="Balanced" AutomationProperties.AutomationId="ProfileBalanced" />

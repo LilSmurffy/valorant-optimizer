@@ -1,11 +1,14 @@
 using Microsoft.UI.Composition.SystemBackdrops;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Animation;
 using RemedyOs.Core;
 using RemedyOs.Optimization;
+using RemedyOs.UI.Controls;
 using RemedyOs.UI.Pages;
 using RemedyOs.UI.ViewModels;
 
@@ -13,26 +16,11 @@ namespace RemedyOs.UI;
 
 public sealed partial class MainWindow : Window
 {
-    public const string AdvancedPage = "Registry";
-    private static readonly Dictionary<string, Type> PageTypes = new()
-    {
-        ["Dashboard"] = typeof(DashboardPage), ["Optimize"] = typeof(OptimizePage), ["Games"] = typeof(GamesPage), ["Processor"] = typeof(ProcessorPage), ["Graphics"] = typeof(GraphicsPage),
-        ["Storage"] = typeof(StoragePage), ["Network"] = typeof(NetworkPage), ["Apps"] = typeof(AppsPage), ["Services"] = typeof(ServicesPage), ["Privacy"] = typeof(PrivacyPage),
-        [AdvancedPage] = typeof(RegistryPage), ["Benchmark"] = typeof(BenchmarkPage), ["Recovery"] = typeof(RecoveryPage), ["Settings"] = typeof(SettingsPage),
-    };
-    public static IEnumerable<string> PageNames => PageTypes.Keys;
-
-    // Words people look for that are not in a page's name
-    private static readonly (string Words, string Page)[] Topics =
-    [
-        ("DNS servers", "Network"), ("Ping, jitter and packet loss", "Network"), ("Page file", "Processor"), ("Power plan values", "Processor"), ("Programs that use the most memory", "Processor"), ("Screens and refresh rate", "Graphics"), ("Undervolting", "Graphics"),
-        ("Clean up temporary files", "Storage"), ("Recycle Bin", "Storage"), ("Drive health", "Storage"), ("Remove apps", "Apps"), ("Windows features", "Apps"), ("Scheduled tasks", "Services"), ("Startup apps", "Services"),
-        ("Measure the frames of a game", "Games"), ("Restore points", "Recovery"), ("Snapshots", "Recovery"), ("Updates", "Settings"), ("Theme", "Settings"),
-    ];
-
-    private sealed record Suggestion(string Text, string Page, string? TweakId) { public override string ToString() => Text; }
-
     private readonly AppState _state = App.Get<AppState>();
+    private readonly AppSettings _settings = App.Get<AppSettings>();
+    private readonly Dictionary<string, NavigationViewItem> _items = [];
+    private string? _page;
+    private bool _isReady;
 
     public MainWindow()
     {
@@ -43,23 +31,26 @@ public sealed partial class MainWindow : Window
         if (MicaController.IsSupported()) SystemBackdrop = new MicaBackdrop { Kind = MicaKind.BaseAlt };
         else if (DesktopAcrylicController.IsSupported()) SystemBackdrop = new DesktopAcrylicBackdrop();
 
-        SandboxBar.IsOpen = App.Get<RemedyOsSystem>().IsSandbox;
-        SandboxBar.Visibility = SandboxBar.IsOpen ? Visibility.Visible : Visibility.Collapsed;
-        ApplyTheme(App.Get<AppSettings>().Theme);
-        Root.Loaded += (_, _) => FitToScreen();
+        SandboxBar.Visibility = App.Get<RemedyOsSystem>().IsSandbox ? Visibility.Visible : Visibility.Collapsed;
+        ApplyTheme(_settings.Theme);
+        FillMenu();
+        Root.Loaded += (_, _) =>
+        {
+            FitToScreen();
+            if (Navigation.DisplayMode == NavigationViewDisplayMode.Expanded && !_settings.IsMenuOpen) Navigation.IsPaneOpen = false;
+            _isReady = true;
+        };
         _state.Noticed += ShowNotice;
 
         // No live readings while nobody can see them
         VisibilityChanged += (_, e) => App.Get<MonitorService>().IsWindowVisible = e.Visible;
-        Closed += (_, _) => App.Get<MonitorService>().Dispose();
-
+        Closed += (_, _) => { Look.IsClosed = true; Toasts.Clear(); App.Get<MonitorService>().Dispose(); };
         AppWindow.Closing += OnClosing;
 
-        var settings = App.Get<AppSettings>();
-        ShowAdvanced(settings.AdvancedMode);
-        GoTo(PageTypes.ContainsKey(settings.StartPage) && (settings.StartPage != AdvancedPage || settings.AdvancedMode) ? settings.StartPage : "Dashboard");
+        ShowAdvanced(_settings.AdvancedMode);
+        GoTo(PageMap.Find(_settings.StartPage) is not null && (_settings.StartPage != PageMap.Advanced || _settings.AdvancedMode) ? _settings.StartPage : PageMap.Start);
         _ = _state.LoadAsync();
-        if (settings.CheckUpdatesAtStart) Ui.Run(() => App.Get<SettingsViewModel>().CheckUpdatesAsync(quiet: true));
+        if (_settings.CheckUpdatesAtStart) Ui.Run(() => App.Get<SettingsViewModel>().CheckUpdatesAsync(quiet: true));
     }
 
     /// <summary>A game session has to put its settings back before the window goes away.</summary>
@@ -72,15 +63,15 @@ public sealed partial class MainWindow : Window
         Ui.Run(async () => { await games.EndSessionAsync(); Close(); });
     }
 
-    public void ShowAdvanced(bool shown) => RegistryItem.Visibility = shown ? Visibility.Visible : Visibility.Collapsed;
-
     private void FitToScreen()
     {
         var scale = Root.XamlRoot.RasterizationScale;
         var area = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Nearest).WorkArea;
-        AppWindow.Resize(new((int)Math.Min(1240 * scale, area.Width * 0.95), (int)Math.Min(820 * scale, area.Height * 0.95)));
+        AppWindow.Resize(new((int)Math.Min(1280 * scale, area.Width * 0.95), (int)Math.Min(860 * scale, area.Height * 0.95)));
         if (AppWindow.Presenter is OverlappedPresenter window) (window.PreferredMinimumWidth, window.PreferredMinimumHeight) = ((int)(520 * scale), (int)(420 * scale));
     }
+
+    // ---------- Look ----------
 
     public void ApplyTheme(AppTheme theme)
     {
@@ -88,50 +79,88 @@ public sealed partial class MainWindow : Window
         AppWindow.TitleBar.PreferredTheme = theme switch { AppTheme.Dark => TitleBarTheme.Dark, AppTheme.Light => TitleBarTheme.Light, _ => TitleBarTheme.UseDefaultAppMode };
     }
 
-    public void GoTo(string page) => Navigation.SelectedItem = Navigation.MenuItems.Concat(Navigation.FooterMenuItems).OfType<NavigationViewItem>().First(i => (string)i.Tag == page);
+    /// <summary>WinUI looks colors up again only when the theme changes, so it goes to the other one and back.</summary>
+    public void ApplyAccent()
+    {
+        Look.ApplyAccent(_settings.Accent);
+        Root.RequestedTheme = Root.ActualTheme == ElementTheme.Dark ? ElementTheme.Light : ElementTheme.Dark;
+        ApplyTheme(_settings.Theme);
+    }
+
+    // ---------- Menu ----------
+
+    private void FillMenu()
+    {
+        string? group = null;
+        foreach (var page in PageMap.All)
+        {
+            if (page.Group != group) Navigation.MenuItems.Add(new NavigationViewItemHeader { Content = group = page.Group });
+            var item = new NavigationViewItem { Content = page.Title, Tag = page.Id, Icon = new FontIcon { Glyph = page.Glyph } };
+            AutomationProperties.SetAutomationId(item, $"Nav{page.Id}");
+            ToolTipService.SetToolTip(item, null);
+            Navigation.MenuItems.Add(_items[page.Id] = item);
+        }
+    }
+
+    public void ShowAdvanced(bool shown) => _items[PageMap.Advanced].Visibility = shown ? Visibility.Visible : Visibility.Collapsed;
+
+    public void GoTo(string page) => Navigation.SelectedItem = _items[page];
+
+    /// <summary>Opens the page that shows this tweak, with the tweak unfolded.</summary>
+    public void GoToTweak(string id)
+    {
+        if (_state.Audit.FirstOrDefault(t => t.Id == id) is not { } tweak) return;
+        var onOptimize = OptimizeViewModel.Shows(tweak);
+        (onOptimize ? App.Get<OptimizeViewModel>() : (TweakListViewModel)App.Get<PrivacyViewModel>()).Highlight(id);
+        GoTo(onOptimize ? "Optimize" : "Privacy");
+    }
 
     private void OnNavigate(NavigationView sender, NavigationViewSelectionChangedEventArgs e)
     {
-        if (e.SelectedItem is NavigationViewItem { Tag: string tag } && Pages.CurrentSourcePageType != PageTypes[tag])
-            Pages.Navigate(PageTypes[tag], null, e.RecommendedNavigationTransitionInfo);
+        if (e.SelectedItem is not NavigationViewItem { Tag: string id } || id == _page || PageMap.Find(id) is not { } page) return;
+        _page = id;
+        Pages.Navigate(page.Type, id, new SuppressNavigationTransitionInfo());
+        Pages.BackStack.Clear();   // there is no Back button, so earlier pages would only take memory
+        Look.Enter(Pages.Content as UIElement);
     }
 
     private void OnPaneToggle(TitleBar sender, object e) => Navigation.IsPaneOpen = !Navigation.IsPaneOpen;
 
-    private void ShowNotice(Notice? notice)
+    private void OnPaneMoved(NavigationView sender, object e)
     {
-        if (notice is null) { Notice.IsOpen = false; return; }
-        Notice.Severity = notice.Kind switch { NoticeKind.Success => InfoBarSeverity.Success, NoticeKind.Warning => InfoBarSeverity.Warning, NoticeKind.Error => InfoBarSeverity.Error, _ => InfoBarSeverity.Informational };
-        Notice.Title = notice.Title;
-        Notice.Message = notice.Message;
-        Notice.IsOpen = true;
+        // A narrow window closes the menu by itself, and that is not the user's choice
+        if (!_isReady || sender.DisplayMode != NavigationViewDisplayMode.Expanded || _settings.IsMenuOpen == sender.IsPaneOpen) return;
+        _settings.IsMenuOpen = sender.IsPaneOpen;
+        App.Get<SettingsStore>().Save(_settings);
     }
 
-    // ---------- Search ----------
+    private void ShowNotice(Notice? notice) { if (Look.IsClosed) return; if (notice is null) Toasts.Clear(); else Toasts.Show(notice); }
 
-    private IEnumerable<Suggestion> Find(string text) => text.Trim().Length == 0 ? [] : Navigation.MenuItems.Concat(Navigation.FooterMenuItems).OfType<NavigationViewItem>().Where(i => i.Visibility == Visibility.Visible).Select(i => new Suggestion((string)i.Content, (string)i.Tag, null))
-        .Concat(Topics.Select(t => new Suggestion(t.Words, t.Page, null)))
-        .Concat(_state.Audit.Select(t => new Suggestion(t.Tweak.Name, OptimizeViewModel.Shows(t) ? "Optimize" : "Privacy", t.Id)))
-        .Where(s => s.Text.Contains(text.Trim(), StringComparison.CurrentCultureIgnoreCase) || s.TweakId?.Contains(text.Trim(), StringComparison.OrdinalIgnoreCase) == true).Take(8);
+    // ---------- Command palette ----------
 
-    private void OnSearchChanged(AutoSuggestBox sender, AutoSuggestBoxTextChangedEventArgs e)
+    private void OnOpenPalette(object sender, RoutedEventArgs e) => ShowPalette();
+    private void OnPaletteKey(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs e) { ShowPalette(); e.Handled = true; }
+
+    private void ShowPalette()
     {
-        if (e.Reason == AutoSuggestionBoxTextChangeReason.UserInput) sender.ItemsSource = Find(sender.Text).ToList();
+        // A dialog waits for an answer, so nothing may open above it
+        if (VisualTreeHelper.GetOpenPopupsForXamlRoot(Root.XamlRoot).Any(p => p.Child is ContentDialog)) return;
+        Palette.Open([.. PagesFor(), .. Actions(), .. Words(), .. _state.Audit.Select(t => new PaletteItem(t.Tweak.Name, "Tweak", "\uE945", () => GoToTweak(t.Id), $"{t.Id} {t.Tweak.Definition.Category}"))]);
     }
 
-    private void OnSearchChosen(AutoSuggestBox sender, AutoSuggestBoxSuggestionChosenEventArgs e) => sender.Text = e.SelectedItem.ToString()!;
+    private IEnumerable<PageInfo> Shown => PageMap.All.Where(p => p.Id != PageMap.Advanced || _settings.AdvancedMode);
+    private IEnumerable<PaletteItem> PagesFor() => Shown.Select(p => new PaletteItem(p.Title, p.Group, p.Glyph, () => GoTo(p.Id), p.Id));
+    private IEnumerable<PaletteItem> Words() => Shown.SelectMany(p => p.Words.Select(w => new PaletteItem(w, p.Title, p.Glyph, () => GoTo(p.Id))));
 
-    private void OnSearchSubmitted(AutoSuggestBox sender, AutoSuggestBoxQuerySubmittedEventArgs e)
+    private IEnumerable<PaletteItem> Actions()
     {
-        if ((e.ChosenSuggestion as Suggestion ?? Find(e.QueryText).FirstOrDefault()) is not { } found)
-        {
-            if (e.QueryText.Trim().Length > 0) _state.Notify(NoticeKind.Info, "Nothing found", $"No page or tweak matches \"{e.QueryText.Trim()}\".");
-            return;
-        }
-        sender.Text = "";
-        if (found.TweakId is not null) (found.Page == "Privacy" ? App.Get<PrivacyViewModel>() : (TweakListViewModel)App.Get<OptimizeViewModel>()).Highlight(found.TweakId);
-        GoTo(found.Page);
+        const string action = "Action";
+        var settings = App.Get<SettingsViewModel>();
+        yield return new("Read this PC again", action, "\uE72C", () => Ui.Run(_state.LoadAsync), "refresh detect hardware");
+        yield return new("Take a snapshot", action, "\uE722", () => { GoTo("Recovery"); Ui.Run(App.Get<RecoveryViewModel>().TakeSnapshotAsync); }, "backup save state");
+        yield return new("Check the saved originals", action, "\uE9D5", () => { GoTo("Recovery"); Ui.Run(App.Get<RecoveryViewModel>().CheckAsync); }, "backup integrity");
+        yield return new(Root.ActualTheme == ElementTheme.Dark ? "Switch to the light theme" : "Switch to the dark theme", action, "\uE793", () => settings.ThemeIndex = (int)(Root.ActualTheme == ElementTheme.Dark ? AppTheme.Light : AppTheme.Dark), "color mode appearance");
+        yield return new(Navigation.IsPaneOpen ? "Close the menu" : "Open the menu", action, "\uE700", () => Navigation.IsPaneOpen = !Navigation.IsPaneOpen, "sidebar collapse");
+        yield return new("Open the log folder", action, "\uE8B7", settings.OpenLogs, "file");
     }
-
-    private void OnFocusSearch(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs e) { Search.Focus(FocusState.Keyboard); e.Handled = true; }
 }

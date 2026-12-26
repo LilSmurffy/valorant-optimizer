@@ -13,9 +13,9 @@ public sealed record OriginalViewModel(string Setting, string Original, string O
 public sealed record ChangedItemRow(ChangedItem Item)
 {
     public string Name => Item.Label;
-    public string Detail => $"{Kind(Item.Id.Kind)}  ·  now: {Ui.Show(Item.Id.Kind, Item.Current)}  ·  original: {Ui.Show(Item.Id.Kind, Item.Original)}  ·  since {Item.Since.ToLocalTime():g}";
+    public string Detail => $"{KindName(Item.Id.Kind)}  ·  now: {Ui.Show(Item.Id.Kind, Item.Current)}  ·  original: {Ui.Show(Item.Id.Kind, Item.Original)}  ·  since {Item.Since.ToLocalTime():g}";
     public string RestoreLabel => $"Restore {Name}";
-    private static string Kind(ItemKind kind) => kind switch { ItemKind.Startup => "Startup app", ItemKind.Provisioned => "App for new accounts", ItemKind.Dns => "DNS", ItemKind.PageFile => "Page file", ItemKind.RegistryValue => "Registry value", ItemKind.RegistryKey => "Registry key", ItemKind.Feature => "Windows feature", _ => kind.ToString() };
+    public static string KindName(ItemKind kind) => kind switch { ItemKind.Startup => "Startup app", ItemKind.Provisioned => "App for new accounts", ItemKind.Dns => "DNS", ItemKind.PageFile => "Page file", ItemKind.RegistryValue => "Registry value", ItemKind.RegistryKey => "Registry key", ItemKind.Feature => "Windows feature", ItemKind.PowerSetting => "Power setting", ItemKind.PowerPlan => "Power plan", ItemKind.ActivePlan => "Plan in use", ItemKind.BootOption => "Boot option", _ => kind.ToString() };
 }
 
 public sealed record RemovedAppRow(RemovedApp App)
@@ -25,8 +25,6 @@ public sealed record RemovedAppRow(RemovedApp App)
     public string InstallLabel => $"Install {Name} again";
     public string StoreLabel => $"Show {Name} in the Microsoft Store";
 }
-
-public sealed record HistoryViewModel(string Time, string Title, string Detail, string Glyph);
 
 public sealed partial class RecoveryViewModel : ObservableObject
 {
@@ -41,8 +39,6 @@ public sealed partial class RecoveryViewModel : ObservableObject
     /// <summary>The list of single values. It can be empty while services or apps were changed, and then it only gets in the way.</summary>
     [ObservableProperty] public partial bool ShowsOriginals { get; private set; } = true;
     [ObservableProperty] public partial bool CanExport { get; private set; }
-    [ObservableProperty] public partial IReadOnlyList<HistoryViewModel> History { get; private set; } = [];
-    [ObservableProperty] public partial bool HasNoHistory { get; private set; }
     [ObservableProperty] public partial bool CanImport { get; private set; }
     [ObservableProperty] public partial string RestorePointText { get; private set; } = "";
     [ObservableProperty] public partial IReadOnlyList<string> Snapshots { get; private set; } = [];
@@ -82,8 +78,6 @@ public sealed partial class RecoveryViewModel : ObservableObject
         HasNoOriginals = !HasOriginals && isReadable;
         ShowsOriginals = rows.Count > 0 || !HasOriginals;
         CanExport = HasOriginals && isReadable && !_state.System.IsSandbox;   // sandbox originals are not real, so a file with them would mislead
-        History = [.. machine.History.Concat(user.History).OrderByDescending(h => h.Time).Take(50).Select(h => new HistoryViewModel(h.Time.ToLocalTime().ToString("g"), $"{h.Action}: {h.Target}", h.Detail, h.Success ? "\uE73E" : "\uEA39"))];
-        HasNoHistory = History.Count == 0 && isReadable;
         CanImport = LegacyReader.ReadInstalled(_state.System.Registry) is { } legacy && machine.LegacyImport?.Fingerprint != legacy.Fingerprint;
         if (_isShown) Ui.Run(CheckAsync);
     }

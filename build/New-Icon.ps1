@@ -2,13 +2,13 @@
 .SYNOPSIS
   Draws the RemedyOs icon and writes assets\RemedyOs.ico, the PNG sizes and the SVG from one set of points.
 .DESCRIPTION
-  Original artwork: a pulse line on a rounded graphite tile. Run it again only to change the design.
+  Original artwork: a pulse line on a rounded dark tile. Run it again only to change the design.
 #>
 param([string]$OutputFolder = (Join-Path (Split-Path $PSScriptRoot) 'assets'))
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 
-$top, $bottom, $line, $dot = '#2B3137', '#14171A', '#2DD4BF', '#A7F3E4'
+$top, $bottom, $line, $dot = '#262C3D', '#0B0D12', '#7C8CFF', '#38D9C5'
 # The line on a 64-unit grid: flat, dip, peak, dip, flat
 $points = @(@(10, 34), @(20, 34), @(25, 42), @(33, 16), @(40, 48), @(45, 34), @(50, 34))
 

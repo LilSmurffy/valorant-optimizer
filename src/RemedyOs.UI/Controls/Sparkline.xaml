@@ -6,7 +6,7 @@
     <Canvas x:Name="Plot" />
     <Line x:Name="Cursor" Stroke="{ThemeResource TextFillColorSecondaryBrush}" StrokeThickness="1" Visibility="Collapsed" />
     <Border x:Name="Readout" HorizontalAlignment="Left" VerticalAlignment="Top" Padding="6,2" CornerRadius="4" Visibility="Collapsed" IsHitTestVisible="False"
-            Background="{ThemeResource SolidBackgroundFillColorTertiaryBrush}" BorderBrush="{ThemeResource CardBorderBrush}" BorderThickness="1">
+            Background="{ThemeResource FlyoutBrush}" BorderBrush="{ThemeResource CardBorderBrush}" BorderThickness="1">
       <TextBlock x:Name="ReadoutText" Style="{StaticResource CaptionTextBlockStyle}" />
     </Border>
   </Grid>

@@ -31,7 +31,7 @@ public sealed record ListAction(string Id, string Label, string Glyph, Func<Item
 /// <summary>One tab: how to read it, how to filter it, and what can be done with it.</summary>
 public sealed record ListSource(string Id, string Title, string Intro, Func<IReadOnlyList<ItemRow>> Read, IReadOnlyList<ListFilter> Filters, IReadOnlyList<ListAction> Actions);
 
-public partial class ItemListViewModel : ObservableObject
+public sealed partial class ItemListViewModel : ObservableObject
 {
     private readonly Dictionary<string, IReadOnlyList<ItemRow>> _all = [];
 
@@ -40,11 +40,13 @@ public partial class ItemListViewModel : ObservableObject
     [ObservableProperty] public partial ListSource Current { get; private set; }
     [ObservableProperty] public partial IReadOnlyList<ItemRow> Rows { get; private set; } = [];
     [ObservableProperty] public partial bool IsLoading { get; private set; }
+    /// <summary>Nothing was read before, so there is nothing to look at meanwhile.</summary>
+    [ObservableProperty] public partial bool IsFirstLoad { get; private set; }
     [ObservableProperty] public partial string Summary { get; private set; } = "";
     public string Search { get; set { field = value; Filter(); } } = "";
     public int FilterIndex { get; set { field = Math.Max(0, value); Filter(); } }
 
-    protected ItemListViewModel(AppState state, IReadOnlyList<ListSource> sources) => (State, Sources, Current) = (state, sources, sources[0]);
+    public ItemListViewModel(AppState state, IReadOnlyList<ListSource> sources) => (State, Sources, Current) = (state, sources, sources[0]);
 
     public Task ChooseAsync(ListSource source)
     {
@@ -57,9 +59,9 @@ public partial class ItemListViewModel : ObservableObject
     {
         var source = Current;
         Filter();
-        IsLoading = true;
+        (IsLoading, IsFirstLoad) = (true, !_all.ContainsKey(source.Id));
         try { _all[source.Id] = await Task.Run(source.Read); }
-        finally { if (source == Current) IsLoading = false; }
+        finally { if (source == Current) (IsLoading, IsFirstLoad) = (false, false); }
         if (source == Current) Filter();
     }
 

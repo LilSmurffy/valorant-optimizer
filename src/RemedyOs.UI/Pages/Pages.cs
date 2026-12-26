@@ -15,8 +15,8 @@ public sealed partial class DashboardPage : Page
     public DashboardPage() => InitializeComponent();
     protected override void OnNavigatedTo(NavigationEventArgs e) => App.Get<MonitorService>().Want(this, true);
     protected override void OnNavigatedFrom(NavigationEventArgs e) => App.Get<MonitorService>().Want(this, false);
-    private void OnOptimize(object sender, RoutedEventArgs e) => App.Window.GoTo("Optimize");
-    private void OnRecovery(object sender, RoutedEventArgs e) => App.Window.GoTo("Recovery");
+    private void OnOpen(object sender, RoutedEventArgs e) => App.Window.GoTo((string)((Button)sender).Tag);
+    private void OnReload(object sender, RoutedEventArgs e) => Ui.Run(App.Get<AppState>().LoadAsync);
 }
 
 public sealed partial class OptimizePage : Page
@@ -108,5 +108,24 @@ public sealed partial class SettingsPage : Page
         if (await Ui.PickFileAsync(".json") is not { } file) return;
         App.Window.GoTo("Optimize");
         Model.ImportProfile(file);
+    });
+}
+
+public sealed partial class AboutPage : Page
+{
+    public SettingsViewModel Model { get; } = App.Get<SettingsViewModel>();
+    public AboutPage() => InitializeComponent();
+}
+
+public sealed partial class HistoryPage : Page
+{
+    public ChangeHistoryViewModel Model { get; } = App.Get<ChangeHistoryViewModel>();
+    public HistoryPage() => InitializeComponent();
+
+    private void OnRestore(object sender, RoutedEventArgs e) => Ui.Run(async () =>
+    {
+        var drift = ((DriftRow)((Button)sender).Tag).Drift;
+        if (drift.TweakId is { } id) await Ui.RestoreAsync(this, Model.State, id);
+        else if (drift.Item is { } item) await Ui.RestoreItemsAsync(this, Model.State, [item]);
     });
 }

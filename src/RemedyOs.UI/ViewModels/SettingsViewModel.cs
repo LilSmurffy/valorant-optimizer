@@ -7,6 +7,14 @@ using RemedyOs.Security;
 
 namespace RemedyOs.UI.ViewModels;
 
+/// <summary>One accent color to choose from.</summary>
+public sealed record AccentChoice(string Name)
+{
+    public Microsoft.UI.Xaml.Media.SolidColorBrush Brush => new(Look.ToColor(Look.ColorOf(Name)));
+    public string Label => Name == Accents.Windows ? "Same as Windows" : Name;
+    public override string ToString() => Label;
+}
+
 public sealed partial class SettingsViewModel(AppSettings settings, SettingsStore store, FileLog log, AppState state, OptimizeViewModel optimize) : ObservableObject
 {
     public string VersionText { get; } = $"{ProductInfo.Name} {ProductInfo.Version}";
@@ -17,11 +25,30 @@ public sealed partial class SettingsViewModel(AppSettings settings, SettingsStor
         ? "RemedyOs is running as administrator. It does not need that: start it normally and it asks only when a change requires it."
         : "RemedyOs runs without administrator rights and asks only when a change requires them.";
     public Uri Repository { get; } = new(ProductInfo.RepositoryUrl);
+    public Uri Notices { get; } = new($"{ProductInfo.RepositoryUrl}/blob/main/THIRD_PARTY_NOTICES.md");
+    public IReadOnlyList<Fact> Places { get; } =
+    [
+        new("Program", AppContext.BaseDirectory), new("Settings and log", SettingsStore.FolderFor(state.System.IsSandbox)), new("Exported files", state.ExportFolder),
+        new("Saved originals", $"{Recovery.StateStore.Place(SettingScope.Machine)} and {Recovery.StateStore.Place(SettingScope.User)} in the registry"),
+    ];
 
     public int ThemeIndex
     {
         get => (int)settings.Theme;
         set { if (value < 0 || value == ThemeIndex) return; settings.Theme = (AppTheme)value; App.Window.ApplyTheme(settings.Theme); Save(); }
+    }
+
+    public IReadOnlyList<AccentChoice> AccentChoices { get; } = [.. Accents.Presets.Keys.Append(Accents.Windows).Select(name => new AccentChoice(name))];
+    public AccentChoice? Accent
+    {
+        get => AccentChoices.FirstOrDefault(a => a.Name == settings.Accent);
+        set { if (value is null || value.Name == settings.Accent) return; settings.Accent = value.Name; App.Window.ApplyAccent(); Save(); }
+    }
+
+    public bool ReduceMotion
+    {
+        get => settings.ReduceMotion;
+        set { if (value == settings.ReduceMotion) return; settings.ReduceMotion = value; Save(); }
     }
 
     public double RefreshSeconds
@@ -42,11 +69,11 @@ public sealed partial class SettingsViewModel(AppSettings settings, SettingsStor
         set { if (value == settings.AdvancedMode) return; settings.AdvancedMode = value; App.Window.ShowAdvanced(value); Save(); }
     }
 
-    public IReadOnlyList<string> StartPages { get; } = [.. MainWindow.PageNames.Where(p => p != MainWindow.AdvancedPage)];
-    public string StartPage
+    public IReadOnlyList<PageInfo> StartPages { get; } = [.. PageMap.All.Where(p => p.Id != PageMap.Advanced)];
+    public PageInfo StartPage
     {
-        get => StartPages.Contains(settings.StartPage) ? settings.StartPage : "Dashboard";
-        set { if (value is null || value == settings.StartPage) return; settings.StartPage = value; Save(); }
+        get => StartPages.FirstOrDefault(p => p.Id == settings.StartPage) ?? StartPages[0];
+        set { if (value is null || value.Id == settings.StartPage) return; settings.StartPage = value.Id; Save(); }
     }
 
     public bool CheckUpdatesAtStart
@@ -84,12 +111,12 @@ public sealed partial class SettingsViewModel(AppSettings settings, SettingsStor
     public Task ExportProfileAsync() => state.RunAsync("Could not export the profile", async () =>
     {
         var ids = state.Audit.Where(t => t.Condition == TweakCondition.Applied).Select(t => t.Id).Union(optimize.SelectedIds).ToArray();
-        if (ids.Length == 0 && settings.GameProfiles.Count == 0) { state.Notify(NoticeKind.Info, "Nothing to export", "Select tweaks on the Optimize page first, or apply some."); return; }
+        if (ids.Length == 0 && settings.GameProfiles.Count == 0) { state.Notify(NoticeKind.Info, "Nothing to export", "Select tweaks on the Smart Optimize page first, or apply some."); return; }
         var file = await Task.Run(() => new ProfileFile(ProfileFile.CurrentSchema, "My profile", ids, settings.GameProfiles).Save(state.ExportFolder, DateTimeOffset.Now));
         state.Notify(NoticeKind.Success, $"Profile with {ids.Length} tweak{(ids.Length == 1 ? "" : "s")} saved", file);
     });
 
-    /// <summary>Selects its tweaks on the Optimize page. Nothing is applied yet.</summary>
+    /// <summary>Selects its tweaks on the Smart Optimize page. Nothing is applied yet.</summary>
     public void ImportProfile(string file)
     {
         var (profile, unknown) = ProfileFile.Load(file, state.System.Engine.Catalog);

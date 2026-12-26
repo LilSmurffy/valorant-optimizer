@@ -22,7 +22,7 @@ public sealed record RecordHealth(SettingScope Scope, RecordCondition Condition,
 public sealed class StateUnreadableException(SettingScope scope, RecordCondition condition, string problem, Exception? inner = null) : InvalidOperationException(
     condition == RecordCondition.Newer
         ? "A newer version of RemedyOs saved the originals on this PC. Use that version. Nothing will be changed."
-        : $"RemedyOs's saved originals ({StateStore.Place(scope)}) could not be read. Nothing will be changed, because new originals could take the place of the real ones. The Recovery page or \"remedyos-cli repair\" can fix this.", inner)
+        : $"RemedyOs's saved originals ({StateStore.Place(scope)}) could not be read. Nothing will be changed, because new originals could take the place of the real ones. The Backup & Recovery page or \"remedyos-cli repair\" can fix this.", inner)
 {
     public RecordCondition Condition { get; } = condition;
     public string Problem { get; } = problem;
@@ -93,6 +93,7 @@ public sealed class StateStore(IRegistry registry, SettingScope scope)
         if (health.Condition == RecordCondition.Newer) throw new StateUnreadableException(scope, RecordCondition.Newer, health.Problem);
         var earlier = EarlierCopy();
         var state = earlier ?? (startOver ? new StateDocument() : throw new InvalidOperationException("There is no earlier copy of the saved originals to go back to."));
+        state.Group = Group;
         SetAside(_current, "State.damaged");
         if (earlier is null) SetAside(_previous, "State.previous.damaged");
         state.Log(now, ActionRepair, Place(scope), true, earlier is not null ? "The saved originals were damaged. RemedyOs went back to the copy from before the last change." : "The saved originals were damaged and there was no copy. RemedyOs started a new record.");

@@ -30,8 +30,8 @@ public partial class App : Application
             .AddSingleton(new FrameCapture(helper)).AddSingleton(new BenchmarkHistory(folder))
             .AddSingleton<AppState>().AddSingleton<MonitorService>().AddSingleton<LiveViewModel>()
             .AddSingleton<DashboardViewModel>().AddSingleton<OptimizeViewModel>().AddSingleton<GamesViewModel>().AddSingleton<ProcessorViewModel>().AddSingleton<GraphicsViewModel>()
-            .AddSingleton<AppsViewModel>().AddSingleton<ServicesViewModel>().AddSingleton<StorageViewModel>().AddSingleton<PrivacyViewModel>().AddSingleton<NetworkViewModel>().AddSingleton<RegistryViewModel>()
-            .AddSingleton<BenchmarkViewModel>().AddSingleton<RecoveryViewModel>().AddSingleton<SettingsViewModel>()
+            .AddSingleton<ListModels>().AddSingleton<StorageViewModel>().AddSingleton<PrivacyViewModel>().AddSingleton<NetworkViewModel>().AddSingleton<RegistryViewModel>()
+            .AddSingleton<BenchmarkViewModel>().AddSingleton<RecoveryViewModel>().AddSingleton<ChangeHistoryViewModel>().AddSingleton<SettingsViewModel>()
             .BuildServiceProvider();
 
         UnhandledException += (_, e) =>
@@ -45,6 +45,7 @@ public partial class App : Application
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
         Get<FileLog>().Write($"{ProductInfo.Name} {ProductInfo.Version} started{(Get<RemedyOsSystem>().IsSandbox ? " in sandbox mode" : "")}.");
+        Look.ApplyAccent(Get<AppSettings>().Accent);
         Window = new MainWindow();
         Window.Activate();
     }

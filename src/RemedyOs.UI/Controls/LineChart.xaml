@@ -1,0 +1,13 @@
+<UserControl x:Class="RemedyOs.UI.Controls.LineChart" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" IsTabStop="True" UseSystemFocusVisuals="True" KeyDown="OnKeyDown">
+  <Grid RowSpacing="6">
+    <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+    <StackPanel x:Name="Legend" Orientation="Horizontal" Spacing="16" Visibility="Collapsed" />
+    <Grid x:Name="Area" Grid.Row="1" Background="Transparent" SizeChanged="OnSizeChanged" PointerMoved="OnPointerMoved" PointerExited="OnPointerExited">
+      <Canvas x:Name="Plot" />
+      <Canvas x:Name="Above" IsHitTestVisible="False" />
+      <Border x:Name="Readout" HorizontalAlignment="Left" VerticalAlignment="Top" Padding="10,6" CornerRadius="6" Visibility="Collapsed" IsHitTestVisible="False" Background="{ThemeResource FlyoutBrush}" BorderBrush="{ThemeResource CardBorderBrush}" BorderThickness="1">
+        <StackPanel x:Name="ReadoutLines" Spacing="2" />
+      </Border>
+    </Grid>
+  </Grid>
+</UserControl>

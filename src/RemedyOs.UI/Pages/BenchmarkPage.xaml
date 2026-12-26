@@ -21,8 +21,8 @@
   <ScrollViewer Style="{StaticResource PageScroll}">
     <Grid Padding="32,20,32,32">
     <StackPanel Spacing="12" MaxWidth="{StaticResource PageMaxWidth}">
-      <TextBlock Text="Benchmark" Style="{StaticResource PageTitle}" />
-      <TextBlock Text="Synthetic tests that compare this PC with itself, before and after a change. They are not game FPS: measure a real game on the Games page. Close other programs first, use the same power source, and leave the PC alone while a test runs." Style="{StaticResource Secondary}" />
+      <TextBlock Text="Benchmark Lab" Style="{StaticResource PageTitle}" />
+      <TextBlock Text="Synthetic tests that compare this PC with itself, before and after a change. They are not game FPS: measure a real game in the Gaming Center. Close other programs first, use the same power source, and leave the PC alone while a test runs." Style="{StaticResource Secondary}" />
       <Grid ColumnSpacing="12" MinHeight="32">
         <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition /></Grid.ColumnDefinitions>
         <Button Content="Run all tests" Click="OnRunAll" IsEnabled="{x:Bind Model.CanStart, Mode=OneWay}" Style="{StaticResource AccentButtonStyle}" AutomationProperties.AutomationId="BenchAll" />

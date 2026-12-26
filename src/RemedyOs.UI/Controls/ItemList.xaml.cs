@@ -33,6 +33,7 @@ public sealed partial class ItemList : UserControl
                 AutomationProperties.SetAutomationId(tab, $"Tab{source.Id}");
                 Tabs.Items.Add(tab);
             }
+        Tabs.Visibility = model.Sources.Count > 1 ? Visibility.Visible : Visibility.Collapsed;
         model.PropertyChanged += OnModelChanged;
         model.State.PropertyChanged += OnStateChanged;
         Tabs.SelectedItem = Tabs.Items.First(i => ReferenceEquals(i.Tag, model.Current));

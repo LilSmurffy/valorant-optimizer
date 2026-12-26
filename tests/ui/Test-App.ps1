@@ -9,11 +9,14 @@
   RemedyOs.exe to test. The default is the Release build.
 .PARAMETER Screenshots
   Also saves pictures of the pages to this folder.
+.PARAMETER Theme
+  The theme to start with.
 #>
 param(
-    [Parameter(Mandatory)][ValidateSet('Basics', 'Optimize', 'Benchmark', 'Hardware', 'Network', 'Services', 'Apps', 'Registry', 'Recovery', 'Repair', 'Games', 'Library', 'Files', 'Options', 'Endurance', 'AllBenchmarks')][string]$Part,
+    [Parameter(Mandatory)][ValidateSet('Pages1', 'Pages2', 'Pages3', 'Basics', 'Optimize', 'Benchmark', 'Hardware', 'Network', 'Services', 'Startup', 'Apps', 'Registry', 'Recovery', 'Repair', 'Games', 'Library', 'Files', 'Options', 'Endurance', 'AllBenchmarks')][string]$Part,
     [string]$Exe = (Join-Path $PSScriptRoot '..\..\src\RemedyOs.UI\bin\x64\Release\net10.0-windows10.0.26100.0\win-x64\RemedyOs.exe'),
-    [string]$Screenshots
+    [string]$Screenshots,
+    [ValidateSet('Dark', 'Light', 'System')][string]$Theme = 'Dark'
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'TestKit.ps1')
@@ -24,7 +27,7 @@ $gameName = "RemedyOsTestGame$PID"; $game = Join-Path $script:Data "$gameName.ex
 Add-Type -OutputAssembly $game -OutputType ConsoleApplication -TypeDefinition 'class Game { static void Main() { System.Threading.Thread.Sleep(5000); } }'
 $files = Join-Path $script:Data 'Measure'; New-Item -ItemType Directory -Force "$files\Big" | Out-Null
 [IO.File]::WriteAllBytes("$files\Big\a.bin", [byte[]]::new(3MB)); [IO.File]::WriteAllBytes("$files\small.bin", [byte[]]::new(1MB))
-@{ AdvancedMode = ($Part -in 'Files', 'Endurance'); Games = @(@{ Id = 'added-0123456789'; Name = $gameName; Executable = $game }) } | ConvertTo-Json -Depth 4 | Set-Content (Join-Path $script:Data 'settings.json')
+@{ Theme = $Theme; AdvancedMode = ($Part -like 'Pages*' -or $Part -in 'Files', 'Endurance'); Games = @(@{ Id = 'added-0123456789'; Name = $gameName; Executable = $game }) } | ConvertTo-Json -Depth 4 | Set-Content (Join-Path $script:Data 'settings.json')
 
 # A PC whose record of originals is damaged, with the copy from before the last change next to it. Only in the memory of the sandbox
 if ($Part -eq 'Repair') {
@@ -47,6 +50,18 @@ function Get-Setting([string]$Name) { (Get-Content (Join-Path $script:Data 'sett
 
 Start-Test $Exe $Screenshots
 try {
+    if ($Part -like 'Pages*') {
+    Step 'Every third page of the menu opens, shows its title and reports no error' {
+        Wait-Text '*%'
+        $pages = @(Get-All 'ListItem' | Where-Object { $_.Cached.AutomationId -like 'Nav*' } | ForEach-Object { [pscustomobject]@{ Id = $_.Cached.AutomationId.Substring(3); Title = $_.Cached.Name } })
+        Assert ($pages.Count -ge 18) "The menu has only $($pages.Count) pages."
+        for ($i = [int]$Part.Substring(5) - 1; $i -lt $pages.Count; $i += 3) {
+            $page = $pages[$i]; Open-Page $page.Id; if ($page.Id -ne 'Dashboard') { Wait-Text $page.Title }
+            [void](Wait-For { -not (Find-Name 'Reading' 'ProgressBar') } "$($page.Title) to finish reading" 40); Start-Sleep -Milliseconds 900
+            Assert (-not (Find-Name 'Something went wrong')) "$($page.Title) shows an error."; Shot "Page-$($page.Id)"
+        }
+    }
+    }
     if ($Part -eq 'Basics') {
     Step 'Starts in sandbox mode and says so' { Wait-Text 'Changes happen in memory only*' }
     Step 'Dashboard shows this PC and live readings' {
@@ -72,10 +87,19 @@ try {
         }
         Wait-Text 'None. RemedyOs has nothing to put back.'
     }
-    Step 'Search finds a tweak and opens it' {
-        Open-Page 'Settings'
-        Set-Text (Wait-For { Find-Name 'Search pages and tweaks' 'Edit' } 'the search box') 'game mode'
-        Invoke-Element (Wait-For { Find-Id 'Search' } 'the search'); Wait-Text 'Turns on Windows Game Mode*'
+    function Open-Palette([string]$Text) { Invoke-Element (Find-Id 'OpenPalette'); Set-Text (Wait-For { Find-Id 'PaletteBox' } 'the box to type in') $Text; Start-Sleep -Milliseconds 300 }
+    Step 'Command palette finds a tweak and opens it' {
+        Open-Page 'Settings'; Open-Palette 'game mode'; Shot 'Palette'
+        Invoke-Element (Wait-For { Find-Name '*Game Mode*, Tweak' 'ListItem' } 'the tweak'); Wait-Text 'Turns on Windows Game Mode*'; Assert (-not (Find-Id 'PaletteBox')) 'The palette stayed open.'
+    }
+    Step 'Command palette opens pages by other words, runs actions, and says when nothing fits' {
+        Open-Palette 'dns'; Invoke-Element (Wait-For { Find-Name 'DNS servers, Network' 'ListItem' } 'DNS servers'); Wait-Text 'Adapters'
+        Open-Palette 'light theme'; Invoke-Element (Wait-For { Find-Name 'Switch to the light theme, Action' 'ListItem' } 'the action'); [void](Wait-For { (Get-Setting 'Theme') -eq 'Light' } 'the light theme'); Shot 'Palette-Light'
+        Open-Palette 'qqqq'; Wait-Text 'Nothing fits.*'; Set-Text (Find-Id 'PaletteBox') 'about'; Invoke-Element (Wait-For { Find-Name 'About, *' 'ListItem' } 'About'); Wait-Text 'What RemedyOs does not do'
+    }
+    Step 'Another accent color is taken over at once and kept' {
+        Open-Page 'Settings'; Select-Element (Wait-For { Find-Name 'Teal' 'ListItem' } 'Teal'); [void](Wait-For { (Get-Setting 'Accent') -eq 'Teal' } 'the color to be saved'); Start-Sleep -Milliseconds 400; Shot 'Settings-Teal'
+        Switch-Element (Find-Id 'ReduceMotion'); [void](Wait-For { Get-Setting 'ReduceMotion' } 'the switch to be saved'); Switch-Element (Find-Id 'ReduceMotion')
     }
     Step 'Games page lists games or says there are none' {
         Open-Page 'Games'; Wait-Text 'Your real VALORANT FPS'
@@ -207,7 +231,7 @@ try {
     }
     if ($Part -eq 'Services') {
     Step 'Services: change one, see it, restore it' {
-        Open-Page 'Services'; Wait-List; Open-Tab 'Services'; Search-List 'Spooler'; Select-Row '*pooler*'
+        Open-Page 'Services'; Wait-List; Search-List 'Spooler'; Select-Row '*pooler*'
         Assert ((Get-TextOf 'ListMore') -like '*Service name: Spooler*') 'No details.'
         Open-Dialog (Find-Id 'ListManual'); Click-Dialog 'PrimaryButton'; Wait-Text 'Made 1 change'; Wait-Text 'Changed by RemedyOs'; Shot 'Services'
         Select-Row '*pooler*'; Open-Dialog (Wait-For { if (Test-Button 'ListRestore') { Find-Id 'ListRestore' } } 'Restore original'); Click-Dialog 'PrimaryButton'; Wait-Text 'Restored 1 change'
@@ -226,8 +250,10 @@ try {
         Search-List 'MpsSvc'; Select-Row '*irewall*'; foreach ($b in 'ListManual', 'ListOff', 'ListOn') { Assert (-not (Test-Button $b)) "$b is possible for the firewall." }
         Assert ((Get-TextOf 'ListMore') -like '*Protected: belongs to*') 'It does not say why.'
     }
+    }
+    if ($Part -eq 'Startup') {
     Step 'Startup apps: anti-cheat and Windows Security cannot be switched' {
-        Search-List ''; Open-Tab 'Startup'
+        Open-Page 'Startup'; Wait-List
         foreach ($name in 'Riot Vanguard', 'SecurityHealth') {
             Search-List $name; Start-Sleep -Milliseconds 300; if (-not @(Get-Rows)) { continue }   # not on every PC
             Select-Row '*'; foreach ($b in 'ListOff', 'ListOn') { Assert (-not (Test-Button $b)) "$b is possible for $name." }
@@ -236,7 +262,7 @@ try {
     }
     Step 'Startup apps and tasks: switch one off and restore it' {
         foreach ($tab in 'Startup', 'Tasks') {
-            Search-List ''; Open-Tab $tab; Start-Sleep -Milliseconds 300
+            Open-Page $tab; Wait-List; Search-List ''
             $row = @(Get-Rows | Where-Object { $_.Current.Name -match ', (On|Enabled)$' })[0]
             if (-not $row) { continue }
             $name = $row.Current.Name -replace ', (On|Enabled)$'
@@ -248,11 +274,12 @@ try {
     }
     if ($Part -eq 'Apps') {
     Step 'Apps: every list opens, and programs are only listed' {
-        Open-Page 'Apps'; Wait-List; foreach ($tab in 'NewAccounts', 'Features', 'Programs') { Open-Tab $tab; Assert (@(Get-Rows).Count -gt 0 -or $tab -eq 'NewAccounts') "$tab is empty."; Shot "Apps-$tab" }
+        Open-Page 'Apps'; Wait-List; foreach ($tab in 'NewAccounts', 'Programs') { Open-Tab $tab; Assert (@(Get-Rows).Count -gt 0 -or $tab -eq 'NewAccounts') "$tab is empty."; Shot "Apps-$tab" }
         Assert (-not (Find-Id 'ListRemove')) 'Programs must not have a Remove button.'; Assert (Test-Button 'ListSettings') 'No way to Windows Settings.'
     }
+    Step 'Windows features are listed with their state' { Open-Page 'Features'; Wait-List; Assert (@(Get-Rows).Count -gt 0) 'No features.'; Shot 'Features' }
     Step 'Apps: remove one, then install it again on the Recovery page' {
-        Open-Tab 'Apps'; Start-Sleep -Milliseconds 500; Select-Row '*'; $count = Get-TextOf 'ListCount'; $name = ((Get-TextOf 'ListMore') -split "`r?`n")[0]
+        Open-Page 'Apps'; Wait-List; Open-Tab 'Apps'; Start-Sleep -Milliseconds 500; Select-Row '*'; $count = Get-TextOf 'ListCount'; $name = ((Get-TextOf 'ListMore') -split "`r?`n")[0]
         Open-Dialog (Find-Id 'ListRemove'); Approve-Risk; Wait-Text 'Removed 1 app'; [void](Wait-For { (Get-TextOf 'ListCount') -ne $count } 'the list to get shorter')
         Open-Page 'Recovery'; Invoke-Element (Wait-For { Find-Name "Install $name again" 'Button' } 'the Install button'); Wait-Text "$name is installed again"
     }
@@ -413,7 +440,7 @@ try {
     }
     Step 'Recovery: going back to a snapshot takes back a change made since' {
         Open-Page 'Recovery'; Invoke-Element (Wait-For { Find-Id 'TakeSnapshot' } 'the button'); Wait-Text 'Snapshot of * states saved' 40
-        Open-Page 'Services'; Wait-List; Open-Tab 'Services'; Search-List 'Spooler'; Select-Row '*pooler*'; Open-Dialog (Find-Id 'ListManual'); Click-Dialog 'PrimaryButton'; Wait-Text 'Made 1 change'
+        Open-Page 'Services'; Wait-List; Search-List 'Spooler'; Select-Row '*pooler*'; Open-Dialog (Find-Id 'ListManual'); Click-Dialog 'PrimaryButton'; Wait-Text 'Made 1 change'
         Invoke-Element (Find-Id 'ListReload'); Wait-List; [void](Get-Row '*pooler*Manual*')
         Open-Page 'Recovery'; $box = Wait-For { Find-Id 'Snapshots' } 'the list of snapshots'; Expand-Element $box; Select-Element (Wait-For { Find-Name 'RemedyOs-snapshot-*' 'ListItem' } 'the snapshot'); Start-Sleep -Milliseconds 400
         Invoke-Element (Find-Id 'CompareSnapshot'); [void](Wait-For { Find-Name 'Go back to *1 state differs' } 'the review' 40); Shot 'Recovery-GoBack'

@@ -2,7 +2,7 @@
   <ScrollViewer Style="{StaticResource PageScroll}">
     <Grid Padding="32,20,32,32">
     <StackPanel Spacing="12" MaxWidth="{StaticResource PageMaxWidth}">
-      <TextBlock Text="Recovery" Style="{StaticResource PageTitle}" />
+      <TextBlock Text="Backup &amp; Recovery" Style="{StaticResource PageTitle}" />
       <TextBlock Text="RemedyOs saves each original before it changes anything, inside Windows itself, so uninstalling RemedyOs does not lose them." Style="{StaticResource Secondary}" />
 
       <Border Style="{StaticResource Card}" Visibility="{x:Bind Model.CanImport, Mode=OneWay}">
@@ -117,23 +117,6 @@
                 <TextBlock Style="{StaticResource Secondary}"><Run Text="Original: " /><Run Text="{x:Bind Original}" /><Run Text="  ·  " /><Run Text="{x:Bind Origin}" /></TextBlock>
               </StackPanel>
             </Border>
-          </DataTemplate>
-        </ItemsControl.ItemTemplate>
-      </ItemsControl>
-
-      <TextBlock Text="History" Style="{StaticResource SectionTitle}" />
-      <TextBlock Text="RemedyOs has not changed anything yet." Style="{StaticResource Secondary}" Visibility="{x:Bind Model.HasNoHistory, Mode=OneWay}" />
-      <ItemsControl ItemsSource="{x:Bind Model.History, Mode=OneWay}" IsTabStop="False">
-        <ItemsControl.ItemTemplate>
-          <DataTemplate x:DataType="vm:HistoryViewModel">
-            <Grid ColumnSpacing="12" Margin="0,0,0,10">
-              <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition /></Grid.ColumnDefinitions>
-              <FontIcon Glyph="{x:Bind Glyph}" FontSize="14" VerticalAlignment="Top" Margin="0,3,0,0" />
-              <StackPanel Grid.Column="1">
-                <TextBlock Text="{x:Bind Title}" TextWrapping="Wrap" />
-                <TextBlock Style="{StaticResource Secondary}"><Run Text="{x:Bind Time}" /><Run Text="  ·  " /><Run Text="{x:Bind Detail}" /></TextBlock>
-              </StackPanel>
-            </Grid>
           </DataTemplate>
         </ItemsControl.ItemTemplate>
       </ItemsControl>

@@ -65,6 +65,8 @@ internal static class Ui
         TweakCondition.Interrupted => "SystemFillColorCriticalBrush", _ => "TextFillColorSecondaryBrush",
     }];
 
+    public static Brush ResultBrush(bool hasFailed) => (Brush)Application.Current.Resources[hasFailed ? "SystemFillColorCautionBrush" : "SystemFillColorSuccessBrush"];
+
     private static TextBlock Plain(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap };
     private static TextBlock Secondary(string text) => new() { Text = text, Style = (Style)Application.Current.Resources["Secondary"] };
 
@@ -172,7 +174,7 @@ internal static class Ui
         var machine = work.Any(w => items.ScopeOf(w.Change) == SettingScope.Machine);
         var lines = work.Select(w => new ReviewLine(w.Change.Label, $"{Show(w.Change.Kind, w.Now)}  →  {Show(w.Change.Kind, w.Change.Value)}")).Concat(refused.Select(r => new ReviewLine(r.Change.Label, $"Left out. {r.Problem}")));
         var point = RestorePointChoice.For(machine, risk is not null);
-        if (!await ReviewAsync(page, title, lines, $"{footer}{(footer.Length > 0 ? "\n" : "")}{(machine ? "Windows may ask for administrator rights." : "No administrator rights needed.")} The original states are saved first, and you can put them back on the Recovery page.", "Change", risk, point: point)) return false;
+        if (!await ReviewAsync(page, title, lines, $"{footer}{(footer.Length > 0 ? "\n" : "")}{(machine ? "Windows may ask for administrator rights." : "No administrator rights needed.")} The original states are saved first, and you can put them back on the Backup & Recovery page.", "Change", risk, point: point)) return false;
         await state.ApplyItemsAsync([.. work.Select(w => w.Change)], point?.IsWanted == true);
         return true;
     }
