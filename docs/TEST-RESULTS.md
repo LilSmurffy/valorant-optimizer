@@ -61,14 +61,15 @@ The search did find other things, and these are fixed:
 
 | Found | How often | After the fix |
 | --- | --- | --- |
-| A crash inside WinUI while the window closes | 7 of about 230 quick closes under artificial load | None in 443 |
+| The app crashed inside WinUI, or hung, while its window closed | 7 of 277 starts under artificial load | Not seen again in 644 starts, but see below |
 | The startup list needed 17 seconds while a game was running, because .NET opened the memory of other programs to learn their file | Always | 0.6 seconds, and no access to memory |
-| What was ticked in a list got lost when the list was read again | 4 of 5 | None in 8 |
+| What was ticked in a list got lost when the list was read again | 4 of 5 | None in 6 runs. A seventh stopped at a mistake in the test, most likely because it looked for the list too early |
 | Power Management showed the values of the old plan under the name of a new copy | 2 of 9 | None in 10 |
 | A file could not be saved while another program had it open | Once in a unit test | Tried again for a second, with tests |
 
-In one of the closing runs two of the four copies ended without an entry in Windows' log, one with exit code 1. That did not come back
-in the 443 starts after it, and is not explained.
+The first round after the fix for closing had 201 counted starts in three copies. One start ended with exit code 1, without a crash entry
+in Windows' log. A fourth copy failed its step, and its output was not kept, so its starts are not counted. The 443 starts after that had
+no problem. Neither of the two is explained.
 
 ## Not tested
 
