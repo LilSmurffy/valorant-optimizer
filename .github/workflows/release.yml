@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       final:
-        description: Final version (3.0.0). Off makes a pre-release (3.0.0-alpha.1).
+        description: Final version (4.0.0). Off makes a pre-release (4.0.0-alpha.1).
         type: boolean
         default: false
 

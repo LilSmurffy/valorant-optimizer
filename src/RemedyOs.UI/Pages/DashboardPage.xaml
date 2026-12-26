@@ -27,7 +27,7 @@
         <Button Grid.Column="1" Click="OnReload" VerticalAlignment="Center" AutomationProperties.Name="Read this PC again" ToolTipService.ToolTip="Read this PC again" AutomationProperties.AutomationId="Reload"><FontIcon Glyph="&#xE72C;" FontSize="14" /></Button>
       </Grid>
 
-      <ItemsRepeater ItemsSource="{x:Bind Model.Cards, Mode=OneWay}" ItemTemplate="{StaticResource Status}">
+      <ItemsRepeater ItemsSource="{x:Bind Model.Cards}" ItemTemplate="{StaticResource Status}">
         <ItemsRepeater.Layout><UniformGridLayout MinItemWidth="300" MinItemHeight="112" MinRowSpacing="12" MinColumnSpacing="12" ItemsStretch="Fill" /></ItemsRepeater.Layout>
       </ItemsRepeater>
 

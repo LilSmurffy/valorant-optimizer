@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using RemedyOs.Core;
 using RemedyOs.Optimization;
@@ -22,7 +23,7 @@ public sealed partial class DashboardViewModel : ObservableObject
     [ObservableProperty] public partial IReadOnlyList<Fact> Specifications { get; private set; } = [];
     [ObservableProperty] public partial IReadOnlyList<AdviceItemViewModel> Advice { get; private set; } = [];
     [ObservableProperty] public partial bool HasNoAdvice { get; private set; }
-    [ObservableProperty] public partial IReadOnlyList<StatusCard> Cards { get; private set; } = [];
+    public ObservableCollection<StatusCard> Cards { get; } = [];
     [ObservableProperty] public partial bool IsReading { get; private set; } = true;
 
     [ObservableProperty] public partial string AdviceLabel { get; private set; } = "";
@@ -34,7 +35,7 @@ public sealed partial class DashboardViewModel : ObservableObject
     {
         (_state, Live, _health, _settings) = (state, live, health, settings);
         state.Refreshed += Refresh;
-        health.Loaded += () => { if (Cards.Count > 0) Cards = [HealthCard(), .. Cards.Skip(1)]; };
+        health.Loaded += () => { if (Cards.Count > 0) ShowCard(0, HealthCard()); };
         if (state.Context is not null) Refresh();
     }
 
@@ -66,8 +67,16 @@ public sealed partial class DashboardViewModel : ObservableObject
             ? new StatusCard("Recovery", "Backup", "The saved originals cannot be read", "RemedyOs changes nothing there until this is solved.", "\uE7BA")
             : drifts > 0 ? new("History", "Changes", title, $"{drifts} setting{(drifts == 1 ? " was" : "s were")} changed by something else since", "\uE7BA")
             : new("Recovery", "Backup", title, last is null ? "Originals are saved before the first change." : $"Last change {last.Time.ToLocalTime():g}. All is as RemedyOs left it.", "\uE777");
-        (Cards, IsReading) = ([HealthCard(), optimize, backup], false);
+        foreach (var (index, card) in new[] { HealthCard(), optimize, backup }.Index()) ShowCard(index, card);
+        IsReading = false;
         _ = _health.LoadAsync();
+    }
+
+    /// <summary>Only a card that says something new is drawn again, so that none changes its place under the pointer or loses the keyboard focus.</summary>
+    private void ShowCard(int index, StatusCard card)
+    {
+        if (index == Cards.Count) Cards.Add(card);
+        else if (Cards[index] != card) Cards[index] = card;
     }
 
     private StatusCard HealthCard()

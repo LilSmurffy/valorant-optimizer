@@ -13,7 +13,7 @@
   The theme to start with.
 #>
 param(
-    [Parameter(Mandatory)][ValidateSet('Pages1', 'Pages2', 'Pages3', 'Basics', 'Optimize', 'Benchmark', 'Hardware', 'Network', 'Services', 'Startup', 'Apps', 'Registry', 'Recovery', 'Repair', 'Games', 'Library', 'SessionChoice', 'Measured', 'Files', 'Options', 'Tweaks', 'Detector', 'Lab', 'Diagnostics', 'Profiles', 'Overview', 'Palette', 'RegistrySearch', 'Power', 'PowerCompare', 'Endurance', 'AllBenchmarks')][string]$Part,
+    [Parameter(Mandatory)][ValidateSet('Pages1', 'Pages2', 'Pages3', 'Basics', 'Optimize', 'Benchmark', 'Hardware', 'Network', 'Services', 'Startup', 'Apps', 'Registry', 'Recovery', 'Repair', 'Games', 'Library', 'SessionChoice', 'Measured', 'Files', 'Options', 'Tweaks', 'Detector', 'Lab', 'Diagnostics', 'Profiles', 'Overview', 'Palette', 'RegistrySearch', 'Power', 'PowerCompare', 'Endurance', 'Endurance2', 'AllBenchmarks')][string]$Part,
     [string]$Exe = (Join-Path $PSScriptRoot '..\..\src\RemedyOs.UI\bin\x64\Release\net10.0-windows10.0.26100.0\win-x64\RemedyOs.exe'),
     [string]$Screenshots,
     [ValidateSet('Dark', 'Light', 'System')][string]$Theme = 'Dark'
@@ -712,11 +712,13 @@ try {
         foreach ($t in $done) { "        $($t.Test): $(($t.Results | ForEach-Object { '{0} {1:0.#} {2}' -f $_.Name, $_.Value, $_.Unit }) -join ', ')" }
     }
     }
-    if ($Part -eq 'Endurance') {
-    Step 'Every page is opened four times, and memory and handles stop growing' {
+    if ($Part -like 'Endurance*') {
+    Step 'Every second page is opened four times, and memory and handles stop growing' {
         $pages = @(Get-All 'ListItem' | ForEach-Object { $_.Cached.AutomationId } | Where-Object { $_ -like 'Nav*' } | ForEach-Object { $_.Substring(3) }); Assert ($pages.Count -ge 14) "Only $($pages.Count) pages."
+        # Windows waits two seconds before each click, because a window on a hidden desktop cannot get the keyboard focus. So two parts share the pages
+        $half = [int]($Part -eq 'Endurance2'); $entries = @(0..($pages.Count - 1) | Where-Object { $_ % 2 -eq $half } | ForEach-Object { Find-Id "Nav$($pages[$_])" })
         $rounds = foreach ($round in 1..4) {
-            foreach ($page in $pages) { Open-Page $page }
+            foreach ($entry in $entries) { Select-Element $entry; Start-Sleep -Milliseconds 500 }
             Open-Page 'Dashboard'; Start-Sleep 2; $script:App.Refresh()
             [pscustomobject]@{ MB = [int]($script:App.PrivateMemorySize64 / 1MB); Handles = $script:App.HandleCount; Threads = $script:App.Threads.Count }
         }
