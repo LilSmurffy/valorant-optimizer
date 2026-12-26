@@ -1,6 +1,6 @@
 # Changelog
 
-## 4.0.0-alpha.1 - not released
+## 4.0.0-alpha.1 - 2026-12-26
 
 Everything of version 3 stays, with a new look and many more things to see, explain and undo. [What was tested](docs/TEST-RESULTS.md):
 all of it in the sandbox, no change on a real Windows yet.
@@ -46,6 +46,14 @@ Fixed
 - Settings, profiles and measurements could not be saved while another program, such as a virus scanner, had their file open for a
   moment. Measurements that cannot be read are no longer written over
 - Boot options were called unreadable when one of them was not set
+
+Known problems
+
+- Version 4 was only tried in the sandbox. No tweak and no other change was made on a real Windows yet. Make a backup, start with one
+  small change, and look at the result before you make more
+- In one window test, the app crashed while the Gaming Center opened. It did not happen again, and
+  [the cause is not known](docs/TEST-RESULTS.md#one-crash-without-an-explanation)
+- Updating an installed version 3 was not tested. Windows 10, AMD, Intel Arc, desktop PCs and real ARM64 PCs were not tested either
 
 ## 3.0.0-alpha.1 - 2026-12-26
 
