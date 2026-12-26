@@ -1,3 +1,4 @@
+using RemedyOs.Benchmark;
 using RemedyOs.Core;
 using RemedyOs.Management;
 using RemedyOs.Optimization;
@@ -148,5 +149,52 @@ public sealed class ComparisonTests
         Assert.EndsWith("worse than last time", Compare(150, 100, higher: false), StringComparison.Ordinal);
         Assert.Equal("Same as last time", Compare(0, 0, higher: false));   // no packets lost, twice
         Assert.Equal("Was 0 ms", Compare(5, 0, higher: false));
+    }
+}
+
+public sealed class WholeFileTests : IDisposable
+{
+    private readonly string _folder = Path.Combine(Path.GetTempPath(), $"RemedyOs-tests-{Guid.NewGuid():N}");
+    private string Small => Path.Combine(_folder, "small.json");
+    public void Dispose() { if (Directory.Exists(_folder)) Directory.Delete(_folder, recursive: true); }
+    private static BenchmarkRun Run(string test) => new(new(2026, 12, 26, 10, 0, 0, TimeSpan.Zero), test, "Balanced", false, []);
+
+    [Fact]
+    public async Task A_file_that_another_program_has_open_for_a_moment_is_still_saved()
+    {
+        WholeFile.Write(Small, "old");
+        var reader = new FileStream(Small, FileMode.Open, FileAccess.Read, FileShare.Read);
+        var saving = Task.Run(() => WholeFile.Write(Small, "new"), TestContext.Current.CancellationToken);
+        await Task.Delay(200, TestContext.Current.CancellationToken);
+        Assert.False(saving.IsCompleted);   // Windows refuses to replace a file that is open like this
+        await reader.DisposeAsync();
+        await saving;
+        Assert.Equal("new", WholeFile.Read(Small));
+        Assert.Single(Directory.GetFiles(_folder));
+    }
+
+    [Fact]
+    public void A_file_that_stays_open_keeps_its_old_text_and_the_problem_is_reported()
+    {
+        WholeFile.Write(Small, "old");
+        using (new FileStream(Small, FileMode.Open, FileAccess.Read, FileShare.Read))
+            Assert.True(Record.Exception(() => WholeFile.Write(Small, "new")) is IOException or UnauthorizedAccessException);
+        Assert.Equal("old", WholeFile.Read(Small));
+        Assert.Null(WholeFile.Read(Path.Combine(_folder, "none.json")));
+    }
+
+    [Fact]
+    public void Measurements_that_cannot_be_read_are_not_written_over()
+    {
+        var store = new BenchmarkHistory(_folder);
+        store.Add(Run("first"));
+        var file = Assert.Single(Directory.GetFiles(_folder));
+        var before = File.ReadAllText(file);
+        using (new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            Assert.Empty(store.Load());
+            Assert.ThrowsAny<IOException>(() => store.Add(Run("second")));
+        }
+        Assert.Equal(before, File.ReadAllText(file));
     }
 }

@@ -3,6 +3,7 @@ using System.Numerics;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using RemedyOs.Core;
 
 namespace RemedyOs.Benchmark;
 
@@ -195,18 +196,24 @@ public sealed class BenchmarkHistory(string folder)
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true, Converters = { new JsonStringEnumConverter() } };
     private readonly string _file = Path.Combine(folder, "benchmarks.json");
 
+    /// <summary>For showing. What cannot be read looks empty.</summary>
     public List<BenchmarkRun> Load()
     {
-        try { return File.Exists(_file) ? JsonSerializer.Deserialize<List<BenchmarkRun>>(File.ReadAllText(_file), Json) ?? [] : []; }
-        catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException) { return []; }
+        try { return Read(); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return []; }
+    }
+
+    /// <summary>For adding something. A file that another program holds must not look empty here, or everything in it would be written over.</summary>
+    private List<BenchmarkRun> Read()
+    {
+        try { return WholeFile.Read(_file) is { } text ? JsonSerializer.Deserialize<List<BenchmarkRun>>(text, Json) ?? [] : []; }
+        catch (JsonException) { return []; }
     }
 
     public void Add(BenchmarkRun run)
     {
-        var all = Load();
+        var all = Read();
         all.Add(run);
-        Directory.CreateDirectory(folder);
-        File.WriteAllText(_file, JsonSerializer.Serialize(all.TakeLast(Keep), Json));
+        WholeFile.Write(_file, JsonSerializer.Serialize(all.TakeLast(Keep), Json));
     }
 
     /// <summary>Says "no real difference" unless the change is clearly larger than the noise of both runs.</summary>

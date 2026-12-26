@@ -69,7 +69,7 @@ public sealed class SettingsStore(string folder)
     {
         try
         {
-            var settings = File.Exists(_file) ? JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(_file), Json) ?? new() : new();
+            var settings = WholeFile.Read(_file) is { } text ? JsonSerializer.Deserialize<AppSettings>(text, Json) ?? new() : new();
             return Check(settings);
         }
         catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException) { return new(); }
@@ -93,10 +93,7 @@ public sealed class SettingsStore(string folder)
 
     public void Save(AppSettings settings)
     {
-        Directory.CreateDirectory(folder);
-        var temporary = _file + ".tmp";
-        File.WriteAllText(temporary, JsonSerializer.Serialize(settings, Json));
-        File.Move(temporary, _file, overwrite: true);
+        WholeFile.Write(_file, JsonSerializer.Serialize(settings, Json));
     }
 }
 

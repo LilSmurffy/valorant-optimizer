@@ -85,10 +85,7 @@ public sealed class ProfileStore(string folder, Catalog catalog, TimeProvider cl
 
     private void Save(IEnumerable<SavedProfile> profiles)
     {
-        Directory.CreateDirectory(folder);
-        var temporary = _file + ".tmp";
-        File.WriteAllText(temporary, JsonSerializer.Serialize(new Document(1, [.. profiles]), Json));
-        File.Move(temporary, _file, overwrite: true);
+        WholeFile.Write(_file, JsonSerializer.Serialize(new Document(1, [.. profiles]), Json));
         Changed?.Invoke();
     }
 

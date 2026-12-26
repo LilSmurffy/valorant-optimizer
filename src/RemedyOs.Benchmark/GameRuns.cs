@@ -58,21 +58,25 @@ public sealed class GameRuns(string folder)
     private const double ShortestSeconds = 20;
     private readonly string _file = Path.Combine(folder, "games.json");
 
+    /// <summary>For showing. What cannot be read looks empty.</summary>
     public List<GameRun> Load()
     {
-        try { return File.Exists(_file) ? [.. (JsonSerializer.Deserialize<List<GameRun>>(File.ReadAllText(_file)) ?? []).Where(r => r is { Frames: not null, GameId: not null })] : []; }
-        catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException) { return []; }
+        try { return Read(); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return []; }
     }
 
-    public void Add(GameRun run) => Save([.. Load(), run]);
-    public void Remove(string gameId) => Save([.. Load().Where(r => r.GameId != gameId)]);
+    /// <summary>For adding something. A file that another program holds must not look empty here, or everything in it would be written over.</summary>
+    private List<GameRun> Read()
+    {
+        try { return WholeFile.Read(_file) is { } text ? [.. (JsonSerializer.Deserialize<List<GameRun>>(text) ?? []).Where(r => r is { Frames: not null, GameId: not null })] : []; }
+        catch (JsonException) { return []; }
+    }
+
+    public void Add(GameRun run) => Save([.. Read(), run]);
+    public void Remove(string gameId) => Save([.. Read().Where(r => r.GameId != gameId)]);
 
     private void Save(IEnumerable<GameRun> runs)
     {
-        Directory.CreateDirectory(folder);
-        var temporary = _file + ".tmp";
-        File.WriteAllText(temporary, JsonSerializer.Serialize(runs.TakeLast(Keep)));
-        File.Move(temporary, _file, overwrite: true);
+        WholeFile.Write(_file, JsonSerializer.Serialize(runs.TakeLast(Keep)));
     }
 
     /// <summary>Against the middle of the earlier runs of the same game, so that one odd round does not decide. Null when there is nothing to compare with.</summary>

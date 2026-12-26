@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
+using RemedyOs.Core;
 
 namespace RemedyOs.Benchmark;
 
@@ -98,23 +99,27 @@ public sealed class SnapshotStore(string folder)
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
     private readonly string _file = Path.Combine(folder, "snapshots.json");
 
+    /// <summary>For showing. What cannot be read looks empty.</summary>
     public List<BenchmarkSnapshot> Load()
     {
-        try { return File.Exists(_file) ? [.. (JsonSerializer.Deserialize<List<BenchmarkSnapshot>>(File.ReadAllText(_file), Json) ?? []).Where(IsWhole)] : []; }
-        catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException) { return []; }
+        try { return Read(); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return []; }
+    }
+
+    /// <summary>For adding something. A file that another program holds must not look empty here, or everything in it would be written over.</summary>
+    private List<BenchmarkSnapshot> Read()
+    {
+        try { return WholeFile.Read(_file) is { } text ? [.. (JsonSerializer.Deserialize<List<BenchmarkSnapshot>>(text, Json) ?? []).Where(IsWhole)] : []; }
+        catch (JsonException) { return []; }
     }
 
     private static bool IsWhole(BenchmarkSnapshot s) => s is { Id: not null, Name: not null, Conditions: { Processor: not null, Graphics: not null, Windows: not null, PowerPlan: not null }, Values: not null } && s.Values.All(v => v is { Id: not null, Name: not null, Unit: not null, Test: not null, Values.Count: > 0 });
 
-    public void Add(BenchmarkSnapshot snapshot) => Save([.. Load().Where(s => s.Id != snapshot.Id), snapshot]);
-    public void Remove(string id) => Save([.. Load().Where(s => s.Id != id)]);
+    public void Add(BenchmarkSnapshot snapshot) => Save([.. Read().Where(s => s.Id != snapshot.Id), snapshot]);
+    public void Remove(string id) => Save([.. Read().Where(s => s.Id != id)]);
 
     private void Save(IEnumerable<BenchmarkSnapshot> all)
     {
-        Directory.CreateDirectory(folder);
-        var temporary = _file + ".tmp";
-        File.WriteAllText(temporary, JsonSerializer.Serialize(all.TakeLast(Most), Json));
-        File.Move(temporary, _file, overwrite: true);
+        WholeFile.Write(_file, JsonSerializer.Serialize(all.TakeLast(Most), Json));
     }
 }
 

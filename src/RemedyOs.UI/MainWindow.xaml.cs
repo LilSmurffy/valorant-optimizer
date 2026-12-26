@@ -44,7 +44,15 @@ public sealed partial class MainWindow : Window
 
         // No live readings while nobody can see them
         VisibilityChanged += (_, e) => App.Get<MonitorService>().IsWindowVisible = e.Visible;
-        Closed += (_, _) => { Look.IsClosed = true; Toasts.Clear(); App.Get<MonitorService>().Dispose(); };
+        Closed += (_, _) =>
+        {
+            Look.IsClosed = true;
+            Toasts.Clear();
+            App.Get<MonitorService>().Dispose();
+            // WinUI would now take its objects apart while .NET may still release some of them on another thread. Rarely, that
+            // crashes inside WinUI. Everything is saved at this point, so the program ends here instead
+            Environment.Exit(0);
+        };
         AppWindow.Closing += OnClosing;
 
         ShowAdvanced(_settings.AdvancedMode);

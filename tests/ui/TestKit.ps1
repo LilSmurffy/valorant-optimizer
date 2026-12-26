@@ -5,13 +5,18 @@ $script:Failed = 0
 $script:Data = Join-Path ([IO.Path]::GetTempPath()) "RemedyOs-ui-$PID"
 $env:REMEDYOS_SANDBOX_FOLDER = $script:Data
 New-Item -ItemType Directory -Force $script:Data | Out-Null
+# A crash that happens once in hundreds of starts can only be explained afterwards. .NET then writes the stacks of all threads to this file
+$script:Dump = Join-Path ([IO.Path]::GetTempPath()) "RemedyOs-crash-$PID.dmp"
+$env:DOTNET_DbgEnableMiniDump = '1'; $env:DOTNET_DbgMiniDumpType = '1'; $env:DOTNET_DbgMiniDumpName = $script:Dump
 
 function Step([string]$Name, [scriptblock]$Do, [switch]$Always) {
     if ($script:Crashed -and -not $Always) { return }
     $clock = [Diagnostics.Stopwatch]::StartNew()
     try { & $Do; Assert-Running; "  pass  $Name ({0:0.0} s)" -f $clock.Elapsed.TotalSeconds } catch {
+        if ((Test-Path $script:Dump) -and -not $script:App.HasExited) { [void]$script:App.WaitForExit(30000) }   # still writing the dump
         $script:Failed++; "  FAIL  $Name`n        $($_.Exception.Message)`n        $(Get-Scene)"
         if ($script:App.HasExited -and -not $script:Stopped) { $script:Crashed = $true; "        RemedyOs crashed, so the other steps were skipped. Exit code 0x{0:X8}." -f $script:App.ExitCode }
+        if (Test-Path $script:Dump) { "        Memory dump: $script:Dump" }
     }
 }
 # What the window showed when a step failed, in one line. On the PCs of GitHub nobody can look at it
