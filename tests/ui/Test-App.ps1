@@ -13,7 +13,7 @@
   The theme to start with.
 #>
 param(
-    [Parameter(Mandatory)][ValidateSet('Pages1', 'Pages2', 'Pages3', 'Basics', 'Optimize', 'Benchmark', 'Hardware', 'Network', 'Services', 'Startup', 'Apps', 'Registry', 'Recovery', 'Repair', 'Games', 'Library', 'SessionChoice', 'Measured', 'Files', 'Options', 'Tweaks', 'Detector', 'Lab', 'Diagnostics', 'Profiles', 'Overview', 'Palette', 'RegistrySearch', 'Power', 'PowerCompare', 'Endurance', 'Endurance2', 'AllBenchmarks')][string]$Part,
+    [Parameter(Mandatory)][ValidateSet('Pages1', 'Pages2', 'Pages3', 'Basics', 'Optimize', 'Benchmark', 'Hardware', 'Network', 'Services', 'Startup', 'Apps', 'Registry', 'Recovery', 'Repair', 'Games', 'Library', 'SessionChoice', 'Measured', 'Files', 'Options', 'Tweaks', 'Detector', 'Lab', 'Diagnostics', 'Profiles', 'Overview', 'Palette', 'RegistrySearch', 'Power', 'PowerCompare', 'Endurance', 'Endurance2', 'Scale', 'Scale2', 'AllBenchmarks')][string]$Part,
     [string]$Exe = (Join-Path $PSScriptRoot '..\..\src\RemedyOs.UI\bin\x64\Release\net10.0-windows10.0.26100.0\win-x64\RemedyOs.exe'),
     [string]$Screenshots,
     [ValidateSet('Dark', 'Light', 'System')][string]$Theme = 'Dark'
@@ -27,7 +27,7 @@ $gameName = "RemedyOsTestGame$PID"; $game = Join-Path $script:Data "$gameName.ex
 Add-Type -OutputAssembly $game -OutputType ConsoleApplication -TypeDefinition 'class Game { static void Main() { System.Threading.Thread.Sleep(5000); } }'
 $files = Join-Path $script:Data 'Measure'; New-Item -ItemType Directory -Force "$files\Big" | Out-Null
 [IO.File]::WriteAllBytes("$files\Big\a.bin", [byte[]]::new(3MB)); [IO.File]::WriteAllBytes("$files\small.bin", [byte[]]::new(1MB))
-@{ Theme = $Theme; AdvancedMode = ($Part -like 'Pages*' -or $Part -in 'Files', 'Endurance'); Games = @(@{ Id = 'added-0123456789'; Name = $gameName; Executable = $game }) } | ConvertTo-Json -Depth 4 | Set-Content (Join-Path $script:Data 'settings.json')
+@{ Theme = $Theme; AdvancedMode = ($Part -like 'Pages*' -or $Part -like 'Endurance*' -or $Part -like 'Scale*' -or $Part -eq 'Files'); Games = @(@{ Id = 'added-0123456789'; Name = $gameName; Executable = $game }) } | ConvertTo-Json -Depth 4 | Set-Content (Join-Path $script:Data 'settings.json')
 
 # A PC whose record of originals is damaged, with the copy from before the last change next to it. Only in the memory of the sandbox
 if ($Part -eq 'Repair') {
@@ -710,6 +710,22 @@ try {
         Assert (-not (Find-Name '*did not finish')) "Some tests failed: $((Get-Texts) -match '^(Graphics|Storage|Memory|Processor|Connection|Use while).*: ' -join '; ')"
         $done = @(Get-Content (Join-Path $script:Data 'benchmarks.json') -Raw | ConvertFrom-Json | ForEach-Object { $_ }); Assert ($done.Count -eq 8) "Only $($done.Count) of 8 tests have a result."
         foreach ($t in $done) { "        $($t.Test): $(($t.Results | ForEach-Object { '{0} {1:0.#} {2}' -f $_.Name, $_.Value, $_.Unit }) -join ', ')" }
+    }
+    }
+    if ($Part -like 'Scale*') {
+    # Windows makes everything larger at a high display scale, and a window then has less room. Changing the scale of the real screen
+    # is not something a test should do, so the window gets the room that 200 % leaves on a full-HD screen
+    Step 'Every second page fits into the room that a display scale of 200 % leaves' {
+        [WindowShot]::Size($script:App.MainWindowHandle, 960, 540); Start-Sleep 1; $window = $script:Root.Current.BoundingRectangle; $wrong = @()
+        [void](Wait-For { $window = $script:Root.Current.BoundingRectangle; $window.Width -le 970 } 'the small window')
+        $pages = @(Get-All 'ListItem' | ForEach-Object { $_.Cached.AutomationId } | Where-Object { $_ -like 'Nav*' } | ForEach-Object { $_.Substring(3) }); $half = [int]($Part -eq 'Scale2')
+        foreach ($page in @(0..($pages.Count - 1) | Where-Object { $_ % 2 -eq $half } | ForEach-Object { $pages[$_] })) {
+            Open-Page $page; Start-Sleep 1; Shot "Small-$page"
+            foreach ($type in 'Button', 'ComboBox', 'Edit', 'CheckBox') { foreach ($e in Get-All $type) {
+                $box = $e.Current.BoundingRectangle; if ($e.Current.IsOffscreen -or $box.IsEmpty) { continue }
+                if ($box.Right -gt $window.Right + 1 -or $box.Left -lt $window.Left - 1) { $wrong += "$page`: $($e.Current.Name) ($type) from $([int]($box.Left - $window.Left)) to $([int]($box.Right - $window.Left))" } } }
+        }
+        Assert (-not $wrong) "Outside of the window: $($wrong -join '; ')"
     }
     }
     if ($Part -like 'Endurance*') {

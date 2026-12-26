@@ -26,11 +26,16 @@ the newest version gets fixes.
 - **Files from outside** are treated as untrusted: recovery files, snapshots, profiles, `.reg` files and old backups. Only
   settings that RemedyOs can change itself are taken, each is checked against the protected areas, and you see the list
   first. The commands in exported files contain only plain names, so an edited name cannot become a command.
-- **Almost no network.** There is no telemetry and no download code. RemedyOs connects only for a delay test that you
-  start, and for the update check, which asks GitHub for the newest version number. The check at the start is off unless
+- **Almost no network.** There is no telemetry and no download code. RemedyOs connects only for a delay test or a
+  comparison of DNS servers that you start, and for the update check, which asks GitHub for the newest version number. The check at the start is off unless
   you switch it on. Links open in your browser.
 - **Releases** have SHA-256 checksums and a signed statement of where they were built. The installer only copies files and
   adds a Start menu entry. It runs no code of its own.
+
+- **The helper is checked before it gets rights.** If other people on the PC can write to its folder, or .NET is told to load
+  foreign code into it, it does not start. Its files are held until it is done. Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+- **Reports** for somebody who helps you stay on your PC until you hand them over. The names of the account and the PC are
+  taken out. Read a report before you share it anyway.
 
 ## Known limits
 

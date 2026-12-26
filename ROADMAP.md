@@ -2,120 +2,100 @@
 
 The state of RemedyOs against its project brief. Update this file with every change, so work can continue from here.
 
-`[x]` works and was tested · `[~]` partly · `[ ]` not built. The app has no buttons for things that are not built.
+`[x]` works and was tested in the sandbox · `[~]` partly · `[ ]` not built. The app has no buttons for things that are not built.
 
-Last updated: 26 December 2026 (all phases done), version 3.0.0-alpha.1.
+Last updated: 26 December 2026, version 4.0.0-alpha.1 on the branch `feature/remedyos-4`. **Not merged and not released.** Both need
+the owner's approval. The published version is 3.0.0-alpha.1.
 
-## Phases
+## Phases of version 4
 
 | | Phase | State |
 | --- | --- | --- |
-| 1 | Audit the old project | Done: [docs/LEGACY-AUDIT.md](docs/LEGACY-AUDIT.md) |
-| 2 | Brand and migration strategy | Done: [docs/MIGRATION.md](docs/MIGRATION.md) |
-| 3 | Optimization engine | Done: registry and power-plan tweaks, services, tasks, startup apps, Windows features, apps, DNS, page file, single registry values |
-| 4 | Desktop interface | Done: 14 pages |
-| 5 | All application modules | **Done, with the limits below.** Every module has an engine and a page |
-| 6 | Connect the interface to Windows | **Done.** Everything on screen comes from this PC. Seven real changes were made and undone through the app, see "Tried for real" |
-| 7 | Backup, recovery, safeguards | **Done, with the limits below.** Guide: [docs/RECOVERY.md](docs/RECOVERY.md). Single restores were tried for real. Everything else was tried in memory only, see "Not tested" |
-| 8 | Test and measure | **Done on one PC.** Clean build, code analysis, all unit and window tests on the packaged build, all benchmarks, and measurements. What was not tried for real is under "Not tested" |
-| 9 | Documentation, packages, GitHub workflows | **Done, with the limits below.** Portable ZIP, installer, checksums, release drafts, user guide. The tests, the packages and the release workflow pass on GitHub |
-| 10 | Pull request | **Done.** Merged into `main` on 26 December 2026, with the owner's approval |
-
-## Modules
-
-**Dashboard**
-- [x] Live CPU, GPU, memory, video memory, storage, network, battery, with short charts
-- [x] Specifications, Windows build, applied tweaks, advice, backup state
-- [~] Temperatures: graphics card yes, processor no (see Limits)
-
-**Smart Optimization**
-- [x] Balanced, Gaming, Aggressive, Custom. Dry run, preview, risk, compatibility, read-back after applying
-- [x] 20 tweaks. The 7 from Valorant Optimizer kept their ids
-- [x] Tweaks above low risk need an extra tick before they can be applied
-- [ ] More tweaks, each with a vendor source and a measurement
-
-**Gaming Center**
-- [x] Finds Riot, Steam, Epic Games, Battle.net (Overwatch), Minecraft and Roblox games, also Roblox through other launchers. Other games can be added by hand
-- [~] Of most Steam games RemedyOs knows only the name, because Steam does not say which program is the game. Add those by hand
-- [x] Fast graphics card per game. Own session settings per game
-- [x] Sessions: settings that last until the game ends, then go back by themselves
-- [x] Real Valorant FPS from the game's own logs
-- [~] Frame times and 1% lows of a running game, from Windows' own events. Needs administrator rights. Right within 1 %
-  for a DirectX 11 test program with a known pace. Not tried with a real game, DirectX 9, DirectX 12 or Vulkan
-
-**CPU and Memory**
-- [x] What the power plan really says, on charger and battery. P-core, E-core and X3D rules, core parking
-- [x] Memory use, the programs that use the most, page file (automatic or fixed)
-
-**GPU**
-- [x] Cards, driver, load, video memory, temperature, screens and refresh rates, hardware scheduling
-- [x] Undervolting guide. It explains, and changes nothing
-- [ ] Shader cache size (see Limits)
-
-**Debloater** (page "Apps")
-- [x] Store apps, apps for new accounts, Windows features. Suggestions, warnings, and what must stay
-- [~] A removed Store app can come back from the Recovery page, but only while Windows still has its files. Otherwise
-  RemedyOs says so and points to the Store
-- [~] Classic programs are listed only. Their own uninstaller starts from Windows Settings
-
-**Services and Startup**
-- [x] Startup apps, services, scheduled tasks. Explains them, protects core, security and anti-cheat parts, restores each one
-- [x] Snapshot of everything, and going back to it
-
-**Privacy**
-- [x] 12 settings Microsoft documents. Defender, SmartScreen and updates are not among them
-
-**Network**
-- [x] Adapters, delay, jitter and lost packets, DNS per adapter. No TCP tweaks, no promise of a lower ping
-
-**Storage and Cleanup**
-- [x] Drives, health, TRIM, what fills a folder, Recycle Bin
-- [x] Cleans the user's own temporary data after a list and a tick. Windows' own files are left to Windows Settings
-
-**Registry Manager** (only in advanced mode)
-- [x] Browse, search, filter, bookmarks, undo and redo, .reg import and export. Protected areas are read only
-- [~] Only empty keys can be deleted
-
-**Benchmark**
-- [x] Processor, memory, storage, graphics, frame pacing, connection, idle use, Windows start times, two power plans
-- [x] Compares with the last run, and says so when the difference is only noise
-
-**Backup and Recovery**
-- [x] Originals saved once and never overwritten. Restore one or all. History. Export as JSON and .reg
-- [x] Snapshots of services, tasks, startup apps, features, DNS, page file and the registry values of all tweaks. Compare, go back
-- [x] Import from Valorant Optimizer 1.x and 2.x
-- [x] A damaged or deleted record is noticed, blocks changes, and can be repaired from the copy before the last change
-- [x] Recovery files can be imported again. Every entry is checked, and an original that is still there is never replaced
-- [x] Check that every saved original can go back
-- [x] Restore points: list, make, and make one before a risky change. Without one, that change does not happen
-- [~] Power plan as a file: saving was tried for real, importing was not
-- [x] Everything also on the command line: `check`, `repair`, `restore`, `snapshot`, `export`, `import-recovery`, `export-plan`, `import-plan`
-
-**Safeguards**
-- [x] Originals are on the drive before the first change, and are read back. If that fails, nothing changes
-- [x] The per-user record can only lead to per-user changes, also when RemedyOs runs with administrator rights
-- [x] A value changed by a tweak and by hand has one original, whichever came first
-- [x] Protected areas also cover Safe Mode, SmartScreen, protection against attacks, and keys that can stop or replace programs
-- [x] Files for the administrator helper are tied to what the user approved, and Windows' own libraries come only from System32
-
-**Settings**
-- [x] Theme, refresh time, start page, advanced mode, log, profile export and import, update check (off by default)
-
-**Packages**
-- [x] Portable ZIP for x64, with SHA-256 checksum and licence texts
-- [~] ARM64 was installed, started, repaired and removed on a virtual PC of GitHub. Never tried on a real ARM64 PC
-- [x] Installer (MSI) for x64 and ARM64: `Program Files`, Start menu, repair, update, remove. No MSIX, see [docs/BUILDING.md](docs/BUILDING.md)
-- [ ] Code signing. It needs a certificate in the owner's name
+| 1 | Audit of this repository and the reference projects | Done: [docs/REFERENCE-AUDIT.md](docs/REFERENCE-AUDIT.md) |
+| 2 | Architecture and recovery | Done: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Checksums, single power settings, boot options, checks of the helper |
+| 3 | Design and navigation | Done: 28 pages in five groups, command palette, messages, accent colors |
+| 4 | Optimization engine | Done: 68 tweaks out of 134 that were looked at, see [docs/TWEAK-CATALOG.md](docs/TWEAK-CATALOG.md) |
+| 5 | Recommendations from the hardware | Done, tested with made-up PCs for everything except the one real laptop |
+| 6 | Gaming and power | **Done, with the limits below.** No real game was measured |
+| 7 | Services, privacy, apps, network, storage | Done |
+| 8 | Bad Tweak Detector | Done: 33 checks |
+| 9 | Benchmarks and diagnostics | Done: [docs/BENCHMARKS.md](docs/BENCHMARKS.md) |
+| 10 | Tests, measurements, packages | **Done, with one large gap:** no change was made on a real Windows. [docs/TEST-RESULTS.md](docs/TEST-RESULTS.md) |
 
 ## Next, in this order
 
-1. Install the published [3.0.0-alpha.1](https://github.com/LilSmurffy/valorant-optimizer/releases/tag/v3.0.0-alpha.1) on a real PC.
-   It was published on 26 December 2026 with the owner's approval, after tests on virtual PCs of GitHub only
-2. Try for real, with approval: removing an app, a Windows feature, the power plan and importing one, repairing a damaged
-   record, "Restore everything". And the administrator prompt, on a PC where it is on
-3. Code signing
+1. **Try version 4 for real, on a test PC or a virtual one,** with the owner's approval: power settings, corrections of the detector
+   and above all the boot options, removing an app and a Windows feature, "Restore everything", and the update of an installed
+   version 3
+2. Measure a real game, and compare with another tool
+3. Pull request, review and merge, then the release of 4.0.0-alpha.1. Put the date into the changelog first
+4. Code signing. It needs a certificate in the owner's name
+5. Other hardware: AMD, Intel Arc, desktop PCs, Windows 10, a real ARM64 PC
+
+## Modules
+
+**Overview**
+- [x] Dashboard: live processor, graphics, memory, storage, network, battery. Health, open tweaks and backup in one line each
+- [x] System Health: protection, updates, drives, devices, crashes. No score
+- [x] Recommendations with their reason. Can be hidden and shown again
+- [~] Temperatures: graphics card yes, processor no (see Limits)
+
+**Smart Optimize, Tweak Explorer, Profile Manager**
+- [x] 68 tweaks with benefit, disadvantages, risk, evidence, source, conflicts, and where they were tried
+- [x] Balanced, Gaming, Competitive, Performance, Battery Saver, Privacy, Minimal, and own profiles: make, copy, edit, compare, import, export
+- [x] Review before every change, restore point on request, read-back afterwards, single restore
+- [x] Notices what something else changed later, and says so before overwriting it
+
+**Gaming Center**
+- [x] Steam, Epic Games, Riot, Battle.net, EA app, Ubisoft Connect, Xbox app, Minecraft, Roblox, and games added by hand
+- [~] For some Steam games the program stays unknown. Choose it once by hand
+- [x] Sessions with settings, a power plan and slowed-down background programs of your choice. They go back when the game ends, also
+  after a crash or power cut
+- [~] Frame times, percentiles, hitches, use of processor, graphics and memory, with a history. Right within 1 % for a test program with a
+  known pace. Not tried with a real game, DirectX 9, DirectX 12 or Vulkan
+- [x] Real Valorant FPS from the game's own logs
+
+**Power Management**
+- [x] Every plan and setting, explained, with charger and battery values. Compare, copy, edit, put single settings back
+- [x] Plans as files. [ ] Creating, changing and deleting a real plan was not tried for real
+
+**CPU & Memory, GPU & Graphics, Network, Storage**
+- [x] What is really set, what uses the most, page file, screens and refresh rates, shader caches, undervolting guide
+- [x] Adapters, delay, jitter, lost packets, comparison of DNS servers, connection history, what TCP is set to. No TCP tweaks
+- [x] Drives, health, TRIM, large files, temporary files after a preview. Nothing is ticked beforehand
+
+**Apps & Debloat, Services, Startup, Scheduled Tasks, Windows Features**
+- [x] Kinds, sizes, publisher, risk, dependencies, missing programs, what each startup program used
+- [x] Protects core, security, sign-in, network, sound, input, recovery, update and anti-cheat parts
+- [~] Classic programs are listed only. Their own uninstaller starts from Windows Settings
+
+**Privacy, Windows AI, Personalization**
+- [x] 23 privacy, 6 AI and 10 other tweaks, all with documentation. App permissions with links into Windows Settings
+- [x] Says when a PC or an edition of Windows does not have a function
+
+**Bad Tweak Detector**
+- [x] 33 checks in ten areas. Only looks, until corrections are allowed. A correction goes through the saved originals
+- [x] Leaves policies of companies alone and calls unusual values unusual, not wrong
+
+**Benchmark Lab, System Diagnostics**
+- [x] Eight tests, snapshots with rounds, median, spread, warnings, charts, JSON and CSV
+- [x] Crashes, slow starts, crash files, programs that Windows holds up, a report without names
+
+**Backup & Recovery, Change History**
+- [x] Originals saved once and never overwritten. Restore one or all. Snapshots, restore points, recovery files, repair, checksums
+- [x] Reads the records of version 3 and the backups of Valorant Optimizer 1.x and 2.x
+
+**Registry Tools** (only in advanced mode)
+- [x] Browse, search, filter, bookmarks, undo and redo, .reg import and export. Protected areas are read only
+- [~] Only empty keys can be deleted
+
+**Packages**
+- [x] Portable ZIP and installer for x64 and ARM64, with checksums and licence texts
+- [ ] Code signing
 
 ## Tried for real
+
+All of this was done with 3.0.0-alpha.1. **Version 4 has not changed anything on a real Windows yet.**
 
 On 26 December 2026, on the PC below, with the owner's approval and [tests/ui/Test-Real.ps1](tests/ui/Test-Real.ps1). Each
 change was made in the app, checked with Windows' own tools, undone in the app, and checked again.
@@ -140,52 +120,6 @@ higher version, refuse the older one, remove. Its folder can only be changed by 
 folder, the shortcut and the entry in the list of apps were gone. Saved originals, preferences and startup entries were as
 before. The pages of the installer were opened up to the last click before installing.
 
-## Measured
-
-On 26 December 2026 on the PC below, packaged x64 build, in the sandbox. "Busy" means that a game and other programs used
-about half of the processor.
-
-| What | Target | Quiet PC | Busy PC |
-| --- | --- | --- | --- |
-| Processor use, dashboard open with live charts | under 1 % | 0.08 % | 0.34 % |
-| Processor use, minimized | under 1 % | 0.02 % | 0.02 % |
-| Memory of its own (private working set) | under 150 MB | 68 MB. With Windows files shared with other programs: 196 MB | 69 MB and 190 MB |
-| Window is there (middle of 5 starts) | fast | 0.5 s, live readings after 1.4 s | 1.2 s and 2.2 s |
-| All pages opened four times | no growth | not repeated | handles stay at about 1,510. Private memory 201, 225, 229, 245 MB |
-
-How far runs of the same benchmark were apart:
-
-- **One core:** 4 to 8 % on the quiet PC, about 20 % on the busy one. So close games before you compare
-- **Graphics:** the three runs of one test are at most 1.1 % apart. The NVIDIA chip got 8 % less when other benchmarks ran
-  right before. Before a fix in this phase, the first test after an update rated the Intel chip four times too low, and
-  every later one gave more than that chip can do
-- **Two power plans,** in the synthetic frame pacing test: Balanced 470 and 495 frames/s, the old
-  Valorant Optimizer plan 467 and 519. The averages, 483 and 493, are 2 % apart, which is only noise. Afterwards, the
-  active plan and all values of both plans were as before
-
-## Not tested
-
-Tested on real hardware: one laptop (GIGABYTE G6 KF, Core i7-13620H, RTX 4060, Windows 11 26H2, x64).
-Every other PC in the tests is **made up** and only checks the rules.
-
-- **These changes for real:** power plan tweaks, removing apps, Windows features, page file, cleaning, everything that
-  needs a restart, and "Restore everything". They were only tried in the sandbox, in memory
-- **Recovery for real:** repairing a record, importing a recovery file or a power plan, going back to a snapshot, a power
-  cut in the middle of a change, Safe Mode, and Windows' System Restore. The first four were tried in memory, with
-  records that were damaged on purpose
-- Whether a disabled service stays off after a restart. Windows showed the new state, but the PC was not restarted
-- The administrator prompt. User Account Control is off on the test PC, so Windows never shows it there. Starting
-  the helper and reading its result is tested
-- The button and command that compare two power plans. The code behind them switched two real plans, also when stopped
-  in the middle, but the button needs a power tweak that was applied for real first
-- The Export recovery files button, which is off in the sandbox, and the Open log folder button. Writing the files is
-  covered by unit tests
-- Buttons that open a part of Windows, such as Task Manager or System Restore
-- ARM64 on a real PC. On a virtual one of GitHub, only the installer and the basic window test were tried
-- Windows 10, AMD processors, AMD graphics, Intel Arc cards, desktop PCs
-- The published files of 3.0.0-alpha.1 on a real PC. The installer test on this PC used packages that were built here
-- Screen readers by ear. The interface test uses the same Windows interface they use
-
 ## Limits
 
 - **No processor temperature.** Windows gives it only to kernel drivers. The usual ones are blocked by Memory
@@ -195,10 +129,12 @@ Every other PC in the tests is **made up** and only checks the rules.
 - **Shader cache size** can only be set in the graphics driver's own program. RemedyOs can empty the cache, not size it.
 - **Microsoft Edge** is not removed. It has its own uninstaller where Microsoft offers one.
 - **Windows start times** are in a log that only administrators may read.
+- **Settings by policy for one account** are not offered, because normal accounts may not write there.
 - **Recovery files are not signed.** RemedyOs cannot tell whether someone edited one. It takes only settings it could change
   itself, and shows them first.
-- **Portable version:** its folder can be changed by any program you run, and the helper that gets administrator
-  rights is in it. The installer does not have this gap.
+- **Portable version:** its folder can be changed by any program you run, and the helper that gets administrator rights is in it.
+  Version 4 checks the helper before each use, which stops other people and foreign .NET code, but not a program that already runs as
+  you. The installer does not have this gap. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#administrator-rights)
 - **Installer tool:** WiX 5 gets no more fixes since February 2026. Newer versions come with a maintenance fee agreement.
 - On Windows `RemedyOs.exe` and `remedyos.exe` are the same name, so the command line tool is `remedyos-cli.exe`.
 

@@ -1,5 +1,48 @@
 # Changelog
 
+## 4.0.0-alpha.1 - not released
+
+Everything of version 3 stays, with a new look and many more things to see, explain and undo. [What was tested](docs/TEST-RESULTS.md):
+all of it in the sandbox, no change on a real Windows yet.
+
+New
+
+- **A new look.** Dark and light colors of its own, seven accent colors or the one of Windows, a menu in five groups, a command
+  palette (Ctrl+K), messages that leave by themselves, and animations that can be switched off
+- **System Health** looks at protection, updates, drives, devices and crashes, and gives no score. **Recommendations** come from the
+  hardware, say why, and can be hidden
+- **68 tweaks** instead of 20. Each one says what it brings, what it costs, how it works, how well that is supported (A, B or C), and
+  where it was tried. 66 other popular settings were looked at and [left out, with the reason](docs/TWEAK-CATALOG.md)
+- **Profiles** Competitive, Performance, Battery Saver, Privacy and Minimal. Own profiles can be made, copied, compared, exported
+- **Power Management:** every setting of every plan with an explanation, for charger and battery. Copy plans, compare them, put
+  single settings back
+- **Gaming Center:** also the EA app, Ubisoft Connect and the Xbox app. Finds the program of more Steam games. Sessions can switch
+  the power plan and slow down background programs that you choose. Measurements keep percentiles, hitches and how busy the PC was
+- **Bad Tweak Detector:** 33 checks. Says what was found, why it matters, how sure it is, and where that is documented. Only looks,
+  until you allow corrections
+- **Benchmark Lab:** snapshots with several rounds, before and after a change. Only a difference beyond chance counts. Export as
+  JSON and CSV. New test: how long a program takes to start
+- **System Diagnostics:** crashes and errors that Windows recorded, what slowed down its start, crash files, programs that Windows
+  holds up, and a report without the names of the account and the PC
+- **Windows AI** and **Personalization,** with documented settings only
+- **Change History:** every click with all its parts, and what something else changed since
+- Services: file, publisher, risk, and a tree of what needs what. Startup: missing programs, and what each one used. Apps: kinds,
+  sizes, and whether an app can come back. Privacy: which apps may use what. Network: comparison of DNS servers with what each one
+  says about privacy, connection history. Storage: large files, and what belongs to Windows
+- Commands: `health`, `advice`, `scan`, `power`, `profiles`, `drift`, `lab`, `problems`, `report`
+
+Changed
+
+- The profile Aggressive is now called Performance. Old profile files still work
+- The page "Startup and services" is now three pages. Apps and Windows Features have a page each
+- Saved originals carry a checksum. Records of version 3 are still read
+- Before Windows asks for administrator rights, RemedyOs checks who could have changed the helper, and holds its files
+
+Fixed
+
+- A crash while closing the window, and one while choosing something in a list that was just read again
+- Boot options were called unreadable when one of them was not set
+
 ## 3.0.0-alpha.1 - 2026-12-26
 
 Valorant Optimizer becomes **RemedyOs** (planned as WinPulse): a native Windows app for more than one game. See [ROADMAP.md](ROADMAP.md) for

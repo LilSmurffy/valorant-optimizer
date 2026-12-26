@@ -38,7 +38,7 @@ setting does nothing. It means that RemedyOs could not explain honestly what it 
 | `NetworkThrottlingIndex` ffffffff | lower ping | No current documentation found. Concerns traffic while multimedia plays. | D, detector |
 | `PowerThrottlingOff` | full speed for everything | Takes away the [quality of service levels](https://learn.microsoft.com/en-us/windows/win32/procthread/quality-of-service) that keep background programs off the P-cores. | D, detector |
 | Maximum processor state below 100 % | cooler | Works, but often stays behind by accident and then costs a lot of speed. | detector |
-| Minimum processor state 100 % | no slow clock | More heat and less boost on laptops. A synthetic test on one laptop ran 5-16 % better with 5 %. | D, detector |
+| Minimum processor state 100 % | no slow clock | More heat and less boost on laptops. With 5 % and awake P-cores together, a synthetic test on one laptop ran 5 to 16 % better. | D, detector |
 | Core parking off for every core | all cores ready | On some Ryzen X3D processors parking picks the right cores for a game. RemedyOs only keeps P-cores of Intel hybrids awake. | left out |
 | Idle states off | no delay when waking up | The processor then never rests. Heat, noise, less boost. | D, detector |
 | `HIGH` or `REALTIME` priority for a game | more frames | Microsoft: use high [with care, realtime almost never](https://learn.microsoft.com/en-us/windows/win32/procthread/scheduling-priorities). It can block input and sound. | D, detector |

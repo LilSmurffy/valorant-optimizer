@@ -20,7 +20,7 @@ $common = '-c', 'Release', '-v', 'quiet', '-nologo', '-p:PublishReadyToRun=true'
 # Both programs share one copy of .NET, so they must go to the same folder
 Invoke-DotNet publish (Join-Path $root 'src\RemedyOs.CLI') -r "win-$Architecture" --self-contained @common
 Invoke-DotNet publish (Join-Path $root 'src\RemedyOs.UI') -r "win-$Architecture" "-p:Platform=$Architecture" '-p:SelfContained=true' @common
-foreach ($file in 'LICENSE', 'THIRD-PARTY-NOTICES.md', 'CHANGELOG.md') { Copy-Item (Join-Path $root $file) $app }
+foreach ($file in 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'CHANGELOG.md') { Copy-Item (Join-Path $root $file) $app }
 
 # Every package that is shipped comes with its licence and notices
 $packages = @{}

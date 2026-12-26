@@ -70,9 +70,9 @@ All twelve were reachable on 26 December 2026. The version is the newest commit 
 | **What it does** | The first lists services and drivers and changes start types as TrustedInstaller, by putting its own command into that service. The second starts the PC in Safe Mode, notes which services run there and disables the rest. |
 | **Windows mechanism** | Service Control Manager. |
 | **RemedyOs before** | List, search, start type with saved original, protected services, what depends on a service. |
-| **Improvement** | Start type compared with the original, publisher, account, both directions of dependencies as a tree, Microsoft's own guidance per service where it exists. |
+| **Improvement** | Start type compared with the original, publisher, account, both directions of dependencies as a tree, how risky it is to switch a service off and why, and a plain note for services people often ask about. |
 | **Rejected** | Changing a service as TrustedInstaller, changing permissions, and disabling services by list or by comparison with Safe Mode. Safe Mode leaves out networking, the Store, updates and audio, so the comparison says nothing about what is needed. |
-| **Evidence** | [Guidance on disabling system services](https://learn.microsoft.com/windows-server/security/windows-services/security-guidelines-for-disabling-system-services-in-windows-server). It is written for Windows Server; RemedyOs says so where it quotes it. |
+| **Evidence** | [Guidance on disabling system services](https://learn.microsoft.com/windows-server/security/windows-services/security-guidelines-for-disabling-system-services-in-windows-server). It is written for Windows Server, so it was only used as background and is not quoted in the app. |
 | **Status** | Built in version 4: page Services. |
 
 ### Windows AI
@@ -99,7 +99,7 @@ All twelve were reachable on 26 December 2026. The version is the newest commit 
 | **Improvement** | Groups (Windows, Microsoft, optional, PC maker, games, installed by you), size on the drive, whether an app can come back and from where, and a preview before anything is removed. |
 | **Rejected** | Changing the Windows edition. Packing apps with an own certificate: people would have to trust that certificate for every program. The policy itself only works on Enterprise and Education. |
 | **Evidence** | [Policy-based in-box app removal](https://learn.microsoft.com/windows/configuration/policy-based-inbox-app-removal/), [PackageManager](https://learn.microsoft.com/uwp/api/windows.management.deployment.packagemanager). |
-| **Status** | Built in version 4: page Applications. |
+| **Status** | Built in version 4: page Apps & Debloat. |
 
 ### Cleaning up the drive
 
@@ -143,7 +143,7 @@ All twelve were reachable on 26 December 2026. The version is the newest commit 
 | **RemedyOs before** | Twenty tweaks with evidence, one at a time or by profile. |
 | **Improvement** | More documented settings, a page for each area, comparison of measurements before and after, more launchers. Only settings with a source at Microsoft or at the maker of the part, and each says what it costs. |
 | **Rejected** | Switching off Microsoft Defender, User Account Control, updates, Memory Integrity or processor fixes. Scheduler, interrupt and network driver values without documentation. Instructions for the BIOS that lower protection. Downloading and starting programs. |
-| **Status** | The catalog and the pages of version 4. |
+| **Status** | Built in version 4: 68 tweaks in [TWEAKS.md](TWEAKS.md), and a page for each area. What was left out is in [TWEAK-CATALOG.md](TWEAK-CATALOG.md). |
 
 ### Measuring
 
