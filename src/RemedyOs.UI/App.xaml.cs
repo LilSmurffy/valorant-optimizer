@@ -28,9 +28,10 @@ public partial class App : Application
             .AddSingleton(new RemedyOsSystem(sandbox))
             .AddSingleton(s => new ChangeCoordinator(s.GetRequiredService<RemedyOsSystem>(), helper))
             .AddSingleton(new FrameCapture(helper)).AddSingleton(new BenchmarkHistory(folder))
+            .AddSingleton(s => new ProfileStore(folder, s.GetRequiredService<RemedyOsSystem>().Engine.Catalog, TimeProvider.System))
             .AddSingleton<AppState>().AddSingleton<MonitorService>().AddSingleton<LiveViewModel>()
             .AddSingleton<DashboardViewModel>().AddSingleton<OptimizeViewModel>().AddSingleton<GamesViewModel>().AddSingleton<ProcessorViewModel>().AddSingleton<GraphicsViewModel>()
-            .AddSingleton<ListModels>().AddSingleton<StorageViewModel>().AddSingleton<PrivacyViewModel>().AddSingleton<NetworkViewModel>().AddSingleton<RegistryViewModel>()
+            .AddSingleton<ListModels>().AddSingleton<StorageViewModel>().AddSingleton<TweakModels>().AddSingleton<ProfileManagerViewModel>().AddSingleton<NetworkViewModel>().AddSingleton<RegistryViewModel>()
             .AddSingleton<BenchmarkViewModel>().AddSingleton<RecoveryViewModel>().AddSingleton<ChangeHistoryViewModel>().AddSingleton<SettingsViewModel>()
             .BuildServiceProvider();
 

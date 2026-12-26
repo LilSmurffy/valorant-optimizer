@@ -28,7 +28,8 @@ public sealed record BaselineEntry
     };
 }
 
-public sealed record PowerClaim(string TweakId, Guid Subgroup, Guid Setting, uint Value);
+/// <param name="OnBattery">The value is the one Windows uses on battery. In records from version 3 it is always the plugged-in one.</param>
+public sealed record PowerClaim(string TweakId, Guid Subgroup, Guid Setting, uint Value, bool OnBattery = false);
 
 public sealed class PowerBaseline
 {

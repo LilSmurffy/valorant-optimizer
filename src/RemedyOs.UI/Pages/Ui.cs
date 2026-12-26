@@ -135,15 +135,41 @@ internal static class Ui
     {
         var plan = new ChangePlan(changes, [], problems);
         var risky = changes.Where(c => c.Tweak.Definition.Risk > RiskLevel.Low).Select(c => c.Tweak.Name).ToList();
-        return ReviewAsync(page, title, changes.Select(c => new ReviewLine(c.Tweak.Name, [.. c.Settings.Where(s => !s.Ok).Select(s => $"{s.Label}: {s.Current}  →  {s.Wanted}")])),
-            $"Highest risk: {plan.HighestRisk}. {(plan.NeedsAdministrator ? "Windows may ask for administrator rights." : "No administrator rights needed.")} {(plan.Restart == RestartNeed.Restart ? "Restart Windows afterwards for full effect." : "")}\n{footer}",
-            action, risky.Count == 0 ? null : $"I accept the higher risk of: {string.Join(", ", risky)}",
+        var lost = changes.Where(c => c.Tweak.Definition.Irreversible is not null).Select(c => c.Tweak.Name).ToList();
+        string[] accept = [.. risky.Count > 0 ? [$"I accept the higher risk of: {string.Join(", ", risky)}."] : Array.Empty<string>(), .. lost.Count > 0 ? [$"I understand that something is deleted for good by: {string.Join(", ", lost)}."] : Array.Empty<string>()];
+        return ReviewAsync(page, title, changes.Select(c => new ReviewLine(c.Tweak.Name, [.. c.Settings.Where(s => !s.Ok).Select(s => $"{s.Label}: {s.Current}  →  {s.Wanted}"), .. Notes(c)])),
+            $"Highest risk: {plan.HighestRisk}. {(plan.NeedsAdministrator ? "Windows may ask for administrator rights." : "No administrator rights needed.")} {plan.Restart switch { RestartNeed.Restart => "Restart Windows afterwards for full effect.", RestartNeed.SignOut => "Sign out and in again afterwards for full effect.", _ => "" }}\n{footer}",
+            action, accept.Length == 0 ? null : string.Join(" ", accept),
             problems.Count > 0 ? string.Join(" ", problems.Select(p => $"{p.Id}: {p.Message}")) : changes.Count == 0 ? "There is nothing to change." : null, point);
+    }
+
+    /// <summary>What the user should know before a tweak is applied, besides the values.</summary>
+    private static IEnumerable<string> Notes(TweakStatus tweak)
+    {
+        if (tweak.Condition == TweakCondition.ChangedSince) yield return "Something else changed this after RemedyOs had set it. Applying it again overwrites that change.";
+        if (!tweak.Tweak.Definition.Disadvantages.StartsWith("None known", StringComparison.Ordinal)) yield return $"Disadvantage: {tweak.Tweak.Definition.Disadvantages}";
+        if (tweak.Tweak.Definition.Irreversible is { } lost) yield return $"Cannot be undone: {lost}";
     }
 
     public static async Task RestoreAsync(FrameworkElement page, AppState state, string id)
     {
-        if (!state.IsBusy && await ConfirmAsync(page, "Restore the original?", "RemedyOs puts back the value Windows had before this tweak.", "Restore")) await state.RestoreAsync([id]);
+        var isChanged = state.Audit.FirstOrDefault(t => t.Id == id)?.Condition == TweakCondition.ChangedSince;
+        if (!state.IsBusy && await ConfirmAsync(page, "Restore the original?", $"RemedyOs puts back the value Windows had before this tweak.{(isChanged ? " Something else changed it in the meantime, and restoring overwrites that change too." : "")}", "Restore")) await state.RestoreAsync([id]);
+    }
+
+    /// <summary>Asks for the name of a profile until it is a usable one. Null when the user cancelled.</summary>
+    public static async Task<string?> AskNameAsync(FrameworkElement page, ProfileStore store, string title, string name, string? except = null)
+    {
+        var box = new TextBox { Text = name, MaxLength = ProfileStore.MaxName, SelectionStart = name.Length };
+        AutomationProperties.SetAutomationId(box, "NewProfileName");
+        AutomationProperties.SetName(box, title);
+        var problem = Secondary("");
+        AutomationProperties.SetLiveSetting(problem, Microsoft.UI.Xaml.Automation.Peers.AutomationLiveSetting.Polite);
+        var dialog = new ContentDialog { Title = title, Content = new StackPanel { Spacing = 8, Children = { box, problem } }, PrimaryButtonText = "Save" };
+        void Check() { problem.Text = store.Refuse(box.Text, except) ?? ""; dialog.IsPrimaryButtonEnabled = problem.Text.Length == 0; }
+        box.TextChanged += (_, _) => Check();
+        Check();
+        return await AskAsync(page, dialog) ? box.Text.Trim() : null;
     }
 
     // ---------- Services, tasks, registry values and so on ----------

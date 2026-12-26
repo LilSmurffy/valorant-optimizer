@@ -11,7 +11,7 @@ namespace RemedyOs.UI.Controls;
 public sealed partial class ToastHost : UserControl
 {
     private const int Most = 3;
-    private readonly StackPanel _stack = new() { Spacing = 8, VerticalAlignment = VerticalAlignment.Bottom, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(16, 16, 24, 24), MaxWidth = 440 };
+    private readonly StackPanel _stack = new() { Spacing = 8, VerticalAlignment = VerticalAlignment.Bottom, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(16, 16, 24, 72), MaxWidth = 440 };
 
     public ToastHost()
     {

@@ -106,13 +106,12 @@ public sealed partial class MainWindow : Window
 
     public void GoTo(string page) => Navigation.SelectedItem = _items[page];
 
-    /// <summary>Opens the page that shows this tweak, with the tweak unfolded.</summary>
+    /// <summary>Opens Tweak Explorer with only this tweak, unfolded.</summary>
     public void GoToTweak(string id)
     {
-        if (_state.Audit.FirstOrDefault(t => t.Id == id) is not { } tweak) return;
-        var onOptimize = OptimizeViewModel.Shows(tweak);
-        (onOptimize ? App.Get<OptimizeViewModel>() : (TweakListViewModel)App.Get<PrivacyViewModel>()).Highlight(id);
-        GoTo(onOptimize ? "Optimize" : "Privacy");
+        if (_state.Audit.All(t => t.Id != id)) return;
+        App.Get<TweakModels>().For(TweakModels.Explorer).Highlight(id);
+        GoTo(TweakModels.Explorer);
     }
 
     private void OnNavigate(NavigationView sender, NavigationViewSelectionChangedEventArgs e)

@@ -13,7 +13,7 @@
   The theme to start with.
 #>
 param(
-    [Parameter(Mandatory)][ValidateSet('Pages1', 'Pages2', 'Pages3', 'Basics', 'Optimize', 'Benchmark', 'Hardware', 'Network', 'Services', 'Startup', 'Apps', 'Registry', 'Recovery', 'Repair', 'Games', 'Library', 'Files', 'Options', 'Endurance', 'AllBenchmarks')][string]$Part,
+    [Parameter(Mandatory)][ValidateSet('Pages1', 'Pages2', 'Pages3', 'Basics', 'Optimize', 'Benchmark', 'Hardware', 'Network', 'Services', 'Startup', 'Apps', 'Registry', 'Recovery', 'Repair', 'Games', 'Library', 'Files', 'Options', 'Tweaks', 'Profiles', 'Endurance', 'AllBenchmarks')][string]$Part,
     [string]$Exe = (Join-Path $PSScriptRoot '..\..\src\RemedyOs.UI\bin\x64\Release\net10.0-windows10.0.26100.0\win-x64\RemedyOs.exe'),
     [string]$Screenshots,
     [ValidateSet('Dark', 'Light', 'System')][string]$Theme = 'Dark'
@@ -54,7 +54,7 @@ try {
     Step 'Every third page of the menu opens, shows its title and reports no error' {
         Wait-Text '*%'
         $pages = @(Get-All 'ListItem' | Where-Object { $_.Cached.AutomationId -like 'Nav*' } | ForEach-Object { [pscustomobject]@{ Id = $_.Cached.AutomationId.Substring(3); Title = $_.Cached.Name } })
-        Assert ($pages.Count -ge 18) "The menu has only $($pages.Count) pages."
+        Assert ($pages.Count -ge 22) "The menu has only $($pages.Count) pages."
         for ($i = [int]$Part.Substring(5) - 1; $i -lt $pages.Count; $i += 3) {
             $page = $pages[$i]; Open-Page $page.Id; if ($page.Id -ne 'Dashboard') { Wait-Text $page.Title }
             [void](Wait-For { -not (Find-Name 'Reading' 'ProgressBar') } "$($page.Title) to finish reading" 40); Start-Sleep -Milliseconds 900
@@ -128,7 +128,7 @@ try {
     }
     Step 'Each profile can be chosen' {
         Open-Page 'Optimize'
-        foreach ($p in @{ Gaming = 'Balanced, plus*' }, @{ Aggressive = 'Gaming, plus*' }, @{ Custom = 'Your own selection.' }, @{ Balanced = 'Safe everyday*' }, @{ Gaming = 'Balanced, plus*' }) {
+        foreach ($p in @{ Gaming = 'Balanced, plus*' }, @{ Competitive = 'Gaming, plus an even mouse*' }, @{ Performance = 'Gaming, plus settings*' }, @{ BatterySaver = 'Longer time on battery*' }, @{ Privacy = 'Sends less*' }, @{ Minimal = 'Fewer things*' }, @{ Balanced = 'Safe everyday*' }, @{ Custom = 'Your own selection.' }, @{ Gaming = 'Balanced, plus*' }) {
             Select-Element (Find-Id "Profile$($p.Keys)"); Wait-Text "$($p.Values)"
         }
     }
@@ -151,6 +151,8 @@ try {
     Step 'Changing a checkbox switches to Custom' {
         Select-Element (Find-Id 'ProfileGaming'); Start-Sleep -Milliseconds 300
         Switch-Element (Wait-For { Find-Name 'Select *' 'CheckBox' } 'a checkbox'); Wait-Text 'Your own selection.'
+        # The list stays as it was until the user asks for more
+        Assert (-not (Find-Name 'Select *dark mode*' 'CheckBox')) 'The list changed by itself.'; Invoke-Element (Wait-For { Find-Id 'ShowAll' } 'the link to every tweak'); [void](Wait-For { -not (Find-Id 'ShowAll') } 'the link to go away'); Wait-Text 'Battery'
     }
     }
     if ($Part -eq 'Benchmark') {
@@ -283,11 +285,6 @@ try {
         Open-Dialog (Find-Id 'ListRemove'); Approve-Risk; Wait-Text 'Removed 1 app'; [void](Wait-For { (Get-TextOf 'ListCount') -ne $count } 'the list to get shorter')
         Open-Page 'Recovery'; Invoke-Element (Wait-For { Find-Name "Install $name again" 'Button' } 'the Install button'); Wait-Text "$name is installed again"
     }
-    Step 'Privacy: choose, review, apply' {
-        Open-Page 'Privacy'; $box = Find-Name 'Select *' 'CheckBox'
-        if ($box) { Switch-Element $box; Open-Dialog (Wait-For { if (Test-Button 'Review') { Find-Id 'Review' } } 'the review button'); if (Find-Id 'AcceptRisk') { Approve-Risk } else { Click-Dialog 'PrimaryButton' }; Wait-Text 'Applied 1 change'; Wait-Text 'Applied by RemedyOs' }
-        Shot 'Privacy'
-    }
     }
     if ($Part -eq 'Registry') {
     Step 'Registry: hidden until advanced mode is on' {
@@ -349,8 +346,8 @@ try {
         if ($import = Find-Id 'ImportLegacy') { Invoke-Element $import; Wait-Text 'Imported * original value*' }
         if ((Find-Id 'RestoreAll').Current.IsEnabled) { Open-Dialog (Find-Id 'RestoreAll'); Click-Dialog 'PrimaryButton'; Wait-Text 'Restored * change*' }
     }
-    Step 'Settings: export a profile, check for updates' {
-        Open-Page 'Settings'; Invoke-Element (Find-Id 'ExportProfile'); Wait-Text 'Profile with * saved'; Assert (@(Get-ChildItem (Join-Path $script:Data 'Files') -Filter *profile*.json).Count -eq 1) 'No profile file.'
+    Step 'Settings: check for updates' {
+        Open-Page 'Settings'
         # With or without a connection there has to be an answer
         Invoke-Element (Find-Id 'CheckUpdates'); [void](Wait-For { (Get-TextOf 'UpdateText') -match 'has not published|newest version|is available|could not be reached' } 'an answer' 25); Shot 'Settings-Modules'
     }
@@ -431,6 +428,66 @@ try {
         Invoke-Element (Get-More 'RegReload'); Start-Sleep -Milliseconds 500; Wait-Path $key
     }
     }
+    if ($Part -eq 'Tweaks') {
+    function Find-Tweak([string]$Text) { Set-Text (Find-Id 'TweakSearch') $Text; Start-Sleep -Milliseconds 500 }
+    function Choose-Filter([string]$Name) { $box = Find-Id 'TweakFilter'; Expand-Element $box; Select-Element (Wait-For { Find-Name $Name 'ListItem' } $Name); Start-Sleep -Milliseconds 500 }
+    Step 'Tweak Explorer: search, details, filters' {
+        Open-Page 'Tweaks'; Wait-TextOf 'TweakCount' '* tweaks'; Shot 'Tweaks'
+        Find-Tweak 'long paths'; Wait-TextOf 'TweakCount' '1 of *'; Expand-Element (Wait-For { Find-Name '*long*' 'Button' } 'the tweak'); Wait-Text 'Class A: documented by the maker*'; Wait-Text 'Disadvantages'; Wait-Text '*LongPathsEnabled*'; Shot 'Tweaks-Details'
+        Find-Tweak 'qqqq'; Wait-TextOf 'TweakCount' '0 of *'; Find-Tweak ''
+        Choose-Filter 'Class C*'; Wait-TextOf 'TweakCount' '* of *'; Choose-Filter 'Everything*'; Wait-TextOf 'TweakCount' '* tweaks'
+    }
+    Step 'Personalization: a tweak shows its disadvantage in the review, is applied and restored' {
+        Open-Page 'Personalization'; Find-Tweak 'transparency'; $was = Get-TextOf 'TweakCount'; Shot 'Personalization'
+        $box = Find-Name 'Select *' 'CheckBox'
+        if ($box) {
+            Switch-Element $box; Open-Dialog (Wait-For { if (Test-Button 'Review') { Find-Id 'Review' } } 'the review button'); Wait-Text 'Disadvantage: Windows looks plainer.'; Click-Dialog 'PrimaryButton'; Wait-Text 'Applied 1 change'
+            Expand-Element (Find-Name '*transparency*' 'Button'); Open-Dialog (Wait-For { Find-Name 'Restore *' 'Button' } 'Restore'); Click-Dialog 'PrimaryButton'; Wait-Text 'Restored 1 change'
+        }
+    }
+    Step 'Windows AI: every tweak says what it costs, and the other places are reachable' {
+        Open-Page 'WindowsAi'; Wait-Text 'Copilot is an app now*'; Wait-TextOf 'TweakCount' '* tweaks'; Shot 'WindowsAi'; Invoke-Element (Find-Id 'OpenApps'); Wait-List; Assert ([bool](Find-Id 'ListRemove')) 'The page with the apps did not open.'
+    }
+    Step 'What is deleted for good has to be accepted' {
+        Open-Page 'WindowsAi'; $box = Find-Name 'Select *Recall*' 'CheckBox'
+        if ($box) { Switch-Element $box; Open-Dialog (Wait-For { if (Test-Button 'Review') { Find-Id 'Review' } } 'the review button'); Wait-Text 'Cannot be undone: *'; $dialog = Find-Id 'Dialog'; Assert (-not (Find-Id 'PrimaryButton' $dialog).Current.IsEnabled) 'It could be applied without accepting.'; Shot 'WindowsAi-Review'; Click-Dialog 'CloseButton'; Switch-Element (Find-Name 'Select *Recall*' 'CheckBox') }
+    }
+    Step 'Privacy: choose, review, apply' {
+        Open-Page 'Privacy'; $box = Find-Name 'Select *' 'CheckBox'
+        if ($box) { Switch-Element $box; Open-Dialog (Wait-For { if (Test-Button 'Review') { Find-Id 'Review' } } 'the review button'); if (Find-Id 'AcceptRisk') { Approve-Risk } else { Click-Dialog 'PrimaryButton' }; Wait-Text 'Applied 1 change'; Choose-Filter 'Set by RemedyOs'; Wait-Text 'Applied by RemedyOs' }
+        Shot 'Privacy'
+    }
+    }
+    if ($Part -eq 'Profiles') {
+    function Pick([string]$Like) { Select-Element (Wait-For { Find-Name $Like 'ListItem' } "the profile $Like"); Start-Sleep -Milliseconds 300 }
+    function Save-Name([string]$Text) { Set-Text (Wait-For { Find-Id 'NewProfileName' } 'the box for the name') $Text; Start-Sleep -Milliseconds 200 }
+    Step 'Profile Manager lists the profiles, and those of RemedyOs cannot be changed' {
+        Open-Page 'Profiles'; [void](Wait-For { Find-Name 'Balanced' 'ListItem' } 'Balanced'); Pick 'Gaming'; Wait-TextOf 'ProfileName' 'Gaming'; Assert (-not (Find-Id 'DeleteProfile')) 'Gaming could be deleted.'; Shot 'Profiles'
+    }
+    Step 'Duplicate, with a name that is taken and one that is free' {
+        Open-Dialog (Find-Id 'DuplicateProfile'); Save-Name 'Balanced'; Wait-Text 'RemedyOs has a profile with this name.'; Assert (-not (Find-Id 'PrimaryButton' (Find-Id 'Dialog')).Current.IsEnabled) 'A taken name was accepted.'
+        Save-Name 'Evening'; Click-Dialog 'PrimaryButton'; Wait-Text 'Profile "Evening" saved'; Wait-TextOf 'ProfileName' 'Evening'
+    }
+    Step 'Edit and compare' {
+        Open-Dialog (Find-Id 'EditProfile'); $box = Wait-For { Find-Name 'Dark mode*' 'CheckBox' } 'dark mode'; Switch-Element $box; Shot 'Profiles-Edit'; Click-Dialog 'PrimaryButton'; Wait-Text 'Profile "Evening" saved'
+        $other = Find-Id 'CompareWith'; Expand-Element $other; Select-Element (Wait-For { $found = @(Get-All 'ListItem' | Where-Object { $_.Cached.Name -eq 'Gaming' }); if ($found.Count -gt 1) { $found[-1] } } 'Gaming in the box'); Wait-Text 'Only in Evening'; Wait-Text 'Only in Gaming'; Shot 'Profiles-Compare'
+    }
+    Step 'Export, import, rename, delete' {
+        Invoke-Element (Find-Id 'ExportProfile'); Wait-Text 'Profile with * saved'; $file = @(Get-ChildItem (Join-Path $script:Data 'Files') -Filter *profile*.json); Assert ($file.Count -eq 1) 'No profile file.'
+        Invoke-Element (Find-Id 'ImportProfile'); Select-File $file[0].FullName; Wait-Text 'Profile added. Nothing has changed yet'; Wait-TextOf 'ProfileName' 'Evening 2'
+        Open-Dialog (Find-Id 'RenameProfile'); Save-Name 'Night'; Click-Dialog 'PrimaryButton'; Wait-TextOf 'ProfileName' 'Night'
+        Open-Dialog (Find-Id 'DeleteProfile'); Click-Dialog 'PrimaryButton'; [void](Wait-For { -not (Find-Name 'Night' 'ListItem') } 'the profile to go away')
+    }
+    Step 'A file with unknown tweaks is taken over without them, and other files are refused' {
+        $file = Join-Path $script:Data 'my-profile.json'; @{ Schema = 1; Name = 'Mine'; Tweaks = @('game-mode', 'not-a-tweak'); GameProfiles = @{} } | ConvertTo-Json | Set-Content $file
+        Invoke-Element (Find-Id 'ImportProfile'); Select-File $file; Wait-Text '*1 are unknown to this version*'; Wait-TextOf 'ProfileName' 'Mine'
+        'no profile' | Set-Content $file; Invoke-Element (Find-Id 'ImportProfile'); Select-File $file; Wait-Text '*not a*profile*'
+    }
+    Step 'A profile opens on Smart Optimize, where the choice can be saved again' {
+        Pick 'Evening'; Invoke-Element (Find-Id 'OpenProfile'); Wait-Text 'Your profile "Evening".'; Shot 'Optimize-Own'
+        Open-Dialog (Find-Id 'SaveProfile'); Save-Name 'Copy of my evening'; Click-Dialog 'PrimaryButton'; Wait-Text 'Profile "Copy of my evening" saved'; Open-Page 'Profiles'; [void](Wait-For { Find-Name 'Copy of my evening' 'ListItem' } 'the new profile')
+    }
+    }
     if ($Part -eq 'Options') {
     Step 'Processor page: Windows decides about the page file, and the buttons work' {
         Open-Page 'Processor'; Wait-Text 'Slowest processor state'; Invoke-Element (Find-Id 'MeasurePrograms')
@@ -446,11 +503,6 @@ try {
         Invoke-Element (Find-Id 'CompareSnapshot'); [void](Wait-For { Find-Name 'Go back to *1 state differs' } 'the review' 40); Shot 'Recovery-GoBack'
         if (Find-Id 'AcceptRisk') { Approve-Risk } else { Click-Dialog 'PrimaryButton' }; Wait-Text 'Made 1 change'
         Invoke-Element (Find-Id 'CompareSnapshot'); Wait-Text 'Nothing changed since the snapshot' 40; Invoke-Element (Find-Id 'CheckBackups'); Wait-TextOf 'CheckText' '*'
-    }
-    Step 'Settings: a profile file is opened, and other files are refused' {
-        $file = Join-Path $script:Data 'my-profile.json'; @{ Schema = 1; Name = 'Mine'; Tweaks = @('game-mode', 'not-a-tweak'); GameProfiles = @{} } | ConvertTo-Json | Set-Content $file
-        Open-Page 'Settings'; Invoke-Element (Find-Id 'ImportProfile'); Select-File $file; Wait-Text 'Profile opened. Nothing has changed yet'; Wait-Text 'Your own selection.'
-        Open-Page 'Settings'; 'no profile' | Set-Content $file; Invoke-Element (Find-Id 'ImportProfile'); Select-File $file; Wait-Text '*not a*profile*'
     }
     Step 'Settings are kept: RemedyOs starts with the chosen page' {
         Open-Page 'Settings'; Switch-Element (Find-Id 'CheckAtStart'); [void](Wait-For { Get-Setting 'CheckUpdatesAtStart' } 'the switch to be saved'); Switch-Element (Find-Id 'CheckAtStart'); [void](Wait-For { -not (Get-Setting 'CheckUpdatesAtStart') } 'the switch to be saved')

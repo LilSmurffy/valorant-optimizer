@@ -54,7 +54,7 @@ public sealed class OptimizationEngine(
     private TweakStatus Inspect(TweakInstance tweak, StateDocument state, Guid plan)
     {
         if (tweak.Fit.Fit == Fit.NotApplicable) return new(tweak, TweakCondition.NotApplicable, tweak.Fit.Reason, []);
-        var settings = ReadSettings(tweak, plan);
+        var settings = ReadSettings(tweak, plan, state);
         if (settings.Count == 0) return new(tweak, TweakCondition.NotApplicable, "this Windows version does not have the setting", []);
         var ok = settings.All(s => s.Ok);
         var condition = state.FindApplied(tweak.Id)?.State switch
@@ -66,16 +66,23 @@ public sealed class OptimizationEngine(
         return new(tweak, condition, tweak.Fit.Reason, settings);
     }
 
-    private List<SettingState> ReadSettings(TweakInstance tweak, Guid plan)
+    private List<SettingState> ReadSettings(TweakInstance tweak, Guid plan, StateDocument? state = null)
     {
         var list = new List<SettingState>();
         foreach (var change in tweak.Definition.Registry)
         {
-            var now = registry.Read(tweak.AddressOf(change));
-            list.Add(new(change.Name.Contains('{', StringComparison.Ordinal) ? "Graphics preference" : change.Name, now?.ToString() ?? "not set", change.Value, IsOk(change, now)));
+            var address = tweak.AddressOf(change);
+            var now = registry.Read(address);
+            var wanted = change.Bits is null ? change.Value : MergedText.Apply(now?.Encode(), change.Pattern!, change.Value);
+            var original = state?.FindBaseline(address) is { } saved ? saved.Original?.ToString() ?? "not set" : null;
+            list.Add(new(change.Name.Contains('{', StringComparison.Ordinal) ? "Graphics preference" : change.Name, now?.ToString() ?? "not set", wanted, IsOk(change, now), original));
         }
         foreach (var change in tweak.Definition.Power)
-            if (power.ReadAc(plan, change.Id) is { } now) list.Add(new(change.Label, now.ToString(), change.Value.ToString(), now == change.Value));
+            if (power.Read(plan, change.Id, change.OnBattery) is { } now)
+            {
+                var original = state?.Power is { } p && p.Claims.Exists(c => c.TweakId == tweak.Id) && power.Exists(p.SourcePlan) ? power.Read(p.SourcePlan, change.Id, change.OnBattery)?.ToString() : null;
+                list.Add(new(change.Label, now.ToString(), change.Value.ToString(), change.IsOk(now), original));
+            }
         return list;
     }
 
@@ -83,16 +90,19 @@ public sealed class OptimizationEngine(
     {
         if (now is null) return change.MissingIsOk;
         var text = now.Encode();
-        if (change.Merge is not null) return text.Contains(change.Value, StringComparison.Ordinal);
+        if (change.Pattern is { } pattern) return MergedText.Has(text, pattern, change.Value);
         return now.Kind == change.Kind && (text == change.Value || change.Accept.Contains(text));
     }
 
     // ---------- Planning ----------
 
-    /// <summary>What a profile would select on this PC. Optional tweaks only join in Aggressive.</summary>
+    /// <summary>
+    /// What a profile would select on this PC. A tweak that is only recommended for another kind of PC joins in Performance
+    /// alone. One without a recommendation belongs to its profiles because of what they are for.
+    /// </summary>
     public IReadOnlyList<string> SelectProfile(Profile profile, SystemContext context) => profile == Profile.Custom ? [] :
         [.. Expand(context).Where(t => t.Definition.Profiles.Contains(profile)
-            && (t.Fit.Fit == Fit.Recommended || (t.Fit.Fit == Fit.Optional && profile == Profile.Aggressive))).Select(t => t.Id)];
+            && (t.Fit.Fit == Fit.Recommended || (t.Fit.Fit == Fit.Optional && (profile == Profile.Performance || t.Definition.RecommendedFor.Length == 0)))).Select(t => t.Id)];
 
     public ChangePlan Plan(IEnumerable<string> ids, SystemContext context)
     {
@@ -187,7 +197,7 @@ public sealed class OptimizationEngine(
         {
             // Changed by hand on the Registry page before: its original is the real one, and the tweak takes it over
             var byHand = state.Items.Find(i => i.Kind == RegFile.ValueKind && RegFile.ParseTarget(i.Target).Equals(address));
-            var entry = byHand is null ? BaselineEntry.Capture(address, before, tweak.Id, change.Merge, clock.GetUtcNow(), SourceRemedyOs)
+            var entry = byHand is null ? BaselineEntry.Capture(address, before, tweak.Id, change.Pattern, clock.GetUtcNow(), SourceRemedyOs)
                 : BaselineEntry.Capture(address, RegFile.DecodeState(byHand.Original), tweak.Id, null, byHand.Captured, SourceRemedyOs);
             if (!state.AddBaseline(entry)) continue;
             undo.Push(() => state.Baseline.RemoveAll(b => b.Address.Equals(address)));
@@ -198,9 +208,9 @@ public sealed class OptimizationEngine(
         store.Save(state);   // originals reach the disk before the first write
         foreach (var (change, address, before) in work)
         {
-            var next = change.Merge is null
-                ? RegistryData.Decode(change.Kind, change.Value)
-                : RegistryData.Text(MergedText.Apply(before?.Encode(), change.Merge, change.Value));
+            var next = change.Pattern is { } pattern
+                ? RegistryData.Text(MergedText.Apply(before?.Encode(), pattern, change.Value))
+                : RegistryData.Decode(change.Kind, change.Value);
             undo.Push(() => Put(address, before));
             registry.Write(address, next);
         }
@@ -208,6 +218,8 @@ public sealed class OptimizationEngine(
 
     private void Put(RegistryAddress address, RegistryData? data)
     {
+        // Where Windows refuses every write, nothing changed either. That must not keep the other values from going back
+        if (Equals(registry.Read(address), data)) return;
         if (data is null) registry.Delete(address); else registry.Write(address, data);
     }
 
@@ -227,11 +239,11 @@ public sealed class OptimizationEngine(
         var plan = managed.ManagedPlan;
         foreach (var change in tweak.Definition.Power)
         {
-            if (power.ReadAc(plan, change.Id) is not { } before) continue;   // not on this Windows version
-            undo.Push(() => power.WriteAc(plan, change.Id, before));
-            power.WriteAc(plan, change.Id, change.Value);
-            if (managed.Claims.Exists(c => c.TweakId == tweak.Id && c.Subgroup == change.Subgroup && c.Setting == change.Setting)) continue;
-            var claim = new PowerClaim(tweak.Id, change.Subgroup, change.Setting, change.Value);
+            if (power.Read(plan, change.Id, change.OnBattery) is not { } before || (before != change.Value && change.IsOk(before))) continue;   // not on this Windows version, or already better
+            undo.Push(() => power.Write(plan, change.Id, change.OnBattery, before));
+            power.Write(plan, change.Id, change.OnBattery, change.Value);
+            if (managed.Claims.Exists(c => c.TweakId == tweak.Id && c.Subgroup == change.Subgroup && c.Setting == change.Setting && c.OnBattery == change.OnBattery)) continue;
+            var claim = new PowerClaim(tweak.Id, change.Subgroup, change.Setting, change.Value, change.OnBattery);
             managed.Claims.Add(claim);
             undo.Push(() => managed.Claims.Remove(claim));
         }
@@ -257,7 +269,7 @@ public sealed class OptimizationEngine(
         store.Save(state);   // the id is known before the plan exists, so a crash cannot leave a stray plan
         undo.Push(() => { if (power.Exists(created.ManagedPlan)) power.Delete(created.ManagedPlan); });
         power.Duplicate(active, created.ManagedPlan, PlanName, $"Copy of {power.NameOf(active)}, made by RemedyOs");
-        foreach (var claim in created.Claims) power.WriteAc(created.ManagedPlan, new(claim.Subgroup, claim.Setting), claim.Value);
+        foreach (var claim in created.Claims) power.Write(created.ManagedPlan, new(claim.Subgroup, claim.Setting), claim.OnBattery, claim.Value);
         undo.Push(() => power.Activate(active));
         power.Activate(created.ManagedPlan);
         return created;
@@ -350,7 +362,7 @@ public sealed class OptimizationEngine(
         {
             var setting = new PowerSettingId(claim.Subgroup, claim.Setting);
             var source = power.Exists(managed.SourcePlan) ? managed.SourcePlan : PowerPlanExtensions.Balanced;
-            if (power.Exists(managed.ManagedPlan) && power.ReadAc(source, setting) is { } original) power.WriteAc(managed.ManagedPlan, setting, original);
+            if (power.Exists(managed.ManagedPlan) && power.Read(source, setting, claim.OnBattery) is { } original) power.Write(managed.ManagedPlan, setting, claim.OnBattery, original);
         }
         if (power.GetActive() == managed.ManagedPlan) power.Activate(managed.ManagedPlan);
         managed.Claims.RemoveAll(c => c.TweakId == id);
@@ -386,7 +398,7 @@ public sealed class OptimizationEngine(
             if (change is null) { left++; continue; }
             if (state.FindBaseline(entry.Address) is not null || state.Items.Exists(i => i.Kind == RegFile.ValueKind && RegFile.ParseTarget(i.Target).Equals(entry.Address))) continue;
             // The file only says what the value was. Which tweak it belongs to and how it goes back is for the catalog to say
-            if (!Equals(registry.Read(entry.Address), entry.Original)) values.Add(entry with { TweakId = tweak?.Id, MergePattern = entry.MergePattern is null ? null : change.Merge });
+            if (!Equals(registry.Read(entry.Address), entry.Original)) values.Add(entry with { TweakId = tweak?.Id, MergePattern = entry.MergePattern is null ? null : change.Pattern });
         }
         PowerBaseline? plan = null;
         if (scope == SettingScope.Machine && state.Power is null && file.Power is { } p && IsOurCopy(p.ManagedPlan))
@@ -395,7 +407,7 @@ public sealed class OptimizationEngine(
             plan = new()
             {
                 OriginalPlan = Own(p.OriginalPlan), SourcePlan = Own(p.SourcePlan), ManagedPlan = p.ManagedPlan, Source = SourceRemedyOs,
-                Claims = [.. p.Claims.Where(c => catalog.Tweaks.Any(t => t.Id == c.TweakId && t.Power.Any(x => x.Subgroup == c.Subgroup && x.Setting == c.Setting && x.Value == c.Value)))],
+                Claims = [.. p.Claims.Where(c => catalog.Tweaks.Any(t => t.Id == c.TweakId && t.Power.Any(x => x.Subgroup == c.Subgroup && x.Setting == c.Setting && x.Value == c.Value && x.OnBattery == c.OnBattery)))],
             };
         }
         return (values, plan);
@@ -446,7 +458,7 @@ public sealed class OptimizationEngine(
         foreach (var value in legacy.Values.Where(v => v.Address.Scope == store.Scope))
         {
             var (tweak, change) = tweaks.SelectMany(t => t.Definition.Registry, (t, c) => (t, c)).FirstOrDefault(x => x.t.AddressOf(x.c).Equals(value.Address));
-            if (!state.AddBaseline(BaselineEntry.Capture(value.Address, value.Original, tweak?.Id, change?.Merge, now, SourceLegacy))) continue;
+            if (!state.AddBaseline(BaselineEntry.Capture(value.Address, value.Original, tweak?.Id, change?.Pattern, now, SourceLegacy))) continue;
             // An original from a change by hand in between is newer, so it is not the first one
             state.Items.RemoveAll(i => i.Kind == RegFile.ValueKind && RegFile.ParseTarget(i.Target).Equals(value.Address));
             values++;
@@ -470,7 +482,7 @@ public sealed class OptimizationEngine(
         var original = legacy.OriginalPlan is { } saved && power.Exists(saved) ? saved : PowerPlanExtensions.Balanced;
         state.Power = new PowerBaseline { OriginalPlan = original, SourcePlan = original, ManagedPlan = managed, Source = SourceLegacy };
         // The old state does not say which power tweaks were chosen. Claim those whose values the copy really has and the source does not.
-        foreach (var tweak in tweaks.Where(t => t.Definition.Power.Length > 0 && t.Fit.Fit != Fit.NotApplicable))
+        foreach (var tweak in tweaks.Where(t => t.Definition.Power.Any(c => !c.OnBattery) && t.Fit.Fit != Fit.NotApplicable))   // it never changed battery values
         {
             var settings = tweak.Definition.Power.Select(c => (Change: c, Now: power.ReadAc(managed, c.Id), Before: power.ReadAc(original, c.Id))).Where(x => x.Now is not null).ToList();
             if (settings.Count == 0 || settings.Exists(x => x.Now != x.Change.Value) || settings.TrueForAll(x => x.Now == x.Before)) continue;

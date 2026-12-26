@@ -38,6 +38,8 @@ public sealed record HardwareProfile(
 {
     /// <summary>Null when Windows does not say.</summary>
     public GraphicsScheduling? Scheduling { get; init; }
+    /// <summary>True on laptops, unless Windows said otherwise. A desktop with a UPS over USB also has one.</summary>
+    public bool HasBattery { get => field || IsLaptop; init; }
     public DisplayInfo? PrimaryDisplay => Displays.FirstOrDefault(d => d.IsPrimary);
 }
 

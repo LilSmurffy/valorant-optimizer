@@ -47,6 +47,12 @@ public static class PowerPlanExtensions
 
     public static bool IsOurs(this IPowerPlans plans, Guid id) => plans.ReadDescription(id)?.EndsWith(MadeByUs, StringComparison.Ordinal) == true;
 
+    public static uint? Read(this IPowerPlans plans, Guid plan, PowerSettingId setting, bool onBattery) => onBattery ? plans.ReadDc(plan, setting) : plans.ReadAc(plan, setting);
+    public static void Write(this IPowerPlans plans, Guid plan, PowerSettingId setting, bool onBattery, uint value)
+    {
+        if (onBattery) plans.WriteDc(plan, setting, value); else plans.WriteAc(plan, setting, value);
+    }
+
     public static bool Exists(this IPowerPlans plans, Guid id) => plans.List().Any(p => p.Id == id);
     public static string NameOf(this IPowerPlans plans, Guid id) => plans.List().FirstOrDefault(p => p.Id == id)?.Name ?? id.ToString();
 }

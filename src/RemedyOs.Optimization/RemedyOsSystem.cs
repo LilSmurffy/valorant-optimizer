@@ -166,7 +166,7 @@ public sealed class RemedyOsSystem
             var state = Engine.LoadState(scope);
             count += state.Baseline.Count + state.Items.Count + (state.Power is null ? 0 : 1);
             foreach (var b in state.Baseline) if (ProtectedSettings.Find(b.Address) is { } area) problems.Add(new($"{b.Address} cannot go back by itself", $"It belongs to {area}, which RemedyOs does not touch. It was: {b.Original?.ToString() ?? "not there"}."));
-            foreach (var a in state.Applied.Where(a => a.State == TweakState.Pending)) problems.Add(new($"A change was interrupted: {a.Id}", "Restore it, or apply it again, on the page Optimize."));
+            foreach (var a in state.Applied.Where(a => a.State == TweakState.Pending)) problems.Add(new($"A change was interrupted: {a.Id}", "Restore it, or apply it again, on the page Smart Optimize."));
             if (state.Power is { } power && !Power.Exists(power.SourcePlan))
                 problems.Add(new("Your own power plan was deleted", $"Restoring will use {(Power.Exists(power.OriginalPlan) ? $"\"{Power.NameOf(power.OriginalPlan)}\"" : "Balanced")} instead. If you saved it as a file, import it."));
         }
@@ -227,10 +227,17 @@ public sealed class ChangeCoordinator(RemedyOsSystem system, string helperPath)
         if (plan.Problems.Count > 0) return [.. plan.Problems.Select(p => new TweakOutcome(p.Id, OutcomeKind.Failed, p.Message))];
         RequireRecords(plan.Changes.Select(c => c.Tweak.Definition.Scope));
         var outcomes = new List<TweakOutcome>(await Task.Run(() => system.Engine.Apply(ids, context, SettingScope.User)));
+        Announce(outcomes);
         var machine = plan.Changes.Where(c => c.Tweak.Definition.RequiresAdministrator).Select(c => c.Id).ToList();
         if (machine.Count == 0 || CanChangeMachine) outcomes.AddRange(await Task.Run(() => system.Engine.Apply(ids, context, SettingScope.Machine)));
         else outcomes.AddRange(await RunHelperAsync(["worker", "apply", .. Ids(machine)], ["Apply"], machine));
         return outcomes;
+    }
+
+    /// <summary>Running programs only look at changed colors and taskbar settings when they are told to.</summary>
+    private void Announce(IEnumerable<TweakOutcome> outcomes)
+    {
+        if (!system.IsSandbox && outcomes.Any(o => o.Kind == OutcomeKind.Changed)) _ = Task.Run(SettingsBroadcast.Send);
     }
 
     /// <param name="ids">Null restores everything.</param>
@@ -243,6 +250,7 @@ public sealed class ChangeCoordinator(RemedyOsSystem system, string helperPath)
         if (bad.TrueForAll(r => r.Scope != SettingScope.User))
         {
             outcomes.AddRange(await Task.Run(() => system.Engine.Restore(ids, SettingScope.User)));
+            Announce(outcomes);
             if (ids is null) outcomes.AddRange(await Task.Run(() => system.Manage.Items.Restore(null, SettingScope.User)));
         }
         var state = system.Engine.LoadState(SettingScope.Machine);

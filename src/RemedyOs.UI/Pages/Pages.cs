@@ -29,8 +29,26 @@ public sealed partial class OptimizePage : Page
     protected override void OnNavigatedFrom(NavigationEventArgs e) => Model.PropertyChanged -= OnModelChanged;
     private void OnModelChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) { if (e.PropertyName == nameof(Model.Profile)) ShowProfile(); }
 
-    private void ShowProfile() => Profiles.SelectedItem = Profiles.Items.First(i => (string)i.Tag == Model.Profile.ToString());
-    private void OnProfile(SelectorBar sender, SelectorBarSelectionChangedEventArgs e) { if (sender.SelectedItem?.Tag is string tag) Model.Choose(Enum.Parse<Profile>(tag)); }
+    /// <summary>After a tick by hand the bar moves to Custom, but the list stays as it is.</summary>
+    private void ShowProfile()
+    {
+        _isShowing = true;
+        ProfileBar.SelectedItem = ProfileBar.Items.First(i => (string)i.Tag == Model.Profile.ToString());
+        _isShowing = false;
+    }
+
+    private bool _isShowing;
+    private void OnProfile(SelectorBar sender, SelectorBarSelectionChangedEventArgs e) { if (!_isShowing && sender.SelectedItem?.Tag is string tag) Model.Choose(Enum.Parse<Profile>(tag)); }
+    private void OnShowAll(object sender, RoutedEventArgs e) => Model.ShowAll();
+
+    private void OnSave(object sender, RoutedEventArgs e) => Ui.Run(async () =>
+    {
+        var profiles = App.Get<ProfileManagerViewModel>();
+        // What is set already belongs to the choice as well, although it has no box to tick
+        string[] ids = [.. Model.SelectedIds.Union(Model.State.Audit.Where(t => t.Condition == TweakCondition.Applied).Select(t => t.Id))];
+        if (ids.Length == 0) { Model.State.Notify(NoticeKind.Info, "Nothing to save", "Tick some tweaks first."); return; }
+        if (await Ui.AskNameAsync(this, profiles.Store, "Save this choice as a profile", profiles.Store.FreeName(Model.OpenedName ?? "My profile")) is { } name) await profiles.AddAsync(name, ids);
+    });
 }
 
 public sealed partial class RecoveryPage : Page
@@ -102,13 +120,6 @@ public sealed partial class SettingsPage : Page
     public SettingsPage() => InitializeComponent();
     private void OnOpenLogs(object sender, RoutedEventArgs e) => Ui.Run(() => { Model.OpenLogs(); return Task.CompletedTask; });
     private void OnCheckUpdates(object sender, RoutedEventArgs e) => Ui.Run(() => Model.CheckUpdatesAsync(quiet: false));
-    private void OnExportProfile(object sender, RoutedEventArgs e) => Ui.Run(Model.ExportProfileAsync);
-    private void OnImportProfile(object sender, RoutedEventArgs e) => Ui.Run(async () =>
-    {
-        if (await Ui.PickFileAsync(".json") is not { } file) return;
-        App.Window.GoTo("Optimize");
-        Model.ImportProfile(file);
-    });
 }
 
 public sealed partial class AboutPage : Page

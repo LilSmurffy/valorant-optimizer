@@ -15,7 +15,7 @@ public sealed record AccentChoice(string Name)
     public override string ToString() => Label;
 }
 
-public sealed partial class SettingsViewModel(AppSettings settings, SettingsStore store, FileLog log, AppState state, OptimizeViewModel optimize) : ObservableObject
+public sealed partial class SettingsViewModel(AppSettings settings, SettingsStore store, FileLog log, AppState state) : ObservableObject
 {
     public string VersionText { get; } = $"{ProductInfo.Name} {ProductInfo.Version}";
     public string Tagline => ProductInfo.Tagline;
@@ -104,26 +104,6 @@ public sealed partial class SettingsViewModel(AppSettings settings, SettingsStor
             UpdateText = "GitHub could not be reached. Try again later.";
             log.Write($"Update check: {e.Message}");
         }
-    }
-
-    // ---------- Profiles ----------
-
-    public Task ExportProfileAsync() => state.RunAsync("Could not export the profile", async () =>
-    {
-        var ids = state.Audit.Where(t => t.Condition == TweakCondition.Applied).Select(t => t.Id).Union(optimize.SelectedIds).ToArray();
-        if (ids.Length == 0 && settings.GameProfiles.Count == 0) { state.Notify(NoticeKind.Info, "Nothing to export", "Select tweaks on the Smart Optimize page first, or apply some."); return; }
-        var file = await Task.Run(() => new ProfileFile(ProfileFile.CurrentSchema, "My profile", ids, settings.GameProfiles).Save(state.ExportFolder, DateTimeOffset.Now));
-        state.Notify(NoticeKind.Success, $"Profile with {ids.Length} tweak{(ids.Length == 1 ? "" : "s")} saved", file);
-    });
-
-    /// <summary>Selects its tweaks on the Smart Optimize page. Nothing is applied yet.</summary>
-    public void ImportProfile(string file)
-    {
-        var (profile, unknown) = ProfileFile.Load(file, state.System.Engine.Catalog);
-        foreach (var (game, ids) in profile.GameProfiles) settings.GameProfiles[game] = ids;
-        store.Save(settings);
-        optimize.Import(profile.Tweaks);
-        state.Notify(NoticeKind.Info, "Profile opened. Nothing has changed yet", $"{optimize.SelectedIds.Count} of its {profile.Tweaks.Length} tweaks can be applied on this PC and are selected here for review.{(unknown > 0 ? $" {unknown} are unknown to this version." : "")}");
     }
 
     private void Save() { store.Save(settings); OnPropertyChanged(string.Empty); }

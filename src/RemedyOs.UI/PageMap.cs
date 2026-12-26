@@ -19,7 +19,7 @@ public static class PageMap
     [
         new("Dashboard", "Dashboard", "\uE80F", typeof(DashboardPage), Overview, "Live readings", "Specifications"),
 
-        new("Optimize", "Smart Optimize", "\uE945", typeof(OptimizePage), Tuning, "Profiles", "Balanced, Gaming and other presets"),
+        new("Optimize", "Smart Optimize", "\uE945", typeof(OptimizePage), Tuning, "Balanced, Gaming and other presets"),
         new("Games", "Gaming Center", "\uE7FC", typeof(GamesPage), Tuning, "Measure the frames of a game", "Game sessions", "VALORANT FPS"),
         new("Processor", "CPU & Memory", "\uE950", typeof(ProcessorPage), Tuning, "Page file", "Programs that use the most memory"),
         new("Graphics", "GPU & Graphics", "\uF211", typeof(GraphicsPage), Tuning, "Screens and refresh rate", "Undervolting", "Shader cache"),
@@ -30,11 +30,15 @@ public static class PageMap
         new("Services", "Services", "\uE9F5", typeof(ListPage), Windows, "Windows services"),
         new("Startup", "Startup Manager", "\uE7E8", typeof(ListPage), Windows, "Startup apps", "Programs that start by themselves"),
         new("Tasks", "Scheduled Tasks", "\uE823", typeof(ListPage), Windows, "Task Scheduler"),
-        new("Privacy", "Privacy", "\uE72E", typeof(PrivacyPage), Windows, "Advertising ID", "Diagnostic data", "Suggestions"),
+        new("Privacy", "Privacy", "\uE72E", typeof(TweakPage), Windows, "Advertising ID", "Diagnostic data", "Suggestions", "Location"),
+        new("WindowsAi", "Windows AI", "\uE99A", typeof(TweakPage), Windows, "Copilot", "Recall", "Click to Do"),
         new("Features", "Windows Features", "\uECAA", typeof(ListPage), Windows, "Optional parts of Windows"),
+        new("Personalization", "Personalization", "\uE771", typeof(TweakPage), Windows, "Start menu and taskbar", "Dark mode", "Animations and transparency"),
 
+        new(ViewModels.TweakModels.Explorer, "Tweak Explorer", "\uE9E9", typeof(TweakPage), Expert, "All tweaks", "Evidence"),
         new("Benchmark", "Benchmark Lab", "\uEC4A", typeof(BenchmarkPage), Expert, "Compare before and after", "How long Windows takes to start"),
         new(Advanced, "Registry Tools", "\uE74C", typeof(RegistryPage), Expert, "Registry editor"),
+        new("Profiles", "Profile Manager", "\uE8F1", typeof(ProfilesPage), Expert, "Compare profiles", "Import or export a profile"),
 
         new("Recovery", "Backup & Recovery", "\uE777", typeof(RecoveryPage), Care, "Restore points", "Snapshots", "Saved originals", "Recovery files"),
         new("History", "Change History", "\uE81C", typeof(HistoryPage), Care, "What RemedyOs changed"),

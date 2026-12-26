@@ -23,7 +23,7 @@ public static class HardwareDetector
         const int mobile = 2;
         var laptop = system.Result is { } s && Number(s["PCSystemType"]) == mobile || chassis.Result.Any(c => LaptopChassis.Contains(c));
         var model = system.Result is { } m ? $"{m["Manufacturer"]} {m["Model"]}".Trim() : "";
-        return new HardwareProfile(model.Length == 0 ? "Unknown PC" : model, laptop, cpu.Result, gpus.Result, memory.Result, ReadDisplays(), ReadOs()) { Scheduling = GraphicsKernel.ReadScheduling() };
+        return new HardwareProfile(model.Length == 0 ? "Unknown PC" : model, laptop, cpu.Result, gpus.Result, memory.Result, ReadDisplays(), ReadOs()) { Scheduling = GraphicsKernel.ReadScheduling(), HasBattery = SystemMonitor.ReadBattery() is not null };
     }
 
     private static CpuInfo ReadCpu()

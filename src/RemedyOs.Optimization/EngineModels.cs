@@ -28,7 +28,8 @@ public enum TweakCondition
     Interrupted,
 }
 
-public sealed record SettingState(string Label, string Current, string Wanted, bool Ok);
+/// <param name="Original">What it was before RemedyOs changed it. Null when RemedyOs did not.</param>
+public sealed record SettingState(string Label, string Current, string Wanted, bool Ok, string? Original = null);
 
 /// <summary>What Windows is really set to, read at this moment.</summary>
 public sealed record TweakStatus(TweakInstance Tweak, TweakCondition Condition, string Reason, IReadOnlyList<SettingState> Settings)
