@@ -74,6 +74,7 @@ public static partial class Program
 
         AddManagement(root, yes, pointFirst);
         AddRecovery(root, yes, folder);
+        AddLab(root, folder);
 
         // Started through the Windows administrator prompt. Everything it is given is checked again by its own rules.
         var worker = new Command("worker", "Machine-wide part of a change.") { Hidden = true };

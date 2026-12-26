@@ -161,6 +161,7 @@
       "remedyos.diagnostics": {
         "type": "Project",
         "dependencies": {
+          "RemedyOs.Benchmark": "[3.0.0-alpha.1, )",
           "RemedyOs.Core": "[3.0.0-alpha.1, )",
           "RemedyOs.Hardware": "[3.0.0-alpha.1, )",
           "RemedyOs.Management": "[3.0.0-alpha.1, )",

@@ -13,7 +13,7 @@
   The theme to start with.
 #>
 param(
-    [Parameter(Mandatory)][ValidateSet('Pages1', 'Pages2', 'Pages3', 'Basics', 'Optimize', 'Benchmark', 'Hardware', 'Network', 'Services', 'Startup', 'Apps', 'Registry', 'Recovery', 'Repair', 'Games', 'Library', 'SessionChoice', 'Measured', 'Files', 'Options', 'Tweaks', 'Detector', 'Profiles', 'Overview', 'Palette', 'RegistrySearch', 'Power', 'PowerCompare', 'Endurance', 'AllBenchmarks')][string]$Part,
+    [Parameter(Mandatory)][ValidateSet('Pages1', 'Pages2', 'Pages3', 'Basics', 'Optimize', 'Benchmark', 'Hardware', 'Network', 'Services', 'Startup', 'Apps', 'Registry', 'Recovery', 'Repair', 'Games', 'Library', 'SessionChoice', 'Measured', 'Files', 'Options', 'Tweaks', 'Detector', 'Lab', 'Diagnostics', 'Profiles', 'Overview', 'Palette', 'RegistrySearch', 'Power', 'PowerCompare', 'Endurance', 'AllBenchmarks')][string]$Part,
     [string]$Exe = (Join-Path $PSScriptRoot '..\..\src\RemedyOs.UI\bin\x64\Release\net10.0-windows10.0.26100.0\win-x64\RemedyOs.exe'),
     [string]$Screenshots,
     [ValidateSet('Dark', 'Light', 'System')][string]$Theme = 'Dark'
@@ -53,6 +53,17 @@ if ($Part -eq 'SessionChoice') { @('Windows Registry Editor Version 5.00', '', '
 if ($Part -eq 'Detector') {
     @('Windows Registry Editor Version 5.00', '', '[HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile]', '"SystemResponsiveness"=dword:00000000', '',
         '[HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters]', '"TcpWindowSize"=dword:0000faf0', '"Tcp1323Opts"=dword:00000001', '', '[HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\GraphicsDrivers]', '"TdrLevel"=dword:00000000') | Set-Content (Join-Path $script:Data 'sandbox.reg')
+}
+
+# Invented snapshots, only for the folder of this test: one value better, one worse, two that only differ by chance
+if ($Part -eq 'Lab') {
+    $n = 0
+    $snapshots = foreach ($s in @('First', 'Balanced', 100, 80, 60), @('Middle', 'Balanced', 100, 80, 60), @('Third', 'Tuned', 120, 80.5, 80)) {
+        $n++; $values = foreach ($v in @('Frame pacing', 'pacing', 'Average', 'frames/s', $true, ($s[2])), @('Frame pacing', 'pacing-low', '1% low', 'frames/s', $true, ($s[3])), @('Start of a program', 'start', 'From click to finish', 'ms', $false, ($s[4])), @('Processor', 'cpu-all', 'All threads', 'blocks/s', $true, 1000)) {
+            @{ Test = $v[0]; Id = $v[1]; Name = $v[2]; Unit = $v[3]; HigherIsBetter = $v[4]; Values = @(($v[5] * 0.99), $v[5], ($v[5] * 1.01)) } }
+        @{ Id = "aaaaaaaaaaa$n"; Name = $s[0]; Time = "2026-12-2${n}T10:00:00+00:00"; Rounds = 3; Values = @($values); Conditions = @{ Processor = 'Invented'; Graphics = @('Invented'); MemoryGb = 16; Windows = 'Windows 11'; PowerPlan = $s[1]; OnBattery = $false; App = 'test'; BusyBefore = 3 } }
+    }
+    ConvertTo-Json @($snapshots) -Depth 6 | Set-Content (Join-Path $script:Data 'snapshots.json')
 }
 
 # Invented measurements, only for the folder of this test
@@ -164,7 +175,7 @@ try {
     }
     if ($Part -eq 'Benchmark') {
     Step 'Benchmark can be stopped' {
-        Open-Page 'Benchmark'; Invoke-Element (Find-Id 'BenchPacing'); Invoke-Element (Wait-For { $b = Find-Id 'BenchStop'; if ($b -and $b.Current.IsEnabled) { $b } } 'the Stop button'); Wait-Text 'Cancelled'
+        Open-Page 'Benchmark'; Select-Element (Find-Id 'TabTests'); Invoke-Element (Wait-For { Find-Id 'BenchPacing' } 'the single tests'); Invoke-Element (Wait-For { $b = Find-Id 'BenchStop'; if ($b -and $b.Current.IsEnabled) { $b } } 'the Stop button'); Wait-Text 'Cancelled'
     }
     Step 'Benchmark runs, shows a result, then compares with it' {
         # The sandbox only pretends to switch plans, so the result must name the plan that was really measured
@@ -175,10 +186,9 @@ try {
         [void](Wait-For { (Find-Id 'BenchAll').Current.IsEnabled } 'the buttons'); Invoke-Element (Find-Id 'BenchNetwork'); Start-Sleep 1; [void](Wait-For { (Find-Id 'BenchAll').Current.IsEnabled } 'the second result' 25)
         Assert ([bool]((Get-Texts) -match 'last time|No real difference|^Was ')) 'The second result was not compared with the first.'
     }
-    Step 'Benchmark: storage works on a PC that never ran it, and start times are read' {
+    Step 'Benchmark: storage works on a PC that never ran it' {
         $folder = Join-Path $env:LOCALAPPDATA 'LilSmurffy\RemedyOs\Benchmark'; $was = Test-Path $folder
         Invoke-Element (Find-Id 'BenchStorage'); Wait-Text 'Reading small pieces' 60; Assert ((Test-Path $folder) -eq $was) 'The test left its folder behind.'
-        [void](Wait-For { (Find-Id 'BenchAll').Current.IsEnabled } 'the buttons'); Invoke-Element (Find-Id 'StartTimes'); Wait-TextOf 'StartTimesText' '*s*' 30; Assert ((Get-TextOf 'StartTimesText') -match 'desktop after|has not recorded|administrator') 'No start times and no reason.'
     }
     Step 'Themes, refresh time and log switch work' {
         Open-Page 'Settings'
@@ -600,6 +610,47 @@ try {
         Open-Page 'Detector'; Invoke-Element (Find-Id 'Scan'); [void](Wait-For { Find-Name 'SystemResponsiveness is set*' 'Button' } 'the finding again' 60)
     }
     }
+    if ($Part -eq 'Lab') {
+    Step 'Two invented snapshots are compared: better, worse, and only chance' {
+        Open-Page 'Benchmark'; Wait-TextOf 'CompareVerdict' '1 better, 1 worse, 2 without a real difference.'; Wait-Text '20.0 % better'; Wait-Text 'Something got worse'; Wait-TextOf 'CompareWarnings' 'Another power plan: Balanced, then Tuned.*'
+        Assert ((Get-All 'ListItem' (Find-Id 'Changes')).Count -eq 4) 'Not every value is listed.'; Move-Page 60; Shot 'Lab-Compare'
+    }
+    Step 'A value shows how it went in all snapshots' {
+        Select-Element (Find-Name '*1% low*' 'ListItem'); [void](Wait-For { Find-Id 'Trend' } 'the chart'); Wait-Text '*1% low, in all snapshots'; Move-Page 100; Shot 'Lab-Trend'
+    }
+    Step 'The other way round the verdict turns around' {
+        foreach ($pair in @('CompareFirst', 'Third*'), @('CompareSecond', 'Middle*')) { $box = Find-Id $pair[0]; Expand-Element $box; Select-Element (Wait-For { Get-All 'ListItem' $box | Where-Object { $_.Cached.Name -like $pair[1] } | Select-Object -First 1 } $pair[1]); Start-Sleep -Milliseconds 400 }
+        Wait-Text '16.7 % worse'
+    }
+    Step 'A new snapshot: name, rounds, stop, and the real thing' {
+        Move-Page 0; foreach ($id in 'Pacing', 'Cpu', 'Memory', 'Gpu', 'Network', 'Idle') { Switch-Element (Find-Id "Include$id") }; $box = Find-Id 'Rounds'; Expand-Element $box; Select-Element (Wait-For { Find-Name '1 round*' 'ListItem' } 'one round')
+        Wait-TextOf 'SnapshotDuration' 'Takes about 10 seconds*'; Open-Dialog (Find-Id 'TakeBenchmark'); Set-Text (Wait-For { Find-Id 'NewName' } 'the name') ''; Wait-Text 'Give it a name.'; Assert (-not (Find-Id 'PrimaryButton' (Find-Id 'Dialog')).Current.IsEnabled) 'An empty name was accepted.'
+        Set-Text (Find-Id 'NewName') 'Real one'; Click-Dialog 'PrimaryButton'; Invoke-Element (Wait-For { Find-Id 'BenchStop' } 'Stop' 15); Wait-Text 'Cancelled'
+        [void](Wait-For { (Find-Id 'TakeBenchmark').Current.IsEnabled } 'the button'); Open-Dialog (Find-Id 'TakeBenchmark'); Set-Text (Wait-For { Find-Id 'NewName' } 'the name') 'Real one'; Click-Dialog 'PrimaryButton'; Wait-Text 'Snapshot "Real one" saved' 60; Shot 'Lab-New'
+        $saved = @(Get-Content (Join-Path $script:Data 'snapshots.json') -Raw | ConvertFrom-Json | ForEach-Object { $_ }); Assert ($saved.Count -eq 4 -and $saved[-1].Name -eq 'Real one' -and $saved[-1].Values[0].Id -eq 'start') 'The snapshot was not saved.'
+    }
+    Step 'Export and delete' {
+        Invoke-Element (Find-Id 'ExportBenchmarks'); Wait-Text 'Measurements written as JSON and CSV'; $csv = @(Get-ChildItem (Join-Path $script:Data 'Files') -Filter 'benchmarks-*.csv'); Assert ($csv.Count -eq 1 -and (Import-Csv $csv[0].FullName).Count -eq 13) 'The CSV file is not right.'
+        Open-Dialog (Find-Id 'RemoveSnapshot'); Wait-Text 'Delete the snapshot "Real one"?'; Click-Dialog 'PrimaryButton'; [void](Wait-For { @(Get-Content (Join-Path $script:Data 'snapshots.json') -Raw | ConvertFrom-Json | ForEach-Object { $_ }).Count -eq 3 } 'the snapshot to go away')
+    }
+    }
+    if ($Part -eq 'Diagnostics') {
+    Step 'What Windows recorded is read, and nothing is invented' {
+        Open-Page 'Diagnostics'; Wait-For { (Get-TextOf 'DiagnosticsSummary') -notlike 'Reading*' } 'the log' 40 | Out-Null; [void](Wait-For { -not (Find-Name 'Reading' 'ProgressBar') } 'the end of reading' 40)
+        Assert ((Get-TextOf 'DiagnosticsSummary') -match 'last 30 days|does not let') "The summary says: $(Get-TextOf 'DiagnosticsSummary')"; Assert ((Get-TextOf 'StartTimesText') -match 'desktop after|has not recorded|administrator') 'No start times.'
+        foreach ($id in 'SlowText', 'HeldUpText', 'CrashFilesText') { Assert ((Get-TextOf $id).Length -gt 0) "$id is empty." }; Shot 'Diagnostics'; Move-Page 100; Shot 'Diagnostics-End'; Move-Page 0
+    }
+    Step 'The list can be filtered' {
+        $box = Find-Id 'ProblemFilter'
+        if ($box) { Expand-Element $box; $kind = Wait-For { Get-All 'ListItem' $box | Where-Object { $_.Cached.Name -match '\((\d+)\)$' -and $_.Cached.Name -notlike 'Everything*' } | Select-Object -First 1 } 'a kind'; [void]($kind.Cached.Name -match '\((\d+)\)$'); $count = [int]$Matches[1]; Select-Element $kind
+            [void](Wait-For { $list = Find-Id 'Problems'; if ($list) { $n = @(Get-All 'ListItem' $list).Count; $n -gt 0 -and $n -le $count } } 'the shorter list'); Shot 'Diagnostics-Filter' }
+    }
+    Step 'The report is written, and names neither the account nor the PC' {
+        Invoke-Element (Find-Id 'SaveReport'); Wait-Text 'Report written. Nothing was sent' 60; $file = @(Get-ChildItem (Join-Path $script:Data 'Files') -Filter 'report-*.txt'); Assert ($file.Count -eq 1) 'No report.'
+        $text = Get-Content $file[0].FullName -Raw; foreach ($part in 'This PC', 'System Health', 'Problems of the last 30 days', 'Bad Tweak Detector', 'Set by RemedyOs') { Assert ($text.Contains($part)) "The report has no part '$part'." }
+        Assert (-not $text.Contains($env:USERPROFILE)) 'The report has the folder of the account.'; Assert ($text -notmatch "\b$([regex]::Escape($env:USERNAME))\b") 'The report has the name of the account.'; Assert ($text -cnotmatch "\b$([regex]::Escape($env:COMPUTERNAME))\b") 'The report has the name of the PC.'
+    }
+    }
     if ($Part -eq 'Profiles') {
     function Pick([string]$Like) { Select-Element (Wait-For { Find-Name $Like 'ListItem' } "the profile $Like"); Start-Sleep -Milliseconds 300 }
     function Save-Name([string]$Text) { Set-Text (Wait-For { Find-Id 'NewProfileName' } 'the box for the name') $Text; Start-Sleep -Milliseconds 200 }
@@ -655,9 +706,9 @@ try {
     # Not part of the normal run, because it puts full load on the processor and the graphics chips
     if ($Part -eq 'AllBenchmarks') {
     Step 'All benchmarks run one after the other, and each one has a result' {
-        Open-Page 'Benchmark'; Invoke-Element (Find-Id 'BenchAll'); Start-Sleep 2; [void](Wait-For { (Find-Id 'BenchAll').Current.IsEnabled } 'the end of all tests' 170); Shot 'Benchmark-All'
+        Open-Page 'Benchmark'; Select-Element (Find-Id 'TabTests'); Invoke-Element (Wait-For { Find-Id 'BenchAll' } 'the button'); Start-Sleep 2; [void](Wait-For { (Find-Id 'BenchAll').Current.IsEnabled } 'the end of all tests' 170); Shot 'Benchmark-All'
         Assert (-not (Find-Name '*did not finish')) "Some tests failed: $((Get-Texts) -match '^(Graphics|Storage|Memory|Processor|Connection|Use while).*: ' -join '; ')"
-        $done = @(Get-Content (Join-Path $script:Data 'benchmarks.json') -Raw | ConvertFrom-Json | ForEach-Object { $_ }); Assert ($done.Count -eq 7) "Only $($done.Count) of 7 tests have a result."
+        $done = @(Get-Content (Join-Path $script:Data 'benchmarks.json') -Raw | ConvertFrom-Json | ForEach-Object { $_ }); Assert ($done.Count -eq 8) "Only $($done.Count) of 8 tests have a result."
         foreach ($t in $done) { "        $($t.Test): $(($t.Results | ForEach-Object { '{0} {1:0.#} {2}' -f $_.Name, $_.Value, $_.Unit }) -join ', ')" }
     }
     }

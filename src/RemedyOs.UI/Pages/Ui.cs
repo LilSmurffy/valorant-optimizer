@@ -179,15 +179,20 @@ internal static class Ui
     }
 
     /// <summary>Asks for the name of a profile until it is a usable one. Null when the user cancelled.</summary>
-    public static async Task<string?> AskNameAsync(FrameworkElement page, ProfileStore store, string title, string name, string? except = null)
+    public static Task<string?> AskNameAsync(FrameworkElement page, ProfileStore store, string title, string name, string? except = null) =>
+        AskTextAsync(page, title, name, ProfileStore.MaxName, text => store.Refuse(text, except), "Save", "NewProfileName");
+
+    /// <summary>Asks for a short text. The button only works while there is nothing wrong with it.</summary>
+    /// <param name="refuse">What is wrong with a text, or null.</param>
+    public static async Task<string?> AskTextAsync(FrameworkElement page, string title, string text, int longest, Func<string, string?> refuse, string button, string id = "NewName")
     {
-        var box = new TextBox { Text = name, MaxLength = ProfileStore.MaxName, SelectionStart = name.Length };
-        AutomationProperties.SetAutomationId(box, "NewProfileName");
+        var box = new TextBox { Text = text, MaxLength = longest, SelectionStart = text.Length };
+        AutomationProperties.SetAutomationId(box, id);
         AutomationProperties.SetName(box, title);
         var problem = Secondary("");
         AutomationProperties.SetLiveSetting(problem, Microsoft.UI.Xaml.Automation.Peers.AutomationLiveSetting.Polite);
-        var dialog = new ContentDialog { Title = title, Content = new StackPanel { Spacing = 8, Children = { box, problem } }, PrimaryButtonText = "Save" };
-        void Check() { problem.Text = store.Refuse(box.Text, except) ?? ""; dialog.IsPrimaryButtonEnabled = problem.Text.Length == 0; }
+        var dialog = new ContentDialog { Title = title, Content = new StackPanel { Spacing = 8, Children = { box, problem } }, PrimaryButtonText = button };
+        void Check() { problem.Text = refuse(box.Text) ?? ""; dialog.IsPrimaryButtonEnabled = problem.Text.Length == 0; }
         box.TextChanged += (_, _) => Check();
         Check();
         return await AskAsync(page, dialog) ? box.Text.Trim() : null;

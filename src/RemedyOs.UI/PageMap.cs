@@ -40,7 +40,8 @@ public static class PageMap
 
         new(ViewModels.TweakModels.Explorer, "Tweak Explorer", "\uE9E9", typeof(TweakPage), Expert, "All tweaks", "Evidence"),
         new("Detector", "Bad Tweak Detector", "\uE773", typeof(DetectorPage), Expert, "Leftovers of tweaking tools", "Registry myths", "Broken services"),
-        new("Benchmark", "Benchmark Lab", "\uEC4A", typeof(BenchmarkPage), Expert, "Compare before and after", "How long Windows takes to start"),
+        new("Benchmark", "Benchmark Lab", "\uEC4A", typeof(BenchmarkPage), Expert, "Compare before and after", "Snapshots of measurements"),
+        new("Diagnostics", "System Diagnostics", "\uE9D9", typeof(DiagnosticsPage), Expert, "Crashes and blue screens", "How long Windows takes to start", "Crash dumps", "Report for a helper"),
         new(Advanced, "Registry Tools", "\uE74C", typeof(RegistryPage), Expert, "Registry editor"),
         new("Profiles", "Profile Manager", "\uE8F1", typeof(ProfilesPage), Expert, "Compare profiles", "Import or export a profile"),
 

@@ -1,16 +1,27 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using RemedyOs.Benchmark;
 using RemedyOs.Core;
+using RemedyOs.Diagnostics;
 using RemedyOs.Hardware;
 using RemedyOs.Management;
 
 namespace RemedyOs.UI.ViewModels;
 
-public sealed record BenchTest(string Id, string Name, string Detail, Func<CancellationToken, Task<IReadOnlyList<Measurement>>> Run)
+/// <summary>One test of the lab, with a box that says whether it belongs to a snapshot.</summary>
+public sealed partial class BenchTest(LabTest test, Action changed) : ObservableObject
 {
-    public string ButtonId => $"Bench{Id}";
-    public string RunLabel => $"Run: {Name}";
+    [ObservableProperty] public partial bool IsIncluded { get; set; } = !test.IsHeavy;
+    partial void OnIsIncludedChanged(bool value) => changed();
+    public LabTest Test => test;
+    public string Name => test.Name;
+    public string Detail => test.Detail;
+    public string ButtonId => $"Bench{test.Id}";
+    public string RunLabel => $"Run: {test.Name}";
+    public string IncludeId => $"Include{test.Id}";
 }
+
+/// <summary>The small program whose start is timed.</summary>
+public sealed record StarterProgram(string Path);
 
 public sealed record ResultRow(string Name, string Value, string Compared);
 
@@ -18,7 +29,7 @@ public sealed record ResultGroup(string Title, string Conditions, IReadOnlyList<
 
 public sealed partial class BenchmarkViewModel : ObservableObject
 {
-    private const int Seconds = 7, IdleSeconds = 10;
+    private const int Seconds = 7;
     private readonly AppState _state;
     private readonly BenchmarkHistory _history;
     private CancellationTokenSource? _cancel;
@@ -28,30 +39,19 @@ public sealed partial class BenchmarkViewModel : ObservableObject
     [ObservableProperty] public partial bool CanStart { get; private set; } = true;
     [ObservableProperty] public partial bool CanCompare { get; private set; }
     [ObservableProperty] public partial string CompareHint { get; private set; } = "";
-    [ObservableProperty] public partial string Progress { get; private set; } = "";
+    [ObservableProperty] public partial string Progress { get; internal set; } = "";
     [ObservableProperty] public partial IReadOnlyList<ResultGroup> Results { get; private set; } = [];
     [ObservableProperty] public partial bool HasResults { get; private set; }
     [ObservableProperty] public partial IReadOnlyList<ResultGroup> Earlier { get; private set; } = [];
     [ObservableProperty] public partial bool HasEarlier { get; private set; }
-    [ObservableProperty] public partial string StartText { get; private set; } = "";
 
-    public BenchmarkViewModel(AppState state, BenchmarkHistory history)
+    /// <summary>Raised when a test is added to snapshots or taken out.</summary>
+    public event Action? IncludedChanged;
+
+    public BenchmarkViewModel(AppState state, BenchmarkHistory history, StarterProgram starter)
     {
         (_state, _history) = (state, history);
-        Tests =
-        [
-            new("Pacing", "Frame pacing", $"A game-like load on the processor, {Seconds} seconds. Synthetic: not the FPS of a game.", async cancel =>
-            {
-                var run = await FramePacing.RunAsync(TimeSpan.FromSeconds(Seconds), cancel);
-                return [new("pacing", "Average", run.AverageFps, "frames/s", 0), new("pacing-low", "1% low", run.OnePercentLow, "frames/s", 0)];
-            }),
-            new("Cpu", "Processor", "Calculations on one core and on all cores, three times each. About 20 seconds.", cancel => Synthetic.CpuAsync(TimeSpan.FromSeconds(3), cancel)),
-            new("Memory", "Memory", "Reading speed and delay, three times each. About 10 seconds.", Synthetic.MemoryAsync),
-            new("Storage", "Storage", $"Writes and reads one temporary file of {Synthetic.StorageTestMegabytes} MB on the Windows drive, then deletes it.", cancel => Synthetic.StorageAsync(Path.Combine(ProductInfo.UserDataFolder, "Benchmark"), cancel)),
-            new("Gpu", "Graphics", "Calculations on each graphics chip. Tells you whether a chip runs at its usual speed, not the FPS of a game.", GraphicsAsync),
-            new("Network", "Connection to the router", "20 test packets to your own router. Nothing goes to the internet.", RouterAsync),
-            new("Idle", "Use while idle", $"What the PC does when you do nothing, for {IdleSeconds} seconds. Do not touch the mouse or keyboard.", IdleAsync),
-        ];
+        Tests = [.. Lab.Tests(starter.Path).Select(test => new BenchTest(test, () => IncludedChanged?.Invoke()))];
         state.Refreshed += Refresh;
         state.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(AppState.IsBusy)) Refresh(); };
         Refresh();
@@ -99,7 +99,7 @@ public sealed partial class BenchmarkViewModel : ObservableObject
             Progress = tests.Count > 1 ? $"{test.Name} ({tests.ToList().IndexOf(test) + 1} of {tests.Count})" : test.Name;
             IReadOnlyList<Measurement> results;
             // Without a router, for example, the other tests still have something to say
-            try { results = await test.Run(cancel); }
+            try { results = await test.Test.Run(cancel); }
             catch (Exception e) when (tests.Count > 1 && e is not (OperationCanceledException or OutOfMemoryException)) { problems.Add($"{test.Name}: {e.Message}"); continue; }
             var run = new BenchmarkRun(DateTimeOffset.Now, test.Name, plan, SystemMonitor.ReadBattery() is { PluggedIn: false }, results);
             var before = Before(_history.Load(), test.Name);
@@ -123,7 +123,8 @@ public sealed partial class BenchmarkViewModel : ObservableObject
         HasResults = true;
     });
 
-    private Task WorkAsync(Func<CancellationToken, Task> work) => _state.RunAsync("The benchmark failed", async () =>
+    /// <summary>One thing at a time, with a Stop button.</summary>
+    internal Task WorkAsync(Func<CancellationToken, Task> work) => _state.RunAsync("The benchmark failed", async () =>
     {
         using var cancel = _cancel = new CancellationTokenSource();
         IsRunning = true;
@@ -132,53 +133,4 @@ public sealed partial class BenchmarkViewModel : ObservableObject
     });
 
     public void Cancel() => _cancel?.Cancel();
-
-    // ---------- Tests that need more than one part of RemedyOs ----------
-
-    private static async Task<IReadOnlyList<Measurement>> GraphicsAsync(CancellationToken cancel)
-    {
-        var results = await GpuCompute.RunAsync(cancel);
-        return [.. results, .. await Task.Run(() => Temperatures(), cancel)];
-    }
-
-    private static List<Measurement> Temperatures()
-    {
-        using var monitor = new SystemMonitor();
-        return [.. monitor.Read().Gpus.Where(g => g.TemperatureC is not null).Select(g => new Measurement($"temperature-{g.Name}", $"Temperature of {g.Name}", g.TemperatureC!.Value, "°C", 0, HigherIsBetter: false))];
-    }
-
-    private static async Task<IReadOnlyList<Measurement>> RouterAsync(CancellationToken cancel)
-    {
-        const int packets = 20;
-        var router = (await Task.Run(NetworkTools.Adapters, cancel)).FirstOrDefault(a => a is { IsUp: true, Gateway: not null })?.Gateway ?? throw new InvalidOperationException("This PC is not connected to a router.");
-        var stats = await NetworkTools.PingAsync(router, packets, null, cancel);
-        if (stats.AverageMs is not { } average) throw new InvalidOperationException("The router does not answer test packets.");
-        return [new("ping", "Delay", average, "ms", 0, false), new("jitter", "Jitter", stats.JitterMs ?? 0, "ms", 0, false), new("loss", "Lost packets", stats.LossPercent, "%", 0, false)];
-    }
-
-    private static Task<IReadOnlyList<Measurement>> IdleAsync(CancellationToken cancel) => Task.Run<IReadOnlyList<Measurement>>(async () =>
-    {
-        using var monitor = new SystemMonitor();
-        var readings = new List<SystemSnapshot>();
-        for (var i = 0; i <= IdleSeconds; i++) { await Task.Delay(1000, cancel); readings.Add(monitor.Read()); }
-        var use = MemoryTools.Read();
-        return
-        [
-            new("idle-cpu", "Processor", readings.Skip(1).Average(r => r.CpuPercent ?? 0), "%", 0, false), new("idle-memory", "Memory in use", (use.TotalRam - use.AvailableRam) / (double)(1L << 30), "GB", 0, false),
-            new("idle-disk", "Storage active", readings.Skip(1).Average(r => r.DiskActivePercent ?? 0), "%", 0, false), new("idle-programs", "Running processes", use.Processes, "", 0, false), .. Temperatures(),
-        ];
-    }, cancel);
-
-    // ---------- Starting Windows ----------
-
-    public async Task ReadStartTimesAsync()
-    {
-        try
-        {
-            var times = await StartTimes.ReadAsync();
-            StartText = times.Count == 0 ? "Windows has not recorded any start times on this PC."
-                : string.Join(Environment.NewLine, times.Select(t => $"{t.Started.ToLocalTime():g}: desktop after {t.ToDesktop.TotalSeconds:0.0} s, everything calm after {t.Total.TotalSeconds:0.0} s"));
-        }
-        catch (UnauthorizedAccessException e) { StartText = e.Message; }
-    }
 }
