@@ -11,12 +11,20 @@ namespace RemedyOs.Management;
 
 public sealed record WifiInfo(int SignalPercent, string Band, int Channel, double ReceiveMbps, double SendMbps, string Standard);
 
-public sealed record AdapterInfo(Guid Id, string Name, string Device, bool IsWireless, bool IsUp, long SpeedBitsPerSecond, IReadOnlyList<string> Addresses, string? Gateway, IReadOnlyList<string> DnsServers, WifiInfo? Wifi, string? WifiNote);
+public sealed record AdapterInfo(Guid Id, string Name, string Device, bool IsWireless, bool IsUp, long SpeedBitsPerSecond, IReadOnlyList<string> Addresses, string? Gateway, IReadOnlyList<string> DnsServers, WifiInfo? Wifi, string? WifiNote)
+{
+    /// <summary>The largest packet of IPv4. Null when the adapter does not use it.</summary>
+    public int? Mtu { get; init; }
+}
 
-public sealed record DnsChoice(string Name, string Detail, string V4, string V6);
+/// <param name="Privacy">What the provider itself says it keeps, in short.</param>
+/// <param name="PolicyPage">Where it says so.</param>
+public sealed record DnsChoice(string Name, string Detail, string V4, string V6, string Privacy = "", string? PolicyPage = null);
 
 public sealed record PingStats(string Target, int Sent, int Received, double? MinimumMs, double? AverageMs, double? MaximumMs, double? JitterMs)
 {
+    /// <summary>Every single answer in milliseconds. Null for a lost one.</summary>
+    public IReadOnlyList<double?> Times { get; init; } = [];
     public double LossPercent => Sent == 0 ? 0 : 100.0 * (Sent - Received) / Sent;
 
     /// <summary>Jitter is the average change from one answer to the next.</summary>
@@ -24,7 +32,7 @@ public sealed record PingStats(string Target, int Sent, int Received, double? Mi
     {
         var got = times.Where(t => t is not null).Select(t => t!.Value).ToList();
         var steps = got.Zip(got.Skip(1), (a, b) => Math.Abs(b - a)).ToList();
-        return new(target, times.Count, got.Count, got.Count > 0 ? got.Min() : null, got.Count > 0 ? got.Average() : null, got.Count > 0 ? got.Max() : null, steps.Count > 0 ? steps.Average() : null);
+        return new(target, times.Count, got.Count, got.Count > 0 ? got.Min() : null, got.Count > 0 ? got.Average() : null, got.Count > 0 ? got.Max() : null, steps.Count > 0 ? steps.Average() : null) { Times = [.. times] };
     }
 }
 
@@ -47,11 +55,13 @@ public static partial class NetworkTools
             list.Add(new(id, adapter.Name, adapter.Description, wireless, up, up ? adapter.Speed : 0,
                 [.. ip.UnicastAddresses.Select(a => a.Address).Where(a => !a.IsIPv6LinkLocal).Select(a => a.ToString())],
                 ip.GatewayAddresses.Select(g => g.Address).FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork && !a.Equals(IPAddress.Any))?.ToString(),
-                [.. ip.DnsAddresses.Where(a => !a.IsIPv6SiteLocal).Select(a => a.ToString()).Distinct()], wifi, note));
+                [.. ip.DnsAddresses.Where(a => !a.IsIPv6SiteLocal).Select(a => a.ToString()).Distinct()], wifi, note) { Mtu = up ? MtuOf(ip) : null });
         }
         // The one with a way out comes first
         return [.. list.OrderByDescending(a => a.Gateway is not null).ThenByDescending(a => a.IsUp).ThenBy(a => a.Name, StringComparer.CurrentCultureIgnoreCase)];
     }
+
+    private static int? MtuOf(IPInterfaceProperties ip) { try { return ip.GetIPv4Properties() is { Mtu: > 0 } v4 ? v4.Mtu : null; } catch (NetworkInformationException) { return null; } }
 
     private static bool IsHardware(Guid id)
     {
@@ -141,10 +151,13 @@ public sealed partial class DnsHandler : IItemHandler
 
     public static readonly IReadOnlyList<DnsChoice> Choices =
     [
-        new("Automatic", "What your router or provider hands out", Automatic, Automatic),
-        new("Cloudflare", "1.1.1.1", "1.1.1.1,1.0.0.1", "2606:4700:4700::1111,2606:4700:4700::1001"),
-        new("Google", "8.8.8.8", "8.8.8.8,8.8.4.4", "2001:4860:4860::8888,2001:4860:4860::8844"),
-        new("Quad9", "9.9.9.9, blocks known harmful sites", "9.9.9.9,149.112.112.112", "2620:fe::fe,2620:fe::9"),
+        new("Automatic", "What your router or provider hands out", Automatic, Automatic, "Your internet provider usually answers and can keep what you look up. Its own terms say for how long."),
+        new("Cloudflare", "1.1.1.1", "1.1.1.1,1.0.0.1", "2606:4700:4700::1111,2606:4700:4700::1001",
+            "Says it does not sell this data, and deletes its logs within 25 hours.", "https://developers.cloudflare.com/1.1.1.1/privacy/public-dns-resolver/"),
+        new("Google", "8.8.8.8", "8.8.8.8,8.8.4.4", "2001:4860:4860::8888,2001:4860:4860::8844",
+            "Says it keeps your address with what you looked up for up to 48 hours, and a sample without your address for good. Not used for advertising.", "https://developers.google.com/speed/public-dns/privacy"),
+        new("Quad9", "9.9.9.9, blocks known harmful sites", "9.9.9.9,149.112.112.112", "2620:fe::fe,2620:fe::9",
+            "Says it does not collect or record your address. Based in Switzerland.", "https://quad9.net/privacy/policy/"),
     ];
 
     public static string Target(Guid adapter, bool v6) => $@"{(v6 ? "v6" : "v4")}\{adapter:B}";

@@ -14,6 +14,7 @@
           <TextBlock Grid.Column="2" Text="{x:Bind Model.Summary, Mode=OneWay}" Style="{StaticResource Secondary}" VerticalAlignment="Center" MinWidth="70" AutomationProperties.AutomationId="TweakCount" AutomationProperties.LiveSetting="Polite" />
         </Grid>
         <c:TweakList Model="{x:Bind Model}" />
+        <StackPanel x:Name="Below" Spacing="8" />
         <TextBlock x:Name="LinksTitle" Text="In Windows Settings" Style="{StaticResource SectionTitle}" />
         <TextBlock x:Name="LinksAbout" Style="{StaticResource Secondary}" />
         <StackPanel x:Name="Links" Orientation="Horizontal" Spacing="8" />

@@ -12,6 +12,11 @@ public sealed record PhysicalDrive(string Name, string Kind, string Bus, long By
 
 public sealed record FolderSize(string Path, string Name, long Bytes, int Files, bool IsFolder);
 
+public sealed record LargeFile(string Path, long Bytes, DateTime Changed);
+
+/// <param name="Bytes">Null when only administrators can see it.</param>
+public sealed record WindowsFile(string Name, long? Bytes, string Why);
+
 public sealed record CleanupPlace(string Id, string Name, string Detail, string? Warning, IReadOnlyList<string> Folders, TimeSpan OlderThan);
 
 public sealed record CleanupPreview(CleanupPlace Place, long Bytes, int Files, IReadOnlyList<string> Examples);
@@ -97,6 +102,52 @@ public static class StorageTools
         }
         foreach (var file in root.EnumerateFiles("*", Direct)) list.Add(new(file.FullName, file.Name, Length(file), 1, false));
         return [.. list.OrderByDescending(f => f.Bytes)];
+    }
+
+    public static long SizeOf(string folder)
+    {
+        long bytes = 0;
+        try { foreach (var file in new DirectoryInfo(folder).EnumerateFiles("*", Inside)) bytes += Length(file); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* private: what was counted until then is too little to be useful */ return 0; }
+        return bytes;
+    }
+
+    /// <summary>The largest files below a folder. Links are not followed.</summary>
+    public static IReadOnlyList<LargeFile> LargestFiles(string folder, int count, IProgress<string>? progress, CancellationToken cancel)
+    {
+        var best = new PriorityQueue<LargeFile, long>();
+        var (seen, clock) = (0, System.Diagnostics.Stopwatch.StartNew());
+        foreach (var file in new DirectoryInfo(folder).EnumerateFiles("*", Inside))
+        {
+            cancel.ThrowIfCancellationRequested();
+            seen++;
+            if (clock.ElapsedMilliseconds > 250) { progress?.Report($"{seen:N0} files looked at"); clock.Restart(); }
+            var bytes = Length(file);
+            if (best.Count == count && best.TryPeek(out _, out var least) && bytes <= least) continue;
+            best.Enqueue(new(file.FullName, bytes, file.LastWriteTime), bytes);
+            if (best.Count > count) best.Dequeue();
+        }
+        return [.. best.UnorderedItems.Select(i => i.Element).OrderByDescending(f => f.Bytes)];
+    }
+
+    /// <summary>Large things that belong to Windows. RemedyOs never deletes them, but says what each one is for.</summary>
+    public static IReadOnlyList<WindowsFile> WindowsFiles()
+    {
+        var root = Path.GetPathRoot(Environment.SystemDirectory)!;
+        var list = new List<WindowsFile>();
+        void Add(string name, string title, string why) { var file = new FileInfo(Path.Combine(root, name)); try { if (file.Exists) list.Add(new(title, file.Length, why)); } catch (IOException) { } }
+        Add("pagefile.sys", "Page file", "Room for memory that is promised but rarely used. The CPU & Memory page shows how much of it is in use.");
+        Add("hiberfil.sys", "Hibernation file", "Needed for Hibernate and for Fast Startup.");
+        Add("swapfile.sys", "Swap file", "Used for sleeping Store apps. It stays small.");
+        if (Directory.Exists(Path.Combine(root, "Windows.old"))) list.Add(new("Previous version of Windows", SizeOf(Path.Combine(root, "Windows.old")) is > 0 and var bytes ? bytes : null, "Lets you go back to it. Windows removes it by itself 10 days after an update, and Windows Settings can do so earlier."));
+        return list;
+    }
+
+    /// <summary>Whether Windows cleans up by itself. Null when it has never been set.</summary>
+    public static bool? IsStorageSenseOn()
+    {
+        using var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\StorageSense\Parameters\StoragePolicy");
+        return key?.GetValue("01") is int value ? value == 1 : null;
     }
 
     private static long Length(FileInfo file) { try { return file.Length; } catch (IOException) { return 0; } }

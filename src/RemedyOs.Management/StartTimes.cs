@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Globalization;
 using System.Xml.Linq;
 
@@ -13,14 +12,7 @@ public static class StartTimes
 {
     public static async Task<IReadOnlyList<StartTime>> ReadAsync(int count = 10)
     {
-        var start = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "wevtutil.exe")) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
-        foreach (var argument in new[] { "qe", "Microsoft-Windows-Diagnostics-Performance/Operational", "/q:*[System[(EventID=100)]]", "/rd:true", $"/c:{count.ToString(CultureInfo.InvariantCulture)}", "/f:xml", "/e:Events" }) start.ArgumentList.Add(argument);
-        using var process = Process.Start(start)!;
-        var problem = process.StandardError.ReadToEndAsync();
-        var text = await process.StandardOutput.ReadToEndAsync();
-        await process.WaitForExitAsync();
-        await problem;
-        return process.ExitCode == 0 ? Parse(text) : throw new UnauthorizedAccessException("Windows shows its start times only to administrators.");
+        return await WindowsLog.QueryAsync("Microsoft-Windows-Diagnostics-Performance/Operational", "*[System[(EventID=100)]]", count) is { } text ? Parse(text) : throw new UnauthorizedAccessException("Windows shows its start times only to administrators.");
     }
 
     public static IReadOnlyList<StartTime> Parse(string xml)

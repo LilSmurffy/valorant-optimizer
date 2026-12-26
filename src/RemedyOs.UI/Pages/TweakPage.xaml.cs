@@ -14,8 +14,8 @@ public sealed partial class TweakPage : Page
     private static Text TextFor(string page) => page switch
     {
         "Privacy" => new("Documented Windows settings only. They decide what Windows sends and suggests, and make nothing faster. Security, updates and network services stay as they are. RemedyOs itself collects nothing.",
-            "Permissions for each app, such as camera, microphone and location, belong to Windows.",
-            ("General", "ms-settings:privacy"), ("Diagnostic data", "ms-settings:privacy-feedback"), ("Location", "ms-settings:privacy-location"), ("Camera", "ms-settings:privacy-webcam"), ("Microphone", "ms-settings:privacy-microphone")),
+            "More choices that only Windows itself offers.",
+            ("General", "ms-settings:privacy-general"), ("Diagnostic data", "ms-settings:privacy-feedback"), ("Activity history", "ms-settings:privacy-activityhistory"), ("Search permissions", "ms-settings:search-permissions")),
         "WindowsAi" => new("The parts of Windows that work with AI, and the documented way to switch each one off. RemedyOs deletes no system files. Nothing here makes a game faster.",
             "Which apps may use the text and picture models of Windows is decided there.", ("Privacy & security", "ms-settings:privacy")),
         "Personalization" => new("How Start, the taskbar and windows look and react. Matters of taste, not of speed.",
@@ -54,6 +54,14 @@ public sealed partial class TweakPage : Page
             Extra.Children.Add(row);
             Extra.Visibility = Visibility.Visible;
         }
+        if (id == "Privacy") Ui.Run(async () =>
+        {
+            var list = await Task.Run(Management.AppPermissions.Read);
+            if (list.Count == 0) return;
+            Below.Children.Add(new TextBlock { Text = "App permissions", Style = (Style)Application.Current.Resources["SectionTitle"] });
+            Below.Children.Add(new TextBlock { Text = "Which apps used what, as Windows wrote it down on this PC. RemedyOs only shows it. Windows Settings is the place to change it.", Style = (Style)Application.Current.Resources["Secondary"] });
+            Below.Children.Add(new Controls.PermissionList { Rows = [.. list.Select(p => new PermissionRow(p))] });
+        });
         LinksTitle.Visibility = LinksAbout.Visibility = text.Links.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         if (id == TweakModels.Explorer) AutomationProperties.SetName(this, "Tweak Explorer");
     }

@@ -198,7 +198,7 @@ try {
     }
     Step 'Storage page: cleaning asks first and deletes nothing in the sandbox' {
         Open-Page 'Storage'; Wait-Text 'TRIM'; [void](Wait-For { -not ((Get-Texts) -eq "Measuring$([char]0x2026)") } 'the sizes' 30)
-        Assert (-not (Test-Button 'Clean')) 'Something is chosen by itself.'; Shot 'Storage'
+        Assert (-not (Test-Button 'Clean')) 'Something is chosen by itself.'; Shot 'Storage'; Wait-Text 'Page file'; Wait-Text 'Storage Sense'
         $box = Get-All 'CheckBox' | Where-Object { $_.Cached.IsEnabled } | Select-Object -First 1
         if ($box) {
             Switch-Element $box; Open-Dialog (Wait-For { if (Test-Button 'Clean') { Find-Id 'Clean' } } 'the Clean button')
@@ -212,12 +212,16 @@ try {
         $texts = Get-Texts; Assert (($texts -contains '3.0 MB') -and ($texts -contains '1.0 MB')) 'Wrong sizes.'
         Invoke-Element (Wait-For { Find-Name 'Big' 'Button' } 'the Open button'); Wait-TextOf 'FolderText' '3.0 MB in total*'
         Invoke-Element (Find-Id 'FolderUp'); Wait-TextOf 'FolderText' '4.0 MB in total*'
+        Invoke-Element (Find-Id 'LargeFiles'); Wait-TextOf 'FolderText' 'The * largest files*'; Assert ((Get-Texts) -contains '3.0 MB') 'The largest file is missing.'; Move-Page 100; Shot 'Storage-Large'
         Set-Text (Find-Id 'Folder') 'Z:\nothing here'; Invoke-Element (Find-Id 'FolderMeasure'); Wait-Text 'There is no such folder'
     }
     }
     if ($Part -eq 'Network') {
     Step 'Network page: delay test' {
         Open-Page 'Network'; Wait-Text 'Adapters'; Set-Text (Wait-For { Find-Id 'PingTarget' } 'the address') '127.0.0.1'; Invoke-Element (Find-Id 'Ping'); Wait-Text '30 of 30 from 127.0.0.1, 0 % lost' 25; Shot 'Network'
+        Wait-Text '*packets since Windows started*'; Expand-Element (Find-Id 'ConnectionHistory'); Move-Page 45; Shot 'Network-Delay'; Move-Page 100; Shot 'Network-Health'; Move-Page 0
+        # Contacts the DNS providers, so only when it is asked for
+        if ($env:REMEDYOS_TEST_ONLINE) { Invoke-Element (Find-Id 'DnsCompare'); [void](Wait-For { (Get-TextOf 'DnsText').Length -gt 20 } 'the comparison' 60); Move-Page 60; Shot 'Network-DnsCompare'; Move-Page 0 }
         Set-Text (Find-Id 'PingTarget') 'not a name!'; Invoke-Element (Find-Id 'Ping'); Wait-Text 'This is not a name or an address'
     }
     Step 'Network page: DNS can be changed and restored' {
@@ -235,8 +239,10 @@ try {
     if ($Part -eq 'Services') {
     Step 'Services: change one, see it, restore it' {
         Open-Page 'Services'; Wait-List; Search-List 'Spooler'; Select-Row '*pooler*'
-        Assert ((Get-TextOf 'ListMore') -like '*Service name: Spooler*') 'No details.'
-        Open-Dialog (Find-Id 'ListManual'); Click-Dialog 'PrimaryButton'; Wait-Text 'Made 1 change'; Wait-Text 'Changed by RemedyOs'; Shot 'Services'
+        $more = Get-TextOf 'ListMore'; foreach ($part in 'Service name: Spooler', 'Risk of disabling it: ', 'spoolsv.exe', 'Needs: RPCSS') { Assert ($more -like "*$part*") "The details miss '$part'." }
+        Invoke-Element (Find-Id 'ListTree'); Wait-Text 'Needs these'; Wait-Text 'Remote Procedure Call (RPC) (running)'; Shot 'Services-Tree'; Click-Dialog 'CloseButton'
+        Open-Dialog (Find-Id 'ListManual'); Click-Dialog 'PrimaryButton'; Wait-Text 'Made 1 change'; Wait-Text 'Changed by RemedyOs'
+        Select-Row '*pooler*'; Assert ((Get-TextOf 'ListMore') -like '*Before RemedyOs changed it: *') 'The original is not shown.'; Shot 'Services'
         Select-Row '*pooler*'; Open-Dialog (Wait-For { if (Test-Button 'ListRestore') { Find-Id 'ListRestore' } } 'Restore original'); Click-Dialog 'PrimaryButton'; Wait-Text 'Restored 1 change'
         [void](Wait-For { -not ((Get-Texts) -eq 'Changed by RemedyOs') } 'the mark to go away')
     }
@@ -256,7 +262,7 @@ try {
     }
     if ($Part -eq 'Startup') {
     Step 'Startup apps: anti-cheat and Windows Security cannot be switched' {
-        Open-Page 'Startup'; Wait-List
+        Open-Page 'Startup'; Wait-List; foreach ($tab in 'SignInTasks', 'OwnServices', 'Startup') { Open-Tab $tab; Assert (@(Get-Rows).Count -gt 0 -or $tab -eq 'OwnServices') "$tab is empty."; Shot "Startup-$tab" }
         foreach ($name in 'Riot Vanguard', 'SecurityHealth') {
             Search-List $name; Start-Sleep -Milliseconds 300; if (-not @(Get-Rows)) { continue }   # not on every PC
             Select-Row '*'; foreach ($b in 'ListOff', 'ListOn') { Assert (-not (Test-Button $b)) "$b is possible for $name." }
@@ -278,6 +284,7 @@ try {
     if ($Part -eq 'Apps') {
     Step 'Apps: every list opens, and programs are only listed' {
         Open-Page 'Apps'; Wait-List; foreach ($tab in 'NewAccounts', 'Programs') { Open-Tab $tab; Assert (@(Get-Rows).Count -gt 0 -or $tab -eq 'NewAccounts') "$tab is empty."; Shot "Apps-$tab" }
+        Open-Tab 'Apps'; [void](Wait-For { @(Get-Texts) -match 'optional app of windows|from microsoft' } 'the kinds of apps'); Start-Sleep 3; Shot 'Apps'; Open-Tab 'Programs'
         Assert (-not (Find-Id 'ListRemove')) 'Programs must not have a Remove button.'; Assert (Test-Button 'ListSettings') 'No way to Windows Settings.'
     }
     Step 'Windows features are listed with their state' { Open-Page 'Features'; Wait-List; Assert (@(Get-Rows).Count -gt 0) 'No features.'; Shot 'Features' }
@@ -562,7 +569,7 @@ try {
     Step 'Privacy: choose, review, apply' {
         Open-Page 'Privacy'; $box = Find-Name 'Select *' 'CheckBox'
         if ($box) { Switch-Element $box; Open-Dialog (Wait-For { if (Test-Button 'Review') { Find-Id 'Review' } } 'the review button'); if (Find-Id 'AcceptRisk') { Approve-Risk } else { Click-Dialog 'PrimaryButton' }; Wait-Text 'Applied 1 change'; Choose-Filter 'Set by RemedyOs'; Wait-Text 'Applied by RemedyOs' }
-        Shot 'Privacy'
+        Shot 'Privacy'; Wait-Text 'App permissions'; Assert ([bool](Find-Name 'Open the settings for Camera' 'Button')) 'No way to the camera settings.'; Move-Page 100; Shot 'Privacy-Permissions'
     }
     }
     if ($Part -eq 'Profiles') {

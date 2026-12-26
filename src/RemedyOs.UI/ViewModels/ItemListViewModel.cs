@@ -16,6 +16,7 @@ public sealed record ItemRow(string Key, string Name, string Detail, string Stat
     public bool IsFromWindows { get; init; }
     public ItemId? Item { get; init; }
     public object? Source { get; init; }
+    public long? Bytes { get; init; }
 
     public bool Matches(string text) => Name.Contains(text, StringComparison.CurrentCultureIgnoreCase) || Key.Contains(text, StringComparison.OrdinalIgnoreCase) || Detail.Contains(text, StringComparison.CurrentCultureIgnoreCase) || More.Contains(text, StringComparison.CurrentCultureIgnoreCase);
     // What a screen reader says for the row
@@ -29,7 +30,11 @@ public sealed record ListFilter(string Name, Func<ItemRow, bool> Shows);
 public sealed record ListAction(string Id, string Label, string Glyph, Func<ItemRow, bool> Fits, Func<Microsoft.UI.Xaml.FrameworkElement, IReadOnlyList<ItemRow>, Task<bool>> Run, bool NeedsRows = true);
 
 /// <summary>One tab: how to read it, how to filter it, and what can be done with it.</summary>
-public sealed record ListSource(string Id, string Title, string Intro, Func<IReadOnlyList<ItemRow>> Read, IReadOnlyList<ListFilter> Filters, IReadOnlyList<ListAction> Actions);
+public sealed record ListSource(string Id, string Title, string Intro, Func<IReadOnlyList<ItemRow>> Read, IReadOnlyList<ListFilter> Filters, IReadOnlyList<ListAction> Actions)
+{
+    /// <summary>Adds what takes longer to find out, after the list is on screen.</summary>
+    public Func<IReadOnlyList<ItemRow>, IReadOnlyList<ItemRow>>? Later { get; init; }
+}
 
 public sealed partial class ItemListViewModel : ObservableObject
 {
@@ -62,6 +67,12 @@ public sealed partial class ItemListViewModel : ObservableObject
         (IsLoading, IsFirstLoad) = (true, !_all.ContainsKey(source.Id));
         try { _all[source.Id] = await Task.Run(source.Read); }
         finally { if (source == Current) (IsLoading, IsFirstLoad) = (false, false); }
+        if (source == Current) Filter();
+        if (source.Later is not { } later) return;
+        var rows = _all[source.Id];
+        var more = await Task.Run(() => later(rows));
+        if (!ReferenceEquals(_all[source.Id], rows)) return;   // read again meanwhile
+        _all[source.Id] = more;
         if (source == Current) Filter();
     }
 

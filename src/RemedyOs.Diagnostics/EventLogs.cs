@@ -1,7 +1,7 @@
-using System.Diagnostics;
 using System.Globalization;
 using System.Xml;
 using System.Xml.Linq;
+using RemedyOs.Management;
 
 namespace RemedyOs.Diagnostics;
 
@@ -24,20 +24,8 @@ public static class EventLogs
     /// <summary>The problems of the last month, newest first. Null when Windows does not let this account read its log.</summary>
     public static async Task<IReadOnlyList<WindowsProblem>?> ReadAsync(CancellationToken cancel = default)
     {
-        var both = await Task.WhenAll(QueryAsync("System", SystemQuery, cancel), QueryAsync("Application", ProgramQuery, cancel));
+        var both = await Task.WhenAll(WindowsLog.QueryAsync("System", SystemQuery, Most, cancel), WindowsLog.QueryAsync("Application", ProgramQuery, Most, cancel));
         return both[0] is null && both[1] is null ? null : [.. both.Where(t => t is not null).SelectMany(t => Parse(t!)).OrderByDescending(p => p.Time)];
-    }
-
-    private static async Task<string?> QueryAsync(string log, string query, CancellationToken cancel)
-    {
-        var start = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "wevtutil.exe")) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
-        foreach (var argument in new[] { "qe", log, $"/q:{query}", "/rd:true", $"/c:{Most.ToString(CultureInfo.InvariantCulture)}", "/f:xml", "/e:Events" }) start.ArgumentList.Add(argument);
-        using var process = Process.Start(start)!;
-        var problem = process.StandardError.ReadToEndAsync(cancel);
-        var text = await process.StandardOutput.ReadToEndAsync(cancel);
-        await process.WaitForExitAsync(cancel);
-        await problem;
-        return process.ExitCode == 0 ? text : null;
     }
 
     public static IReadOnlyList<WindowsProblem> Parse(string xml)

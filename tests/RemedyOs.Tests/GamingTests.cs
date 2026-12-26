@@ -86,7 +86,7 @@ public sealed class LauncherTests : IDisposable
     [Fact]
     public void The_same_folder_is_one_game_unless_the_user_added_both()
     {
-        Put(@"Ubi\Heist\heist.exe"); Put(@"Steam\steamappsppmanifest_9.acf", "\"appid\" \"9\" \"name\" \"Heist\" \"installdir\" \"Heist\""); Put(@"Steam\steamapps\common\Heist\heist.exe");
+        Put(@"Ubi\Heist\heist.exe"); Put(@"Steam\steamapps\appmanifest_9.acf", "\"appid\" \"9\" \"name\" \"Heist\" \"installdir\" \"Heist\""); Put(@"Steam\steamapps\common\Heist\heist.exe");
         var folders = Folders with { Steam = Path.Combine(_root, "Steam"), Ubisoft = [("1", Path.Combine(_root, @"Steam\steamapps\common\Heist"))] };
         Assert.Equal("Steam", Assert.Single(GameDetector.Detect(folders)).Source);
         Assert.Equal(3, GameDetector.Detect(folders, [AddedGame.From(Path.Combine(_root, "one.exe")), AddedGame.From(Path.Combine(_root, "two.exe"))]).Count);

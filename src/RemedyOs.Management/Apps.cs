@@ -8,9 +8,22 @@ namespace RemedyOs.Management;
 
 /// <param name="Protected">Why it cannot be removed here, or null.</param>
 /// <param name="Suggestion">Set for apps that nothing in Windows needs. A hint, never a selection.</param>
-public sealed record AppEntry(string FamilyName, string Name, string Publisher, string Version, DateTimeOffset? Installed, string? Protected, string? Suggestion, string? Warning, IReadOnlyList<string> NeededBy);
+public sealed record AppEntry(string FamilyName, string Name, string Publisher, string Version, DateTimeOffset? Installed, string? Protected, string? Suggestion, string? Warning, IReadOnlyList<string> NeededBy)
+{
+    public AppCategory Category { get; init; } = AppCategory.Other;
+    /// <summary>Installed by the Microsoft Store, or by Windows in the same way, so the Store can bring it back.</summary>
+    public bool IsFromStore { get; init; }
+    public string? Folder { get; init; }
 
-public sealed record DesktopProgram(string Name, string Publisher, string Version, long? Bytes);
+    public string HowBack => IsFromStore ? "The Microsoft Store can install it again. Its data does not come back." : "It did not come from the Microsoft Store. Make sure that you still have its installer.";
+}
+
+public enum AppCategory { Essential, Gaming, Manufacturer, OptionalWindows, Microsoft, Other }
+
+public sealed record DesktopProgram(string Name, string Publisher, string Version, long? Bytes)
+{
+    public AppCategory Category => AppRules.CategoryOf(Name, Publisher, isProtected: false);
+}
 
 /// <summary>Apps installed for the current user. Replaceable, so that nothing is removed in the sandbox or in tests.</summary>
 public interface IAppPackages
@@ -63,6 +76,35 @@ public static class AppRules
     public static string? Suggestion(string packageName) =>
         Suggested.GetValueOrDefault(packageName) ?? (Sponsored.Any(s => packageName.StartsWith(s, StringComparison.OrdinalIgnoreCase)) ? "Often installed as an advertisement" : null);
 
+    private static readonly string[] Makers =
+    [
+        "Acer", "ASUS", "CLEVO", "Dell", "GIGABYTE", "GIGA-BYTE", "HP Inc", "Hewlett", "HUAWEI", "Lenovo", "LG Electronics", "MICRO-STAR", "MSI", "Razer", "Samsung", "TOSHIBA", "Dynabook", "Alienware",
+        "Realtek", "Intel", "NVIDIA", "Advanced Micro Devices", "AMD", "Dolby", "DTS", "Synaptics", "ELAN", "Waves", "Qualcomm", "MediaTek", "A-Volute", "Nahimic", "Conexant", "Rivet Networks",
+    ];
+
+    /// <summary>What kind of app it is. Windows does not write down who installed one, so nothing here claims to know that.</summary>
+    /// <param name="hasGameFile">The app brings the file that the Xbox app needs to start it as a game.</param>
+    public static AppCategory CategoryOf(string packageName, string publisher, bool isProtected, bool hasGameFile = false) =>
+        isProtected ? AppCategory.Essential
+        : hasGameFile || packageName.StartsWith("Microsoft.Xbox", StringComparison.OrdinalIgnoreCase) || packageName.StartsWith("Microsoft.Gaming", StringComparison.OrdinalIgnoreCase)
+            || packageName.Contains("Minecraft", StringComparison.OrdinalIgnoreCase) || packageName.StartsWith("ROBLOX", StringComparison.OrdinalIgnoreCase) || packageName.Contains("Solitaire", StringComparison.OrdinalIgnoreCase) ? AppCategory.Gaming
+        : Makers.Any(m => IsWord(publisher, m) || IsWord(packageName, m)) ? AppCategory.Manufacturer
+        : Suggested.ContainsKey(packageName) ? AppCategory.OptionalWindows
+        : packageName.StartsWith("Microsoft", StringComparison.OrdinalIgnoreCase) || publisher.StartsWith("Microsoft", StringComparison.OrdinalIgnoreCase) ? AppCategory.Microsoft : AppCategory.Other;
+
+    // "Intel" is a maker, "Intelligent Tools" is not
+    private static bool IsWord(string text, string word)
+    {
+        var at = text.IndexOf(word, StringComparison.OrdinalIgnoreCase);
+        return at >= 0 && (at == 0 || !char.IsLetter(text[at - 1])) && (at + word.Length == text.Length || !char.IsLower(text[at + word.Length]));
+    }
+
+    public static string NameOf(AppCategory category) => category switch
+    {
+        AppCategory.Essential => "Needed by Windows or other apps", AppCategory.Gaming => "Gaming", AppCategory.Manufacturer => "From the maker of the PC or a part", AppCategory.OptionalWindows => "Optional app of Windows",
+        AppCategory.Microsoft => "From Microsoft", _ => "From other companies",
+    };
+
     public static string? Warning(string packageName) => Warnings.GetValueOrDefault(packageName) is { Length: > 0 } text ? text : null;
 }
 
@@ -80,8 +122,25 @@ public sealed class WindowsAppPackages : IAppPackages
         return [.. packages.DistinctBy(p => p.Id.FamilyName, StringComparer.OrdinalIgnoreCase).Select(p => new AppEntry(p.Id.FamilyName, NameOf(p), Safe(() => p.PublisherDisplayName, ""),
                 $"{p.Id.Version.Major}.{p.Id.Version.Minor}.{p.Id.Version.Build}.{p.Id.Version.Revision}", Safe<DateTimeOffset?>(() => p.InstalledDate, null),
                 AppRules.FindProtected(p.Id.Name, p.IsFramework, p.SignatureKind == PackageSignatureKind.System), AppRules.Suggestion(p.Id.Name), AppRules.Warning(p.Id.Name),
-                neededBy.GetValueOrDefault(p.Id.FamilyName)?.Distinct().ToList() ?? []))
+                neededBy.GetValueOrDefault(p.Id.FamilyName)?.Distinct().ToList() ?? [])
+            {
+                IsFromStore = Safe(() => p.SignatureKind, PackageSignatureKind.None) is PackageSignatureKind.Store or PackageSignatureKind.System, Folder = Safe(() => p.InstalledPath, null!),
+                Category = AppRules.CategoryOf(p.Id.Name, Safe(() => p.PublisherDisplayName, ""), AppRules.FindProtected(p.Id.Name, p.IsFramework, p.SignatureKind == PackageSignatureKind.System) is not null,
+                    Safe(() => File.Exists(Path.Combine(p.InstalledPath, "MicrosoftGame.config")), false)),
+            })
             .OrderBy(a => a.Name, StringComparer.CurrentCultureIgnoreCase)];
+    }
+
+    /// <summary>How much space the files of these apps take, by family name. Apps whose folder is private are left out. Their data is not counted.</summary>
+    public static IReadOnlyDictionary<string, long> Sizes(IEnumerable<AppEntry> apps)
+    {
+        var list = new System.Collections.Concurrent.ConcurrentDictionary<string, long>(StringComparer.OrdinalIgnoreCase);
+        Parallel.ForEach(apps.Where(a => a.Folder is { Length: > 3 }), new ParallelOptions { MaxDegreeOfParallelism = Math.Clamp(Environment.ProcessorCount / 2, 1, 6) }, app =>
+        {
+            var bytes = StorageTools.SizeOf(app.Folder!);
+            if (bytes > 0) list[app.FamilyName] = bytes;
+        });
+        return list;
     }
 
     /// <summary>The name people know for an installed app, or null.</summary>

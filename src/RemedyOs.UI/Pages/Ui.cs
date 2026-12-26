@@ -240,6 +240,14 @@ internal static class Ui
     /// <summary>Opens a page of Windows Settings, a folder or a web page that RemedyOs itself chose.</summary>
     public static void Open(string target) => Process.Start(new ProcessStartInfo(target) { UseShellExecute = true })?.Dispose();
 
+    /// <summary>Opens the folder of a file with the file selected.</summary>
+    public static void ShowInExplorer(string file)
+    {
+        if (!File.Exists(file)) { App.Get<AppState>().Notify(NoticeKind.Info, "The file is not there any more", file); return; }
+        // A path cannot contain quotation marks, so it stays one argument
+        Process.Start(new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"), $"/select,\"{file}\"") { UseShellExecute = false })?.Dispose();
+    }
+
     public static void OpenFolder(string folder) { Directory.CreateDirectory(folder); Open(folder); }
 
     /// <summary>Null when the user cancelled.</summary>
