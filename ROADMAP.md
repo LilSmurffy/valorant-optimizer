@@ -4,8 +4,8 @@ The state of RemedyOs against its project brief. Update this file with every cha
 
 `[x]` works and was tested in the sandbox · `[~]` partly · `[ ]` not built. The app has no buttons for things that are not built.
 
-Last updated: 26 December 2026, version 4.0.0-alpha.1 on the branch `feature/remedyos-4`. **Not merged and not released.** Both need
-the owner's approval. The published version is 3.0.0-alpha.1.
+Last updated: 26 December 2026. Version 4.0.0-alpha.1 is merged into `main`, but **not released.** A release needs the owner's
+approval. The published version is 3.0.0-alpha.1.
 
 ## Phases of version 4
 
@@ -28,7 +28,7 @@ the owner's approval. The published version is 3.0.0-alpha.1.
    and above all the boot options, removing an app and a Windows feature, "Restore everything", and the update of an installed
    version 3
 2. Measure a real game, and compare with another tool
-3. Pull request, review and merge, then the release of 4.0.0-alpha.1. Put the date into the changelog first
+3. The release of 4.0.0-alpha.1. Put the date into the changelog first
 4. Code signing. It needs a certificate in the owner's name
 5. Other hardware: AMD, Intel Arc, desktop PCs, Windows 10, a real ARM64 PC
 
