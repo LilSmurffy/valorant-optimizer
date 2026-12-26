@@ -5,13 +5,13 @@
 | Item | Decision |
 | --- | --- |
 | `legacy/valorant-optimizer` branch | Exact copy of `main` at `v2.1.0`. Never changed |
-| `winpulse-v2` branch | All RemedyOs development |
+| `winpulse-v2` branch | RemedyOs development until it was merged into `main` on 26 December 2026 |
 | `main` | Changes only through a reviewed pull request |
 | Tags and releases | `v1.0.0`, `v2.0.0`, `v2.1.0` and the 2.1.0 release stay as they are |
 | Version | RemedyOs starts at **3.0.0**. `v2.0.0` already exists, and a lower number than 2.1.0 would look like a downgrade |
 | PowerShell version | Moved to `legacy/` with its history. Its tests still run in CI |
 
-Not done without the owner's approval: merging to `main`, renaming the repository, publishing a release.
+Not done without the owner's approval: merging anything to `main`, renaming the repository, publishing a release.
 
 ### The install line that is already out there
 

@@ -1,6 +1,6 @@
 # Changelog
 
-## 3.0.0-alpha.1 - not released
+## 3.0.0-alpha.1 - 2026-12-26
 
 Valorant Optimizer becomes **RemedyOs** (planned as WinPulse): a native Windows app for more than one game. See [ROADMAP.md](ROADMAP.md) for
 what is still missing.
