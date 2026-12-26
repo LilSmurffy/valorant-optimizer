@@ -18,7 +18,7 @@ Last updated: 26 December 2026 (phase 10), version 3.0.0-alpha.1, branch `winpul
 | 6 | Connect the interface to Windows | **Done.** Everything on screen comes from this PC. Seven real changes were made and undone through the app, see "Tried for real" |
 | 7 | Backup, recovery, safeguards | **Done, with the limits below.** Guide: [docs/RECOVERY.md](docs/RECOVERY.md). Single restores were tried for real. Everything else was tried in memory only, see "Not tested" |
 | 8 | Test and measure | **Done on one PC.** Clean build, code analysis, all unit and window tests on the packaged build, all benchmarks, and measurements. What was not tried for real is under "Not tested" |
-| 9 | Documentation, packages, GitHub workflows | **Done, with the limits below.** Portable ZIP, installer, checksums, release drafts, user guide. The workflows can only run after a push, so they have never run |
+| 9 | Documentation, packages, GitHub workflows | **Done, with the limits below.** Portable ZIP, installer, checksums, release drafts, user guide. The tests and packages pass on GitHub. The release workflow has never run |
 | 10 | Pull request | **Open for review:** `winpulse-v2` into `main`. Merging is the owner's decision |
 
 ## Modules
@@ -103,7 +103,7 @@ Last updated: 26 December 2026 (phase 10), version 3.0.0-alpha.1, branch `winpul
 
 **Packages**
 - [x] Portable ZIP for x64, with SHA-256 checksum and licence texts
-- [~] ARM64 builds, but was never started
+- [~] ARM64 was installed, started, repaired and removed on a virtual PC of GitHub. Never tried on a real ARM64 PC
 - [x] Installer (MSI) for x64 and ARM64: `Program Files`, Start menu, repair, update, remove. No MSIX, see [docs/BUILDING.md](docs/BUILDING.md)
 - [ ] Code signing. It needs a certificate in the owner's name
 
@@ -180,9 +180,9 @@ Every other PC in the tests is **made up** and only checks the rules.
 - The Export recovery files button, which is off in the sandbox, and the Open log folder button. Writing the files is
   covered by unit tests
 - Buttons that open a part of Windows, such as Task Manager or System Restore
-- The installer for ARM64: its files were compared with the build, but it was never installed
-- Windows 10, ARM64, AMD processors, AMD graphics, Intel Arc cards, desktop PCs
-- The GitHub workflows. Their scripts were run on this PC, but not the workflows themselves
+- ARM64 on a real PC. On a virtual one of GitHub, only the installer and the basic window test were tried
+- Windows 10, AMD processors, AMD graphics, Intel Arc cards, desktop PCs
+- The workflow that prepares a release. Its scripts were run on this PC, but not the workflow itself
 - Screen readers by ear. The interface test uses the same Windows interface they use
 
 ## Limits

@@ -99,7 +99,7 @@ Everything works, but changes happen in memory only. The command line tool can d
 | --- | --- |
 | Windows 11, x64 | Developed and tested on one laptop |
 | Windows 10 version 2004 or newer, x64 | Should work, not tested |
-| ARM64 | Builds, never started |
+| ARM64 | Installs and starts on a virtual PC of GitHub, never tried on a real one |
 
 ## How fast is RemedyOs itself?
 

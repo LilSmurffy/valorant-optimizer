@@ -18,7 +18,7 @@ There are two versions with the same files.
 The installer is the safer choice. The portable folder can be changed by every program you run, and one of its files
 gets administrator rights when you approve a change.
 
-**Which file?** `x64` for normal PCs. `arm64` is for Windows on ARM and was never tried on such a PC.
+**Which file?** `x64` for normal PCs. `arm64` is for Windows on ARM. It was only tried on a virtual PC, not on a real one.
 
 **The warning from Windows.** The programs are not signed yet, so Windows SmartScreen may say "Windows protected your PC".
 Do not click it away unseen. First compare the checksum of your download with its line in `SHA256SUMS.txt`:

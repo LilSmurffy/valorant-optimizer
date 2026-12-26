@@ -10,9 +10,17 @@ function Step([string]$Name, [scriptblock]$Do, [switch]$Always) {
     if ($script:Crashed -and -not $Always) { return }
     $clock = [Diagnostics.Stopwatch]::StartNew()
     try { & $Do; Assert-Running; "  pass  $Name ({0:0.0} s)" -f $clock.Elapsed.TotalSeconds } catch {
-        $script:Failed++; "  FAIL  $Name`n        $($_.Exception.Message)"
+        $script:Failed++; "  FAIL  $Name`n        $($_.Exception.Message)`n        $(Get-Scene)"
         if ($script:App.HasExited -and -not $script:Stopped) { $script:Crashed = $true; "        RemedyOs crashed, so the other steps were skipped. Exit code 0x{0:X8}." -f $script:App.ExitCode }
     }
+}
+# What the window showed when a step failed, in one line. On the PCs of GitHub nobody can look at it
+function Get-Scene {
+    if ($script:Stopped -or -not $script:Root) { return 'The window was closed.' }
+    try {
+        $size = $script:Root.Current.BoundingRectangle
+        "The window was $($size.Width) x $($size.Height). Boxes: $((Get-All 'Edit' | ForEach-Object { $_.Cached.Name }) -join ', '). Texts: $((Get-Texts | Where-Object { $_ } | Select-Object -First 12) -join ' | ')"
+    } catch { "The window could not be read: $($_.Exception.Message)" }
 }
 function Wait-Text([string]$Like, [int]$Seconds = 15) { [void](Wait-For { Get-Texts | Where-Object { $_ -like $Like } } "the text '$Like'" $Seconds) }
 function Assert([bool]$Ok, [string]$Message) { if (-not $Ok) { throw $Message } }
@@ -37,7 +45,7 @@ function Wait-TextOf([string]$Id, [string]$Like, [int]$Seconds = 15) { [void](Wa
 # Ticks the box that risky changes need, then approves
 function Approve-Risk { Switch-Element (Wait-For { Find-Id 'AcceptRisk' } 'the box to accept the risk' 6); Click-Dialog 'PrimaryButton' }
 
-function Get-State { foreach ($k in 'HKLM:\SOFTWARE\RemedyOs', 'HKCU:\Software\RemedyOs') { if (Test-Path $k) { (Get-ItemProperty $k).State } else { "no $k" } }
+function Get-State { foreach ($k in 'HKLM:\SOFTWARE\RemedyOs', 'HKCU:\Software\RemedyOs') { if (Test-Path $k) { "$k = $((Get-ItemProperty $k).State)" } else { "no $k" } }
     powercfg.exe /list; powercfg.exe /qh   # every value of the active plan, hidden ones too
     foreach ($v in ('HKLM:\SYSTEM\CurrentControlSet\Control\PriorityControl', 'Win32PrioritySeparation'), ('HKCU:\Software\Microsoft\GameBar', 'AutoGameModeEnabled'),
         ('HKCU:\Software\Microsoft\Windows\CurrentVersion\GameDVR', 'HistoricalCaptureEnabled'), ('HKCU:\Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo', 'Enabled')) { "$($v[1]) = $((Get-ItemProperty $v[0] -ErrorAction SilentlyContinue).$($v[1]))" }

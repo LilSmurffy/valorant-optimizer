@@ -75,7 +75,7 @@ After changing `catalog.json`, run `.\build\New-TweakList.ps1`. It writes [TWEAK
 | [Build and test](../.github/workflows/build.yml) | On each push and pull request | Unit and legacy tests, links, packages for x64 and ARM64. Then it installs, starts, repairs and removes them on new PCs |
 | [Prepare a release draft](../.github/workflows/release.yml) | Only by hand | The same for x64, then a *draft* of a release |
 
-ARM64 may fail there without stopping the rest, because it was never tried. The other window tests do not run on GitHub.
+ARM64 may fail there without stopping the rest, because it was never tried on a real PC. The other window tests do not run on GitHub.
 
 ## Measure
 

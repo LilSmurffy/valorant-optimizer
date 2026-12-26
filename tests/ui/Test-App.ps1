@@ -74,8 +74,8 @@ try {
     }
     Step 'Search finds a tweak and opens it' {
         Open-Page 'Settings'
-        Set-Text (Find-Name 'Search pages and tweaks' 'Edit') 'game mode'
-        Invoke-Element (Find-Id 'Search'); Wait-Text 'Turns on Windows Game Mode*'
+        Set-Text (Wait-For { Find-Name 'Search pages and tweaks' 'Edit' } 'the search box') 'game mode'
+        Invoke-Element (Wait-For { Find-Id 'Search' } 'the search'); Wait-Text 'Turns on Windows Game Mode*'
     }
     Step 'Games page lists games or says there are none' {
         Open-Page 'Games'; Wait-Text 'Your real VALORANT FPS'
