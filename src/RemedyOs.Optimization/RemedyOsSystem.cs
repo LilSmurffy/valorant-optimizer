@@ -30,11 +30,27 @@ public sealed class RemedyOsSystem
         Power = sandbox ? new OverlayPowerPlans(new WindowsPowerPlans()) : new WindowsPowerPlans();
         (_machine, _user, _lock) = (new(Registry, SettingScope.Machine), new(Registry, SettingScope.User), sandbox ? new NoChangeLock() : new SystemChangeLock());
         Engine = new OptimizationEngine(Catalog.LoadBuiltIn(), Registry, Power, _machine, _user, _lock, TimeProvider.System);
-        Manage = new ManagementSystem(Registry, overlay, _machine, _user, _lock, TimeProvider.System)
+        Manage = new ManagementSystem(Registry, overlay, Power, _machine, _user, _lock, TimeProvider.System)
         {
             Watched = [.. Engine.Catalog.Tweaks.Where(t => !t.PerGame).SelectMany(t => t.Registry, (t, c) => (c.Address, $"{t.Name}: {c.Name}"))],
         };
     }
+
+    /// <summary>Everything written into the history until the next call belongs together. The elevated helper gets the same mark.</summary>
+    public string BeginGroup(string? mark = null)
+    {
+        if (mark is not null && !IsMark(mark)) throw new ArgumentException("This is not a mark of RemedyOs.", nameof(mark));
+        return _machine.Group = _user.Group = mark ?? Guid.NewGuid().ToString("N")[..12];
+    }
+
+    private static bool IsMark(string text) => text.Length == 12 && text.All(char.IsAsciiHexDigitLower);
+
+    /// <summary>What something else changed after RemedyOs did. Restoring or applying again would overwrite that.</summary>
+    public IReadOnlyList<Drift> FindDrift(IEnumerable<TweakStatus> audit) =>
+    [
+        .. audit.Where(t => t.Condition == TweakCondition.ChangedSince).SelectMany(t => t.Settings.Where(s => !s.Ok), (t, s) => new Drift(t.Tweak.Name, s.Label, s.Wanted, s.Current, t.Id, null)),
+        .. Manage.Items.Changed().Where(c => c.IsDrifted).Select(c => new Drift(c.Label, "", ItemEngine.Show(c.Written!.Value), ItemEngine.Show(c.Current), null, c.Id)),
+    ];
 
     /// <summary>
     /// The sandbox can start with other registry values than this PC has: those in "sandbox.reg" in its folder. That is how
@@ -173,6 +189,9 @@ public sealed class RemedyOsSystem
     }
 }
 
+/// <param name="Wrote">What RemedyOs set it to.</param>
+public sealed record Drift(string Name, string Setting, string Wrote, string Now, string? TweakId, ItemId? Item);
+
 /// <param name="Now">What Windows has at the moment.</param>
 public sealed record RecoveryLine(SettingScope Scope, string Name, string Now, string Original);
 /// <param name="Left">Originals in the file that RemedyOs will not take over.</param>
@@ -191,6 +210,7 @@ public sealed class ChangeCoordinator(RemedyOsSystem system, string helperPath)
     public const string Declined = "Administrator rights were declined. Nothing machine-wide was changed.";
 
     public bool CanChangeMachine => system.IsSandbox || Elevation.IsAdministrator;
+    private string? _group;
 
     private static StateUnreadableException Unreadable(RecordHealth record) => new(record.Scope, record.Condition, record.Problem);
 
@@ -202,6 +222,7 @@ public sealed class ChangeCoordinator(RemedyOsSystem system, string helperPath)
 
     public async Task<IReadOnlyList<TweakOutcome>> ApplyAsync(IReadOnlyCollection<string> ids, SystemContext context)
     {
+        _group = system.BeginGroup();
         var plan = system.Engine.Plan(ids, context);
         if (plan.Problems.Count > 0) return [.. plan.Problems.Select(p => new TweakOutcome(p.Id, OutcomeKind.Failed, p.Message))];
         RequireRecords(plan.Changes.Select(c => c.Tweak.Definition.Scope));
@@ -215,6 +236,7 @@ public sealed class ChangeCoordinator(RemedyOsSystem system, string helperPath)
     /// <param name="ids">Null restores everything.</param>
     public async Task<IReadOnlyList<TweakOutcome>> RestoreAsync(IReadOnlyCollection<string>? ids)
     {
+        _group = system.BeginGroup();
         // What can go back goes back, also when one of the two records is damaged. That one is reported
         var bad = system.Engine.CheckRecords().Where(r => r.Condition != RecordCondition.Fine).ToList();
         var outcomes = new List<TweakOutcome>(bad.Select(r => new TweakOutcome(StateStore.Place(r.Scope), OutcomeKind.Failed, Unreadable(r).Message)));
@@ -240,6 +262,7 @@ public sealed class ChangeCoordinator(RemedyOsSystem system, string helperPath)
     /// <summary>Changes services, tasks, registry values and so on. Same rules as tweaks: originals first, read back after.</summary>
     public async Task<IReadOnlyList<TweakOutcome>> ApplyItemsAsync(IReadOnlyList<ItemChange> changes)
     {
+        _group = system.BeginGroup();
         var items = system.Manage.Items;
         RequireRecords(changes.Select(c => items.ScopeOf(c)));
         var outcomes = new List<TweakOutcome>(await Task.Run(() => items.Apply(changes, SettingScope.User)));
@@ -252,6 +275,7 @@ public sealed class ChangeCoordinator(RemedyOsSystem system, string helperPath)
 
     public async Task<IReadOnlyList<TweakOutcome>> RestoreItemsAsync(IReadOnlyCollection<ItemId> ids)
     {
+        _group = system.BeginGroup();
         var items = system.Manage.Items;
         var changed = items.Changed().Where(c => ids.Contains(c.Id)).ToList();
         RequireRecords(changed.Select(c => c.Scope));
@@ -315,6 +339,7 @@ public sealed class ChangeCoordinator(RemedyOsSystem system, string helperPath)
     /// </summary>
     public async Task<IReadOnlyList<TweakOutcome>> RunSessionAsync(DetectedGame game, IReadOnlyCollection<string> ids, SystemContext context, IGameWatch watch, IProgress<GamePhase>? progress, CancellationToken stop)
     {
+        _group = system.BeginGroup();
         if (game.Process is not { Length: > 0 } process) throw new InvalidOperationException("RemedyOs does not know which program this game runs as.");
         if (OpenSessions().FirstOrDefault() is { } open) throw new InvalidOperationException($"A session for {open.GameName} was cut off earlier. End it first.");
         var chosen = system.Engine.TemporaryIds(ids, context);
@@ -329,7 +354,7 @@ public sealed class ChangeCoordinator(RemedyOsSystem system, string helperPath)
         {
             outcomes.AddRange(await Task.Run(() => system.Engine.BeginSession(game, ids, context, SettingScope.User), CancellationToken.None));
             if (machine.Count > 0 && CanChangeMachine) outcomes.AddRange(await Task.Run(() => system.Engine.BeginSession(game, ids, context, SettingScope.Machine), CancellationToken.None));
-            else if (machine.Count > 0) helper = Elevation.RunElevatedAsync(helperPath, ["worker", "session", "--game", game.Id, "--process", process, "--stop", stopId.ToString("N"), .. Ids(machine)], CancellationToken.None);
+            else if (machine.Count > 0) helper = Elevation.RunElevatedAsync(helperPath, ["worker", "session", "--game", game.Id, "--process", process, "--stop", stopId.ToString("N"), .. Ids(machine), "--group", _group!], CancellationToken.None);
             // The helper ending early means that the prompt was declined, or that it failed. The rest of the session goes on
             await WaitForGameAsync(watch, process, progress, stop);
         }
@@ -407,7 +432,7 @@ public sealed class ChangeCoordinator(RemedyOsSystem system, string helperPath)
     private async Task<IReadOnlyList<TweakOutcome>> RunHelperAsync(IEnumerable<string> arguments, string[] actions, IReadOnlyCollection<string> names)
     {
         var started = DateTimeOffset.UtcNow;
-        var code = await Elevation.RunElevatedAsync(helperPath, arguments);
+        var code = await Elevation.RunElevatedAsync(helperPath, _group is null ? arguments : arguments.Concat(["--group", _group]));
         if (code is null) return [.. names.DefaultIfEmpty("machine-wide settings").Select(id => new TweakOutcome(id, OutcomeKind.Skipped, Declined))];
         // The helper has no window. What it did is in the machine-wide history, which only it could have written.
         var done = system.Engine.LoadState(SettingScope.Machine).History.Where(h => h.Time >= started && actions.Contains(h.Action))

@@ -4,7 +4,7 @@ using RemedyOs.Recovery;
 
 namespace RemedyOs.Management;
 
-public enum ItemKind { Service, Task, Startup, Feature, Provisioned, Dns, PageFile, RegistryValue, RegistryKey }
+public enum ItemKind { Service, Task, Startup, Feature, Provisioned, Dns, PageFile, RegistryValue, RegistryKey, PowerSetting, PowerPlan, ActivePlan, BootOption }
 
 /// <summary>One thing in Windows that has a state: a service, a scheduled task, a registry value and so on.</summary>
 public sealed record ItemId(ItemKind Kind, string Target)
@@ -31,6 +31,10 @@ public interface IItemHandler
     /// <summary>Why this change is not allowed or not valid, or null when it is fine. Checked again by the elevated helper.</summary>
     string? Refuse(string target, string? value);
     WriteResult Write(string target, string? value);
+    /// <summary>True when the thing that held this setting no longer exists, for example a deleted power plan. There is nothing to put back then.</summary>
+    bool IsGone(string target) => false;
+    /// <summary>False when reading without administrator rights only shows how it was when Windows started.</summary>
+    bool IsExact => true;
 }
 
 /// <summary>Reads Windows but keeps every write in memory. Used by the sandbox and by tests.</summary>
@@ -43,10 +47,17 @@ public sealed class OverlayHandler(IItemHandler inner) : IItemHandler
     public string? Read(string target) => _written.TryGetValue(target, out var value) ? value : inner.Read(target);
     public string? Refuse(string target, string? value) => inner.Refuse(target, value);
     public WriteResult Write(string target, string? value) { _written[target] = value; return WriteResult.Done; }
+    public bool IsGone(string target) => inner.IsGone(target);
+    public bool IsExact => inner.IsExact;
 }
 
 /// <summary>Something RemedyOs changed and can put back.</summary>
-public sealed record ChangedItem(ItemId Id, string Label, string? Original, string? Current, SettingScope Scope, DateTimeOffset Since);
+/// <param name="Written">What RemedyOs wrote last. Null for records from version 3.</param>
+public sealed record ChangedItem(ItemId Id, string Label, string? Original, string? Current, SettingScope Scope, DateTimeOffset Since, WrittenState? Written = null, bool IsExact = true)
+{
+    /// <summary>Something else changed it after RemedyOs did. Putting the original back would overwrite that.</summary>
+    public bool IsDrifted => IsExact && Written is { } w && Current != w.Value && Current != Original;
+}
 
 /// <summary>
 /// Changes services, tasks, startup apps, DNS, registry values and so on, one at a time: check that it is allowed,
@@ -80,7 +91,8 @@ public sealed class ItemEngine(IReadOnlyDictionary<ItemKind, IItemHandler> handl
                 if (!IsMine(item, scope, out var kind)) continue;
                 string? now;
                 try { now = Read(new(kind, item.Target)); } catch (Exception e) when (e is not OutOfMemoryException) { now = "cannot be read"; }
-                list.Add(new(new(kind, item.Target), item.Label, item.Original, now, scope, item.Captured));
+                if (Handler(kind).IsGone(item.Target)) now = "no longer there";
+                list.Add(new(new(kind, item.Target), item.Label, item.Original, now, scope, item.Captured, item.Written, Handler(kind).IsExact));
             }
         return list;
     }
@@ -160,9 +172,14 @@ public sealed class ItemEngine(IReadOnlyDictionary<ItemKind, IItemHandler> handl
     {
         var id = change.Id.ToString();
         var handler = Handler(change.Kind);
+        bool IsThis(ItemOriginal i) => IsSame(i, change.Kind.ToString(), change.Target);
+        if (action == ActionRestore && handler.IsGone(change.Target))
+        {
+            state.Items.RemoveAll(IsThis);
+            return Finish(OutcomeKind.AlreadyFine, "It no longer exists, so there is nothing to put back.");
+        }
         if (handler.Refuse(change.Target, change.Value) is { } why) return Finish(OutcomeKind.Failed, why);
 
-        bool IsThis(ItemOriginal i) => IsSame(i, change.Kind.ToString(), change.Target);
         string? before = null;
         bool wrote = false, added = false;
         var byTweak = HeldByTweak(state, change.Kind, change.Target);
@@ -190,6 +207,7 @@ public sealed class ItemEngine(IReadOnlyDictionary<ItemKind, IItemHandler> handl
             if (result == WriteResult.Done && handler.Read(change.Target) is var now && now != change.Value)
                 throw new InvalidOperationException($"Windows did not keep the change: it is {Show(now)}, not {Show(change.Value)}.");
             state.Items.RemoveAll(i => IsThis(i) && i.Original == change.Value);
+            if (state.Items.FindIndex(IsThis) is var at and >= 0) state.Items[at] = state.Items[at] with { Written = new(change.Value) };
             return Finish(OutcomeKind.Changed, $"{Show(before)} → {Show(change.Value)}{(result == WriteResult.AfterRestart ? $". {AfterRestart}" : "")}");
         }
         catch (Exception e) when (e is not OutOfMemoryException)

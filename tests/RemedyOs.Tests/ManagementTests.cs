@@ -352,7 +352,7 @@ public sealed class SandboxTests
     {
         overlay = new OverlayRegistry(new WindowsRegistry());
         var guarded = new GuardedRegistry(overlay);
-        return new(guarded, overlay, new(guarded, SettingScope.Machine), new(guarded, SettingScope.User), new NoChangeLock(), TimeProvider.System);
+        return new(guarded, overlay, new OverlayPowerPlans(new WindowsPowerPlans()), new(guarded, SettingScope.Machine), new(guarded, SettingScope.User), new NoChangeLock(), TimeProvider.System);
     }
 
     [Fact]

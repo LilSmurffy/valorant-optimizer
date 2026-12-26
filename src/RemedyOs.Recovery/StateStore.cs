@@ -47,15 +47,17 @@ public sealed class StateStore(IRegistry registry, SettingScope scope)
     private readonly RegistryAddress _previous = new(scope, Key, "State.previous");
 
     public SettingScope Scope => scope;
+    /// <summary>Set before a change, so that everything done with one click stays together in the history.</summary>
+    public string? Group { get; set; }
     public static string Place(SettingScope scope) => (scope == SettingScope.Machine ? "HKLM" : "HKCU") + @"\" + Key;
 
     /// <summary>For every change: throws when the record cannot be trusted.</summary>
     public StateDocument Load()
     {
-        if (registry.Read(_current) is { } data) return Parse(data, scope);
+        if (registry.Read(_current) is { } data) { var state = Parse(data, scope); state.Group = Group; return state; }
         // Only the main record is gone: something deleted it. Starting over would forget the originals
         if (registry.Read(_previous) is not null) throw new StateUnreadableException(scope, RecordCondition.Damaged, "It was deleted.");
-        return new StateDocument();
+        return new StateDocument { Group = Group };
     }
 
     /// <summary>For showing things only: an unreadable record looks empty. <see cref="Check"/> says so.</summary>
@@ -72,7 +74,7 @@ public sealed class StateStore(IRegistry registry, SettingScope scope)
 
     public void Save(StateDocument state)
     {
-        var data = RegistryData.Text(JsonSerializer.Serialize(state, Json));
+        var data = RegistryData.Text(Seal(JsonSerializer.Serialize(state, Json)));
         if (registry.Read(_current) is { } old && !old.Equals(data)) registry.Write(_previous, old);
         registry.Write(_current, data);
         if (!data.Equals(registry.Read(_current))) throw new InvalidOperationException($"Windows did not keep RemedyOs's record of originals ({Place(scope)}), so nothing more was changed.");
@@ -105,6 +107,28 @@ public sealed class StateStore(IRegistry registry, SettingScope scope)
         }
     }
 
+    // ---------- Was it changed by something else? ----------
+
+    private const string SealStart = "{\"Check\":\"", SealEnd = "\",";
+    private const int SealLength = 64;
+
+    /// <summary>
+    /// Puts a checksum of the rest in front. It finds damage and careless edits, not an attacker, who could make a new one:
+    /// the machine-wide record is safe from those because only administrators can write it. Version 3 ignores the checksum
+    /// and leaves it out when it saves, so going back to it keeps working.
+    /// </summary>
+    internal static string Seal(string json) => SealStart + Checksum(json) + SealEnd + json[1..];
+
+    private static string Checksum(string json) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(json)));
+
+    private static bool IsIntact(string text)
+    {
+        if (!text.StartsWith(SealStart, StringComparison.Ordinal)) return true;   // written by version 3, which had no checksum
+        var rest = SealStart.Length + SealLength;
+        return text.Length > rest + SealEnd.Length && string.CompareOrdinal(text, rest, SealEnd, 0, SealEnd.Length) == 0
+            && Checksum("{" + text[(rest + SealEnd.Length)..]) == text.Substring(SealStart.Length, SealLength);
+    }
+
     private StateDocument? EarlierCopy()
     {
         try { return registry.Read(_previous) is { } data ? Parse(data, scope) : null; } catch (StateUnreadableException) { return null; }
@@ -124,6 +148,7 @@ public sealed class StateStore(IRegistry registry, SettingScope scope)
                 if (!document.RootElement.TryGetProperty(nameof(StateDocument.Schema), out var schema) || !schema.TryGetInt32(out var number)) throw new FormatException("It has no known format.");
                 if (number > StateDocument.CurrentSchema) throw new StateUnreadableException(scope, RecordCondition.Newer, $"It has format {number}. This version knows format {StateDocument.CurrentSchema}.");
             }
+            if (!IsIntact(text)) throw new FormatException("Something other than RemedyOs changed it.");
             var state = JsonSerializer.Deserialize<StateDocument>(text, Json);
             if (state is not { Schema: StateDocument.CurrentSchema }) throw new FormatException("It has no known format.");
             if (state.Baseline.Contains(null!) || state.Originals.Contains(null!) || state.Items.Contains(null!) || state.Applied.Contains(null!) || state.History.Contains(null!) || state.RemovedApps.Contains(null!)) throw new FormatException("Parts of it are empty.");

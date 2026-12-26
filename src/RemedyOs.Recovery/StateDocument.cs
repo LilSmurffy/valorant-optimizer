@@ -60,14 +60,20 @@ public sealed record ItemOriginal
     /// <summary>Null when it did not exist.</summary>
     public string? Original { get; init; }
     public required DateTimeOffset Captured { get; init; }
+    /// <summary>What RemedyOs wrote last. Null in records from version 3, which did not keep it.</summary>
+    public WrittenState? Written { get; init; }
 }
+
+/// <param name="Value">Null when RemedyOs removed it.</param>
+public sealed record WrittenState(string? Value);
 
 public sealed record RemovedApp(string FamilyName, string Name, DateTimeOffset Time);
 
 /// <summary>Tweaks that go back by themselves when a game ends.</summary>
 public sealed record TemporarySession(string GameId, string GameName, string[] TweakIds, DateTimeOffset Started);
 
-public sealed record HistoryEntry(DateTimeOffset Time, string Action, string Target, bool Success, string Detail);
+/// <param name="Group">The same for everything that was done with one click. Null in records from version 3.</param>
+public sealed record HistoryEntry(DateTimeOffset Time, string Action, string Target, bool Success, string Detail, string? Group = null);
 
 public sealed record LegacyImport(DateTimeOffset Time, string Fingerprint, int Values, bool PowerPlan);
 
@@ -90,6 +96,8 @@ public sealed class StateDocument
     public List<ItemOriginal> Items { get; init; } = [];
     public List<RemovedApp> RemovedApps { get; init; } = [];
     public TemporarySession? Session { get; set; }
+    /// <summary>Marks what is written into the history from now on.</summary>
+    [System.Text.Json.Serialization.JsonIgnore] public string? Group { get; set; }
 
     public BaselineEntry? FindBaseline(RegistryAddress address) => Baseline.Find(b => b.Address.Equals(address));
     public AppliedTweak? FindApplied(string id) => Applied.Find(a => a.Id == id);
@@ -111,7 +119,7 @@ public sealed class StateDocument
 
     public void Log(DateTimeOffset time, string action, string target, bool success, string detail)
     {
-        History.Add(new HistoryEntry(time, action, target, success, detail));
+        History.Add(new HistoryEntry(time, action, target, success, detail, Group));
         if (History.Count > MaxHistory) History.RemoveRange(0, History.Count - MaxHistory);
     }
 }

@@ -20,6 +20,7 @@ public static partial class Program
 
     private static readonly Option<bool> Sandbox = new("--sandbox") { Description = "Try everything on an in-memory copy. Nothing is written to Windows.", Recursive = true };
     private static readonly Option<bool> AsJson = new("--json") { Description = "Machine-readable output.", Recursive = true };
+    private static readonly Option<string?> Group = new("--group") { Description = "Marks what belongs together in the history.", Recursive = true };
 
     public static async Task<int> Main(string[] args)
     {
@@ -65,6 +66,7 @@ public static partial class Program
 
         // Started through the Windows administrator prompt. Everything it is given is checked again by its own rules.
         var worker = new Command("worker", "Machine-wide part of a change.") { Hidden = true };
+        worker.Add(Group);
         worker.Add(Command("apply", "", async (p, s) => Report(p, s.Engine.Apply(Split(p.GetValue(ids)), await s.DetectAsync(), SettingScope.Machine)), ids));
         worker.Add(Command("restore", "", (p, s) => Task.FromResult(Report(p, Split(p.GetValue(ids)) is { Length: > 0 } some
             ? s.Engine.Restore(some, SettingScope.Machine)
@@ -78,7 +80,12 @@ public static partial class Program
     {
         var command = new Command(name, description);
         foreach (var option in options) command.Add(option);
-        command.SetAction((parsed, _) => run(parsed, new RemedyOsSystem(parsed.GetValue(Sandbox))));
+        command.SetAction((parsed, _) =>
+        {
+            var system = new RemedyOsSystem(parsed.GetValue(Sandbox));
+            if (parsed.GetResult(Group) is not null && parsed.GetValue(Group) is { } mark) system.BeginGroup(mark);
+            return run(parsed, system);
+        });
         return command;
     }
 

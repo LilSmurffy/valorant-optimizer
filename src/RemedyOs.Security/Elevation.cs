@@ -49,6 +49,7 @@ public static class Elevation
     {
         var start = new ProcessStartInfo(executable) { UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden };
         foreach (var argument in arguments) start.ArgumentList.Add(argument);
+        using var held = HelperTrust.Guard(executable);
         try
         {
             using var process = Process.Start(start) ?? throw new InvalidOperationException("Windows did not start the administrator helper.");

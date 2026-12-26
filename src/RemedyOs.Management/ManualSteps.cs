@@ -22,6 +22,10 @@ public static partial class ManualSteps
             ItemKind.Startup when was is Switch.On or Switch.Off => $"In Task Manager, on the page Startup apps, switch '{target[(target.IndexOf('\\') + 1)..]}' {(was == Switch.On ? "on" : "off")}.",
             ItemKind.Dns when target.IndexOf('{') is var at and > 0 => $"Get-NetAdapter | Where-Object InterfaceGuid -eq '{target[at..]}' | Set-DnsClientServerAddress {(was is null or DnsHandler.Automatic ? "-ResetServerAddresses" : $"-ServerAddresses {string.Join(',', was.Split(',').Select(s => $"'{s}'"))}")}",
             ItemKind.PageFile when was is not null => $"In System Properties, Advanced, Performance, Advanced, Virtual memory: {PageFileHandler.Describe(was)}.",
+            ItemKind.PowerSetting when was is not null && target.Split('/') is [var plan, var group, var setting, var side] => $"powercfg.exe /set{side}valueindex {plan} {group} {setting} {was}",
+            ItemKind.PowerPlan when was is null => $"powercfg.exe /delete {target.Split('/')[0]}",
+            ItemKind.ActivePlan when was is not null => $"powercfg.exe /setactive {was}",
+            ItemKind.BootOption => was is null ? $"bcdedit.exe /deletevalue '{{current}}' {target}" : $"bcdedit.exe /set '{{current}}' {target} {was}",
             ItemKind.RegistryKey when was is null => $"The key {target} did not exist. It can be deleted if it is empty.",
             _ => Otherwise(),
         } : Otherwise();
