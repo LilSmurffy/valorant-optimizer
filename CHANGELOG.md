@@ -1,6 +1,6 @@
 # Changelog
 
-## 4.0.0-alpha.1 - 2026-12-26
+## 4.0.0-alpha.1 - 2026-12-27
 
 Everything of version 3 stays, with a new look and many more things to see, explain and undo. [What was tested](docs/TEST-RESULTS.md):
 all of it in the sandbox, no change on a real Windows yet.
