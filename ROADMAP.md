@@ -18,7 +18,7 @@ Last updated: 26 December 2026 (all phases done), version 3.0.0-alpha.1.
 | 6 | Connect the interface to Windows | **Done.** Everything on screen comes from this PC. Seven real changes were made and undone through the app, see "Tried for real" |
 | 7 | Backup, recovery, safeguards | **Done, with the limits below.** Guide: [docs/RECOVERY.md](docs/RECOVERY.md). Single restores were tried for real. Everything else was tried in memory only, see "Not tested" |
 | 8 | Test and measure | **Done on one PC.** Clean build, code analysis, all unit and window tests on the packaged build, all benchmarks, and measurements. What was not tried for real is under "Not tested" |
-| 9 | Documentation, packages, GitHub workflows | **Done, with the limits below.** Portable ZIP, installer, checksums, release drafts, user guide. The tests and packages pass on GitHub. The release workflow has never run |
+| 9 | Documentation, packages, GitHub workflows | **Done, with the limits below.** Portable ZIP, installer, checksums, release drafts, user guide. The tests, the packages and the release workflow pass on GitHub |
 | 10 | Pull request | **Done.** Merged into `main` on 26 December 2026, with the owner's approval |
 
 ## Modules
@@ -109,7 +109,8 @@ Last updated: 26 December 2026 (all phases done), version 3.0.0-alpha.1.
 
 ## Next, in this order
 
-1. The first pre-release: prepare the draft on GitHub. The owner checks and publishes it
+1. Install the published [3.0.0-alpha.1](https://github.com/LilSmurffy/valorant-optimizer/releases/tag/v3.0.0-alpha.1) on a real PC.
+   It was published on 26 December 2026 with the owner's approval, after tests on virtual PCs of GitHub only
 2. Try for real, with approval: removing an app, a Windows feature, the power plan and importing one, repairing a damaged
    record, "Restore everything". And the administrator prompt, on a PC where it is on
 3. Code signing
@@ -182,7 +183,7 @@ Every other PC in the tests is **made up** and only checks the rules.
 - Buttons that open a part of Windows, such as Task Manager or System Restore
 - ARM64 on a real PC. On a virtual one of GitHub, only the installer and the basic window test were tried
 - Windows 10, AMD processors, AMD graphics, Intel Arc cards, desktop PCs
-- The workflow that prepares a release. Its scripts were run on this PC, but not the workflow itself
+- The published files of 3.0.0-alpha.1 on a real PC. The installer test on this PC used packages that were built here
 - Screen readers by ear. The interface test uses the same Windows interface they use
 
 ## Limits
