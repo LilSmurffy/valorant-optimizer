@@ -198,3 +198,15 @@ public sealed class WholeFileTests : IDisposable
         Assert.Equal(before, File.ReadAllText(file));
     }
 }
+
+public sealed class RunningProgramTests
+{
+    [Fact]
+    public void What_runs_now_is_found_by_the_path_of_its_file()
+    {
+        Assert.Equal(Environment.ProcessPath, RunningUse.PathOf(Environment.ProcessId), ignoreCase: true);
+        var use = RunningUse.Read()[Environment.ProcessPath!];
+        Assert.True(use is { Processes: >= 1, PrivateBytes: > 0 } && use.Cpu > TimeSpan.Zero);
+        Assert.Null(RunningUse.PathOf(-1));
+    }
+}

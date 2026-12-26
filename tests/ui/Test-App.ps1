@@ -164,7 +164,7 @@ try {
         Start-Sleep -Milliseconds 700; Shot 'Optimize'
         $applied = @(Get-Texts | Where-Object { $_ -eq 'Applied by RemedyOs' }).Count
         Open-Dialog (Wait-For { Find-Name 'Restore Turn off*' 'Button' } 'a Restore button'); Click-Dialog 'PrimaryButton'; Wait-Text 'Restored 1 change'
-        Assert (@(Get-Texts | Where-Object { $_ -eq 'Applied by RemedyOs' }).Count -eq $applied - 1) 'The wrong number of tweaks was restored.'
+        [void](Wait-For { @(Get-Texts | Where-Object { $_ -eq 'Applied by RemedyOs' }).Count -eq $applied - 1 } 'exactly one tweak less that is applied' 6)
     }
     Step 'Changing a checkbox switches to Custom' {
         Select-Element (Find-Id 'ProfileGaming'); Start-Sleep -Milliseconds 300
@@ -283,6 +283,15 @@ try {
             Search-List $name; Start-Sleep -Milliseconds 300; if (-not @(Get-Rows)) { continue }   # not on every PC
             Select-Row '*'; foreach ($b in 'ListOff', 'ListOn') { Assert (-not (Test-Button $b)) "$b is possible for $name." }
             Assert ((Get-TextOf 'ListMore') -like '*Protected: belongs to*') 'It does not say why.'; Shot 'Services-Protected'
+        }
+    }
+    Step 'What is ticked stays ticked when the list is read again, and what is not stays so' {
+        Open-Page 'Startup'; Wait-List; Search-List ''
+        foreach ($round in 1..3) {
+            Select-Row '*'; Invoke-Element (Wait-For { Find-Id 'ListReload' } 'the button'); Start-Sleep -Milliseconds 300; Wait-List; Start-Sleep -Seconds 2
+            Assert ([bool]((Get-Texts) -like '1 selected*')) "Round ${round}: the selection is gone."
+            Select-Row '*' -Off; Invoke-Element (Wait-For { Find-Id 'ListReload' } 'the button'); Start-Sleep -Milliseconds 300; Wait-List; Start-Sleep -Seconds 1
+            Assert ((Get-Texts) -contains 'Nothing selected') "Round ${round}: something is ticked that was not."
         }
     }
     Step 'Startup apps and tasks: switch one off and restore it' {

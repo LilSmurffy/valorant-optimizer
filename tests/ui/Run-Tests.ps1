@@ -27,16 +27,16 @@ public static class HiddenDesktop {
 '@
 $Exe = (Resolve-Path $Exe).Path
 $log = Join-Path ([IO.Path]::GetTempPath()) "RemedyOs-ui-log-$PID"; New-Item -ItemType Directory -Force $log | Out-Null
-$clock = [Diagnostics.Stopwatch]::StartNew(); $failed = 0
+$clock = [Diagnostics.Stopwatch]::StartNew(); $failed = 0; $number = 0
 $waiting = [Collections.Generic.Queue[string]]::new($Tests); $running = [Collections.Generic.List[object]]::new()
 while ($waiting.Count -or $running.Count) {
     while ($waiting.Count -and $running.Count -lt $AtOnce) {
-        $test = $waiting.Dequeue()
+        $test = $waiting.Dequeue(); $number++; $output = "$log\$number.txt"   # the same part can run several times at once
         $shots = if ($Screenshots) { " -Screenshots '$Screenshots'" }
         # The driver needs Windows PowerShell, which brings UI Automation along
-        $id = [HiddenDesktop]::Start("RemedyOs-$test-$PID", "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command `"& '$PSScriptRoot\Test-App.ps1' -Part $test -Exe '$Exe'$shots *>&1 | Out-File -Encoding utf8 -Width 400 '$log\$test.txt'; exit `$LASTEXITCODE`"")
+        $id = [HiddenDesktop]::Start("RemedyOs-$number-$PID", "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command `"& '$PSScriptRoot\Test-App.ps1' -Part $test -Exe '$Exe'$shots *>&1 | Out-File -Encoding utf8 -Width 400 '$output'; exit `$LASTEXITCODE`"")
         $process = Get-Process -Id $id; [void]$process.Handle
-        $running.Add([pscustomobject]@{ Test = $test; Process = $process; Clock = [Diagnostics.Stopwatch]::StartNew() })
+        $running.Add([pscustomobject]@{ Test = $test; Output = $output; Process = $process; Clock = [Diagnostics.Stopwatch]::StartNew() })
     }
     Start-Sleep -Milliseconds 200
     foreach ($run in @($running)) {
@@ -45,7 +45,7 @@ while ($waiting.Count -or $running.Count) {
         # Only the test and the RemedyOs it started
         if (-not $run.Process.HasExited) { Get-CimInstance Win32_Process -Filter "ParentProcessId=$($run.Process.Id)" | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }; Stop-Process -Id $run.Process.Id -Force; [void]$run.Process.WaitForExit(5000) } else { $late = $false }
         [void]$running.Remove($run)
-        "`n$($run.Test), $([int]$run.Clock.Elapsed.TotalSeconds) s"; Get-Content "$log\$($run.Test).txt" -ErrorAction SilentlyContinue
+        "`n$($run.Test), $([int]$run.Clock.Elapsed.TotalSeconds) s"; Get-Content $run.Output -ErrorAction SilentlyContinue
         if ($late) { "  FAIL  Not finished after $Seconds seconds." }
         if ($late -or $run.Process.ExitCode -ne 0) { $failed++ }
     }

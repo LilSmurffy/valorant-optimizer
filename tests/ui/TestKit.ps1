@@ -17,6 +17,7 @@ function Step([string]$Name, [scriptblock]$Do, [switch]$Always) {
         $script:Failed++; "  FAIL  $Name`n        $($_.Exception.Message)`n        $(Get-Scene)"
         if ($script:App.HasExited -and -not $script:Stopped) { $script:Crashed = $true; "        RemedyOs crashed, so the other steps were skipped. Exit code 0x{0:X8}." -f $script:App.ExitCode }
         if (Test-Path $script:Dump) { "        Memory dump: $script:Dump" }
+        elseif ($script:Shots -and -not $script:Stopped) { try { Save-Shot (Join-Path $script:Shots "Failed-$PID-$($script:Failed).png") } catch { } }
     }
 }
 # What the window showed when a step failed, in one line. On the PCs of GitHub nobody can look at it

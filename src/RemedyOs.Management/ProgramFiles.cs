@@ -89,7 +89,7 @@ public static class ProgramFiles
 /// <summary>What a program has used since it started.</summary>
 public sealed record RunningUse(int Processes, TimeSpan Cpu, long PrivateBytes)
 {
-    /// <summary>Everything that runs now, by the path of its file. Programs of other accounts and protected ones are left out.</summary>
+    /// <summary>Everything that runs now, by the path of its file. What Windows does not let us ask about is left out.</summary>
     public static IReadOnlyDictionary<string, RunningUse> Read()
     {
         var list = new Dictionary<string, RunningUse>(StringComparer.OrdinalIgnoreCase);
@@ -97,11 +97,33 @@ public sealed record RunningUse(int Processes, TimeSpan Cpu, long PrivateBytes)
             using (process)
                 try
                 {
-                    if (process.Id <= 4 || process.MainModule?.FileName is not { } file) continue;
+                    if (process.Id <= 4 || PathOf(process.Id) is not { } file) continue;
                     var before = list.GetValueOrDefault(file) ?? new(0, TimeSpan.Zero, 0);
                     list[file] = new(before.Processes + 1, before.Cpu + process.TotalProcessorTime, before.PrivateBytes + process.PrivateMemorySize64);
                 }
                 catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException) { /* protected, or already gone */ }
         return list;
     }
+
+    /// <summary>
+    /// The file of a running program, or null. Not with Process.MainModule: that opens the memory of the program for reading, which
+    /// an anti-cheat may take for an attack, and it tries again for about a second at each program that refuses.
+    /// </summary>
+    internal static string? PathOf(int processId)
+    {
+        const uint queryLimited = 0x1000;   // name and times only, no access to memory
+        var handle = OpenProcess(queryLimited, false, processId);
+        if (handle == 0) return null;
+        try
+        {
+            var text = new char[1024];
+            var length = (uint)text.Length;
+            return QueryFullProcessImageNameW(handle, 0, text, ref length) ? new string(text, 0, (int)length) : null;
+        }
+        finally { CloseHandle(handle); }
+    }
+
+    [DllImport("kernel32.dll")] private static extern nint OpenProcess(uint access, [MarshalAs(UnmanagedType.Bool)] bool inherit, int id);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] [return: MarshalAs(UnmanagedType.Bool)] private static extern bool QueryFullProcessImageNameW(nint process, uint flags, [Out] char[] name, ref uint length);
+    [DllImport("kernel32.dll")] [return: MarshalAs(UnmanagedType.Bool)] private static extern bool CloseHandle(nint handle);
 }

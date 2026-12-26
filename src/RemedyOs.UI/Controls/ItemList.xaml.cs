@@ -13,6 +13,8 @@ public sealed partial class ItemList : UserControl
     public ItemListViewModel? Model { get => (ItemListViewModel?)GetValue(ModelProperty); set => SetValue(ModelProperty, value); }
     private bool _filling;
     private HashSet<string> _selectedKeys = [];
+    /// <summary>The rows whose selection is up to date. New rows arrive unselected, and that is not the user's choice.</summary>
+    private IReadOnlyList<ItemRow>? _settled;
 
     public ItemList()
     {
@@ -44,6 +46,7 @@ public sealed partial class ItemList : UserControl
     private void OnTab(SelectorBar sender, SelectorBarSelectionChangedEventArgs e)
     {
         if (sender.SelectedItem?.Tag is not ListSource source || Model is not { } model || source == model.Current) return;
+        Unselect();
         _selectedKeys = [];
         Show(source);
         Ui.Run(() => model.ChooseAsync(source));
@@ -73,12 +76,12 @@ public sealed partial class ItemList : UserControl
     {
         if (e.PropertyName is nameof(Model.IsLoading)) ShowEmpty();
         if (e.PropertyName is not nameof(Model.Rows)) return;
-        _filling = true;
-        var keep = _selectedKeys;
         DispatcherQueue.TryEnqueue(() =>
         {
-            foreach (var row in Model!.Rows.Where(r => keep.Contains(r.Key))) if (!List.SelectedItems.Contains(row)) List.SelectedItems.Add(row);
-            _filling = false;
+            if (List.SelectionMode == ListViewSelectionMode.Multiple)
+                foreach (var row in Model!.Rows.Where(r => _selectedKeys.Contains(r.Key))) { if (!List.SelectedItems.Contains(row)) List.SelectedItems.Add(row); }
+            else if (List.SelectedItem is null) List.SelectedItem = Model!.Rows.FirstOrDefault(r => _selectedKeys.Contains(r.Key));
+            _settled = Model!.Rows;
             ShowEmpty();
             Count();
         });
@@ -87,13 +90,13 @@ public sealed partial class ItemList : UserControl
     private void ShowEmpty() => Empty.Visibility = Model is { IsLoading: false, Rows.Count: 0 } ? Visibility.Visible : Visibility.Collapsed;
 
     private void OnStateChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) { if (e.PropertyName == nameof(AppState.IsBusy)) Count(); }
-    private void OnSelection(object sender, SelectionChangedEventArgs e) { if (!_filling) Count(); }
+    private void OnSelection(object sender, SelectionChangedEventArgs e) { if (ReferenceEquals(_settled, Model?.Rows)) Count(); }
 
     private void Count()
     {
         if (_filling) return;
         var rows = SelectedRows;
-        _selectedKeys = [.. rows.Select(r => r.Key)];
+        if (ReferenceEquals(_settled, Model!.Rows)) _selectedKeys = [.. rows.Select(r => r.Key)];
         var fixedRows = rows.Count(r => !r.CanChange);
         Selected.Text = rows.Count == 0 ? "Nothing selected" : $"{rows.Count} selected{(fixedRows > 0 && fixedRows < rows.Count ? $", {fixedRows} cannot be changed" : fixedRows > 0 ? ", cannot be changed" : "")}";
         More.Text = rows.Count > 0 ? $"{rows[^1].Name}{Environment.NewLine}{rows[^1].More}{(rows[^1].HasNote ? Environment.NewLine + rows[^1].Note : "")}" : "";
@@ -101,7 +104,7 @@ public sealed partial class ItemList : UserControl
         foreach (var button in Actions.PrimaryCommands.OfType<AppBarButton>())
         {
             var action = (ListAction)button.Tag;
-            button.IsEnabled = !Model!.State.IsBusy && (!action.NeedsRows || rows.Any(action.Fits));
+            button.IsEnabled = !Model.State.IsBusy && (!action.NeedsRows || rows.Any(action.Fits));
         }
     }
 

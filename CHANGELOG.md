@@ -41,6 +41,7 @@ Changed
 Fixed
 
 - Two crashes while closing the window, and one while choosing something in a list that was just read again
+- What was ticked in a list could get lost when the list was read again
 - Settings, profiles and measurements could not be saved while another program, such as a virus scanner, had their file open for a
   moment. Measurements that cannot be read are no longer written over
 - Boot options were called unreadable when one of them was not set

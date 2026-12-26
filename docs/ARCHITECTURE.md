@@ -44,6 +44,7 @@ prompt, for this one job.
 | Somebody hands the helper a command | It takes no commands. It takes tweak ids, which it looks up in its own built-in catalog, or a file with single changes |
 | The file is swapped after you approved it | The helper gets the SHA-256 of the file you approved, and refuses any other |
 | A tweak, profile, recovery file or registry edit touches security | The engine refuses protected areas itself: Defender, firewall, updates, Secure Boot, TPM, Memory Integrity, User Account Control, driver signatures, anti-cheat, Safe Mode, SmartScreen, and keys that can stop or replace programs |
+| A game or its anti-cheat sees RemedyOs as an attack | Other programs are asked only for their name, file, times and size, with a right that gives no access to their memory. Nothing is injected. The one thing that can be set is the efficiency mode of background programs you choose |
 | Another person on this PC swaps the helper | Its folder and file are checked right before. If other accounts can write there, it does not start |
 | Files are swapped between the check and the start | They are held open until the helper is done |
 | .NET is told to load foreign code into the helper | The known variables for that are looked for, and the helper does not start |
