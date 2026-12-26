@@ -52,8 +52,10 @@ for a new version.
 
 ## Install
 
-There is no RemedyOs release yet. For now, [build it yourself](docs/BUILDING.md). Once there is one, take it from
-[Releases](https://github.com/LilSmurffy/valorant-optimizer/releases):
+RemedyOs is in alpha: [3.0.0-alpha.1](https://github.com/LilSmurffy/valorant-optimizer/releases/tag/v3.0.0-alpha.1) is the
+first pre-release. All versions are under [Releases](https://github.com/LilSmurffy/valorant-optimizer/releases). GitHub marks
+Valorant Optimizer 2.1.0 as "Latest" there until RemedyOs has a final version. You can also
+[build it yourself](docs/BUILDING.md). Each version has these files:
 
 | File | For |
 | --- | --- |
