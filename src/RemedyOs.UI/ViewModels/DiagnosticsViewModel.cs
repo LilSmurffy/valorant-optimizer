@@ -102,7 +102,7 @@ public sealed partial class DiagnosticsViewModel : ObservableObject
     public Task SaveReportAsync() => _state.RunAsync("Could not write the report", async () =>
     {
         if (_state.Context is not { } context) return;
-        if (_health.Checks.Count == 0) await _health.LoadAsync();
+        await _health.EnsureAsync();
         var troubles = _report ?? await Task.Run(() => Troubles.ReadAsync());
         var scan = await Task.Run(() => DetectorReader.ScanAsync(_state.System, context, _state.Audit));
         var text = Troubles.Write(context, _state.System.RealPlanName, _health.Checks, troubles, scan, _state.Audit, ProductInfo.Version);

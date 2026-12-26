@@ -38,9 +38,11 @@ public sealed partial class NetworkViewModel(AppState state, LiveViewModel live)
     [ObservableProperty] public partial IReadOnlyList<ConnectionRow> History { get; private set; } = [];
     [ObservableProperty] public partial string HistoryText { get; private set; } = "";
     private IReadOnlyList<AdapterInfo> _adapters = [];
+    private int _loads;
 
     public async Task LoadAsync()
     {
+        var turn = ++_loads;
         var items = state.System.Manage.Items;
         var more = Task.WhenAll(LoadHistoryAsync(), LoadTcpAsync());
         var (adapters, changed, dns, power) = await Task.Run(() =>
@@ -48,6 +50,7 @@ public sealed partial class NetworkViewModel(AppState state, LiveViewModel live)
             var found = NetworkTools.Adapters();
             return (found, items.Changed().Select(c => c.Id).ToHashSet(), found.ToDictionary(a => a.Id, a => (V4: items.Read(new(ItemKind.Dns, DnsHandler.Target(a.Id, false))), V6: items.Read(new(ItemKind.Dns, DnsHandler.Target(a.Id, true))))), NetworkDiagnostics.Power());
         });
+        if (turn != _loads) return;   // a newer reading is on its way
         _adapters = adapters;
         Adapters = [.. adapters.OrderByDescending(a => a.IsUp).Select(a =>
         {

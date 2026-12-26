@@ -39,6 +39,7 @@ public sealed record ListSource(string Id, string Title, string Intro, Func<IRea
 public sealed partial class ItemListViewModel : ObservableObject
 {
     private readonly Dictionary<string, IReadOnlyList<ItemRow>> _all = [];
+    private readonly Dictionary<string, int> _reads = [];
 
     public AppState State { get; }
     public IReadOnlyList<ListSource> Sources { get; }
@@ -65,8 +66,10 @@ public sealed partial class ItemListViewModel : ObservableObject
         var source = Current;
         Filter();
         (IsLoading, IsFirstLoad) = (true, !_all.ContainsKey(source.Id));
-        try { _all[source.Id] = await Task.Run(source.Read); }
-        finally { if (source == Current) (IsLoading, IsFirstLoad) = (false, false); }
+        var turn = _reads[source.Id] = _reads.GetValueOrDefault(source.Id) + 1;
+        bool IsNewest() => _reads[source.Id] == turn;   // an older reading may end last, and would show how things were before a change
+        try { var read = await Task.Run(source.Read); if (!IsNewest()) return; _all[source.Id] = read; }
+        finally { if (source == Current && IsNewest()) (IsLoading, IsFirstLoad) = (false, false); }
         if (source == Current) Filter();
         if (source.Later is not { } later) return;
         var rows = _all[source.Id];

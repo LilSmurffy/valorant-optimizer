@@ -9,7 +9,7 @@ public sealed partial class HealthPage : Page
 {
     public HealthViewModel Model { get; } = App.Get<HealthViewModel>();
     public HealthPage() => InitializeComponent();
-    protected override void OnNavigatedTo(NavigationEventArgs e) { if (Model.Checks.Count == 0) Ui.Run(Model.LoadAsync); }
+    protected override void OnNavigatedTo(NavigationEventArgs e) => Ui.Run(Model.EnsureAsync);
     private void OnReload(object sender, RoutedEventArgs e) => Ui.Run(Model.LoadAsync);
     private void OnSettings(object sender, RoutedEventArgs e) => Ui.Run(() => { Ui.Open((string)((Button)sender).Tag); return Task.CompletedTask; });
     private void OnPage(object sender, RoutedEventArgs e) => App.Window.GoTo((string)((Button)sender).Tag);

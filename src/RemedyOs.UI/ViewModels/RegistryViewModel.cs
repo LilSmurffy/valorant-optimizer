@@ -50,6 +50,7 @@ public sealed partial class RegistryViewModel(AppState state, AppSettings settin
     partial void OnFilterChanged(string value) => Show();
     private IReadOnlyList<string> _keys = [];
     private IReadOnlyList<RegistryValueRow> _values = [];
+    private int _steps;
 
     private void Show()
     {
@@ -60,13 +61,20 @@ public sealed partial class RegistryViewModel(AppState state, AppSettings settin
 
     public async Task GoAsync(string text)
     {
+        var turn = ++_steps;
         if (RegistryBrowser.Normalize(text) is not { } path || !await Task.Run(() => Browser.Exists(path)))
         {
+            if (turn != _steps) return;
             state.Notify(NoticeKind.Warning, "There is no such key", $"{text}. RemedyOs shows HKEY_CURRENT_USER (HKCU) and HKEY_LOCAL_MACHINE (HKLM).");
             PathText = Path;
             return;
         }
-        try { (_keys, _values) = await Task.Run(() => (Browser.SubKeys(path), (IReadOnlyList<RegistryValueRow>)[.. Browser.Values(path).Select(v => new RegistryValueRow(v))])); }
+        try
+        {
+            var read = await Task.Run(() => (Browser.SubKeys(path), (IReadOnlyList<RegistryValueRow>)[.. Browser.Values(path).Select(v => new RegistryValueRow(v))]));
+            if (turn != _steps) return;   // another key was opened meanwhile
+            (_keys, _values) = read;
+        }
         catch (Exception e) when (e is System.Security.SecurityException or UnauthorizedAccessException) { state.Notify(NoticeKind.Warning, "Windows does not let you see this key", e.Message); PathText = Path; return; }
         (Path, PathText, Filter) = (path, path, "");
         var isRoot = !path.Contains('\\');

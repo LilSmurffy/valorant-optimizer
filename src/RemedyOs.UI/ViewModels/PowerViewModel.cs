@@ -52,6 +52,7 @@ public sealed partial class PowerViewModel : ObservableObject
     [ObservableProperty] public partial bool CanRestore { get; private set; }
     [ObservableProperty] public partial bool IsLoading { get; private set; } = true;
 
+    private int _loads;
     private static readonly PlanChoice None = new(Guid.Empty, "Compare with…", false);
 
     public PowerViewModel(AppState state)
@@ -80,7 +81,10 @@ public sealed partial class PowerViewModel : ObservableObject
         if (!Others.SequenceEqual(others)) Others = others;
         Other = other;
         _isFilling = false;
-        _all = await Task.Run(() => PowerWorkspace.Read(Plans, plan.Id, other == None ? null : other.Id, context.Hardware));
+        var turn = ++_loads;
+        var rows = await Task.Run(() => PowerWorkspace.Read(Plans, plan.Id, other == None ? null : other.Id, context.Hardware));
+        if (turn != _loads) return;   // another plan was chosen meanwhile, and its values may already be here
+        _all = rows;
         var managed = _state.System.Engine.LoadState(SettingScope.Machine).Power;
         var isManaged = managed?.ManagedPlan == plan.Id;
         PlanNote = isManaged ? $"The tweaks of RemedyOs keep their values in this copy. Your own plan is \"{Plans.NameOf(managed!.SourcePlan)}\". Restoring the tweaks brings it back."

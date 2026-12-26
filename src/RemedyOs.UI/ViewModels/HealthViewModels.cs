@@ -41,10 +41,24 @@ public sealed partial class HealthViewModel : ObservableObject
 
     public HealthViewModel(AppState state, FileLog log) => (_state, _log) = (state, log);
 
-    public async Task LoadAsync()
+    private Task _look = Task.CompletedTask;
+    private bool _isOutdated;
+
+    /// <summary>Looks at this PC again. While a look is running, something may have changed, so that one is followed by another.</summary>
+    public Task LoadAsync()
     {
-        if (IsLoading || _state.Context is not { } context) return;
-        IsLoading = true;
+        if (_look.IsCompleted) return _look = LookAsync();
+        _isOutdated = true;
+        return _look;
+    }
+
+    /// <summary>Only looks when nobody has yet, and waits for a look that is running.</summary>
+    public Task EnsureAsync() => !_look.IsCompleted ? _look : Checks.Count == 0 ? LoadAsync() : Task.CompletedTask;
+
+    private async Task LookAsync()
+    {
+        if (_state.Context is not { } context) return;
+        (IsLoading, _isOutdated) = (true, false);
         try
         {
             Facts = await HealthReader.ReadAsync(_state.System, context, _state.Audit);
@@ -56,6 +70,7 @@ public sealed partial class HealthViewModel : ObservableObject
         }
         catch (Exception e) when (e is not OutOfMemoryException) { Summary = $"This PC could not be looked at: {e.Message}"; _log.Write($"Health: {e}"); }
         finally { (IsLoading, IsFirstLoad) = (false, false); Loaded?.Invoke(); }
+        if (_isOutdated) await LookAsync();
     }
 }
 
