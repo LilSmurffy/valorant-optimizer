@@ -119,9 +119,15 @@ try {
         }
         Wait-Text 'None. RemedyOs has nothing to put back.'
     }
-    Step 'Games page lists games or says there are none' {
-        Open-Page 'Games'; Wait-Text 'Your real VALORANT FPS'
-        [void](Wait-For { (Get-Texts) -match '^(No finished rounds|Slowest round)' } 'the FPS table or its empty message')
+    Step 'Gaming Center shows real VALORANT FPS, says when there is none yet, and nothing without the game' {
+        # The logs come from this test, so the result does not depend on what is installed or was played on this PC
+        Open-Page 'Games'; Wait-Text $gameName; Start-Sleep -Milliseconds 1500; $texts = Get-Texts
+        if ($texts -contains 'VALORANT') { Wait-Text 'Your real VALORANT FPS'; Wait-Text 'No finished rounds were found*'; '        VALORANT is on this PC.' }
+        else { Assert ($texts -notcontains 'Your real VALORANT FPS') 'It speaks of a game that is not here.'; '        VALORANT is not on this PC.' }
+        Assert ($texts -notcontains 'Slowest round') 'It shows rounds that are not from this test.'
+        $logs = New-Item -ItemType Directory -Force (Join-Path $script:Data 'VALORANT'); Copy-Item (Join-Path $PSScriptRoot '..\RemedyOs.Tests\Fixtures\ShooterGame.log') $logs
+        Open-Page 'Settings'; Open-Page 'Games'; Wait-Text 'Slowest round'; Wait-Text '400'; $texts = Get-Texts   # 1000 frames at 4 ms and 3000 at 2 ms
+        Assert ($texts -contains 'Your real VALORANT FPS' -and -not ($texts -like 'No finished rounds*')) 'The table and the message do not fit together.'
     }
     Step 'Menu button closes and opens the menu' {
         $toggle = Get-All 'Button' | Where-Object { $_.Cached.AutomationId -like '*PaneToggle*' } | Select-Object -First 1; Assert ([bool]$toggle) 'No menu button.'

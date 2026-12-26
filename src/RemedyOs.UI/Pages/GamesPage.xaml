@@ -130,7 +130,8 @@
         </StackPanel>
       </Border>
 
-      <TextBlock Text="Your real VALORANT FPS" Visibility="{x:Bind Model.HasSessions, Mode=OneWay}" Style="{StaticResource SectionTitle}" />
+      <TextBlock Text="Your real VALORANT FPS" Visibility="{x:Bind Model.ShowsFps, Mode=OneWay}" Style="{StaticResource SectionTitle}" />
+      <TextBlock Visibility="{x:Bind Model.HasNoSessions, Mode=OneWay}" Text="No finished rounds were found. Play a match first." TextWrapping="Wrap" />
       <TextBlock Visibility="{x:Bind Model.HasSessions, Mode=OneWay}" Text="From the game's own log files. Compare the same game mode only: deathmatch always runs faster than a normal match." Style="{StaticResource Secondary}" />
       <Border Style="{StaticResource Card}" Visibility="{x:Bind Model.HasSessions, Mode=OneWay}">
         <StackPanel Spacing="6">

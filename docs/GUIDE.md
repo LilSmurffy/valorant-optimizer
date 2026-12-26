@@ -90,7 +90,7 @@ an extra tick. All tweaks are in **Tweak Explorer**, and your own profiles in **
 - **Use fast graphics:** the same choice as in Windows Settings > System > Display > Graphics.
 - **Measure frames** in the menu: average, slowest frames and hitches of a running game, from Windows' own events. Needs
   administrator rights. It does not touch the game. All measurements stay in a list, so you can compare them.
-- **Your real VALORANT FPS:** from the game's own log files. Compare the same game mode only.
+- **Your real VALORANT FPS:** from the game's own log files. Compare the same game mode only. You see it when VALORANT is on this PC.
 - A game is missing, or RemedyOs "does not know which program file is the game"? Press Add a game and choose its program.
 
 ### CPU & Memory, GPU & Graphics

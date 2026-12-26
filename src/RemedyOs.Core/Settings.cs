@@ -61,9 +61,10 @@ public sealed class SettingsStore(string folder)
     private readonly string _file = Path.Combine(folder, "settings.json");
 
     /// <summary>The sandbox has its own settings, so that trying things out there leaves the real ones alone.</summary>
-    /// <remarks>Tests point the sandbox somewhere else with REMEDYOS_SANDBOX_FOLDER, so that several can run at once.</remarks>
-    public static string FolderFor(bool sandbox) => !sandbox ? ProductInfo.UserDataFolder
-        : Environment.GetEnvironmentVariable("REMEDYOS_SANDBOX_FOLDER") is { Length: > 0 } folder && Path.IsPathFullyQualified(folder) ? folder : Path.Combine(ProductInfo.UserDataFolder, "Sandbox");
+    public static string FolderFor(bool sandbox) => !sandbox ? ProductInfo.UserDataFolder : TestFolder ?? Path.Combine(ProductInfo.UserDataFolder, "Sandbox");
+
+    /// <summary>Tests point the sandbox somewhere else with REMEDYOS_SANDBOX_FOLDER, so that several can run at once.</summary>
+    public static string? TestFolder => Environment.GetEnvironmentVariable("REMEDYOS_SANDBOX_FOLDER") is { Length: > 0 } folder && Path.IsPathFullyQualified(folder) ? folder : null;
 
     public AppSettings Load()
     {

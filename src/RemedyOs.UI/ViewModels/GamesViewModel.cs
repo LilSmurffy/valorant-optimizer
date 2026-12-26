@@ -80,13 +80,16 @@ public sealed partial class GamesViewModel : ObservableObject
     private readonly BenchmarkHistory _history;
     private readonly GameRuns _runs;
     private readonly HashSet<string> _searched = [];
+    private bool _hasReadSessions;
     private CancellationTokenSource? _stopSession, _stopMeasuring;
     private Task? _session, _measuring;
 
     [ObservableProperty] public partial IReadOnlyList<GameViewModel> Games { get; private set; } = [];
     [ObservableProperty] public partial bool HasNoGames { get; private set; }
     [ObservableProperty] public partial IReadOnlyList<SessionViewModel> Sessions { get; private set; } = [];
+    /// <summary>The game is here, but no finished round. Without the game, the page says nothing about it.</summary>
     [ObservableProperty] public partial bool HasNoSessions { get; private set; }
+    [ObservableProperty] public partial bool ShowsFps { get; private set; }
     [ObservableProperty] public partial bool HasSessions { get; private set; }
 
     /// <summary>A temporary session: settings that go back when the game ends.</summary>
@@ -134,6 +137,7 @@ public sealed partial class GamesViewModel : ObservableObject
     {
         Games = [.. _state.Context!.Games.Select(g => new GameViewModel(g, _state.Audit.FirstOrDefault(t => t.Tweak.Game?.Id == g.Id), _settings.Games.Exists(a => a.Id == g.Id), _settings.GamePrograms.ContainsKey(g.Id), LastRun(g)))];
         HasNoGames = Games.Count == 0;
+        ShowFps();
         Settings = ReadSettings(_state.Context);
         var open = IsSessionRunning ? null : _state.Changes.OpenSessions().FirstOrDefault();
         HasLeftover = open is not null;
@@ -143,10 +147,19 @@ public sealed partial class GamesViewModel : ObservableObject
     public async Task LoadSessionsAsync()
     {
         const int shown = 20;
-        var sessions = await Task.Run(() => ValorantLogReader.Read(ValorantLogReader.DefaultFolder));
+        // Tests bring their own logs, so that the page looks the same on every PC
+        var folder = _state.System.IsSandbox && SettingsStore.TestFolder is { } test ? Path.Combine(test, "VALORANT") : ValorantLogReader.DefaultFolder;
+        var sessions = await Task.Run(() => ValorantLogReader.Read(folder));
         Sessions = [.. sessions.Reverse().Take(shown).Select(SessionViewModel.From)];
+        _hasReadSessions = true;
+        ShowFps();
+    }
+
+    private void ShowFps()
+    {
         HasSessions = Sessions.Count > 0;
-        HasNoSessions = !HasSessions;
+        HasNoSessions = _hasReadSessions && !HasSessions && Games.Any(g => g.Game.Id == "valorant");
+        ShowsFps = HasSessions || HasNoSessions;
     }
 
     private IReadOnlyList<GameSetting> ReadSettings(SystemContext context)

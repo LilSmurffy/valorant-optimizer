@@ -29,7 +29,6 @@ public sealed partial class ChangeHistoryViewModel : ObservableObject
     [ObservableProperty] public partial IReadOnlyList<DriftRow> Drifts { get; private set; } = [];
     [ObservableProperty] public partial bool HasDrifts { get; private set; }
     [ObservableProperty] public partial string Summary { get; private set; } = "";
-    [ObservableProperty] public partial bool HasRows { get; private set; }
     public string Search { get; set { field = value; Filter(); } } = "";
     public bool OnlyFailed { get; set { field = value; Filter(); } }
 
@@ -76,7 +75,6 @@ public sealed partial class ChangeHistoryViewModel : ObservableObject
     {
         var text = Search.Trim();
         Rows = _all.Where(r => (!OnlyFailed || r.HasFailed) && (text.Length == 0 || r.Title.Contains(text, StringComparison.CurrentCultureIgnoreCase) || r.Steps.Any(s => s.Name.Contains(text, StringComparison.CurrentCultureIgnoreCase) || s.Detail.Contains(text, StringComparison.CurrentCultureIgnoreCase)))).ToList();
-        HasRows = Rows.Count > 0;
         Summary = _all.Count == 0 ? "RemedyOs has not changed anything yet." : Rows.Count == 0 ? "Nothing fits." : Rows.Count == _all.Count ? $"{_all.Count} step{(_all.Count == 1 ? "" : "s")}" : $"{Rows.Count} of {_all.Count} steps";
     }
 }
