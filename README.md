@@ -8,8 +8,7 @@ An open-source, hardware-aware Windows performance, privacy, and optimization su
 Windows is really set to, changes only what you approve, checks every change, and can put every setting back. The
 exceptions are deleted temporary files, and removed apps that Windows no longer has files for.
 
-> **Alpha.** This page describes version 4. It is finished as a first alpha, but there is no download of it yet: the newest one is still
-> version 3. Everything on screen works, but its changes were only tried in the sandbox so far, not on a real Windows.
+> **Alpha.** Everything on screen works, but the changes of version 4 were only tried in the sandbox so far, not on a real Windows.
 > [What was tested](docs/TEST-RESULTS.md) and [what is missing](ROADMAP.md) are written down.
 
 ![The profiles, with what fits this PC](docs/images/optimize.png)
@@ -71,10 +70,9 @@ DNS test, or look for a new version.
 
 ## Install
 
-The newest download is [3.0.0-alpha.1](https://github.com/LilSmurffy/valorant-optimizer/releases/tag/v3.0.0-alpha.1),
-a pre-release of version 3, which has fewer pages and tweaks than described here. All versions are under [Releases](https://github.com/LilSmurffy/valorant-optimizer/releases). GitHub marks
+The newest version is 4.0.0-alpha.1, a pre-release. All versions are under [Releases](https://github.com/LilSmurffy/valorant-optimizer/releases). GitHub marks
 Valorant Optimizer 2.1.0 as "Latest" there until RemedyOs has a final version. You can also
-[build version 4 yourself](docs/BUILDING.md). Each version has these files:
+[build it yourself](docs/BUILDING.md). Each version has these files:
 
 | File | For |
 | --- | --- |

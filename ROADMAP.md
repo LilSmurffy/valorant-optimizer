@@ -4,8 +4,8 @@ The state of RemedyOs against its project brief. Update this file with every cha
 
 `[x]` works and was tested in the sandbox · `[~]` partly · `[ ]` not built. The app has no buttons for things that are not built.
 
-Last updated: 26 December 2026. Version 4.0.0-alpha.1 is merged into `main`, but **not released.** A release needs the owner's
-approval. The published version is 3.0.0-alpha.1.
+Last updated: 26 December 2026. The newest version is 4.0.0-alpha.1, a
+[pre-release](https://github.com/LilSmurffy/valorant-optimizer/releases). Every release needs the owner's approval.
 
 ## Phases of version 4
 
@@ -28,9 +28,8 @@ approval. The published version is 3.0.0-alpha.1.
    and above all the boot options, removing an app and a Windows feature, "Restore everything", and the update of an installed
    version 3
 2. Measure a real game, and compare with another tool
-3. The release of 4.0.0-alpha.1. Put the date into the changelog first
-4. Code signing. It needs a certificate in the owner's name
-5. Other hardware: AMD, Intel Arc, desktop PCs, Windows 10, a real ARM64 PC
+3. Code signing. It needs a certificate in the owner's name
+4. Other hardware: AMD, Intel Arc, desktop PCs, Windows 10, a real ARM64 PC
 
 ## Modules
 
