@@ -94,4 +94,6 @@ public interface IPackageProvider
     Task<IReadOnlyList<string>> ProcessorsAsync(PackageKey key, CancellationToken stop);
     /// <summary>One job at a time. Never throws for something the user can understand: the result says what happened.</summary>
     Task<JobResult> RunAsync(PackageKey key, PackageAction action, IProgress<JobProgress>? progress, CancellationToken stop);
+    /// <summary>The next question is answered with how things are by then, and not from memory.</summary>
+    void Forget();
 }

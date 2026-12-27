@@ -102,7 +102,7 @@ public static partial class Program
 
     private static int PrintInstalled(ParseResult parsed, IReadOnlyList<InstalledApp> apps, bool asked)
     {
-        if (parsed.GetValue(AsJson)) return PrintJson(apps.Select(a => new { a.Name, a.Publisher, a.Version, a.Available, a.Key?.Id, Source = a.Key?.SourceName }));
+        if (parsed.GetValue(AsJson)) return PrintJson(apps.Select(a => new { a.Name, a.Publisher, a.Version, a.Available, a.Key?.Id, Source = a.Key?.SourceName, a.LocalId }));
         foreach (var app in apps) Console.WriteLine($"  {app.Name,-44} {app.Version,-22} {(app.Available is null ? "" : "→ " + app.Available),-22} {app.Key?.Id ?? (asked ? "unknown to Windows Package Manager" : "")}");
         Console.WriteLine($"  {apps.Count} programs{(asked ? "" : ". With --online, you also see their package ids and newer versions")}");
         return Ok;

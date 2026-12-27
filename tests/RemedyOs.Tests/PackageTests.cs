@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Microsoft.Win32;
 using RemedyOs.Packages;
 
 namespace RemedyOs.Tests;
@@ -201,12 +202,38 @@ public sealed class PackageQueueTests
     {
         if (action != PackageAction.Install) _provider.Put(Firefox, "1.0");
         _provider.Forgets.Add(Firefox);
-        var queue = new PackageQueue(_provider);
+        var queue = new PackageQueue(_provider) { Settle = TimeSpan.Zero };
         queue.Add(Named(Firefox), action);
         await queue.RunAsync();
         Assert.Equal(JobEnd.NotConfirmed, queue.Jobs[0].Result!.End);
         Assert.True(queue.Jobs[0].CanRetry);
     }
+
+    [Fact]
+    public async Task AnInstallerThatGoesOnInTheBackgroundGetsTimeToFinish()
+    {
+        _provider.Forgets.Add(Firefox);
+        var queue = new PackageQueue(_provider) { Settle = TimeSpan.FromSeconds(20) };
+        var isChecking = false;
+        queue.Changed += job =>
+        {
+            if (job?.Status.Progress?.Phase != JobPhase.Checking || isChecking) return;
+            isChecking = true;
+            _ = Task.Run(async () => { await Task.Delay(200, TestContext.Current.CancellationToken); _provider.Put(Firefox, FakeProvider.NewVersion); }, TestContext.Current.CancellationToken);
+        };
+        queue.Add(Named(Firefox), PackageAction.Install);
+        await queue.RunAsync();
+        Assert.Equal(JobEnd.Done, queue.Jobs[0].Result!.End);
+    }
+
+    [Theory]
+    [InlineData(@"ARP\User\X64\jqlang.jq_Microsoft.Winget.Source_8wekyb3d8bbwe", RegistryHive.CurrentUser, false)]
+    [InlineData(@"ARP\User\X64\jqlang.jq_Microsoft.Winget.Source_8wekyb3d8bbwe", RegistryHive.LocalMachine, true)]   // the same name for everybody is something else
+    [InlineData(@"ARP\Machine\X86\Name\with a backslash", RegistryHive.LocalMachine, false)]
+    [InlineData(@"ARP\Machine\X64\7-Zip", null, true)]
+    [InlineData(@"MSIX\Microsoft.WindowsTerminal_1.0_x64__8wekyb3d8bbwe", null, false)]
+    [InlineData("jqlang.jq", null, false), InlineData("", null, false), InlineData(null, null, false), InlineData(@"ARP\User\X64\", null, false)]
+    public void AnEntryIsOnlyGoneWhenWindowsDoesNotHaveIt(string? localId, RegistryHive? place, bool isGone) => Assert.Equal(isGone, LocalEntry.IsGone(localId, (hive, _, name) => hive == place && name.Length > 0));
 
     [Theory]
     [InlineData(JobEnd.Declined), InlineData(JobEnd.Blocked), InlineData(JobEnd.NotAvailable), InlineData(JobEnd.Failed)]

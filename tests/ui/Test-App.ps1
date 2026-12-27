@@ -255,7 +255,7 @@ try {
         Assert ([bool](Find-Id 'TaskManager')) 'No Task Manager button.'
     }
     Step 'Graphics page: cards, screens and the undervolting guide' {
-        Open-Page 'Graphics'; Wait-Text 'Driver *'; Expand-Element (Find-Id 'Undervolting'); Wait-Text '*never changes a voltage*'; Shot 'Graphics'
+        Open-Page 'Graphics'; [void](Wait-For { (Get-TextOf 'GameChipText').Length -gt 0 } 'the graphics chips'); Expand-Element (Find-Id 'Undervolting'); Wait-Text '*never changes a voltage*'; Shot 'Graphics'
     }
     Step 'Storage page: cleaning asks first and deletes nothing in the sandbox' {
         Open-Page 'Storage'; Wait-Text 'TRIM'; [void](Wait-For { -not ((Get-Texts) -eq "Measuring$([char]0x2026)") } 'the sizes' 30)

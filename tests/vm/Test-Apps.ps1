@@ -25,6 +25,16 @@ function Get-Version([string]$Name) { (Get-InstalledEntry $Name | Select-Object 
 function Get-Job([object[]]$Jobs, [string]$Id) { $Jobs | Where-Object Id -EQ $Id | Select-Object -First 1 }
 
 foreach ($app in $apps) { foreach ($e in Get-InstalledEntry $app.Name) { "  was here before: $($e.DisplayName) $($e.DisplayVersion)" } }
+# This account never had an app of its own. Windows Package Manager then does not notice when one is removed, but RemedyOS has to
+$jq = $apps[2]; "  this account has its own list of programs: $(Test-Path 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall')"
+Step "$($jq.Id) ($($jq.Kind)): RemedyOS installs and removes it as the first app of this account" {
+    $job = Get-Job (Invoke-Cli $Cli @('apps', 'install', $jq.Id, '--yes')) $jq.Id; Assert ($job.End -eq 'Done') "$($job.End): $($job.Message) $($job.Code)"; Assert (Get-InstalledEntry $jq.Name) 'It is not in Windows.'
+    $seen = @(Invoke-Cli $Cli @('apps', 'installed', '--online')) | Where-Object Id -EQ $jq.Id; Assert $seen 'RemedyOS does not list it.'; "        $($seen.LocalId)"
+    $job = Get-Job (Invoke-Cli $Cli @('apps', 'remove', $jq.Id, '--yes')) $jq.Id; Assert ($job.End -eq 'Done') "$($job.End): $($job.Message) $($job.Code)"; Assert (-not (Get-InstalledEntry $jq.Name)) 'Windows still lists it.'
+    Assert ($jq.Id -notin @(Invoke-Cli $Cli @('apps', 'installed', '--online')).Id) 'RemedyOS still lists it.'
+}
+# From its next start on, Windows Package Manager watches this list. It ends by itself when nobody asks for a while
+for ($i = 0; $i -lt 60 -and (Get-Process WindowsPackageManagerServer* -ErrorAction SilentlyContinue); $i++) { Start-Sleep 5 }
 foreach ($app in $apps) {
     Step "$($app.Id) ($($app.Kind)): the older version is put there with winget, and RemedyOS updates it" {
         if (Get-InstalledEntry $app.Name) { [void](& $winget uninstall --id $app.Id --exact --silent --accept-source-agreements 2>&1) }

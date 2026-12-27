@@ -6,7 +6,7 @@ namespace RemedyOs.Packages;
 /// </summary>
 public sealed class FakeProvider(AppCatalog catalog) : IPackageProvider
 {
-    private const string NewVersion = "2.0", OldVersion = "1.0";
+    internal const string NewVersion = "2.0", OldVersion = "1.0";
     private readonly Lock _gate = new();
     private readonly Dictionary<PackageKey, string> _installed = [];
     private readonly Dictionary<PackageKey, Queue<JobResult>> _outcomes = [];
@@ -41,6 +41,8 @@ public sealed class FakeProvider(AppCatalog catalog) : IPackageProvider
     {
         if (Condition != ProviderCondition.Ready) throw new PackageException("Windows Package Manager is not there.", JobEnd.Failed);
     }
+
+    public void Forget() { }
 
     public Task<ProviderState> CheckAsync(CancellationToken stop) => Task.FromResult(Condition switch
     {

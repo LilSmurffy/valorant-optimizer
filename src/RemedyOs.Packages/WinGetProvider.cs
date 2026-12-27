@@ -91,7 +91,7 @@ public sealed partial class WinGetProvider : IPackageProvider
     private readonly Dictionary<string, (PackageCatalog Catalog, long Opened)> _open = [];
 
     /// <summary>After an installation, the open catalogues still show how things were before.</summary>
-    private void Forget() { lock (_gate) _open.Clear(); }
+    public void Forget() { lock (_gate) _open.Clear(); }
 
     /// <summary>Opening a catalogue takes seconds, so it stays open for a few minutes.</summary>
     private async Task<PackageCatalog> OpenAsync(PackageManager manager, IReadOnlyList<PackageSource> sources, CompositeSearchBehavior behavior, bool onlyInstalled, CancellationToken stop)
@@ -136,7 +136,7 @@ public sealed partial class WinGetProvider : IPackageProvider
         foreach (var match in Each(found.Matches))
         {
             stop.ThrowIfCancellationRequested();
-            if (match.CatalogPackage is not { InstalledVersion: { } installed } package) continue;
+            if (match.CatalogPackage is not { } package || Installed(package) is not { } installed) continue;
             var key = KeyOf(package);
             var local = installed.Id is { Length: > 0 } id ? id : package.Id;
             list.Add(new(key, Clean(package.Name) ?? local, Clean(installed.Publisher) ?? "", Version(installed.Version), key is not null && package.IsUpdateAvailable ? Version(package.DefaultInstallVersion?.Version) : null, local));
@@ -184,7 +184,7 @@ public sealed partial class WinGetProvider : IPackageProvider
             installer?.Scope switch { PackageInstallerScope.User => "Only for you", PackageInstallerScope.System => "For all accounts", _ => null },
             installer?.ElevationRequirement switch { ElevationRequirement.ElevationRequired => Elevation.Needed, ElevationRequirement.ElevatesSelf => Elevation.AsksItself, ElevationRequirement.ElevationProhibited => Elevation.NotAllowed, _ => installer?.Scope == PackageInstallerScope.User ? Elevation.NotNeeded : Elevation.Unknown },
             [.. Each(text?.Agreements).Select(a => new Agreement(Clean(a.Label) ?? "Agreement", Clean(a.Text) ?? "", Web(a.Url)))],
-            Version(package.InstalledVersion?.Version), package.IsUpdateAvailable ? Version(newest?.Version) : null) { HasInstaller = installer is not null };
+            Version(Installed(package)?.Version), Installed(package) is not null && package.IsUpdateAvailable ? Version(newest?.Version) : null) { HasInstaller = installer is not null };
     });
 
     public Task<IReadOnlyDictionary<PackageKey, string>> VersionsAsync(IReadOnlyCollection<PackageKey> keys, CancellationToken stop) => AskAsync<IReadOnlyDictionary<PackageKey, string>>(async manager =>
@@ -244,8 +244,9 @@ public sealed partial class WinGetProvider : IPackageProvider
     private async Task<JobResult> RunAsync(PackageManager manager, PackageKey key, PackageAction action, IProgress<JobProgress>? progress, CancellationToken stop)
     {
         if (await FindAsync(manager, key, stop).ConfigureAwait(false) is not { } package) return new(JobEnd.NotAvailable, "The source does not have this package any more.");
-        if (action == PackageAction.Install && package.InstalledVersion is not null) return new(JobEnd.AlreadyDone, "It is already installed.");
-        if (action != PackageAction.Install && package.InstalledVersion is null) return new(action == PackageAction.Remove ? JobEnd.AlreadyDone : JobEnd.NotAvailable, "It is not installed.");
+        var installed = Installed(package);
+        if (action == PackageAction.Install && installed is not null) return new(JobEnd.AlreadyDone, "It is already installed.");
+        if (action != PackageAction.Install && installed is null) return new(action == PackageAction.Remove ? JobEnd.AlreadyDone : JobEnd.NotAvailable, "It is not installed.");
         if (action == PackageAction.Remove)
         {
             var remove = Create<UninstallOptions>(new("E1D9A11E-9F85-4D87-9C17-2B93143ADB8D"));
@@ -290,6 +291,9 @@ public sealed partial class WinGetProvider : IPackageProvider
         if (result.Status == FindPackagesResultStatus.BlockedByPolicy) throw new PackageException("A policy of your organization does not allow this.", JobEnd.Blocked);
         throw PackageException.From(result.ExtendedErrorCode, "The catalogue of Windows Package Manager did not answer. Check the connection, then try again.");
     }
+
+    /// <summary>What is really there now, see <see cref="LocalEntry"/>.</summary>
+    private static PackageVersionInfo? Installed(CatalogPackage package) => package.InstalledVersion is { } version && !LocalEntry.IsGone(version.Id) ? version : null;
 
     /// <summary>Null for a program that no trusted source knows.</summary>
     private static PackageKey? KeyOf(CatalogPackage package)

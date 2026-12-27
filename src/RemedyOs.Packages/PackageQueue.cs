@@ -41,6 +41,9 @@ public sealed class PackageQueue(IPackageProvider provider, TimeProvider? clock 
     /// <summary>A job that gives no sign of life for this long is given up. Large downloads keep reporting, so they have all the time they need.</summary>
     public TimeSpan Patience { get; init; } = TimeSpan.FromMinutes(30);
 
+    /// <summary>Many uninstallers go on in the background after they said that they are done. This is how long the change may take to show up.</summary>
+    public TimeSpan Settle { get; init; } = TimeSpan.FromSeconds(30);
+
     /// <summary>Raised from any thread. Null means the list itself changed.</summary>
     public event Action<PackageJob?>? Changed;
 
@@ -176,11 +179,18 @@ public sealed class PackageQueue(IPackageProvider provider, TimeProvider? clock 
         try
         {
             using var limit = new CancellationTokenSource(TimeSpan.FromMinutes(2), _clock);
-            var now = await provider.DetailsAsync(job.Key, limit.Token).WaitAsync(limit.Token).ConfigureAwait(false);
-            var isThere = now?.InstalledVersion is not null;
-            var isRight = job.Action switch { PackageAction.Install => isThere, PackageAction.Remove => !isThere, _ => isThere && now!.AvailableUpdate is null };
-            if (isRight) return said with { Version = now?.InstalledVersion };
-            if (said.End == JobEnd.RestartNeeded) return said;
+            var begin = _clock.GetTimestamp();
+            for (var pause = TimeSpan.FromMilliseconds(500); ; pause = TimeSpan.FromSeconds(Math.Min(4, pause.TotalSeconds * 2)))
+            {
+                var now = await provider.DetailsAsync(job.Key, limit.Token).WaitAsync(limit.Token).ConfigureAwait(false);
+                var isThere = now?.InstalledVersion is not null;
+                var isRight = job.Action switch { PackageAction.Install => isThere, PackageAction.Remove => !isThere, _ => isThere && now!.AvailableUpdate is null };
+                if (isRight) return said with { Version = now?.InstalledVersion };
+                if (said.End == JobEnd.RestartNeeded) return said;
+                if (_clock.GetElapsedTime(begin) + pause > Settle) break;
+                await Task.Delay(pause, _clock, limit.Token).ConfigureAwait(false);
+                provider.Forget();
+            }
             return new(JobEnd.NotConfirmed, job.Action switch
             {
                 PackageAction.Install => "The installer reported success, but Windows does not list the app. It may need a restart, or its own window is still open.",
