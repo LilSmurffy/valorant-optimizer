@@ -128,7 +128,7 @@ try {
     Test-Change 'Games: a session, then the settings go back by themselves' { Read-Value $graphics $game } 'GpuPreference=2;' {
         Open-Page 'Games'; Open-Dialog (Wait-For { Find-Name "Start a session for $gameName" 'Button' } 'our game')
         # Only the preference of our own program may change here. Anything else belongs to the owner of this PC
-        $lines = @(Get-All 'Text' (Find-Id 'Dialog') | ForEach-Object { $_.Cached.Name -split "`r?`n" } | Where-Object { $_ -match [char]0x2192 }); $script:Lines = $lines -join '; '
+        $lines = @(Get-All 'Text' (Get-Id 'Dialog') | ForEach-Object { $_.Cached.Name -split "`r?`n" } | Where-Object { $_ -match [char]0x2192 }); $script:Lines = $lines -join '; '
         if ($lines.Count -ne 1 -or $lines[0] -notlike 'Graphics preference*') { Click-Dialog 'CloseButton'; throw "Only the graphics preference may change, but the session shows: $($script:Lines)" }
         Shot 'Real-Session'; Approve; Wait-Text 'The settings are on. Start the game now.*'
     } { Start-Process $game -WindowStyle Hidden; Wait-Text 'The game is running.*'; Wait-Text 'The session ended' 25; Wait-Text 'Your own settings are back.' } { Remove-ItemProperty $graphics $game -ErrorAction SilentlyContinue }

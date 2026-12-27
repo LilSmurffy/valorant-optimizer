@@ -63,8 +63,16 @@ function Get-All([string]$Type, $Within = $script:Root) {
 function Find-Id([string]$Id, $Within = $script:Root) { $Within.FindFirst($script:Tree::Descendants, [Windows.Automation.PropertyCondition]::new($script:Ae::AutomationIdProperty, $Id)) }
 function Find-Name([string]$Name, [string]$Type) { foreach ($e in Get-All $Type) { if ($e.Cached.Name -like $Name) { return $e } } }
 # The same for something that has to be there. A slow PC may need a moment to draw it
-function Get-Id([string]$Id, $Within = $script:Root) { Wait-For { Find-Id $Id $Within } "'$Id'" }
-function Get-Named([string]$Name, [string]$Type) { Wait-For { Find-Name $Name $Type } "'$Name'" }
+function Get-Id([string]$Id, $Within = $script:Root) { Get-Sure { Find-Id $Id $Within } "'$Id'" }
+function Get-Named([string]$Name, [string]$Type) { Get-Sure { Find-Name $Name $Type } "'$Name'" }
+# Writes down what was not there at once, and for how long. The report shows it, so that something that is often missing does not stay unseen
+$script:Late = @()
+function Get-Sure([scriptblock]$Get, [string]$What) {
+    $first = try { & $Get } catch { $null }
+    if ($first) { return $first }
+    $clock = [Diagnostics.Stopwatch]::StartNew(); $found = Wait-For $Get $What
+    $script:Late += "$What after $($clock.ElapsedMilliseconds) ms"; $found
+}
 # For something that not every PC has. It gets a few seconds to appear, and then there is nothing
 function Find-Optional([string]$Name, [string]$Type) { try { Wait-For { Find-Name $Name $Type } "'$Name'" 4 } catch { Assert-Running } }
 function Get-Texts { @(foreach ($e in Get-All 'Text') { $e.Cached.Name }) }

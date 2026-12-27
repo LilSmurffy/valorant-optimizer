@@ -14,7 +14,9 @@ function Step([string]$Name, [scriptblock]$Do, [switch]$Always) {
     $script:Steps++; $clock = [Diagnostics.Stopwatch]::StartNew()
     try { & $Do; Assert-Running; "  pass  $Name ({0:0.0} s)" -f $clock.Elapsed.TotalSeconds } catch {
         if ((Test-Path $script:Dump) -and -not $script:App.HasExited) { [void]$script:App.WaitForExit(30000) }   # still writing the dump
-        $script:Failed++; "  FAIL  $Name`n        $($_.Exception.Message)`n        $(Get-Scene)"
+        # Where it happened, from the inside out, such as: Expand-Element (AppDriver.ps1:73) < <ScriptBlock> (Test-App.ps1:722)
+        $where = @("$($_.ScriptStackTrace)" -split "`r?`n" | Where-Object { $_ -match '^\w+ (.+?), .*[\\/]([^\\/]+\.ps1): \w+ (\d+)$' } | Select-Object -First 4 | ForEach-Object { [void]($_ -match '^\w+ (.+?), .*[\\/]([^\\/]+\.ps1): \w+ (\d+)$'); "$($Matches[1]) ($($Matches[2]):$($Matches[3]))" }) -join ' < '
+        $script:Failed++; "  FAIL  $Name`n        $($_.Exception.Message)`n        At: $where`n        $(Get-Scene)"
         if ($script:App.HasExited -and -not $script:Stopped) { $script:Crashed = $true; "        RemedyOs crashed, so the other steps were skipped. Exit code 0x{0:X8}." -f $script:App.ExitCode; Get-ChildItem $script:Data -Recurse -Filter *.log | ForEach-Object { Get-Content $_.FullName -Tail 25 } | ForEach-Object { "        $_" } }
         if (Test-Path $script:Dump) { "        RemedyOs crashed. Memory dump: $script:Dump, $((Get-Item $script:Dump).Length) bytes, written $((Get-Item $script:Dump).LastWriteTime.ToString('HH:mm:ss'))" }
         if (-not $script:App.HasExited) { Get-ChildItem $script:Data -Recurse -Filter *.log | ForEach-Object { Get-Content $_.FullName -Tail 60 } | Where-Object { $_ -match 'rror|xception' } | Select-Object -Last 4 | ForEach-Object { "        Log: $_" } }
@@ -84,6 +86,7 @@ function Complete-Test {
         $now = @(Get-State); $changed = @(Compare-Object ($script:Before -split "`n") $now | Where-Object SideIndicator -eq '=>' | ForEach-Object { "$($_.InputObject)".Trim() })
         Assert (($now -join "`n") -eq $script:Before) "Windows settings changed while the test ran, by RemedyOs or by another program: $($changed -join '; ')"
     }
+    if ($script:Late) { "        Not found at once: $($script:Late -join ', ')" }
     Remove-Item $script:Data -Recurse -Force -ErrorAction SilentlyContinue
     if ($script:Failed) { "`n$($script:Failed) step(s) failed."; exit 1 }
     "`nAll steps passed."
