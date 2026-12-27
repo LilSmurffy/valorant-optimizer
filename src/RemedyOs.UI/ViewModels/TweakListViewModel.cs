@@ -39,7 +39,7 @@ public sealed partial class TweakViewModel(TweakStatus status, Action selectionC
         Definition.DependsOn.Length > 0 ? $"Needs: {string.Join(", ", Definition.DependsOn.Select(nameOf))}" : null,
         Definition.ConflictsWith.Length > 0 ? $"Cannot be combined with: {string.Join(", ", Definition.ConflictsWith.Select(nameOf))}" : null,
         Definition.Windows.MinBuild > 19041 ? $"From Windows build {Definition.Windows.MinBuild}{(Definition.Windows.MaxBuild is { } last ? $" to {last}" : "")}" : null,
-        Definition.Tested switch { TestStatus.RealPc => "Applied and restored by RemedyOS on a real PC, in the sandbox and in simulated tests", TestStatus.Sandbox => "Applied and restored by RemedyOS in the sandbox and in simulated tests, not yet on a real PC", _ => "Tried in simulated tests only" },
+        Definition.Tested switch { TestStatus.RealPc => "Applied and restored by RemedyOS on a real PC, in the sandbox and in simulated tests", TestStatus.VirtualPc => "Applied and restored by RemedyOS on a virtual PC with a real Windows, in the sandbox and in simulated tests", TestStatus.Sandbox => "Applied and restored by RemedyOS in the sandbox and in simulated tests, not yet in a real Windows", _ => "Tried in simulated tests only" },
     }.OfType<string>());
 
     public Uri Reference => new(Definition.References[0]);

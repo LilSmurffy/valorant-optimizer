@@ -65,6 +65,8 @@ which of them you left open. On a narrow window the menu shows symbols only.
 What is in this PC, what is pending, the last changes with an Undo button, and live readings. "Not available" means that Windows does not
 provide the value. The processor temperature is always missing, because reading it needs a kernel driver, and RemedyOS installs none.
 
+![Home on a virtual PC](images/dashboard.png)
+
 ### App Center
 
 Finds, installs, updates and removes apps with **Windows Package Manager**, the package manager that Microsoft delivers with Windows as "App
@@ -126,6 +128,8 @@ reads. It explains what each of them does for you, and how to enter the setup of
 
 ### Smart Optimize
 
+![A profile and the facts about one tweak](images/optimize.png)
+
 | Profile | For |
 | --- | --- |
 | Balanced | Everyday use. Few changes |
@@ -146,6 +150,8 @@ an extra tick. All tweaks are in **Tweak Explorer**, and your own profiles in **
 ### Gaming Center
 
 RemedyOS never changes a game's files, memory or anti-cheat. The page has four tabs.
+
+![What a session switches on for one game](images/games.png)
 
 - **Library:** games of Steam, Epic Games, Riot, Battle.net, the EA app, Ubisoft Connect, the Xbox app, Minecraft and Roblox. **Play** opens the
   launcher of the game, as its own shortcut does. A game is missing, or RemedyOS "does not know which program file is the game"? Press
@@ -213,7 +219,7 @@ Compares this PC with itself, before and after a change:
 RemedyOS only says "better" or "worse" when a change is clearly larger than chance. These are synthetic tests. Only a real game shows what
 a real game does. How it works: [BENCHMARKS.md](BENCHMARKS.md). The snapshots in the picture are invented.
 
-![Two snapshots compared](images/benchmark.png)
+![Two invented snapshots compared](images/benchmark.png)
 
 ### System Diagnostics
 

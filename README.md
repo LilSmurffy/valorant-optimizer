@@ -117,7 +117,7 @@ Everything works, but changes happen in memory only, and the App Center installs
 | Windows 11, ARM64 | Tweaks and apps tested with real changes on virtual PCs of GitHub, never on a physical one |
 | Windows 10 version 2004 or newer, x64 | Should work, not tested |
 
-Not tried: AMD processors and graphics, Intel Arc, and desktop PCs. [Everything that was and was not tested](docs/TEST-RESULTS.md)
+Not tried: AMD Ryzen processors, AMD graphics, Intel Arc, and desktop PCs. [Everything that was and was not tested](docs/TEST-RESULTS.md)
 
 ## Do the tweaks make games faster?
 

@@ -13,6 +13,26 @@ $catalog = (Get-Content (Join-Path $script:Project 'src\RemedyOs.Optimization\ca
 $values = @($catalog | Where-Object { $_.PSObject.Properties['registry'] -and -not $_.perGame } | ForEach-Object { $t = $_; $t.registry | ForEach-Object { [pscustomobject]@{ Id = $t.id; Path = $_.path; Name = $_.name; Change = $_ } } })
 $power = @($catalog | Where-Object { $_.PSObject.Properties['power'] } | ForEach-Object { $t = $_; $t.power | ForEach-Object { [pscustomobject]@{ Id = $t.id; Change = $_ } } })
 
+function Get-Status { (Invoke-Cli $Cli @('status')).Tweaks }
+function Get-Fine($Value) { @($Value.value) + @(if ($Value.PSObject.Properties['accept']) { $Value.accept }) }
+# Some values are right already on these PCs, and then there is nothing to try. So they get another value first, as a PC with other habits has
+foreach ($id in @(Get-Status | Where-Object Condition -EQ 'AlreadySet' | ForEach-Object Id)) {
+    $registry = @($values | Where-Object { $_.Id -eq $id -and $_.Change.kind -eq 'DWord' }); $settings = @($power | Where-Object Id -EQ $id)
+    foreach ($v in $registry) {
+        $other = 0..9 | Where-Object { "$_" -notin (Get-Fine $v.Change) } | Select-Object -First 1; $key = "Registry::$($v.Path -replace '^HKLM', 'HKEY_LOCAL_MACHINE' -replace '^HKCU', 'HKEY_CURRENT_USER')"
+        if (-not (Test-Path $key)) { [void](New-Item $key -Force) }; Set-ItemProperty $key $v.Name $other -Type DWord
+    }
+    foreach ($p in $settings) {
+        $other = switch ($p.Change.setting) { '29f6c1db-86da-48c5-9fdb-f2b67b1f44da' { 36000 } '36687f9e-e3a5-4dbf-b1dc-15eb381c6863' { 50 } '36687f9e-e3a5-4dbf-b1dc-15eb381c6864' { 50 } default { 1 } }   # seconds, percent, a number from a list
+        cmd.exe /c "powercfg.exe /setacvalueindex scheme_current $($p.Change.subgroup) $($p.Change.setting) $other 2>nul"   # not every PC has every setting
+    }
+    if ($settings) { powercfg.exe /setactive scheme_current }
+    "  set to something else first: $id"
+}
+# RemedyOS works in a copy of the power plan. The plan of the user has to stay exactly as it was, also while tweaks are applied
+$plan = Get-ActivePlan; function Get-OwnPlan { (powercfg.exe /qh $script:plan) -join "`n" }; $own = Get-OwnPlan
+Assert ($own.Length -gt 1000) 'The power plan of this PC could not be read.'
+
 function Get-Everything {
     $all = [ordered]@{ 'active plan' = Get-ActivePlan; plans = (Get-Plans) -join ' ' }
     foreach ($v in $values) { $all["$($v.Path)\$($v.Name)"] = Read-Value $v.Path $v.Name }
@@ -38,14 +58,12 @@ function Test-Applied([string[]]$Ids) {
     if ($wrong) { throw "$($wrong.Count) of $checked values are wrong: $($wrong -join '; ')" }
     $checked
 }
-function Get-Status { (Invoke-Cli $Cli @('status')).Tweaks }
-
 $before = Get-Everything
 $status = @(Get-Status); $open = @($status | Where-Object Condition -EQ 'Available' | ForEach-Object Id | Where-Object { $_ -notlike '*@*' })
 "This PC: $((Get-CimInstance Win32_OperatingSystem).Caption) $([Environment]::OSVersion.Version), $($env:PROCESSOR_ARCHITECTURE). $($status.Count) tweaks: $(($status | Group-Object Condition | ForEach-Object { "$($_.Count) $($_.Name)" }) -join ', ')."
 "  applied here: $(($status | Where-Object Condition -EQ 'Available').Id -join ' ')"
 foreach ($s in $status | Where-Object Condition -EQ 'NotApplicable') { "  not here: $($s.Id): $($s.Reason)" }
-Assert ($open.Count -ge 20) "Only $($open.Count) tweaks can be tried here."
+Assert ($open.Count -ge 50) "Only $($open.Count) tweaks can be tried here."; Assert (-not ($status | Where-Object Condition -EQ 'AlreadySet')) "Still set already: $(($status | Where-Object Condition -EQ 'AlreadySet').Id -join ', ')"
 
 # Those that exclude each other need a round of their own
 $rounds = @(); $left = $open
@@ -60,11 +78,11 @@ foreach ($round in $rounds) {
         $done = @(Invoke-Cli $Cli @('apply', '--id', ($round -join ','), '--yes'))
         $bad = @($done | Where-Object { $_.Kind -notin 'Changed', 'AlreadyFine' }); Assert (-not $bad) "Not applied: $(($bad | ForEach-Object { "$($_.Id): $($_.Kind) $($_.Detail)" }) -join '; ')"
         $changed = Compare-Everything $before (Get-Everything)
-        "        $(Test-Applied $round) values are as the catalog says, $($changed.Count) of them different from before"
-        Assert ($changed.Count -gt 0) 'Nothing changed in Windows.'
+        "        $(Test-Applied $round) values are as the catalog says. Different from before: $($changed.Count) registry values, active plan and list of plans"
+        Assert ($changed.Count -gt 0) 'Nothing changed in Windows.'; Assert ((Get-OwnPlan) -eq $own) 'The own power plan of the user was changed.'
         $now = @(Get-Status | Where-Object { $_.Id -in $round -and $_.Condition -ne 'Applied' }); Assert (-not $now) "RemedyOS does not see them as applied: $($now.Id -join ', ')"
         [void](Invoke-Cli $Cli @('restore', '--all', '--yes'))
-        $left = Compare-Everything $before (Get-Everything); Assert (-not $left) "$($left.Count) values did not go back: $($left -join '; ')"
+        $left = Compare-Everything $before (Get-Everything); Assert (-not $left) "$($left.Count) values did not go back: $($left -join '; ')"; Assert ((Get-OwnPlan) -eq $own) 'The own power plan of the user is not as before.'
     }
 }
 Step 'One tweak goes back alone, and the others stay' {
@@ -92,6 +110,7 @@ Step 'RemedyOS is ended in the middle of a change, and the originals still come 
 }
 Step 'Every saved original can go back, and nothing is left applied' {
     [void](Invoke-Cli $Cli @('check')); Assert ($script:Code -eq 0) "The check of the backups ended with $($script:Code)."
+    Assert ((Get-OwnPlan) -eq $own) 'The own power plan of the user is not as before.'
     $applied = @(Get-Status | Where-Object { $_.Condition -in 'Applied', 'ChangedSince', 'Interrupted' }); Assert (-not $applied) "Still applied: $($applied.Id -join ', ')"
 }
 Complete-Test

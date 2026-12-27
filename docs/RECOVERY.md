@@ -108,6 +108,9 @@ RemedyOS says so before it does one of these.
 
 ## What was tried
 
-Single restores were tried on a real Windows with version 3, and none yet with version 4. Repair, import, "Restore everything" and going back to a snapshot were
-tried with automatic tests in memory only. Importing a power plan, Safe Mode and System Restore were **not** tried. See
-the [test results](TEST-RESULTS.md).
+On a real Windows, on virtual PCs that were thrown away afterwards: restoring one tweak, restoring all of them, and restoring after RemedyOS was
+ended in the middle of a change. Every value was compared with before. Restoring what an older version of RemedyOS or Valorant Optimizer
+had changed worked as well, after an update.
+
+Repairing a damaged record, importing a recovery file and going back to a snapshot were tried with automatic tests in memory only. Importing a power
+plan, Safe Mode and System Restore were **not** tried. See the [test results](TEST-RESULTS.md).

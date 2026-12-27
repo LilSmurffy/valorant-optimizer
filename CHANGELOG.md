@@ -41,7 +41,7 @@ middle of a change, installing, updating and removing apps, repairing Windows, a
 Known problems
 
 - **Not signed.** SmartScreen may warn. On PCs with Smart App Control switched on, Windows does not let RemedyOS start
-- Not tested: Windows 10, AMD processors and graphics, Intel Arc, desktop PCs, a physical ARM64 PC, and frame times of a real game
+- Not tested: Windows 10, AMD Ryzen processors, AMD graphics, Intel Arc, desktop PCs, a physical ARM64 PC, and frame times of a real game
 - Copies of the old install line for Valorant Optimizer (`get.ps1`) stop with an error, because the newest release is now RemedyOS.
   [What to do instead](docs/MIGRATION.md#the-install-line-that-is-already-out-there)
 - One crash in a window test of the first preview [has no explanation](docs/TEST-RESULTS.md#one-crash-without-an-explanation). It did not come back

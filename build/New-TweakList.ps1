@@ -8,7 +8,7 @@ $root = Split-Path $PSScriptRoot
 $tweaks = (Get-Content (Join-Path $root 'src\RemedyOs.Optimization\catalog.json') -Raw -Encoding utf8 | ConvertFrom-Json).tweaks
 $needs = @{ choicesNotProtected = 'a Windows without its driver that guards such choices (UCPD). With it, use Settings > Personalization > Taskbar'; intelHybrid = 'an Intel processor with P-cores and E-cores'; multipleGpus = 'two graphics chips'; notInsider = 'a Windows that is not an Insider version'; enterpriseEdition = 'Windows Enterprise or Education'; gpuScheduling = 'a graphics driver that supports it'; battery = 'a PC with a battery' }
 $classes = @{ Documented = 'A, documented'; Measured = 'B, measured'; Unmeasured = 'C, depends on the PC' }
-$tests = @{ RealPc = 'on a real PC, in the sandbox and simulated'; Sandbox = 'in the sandbox and simulated'; Simulated = 'simulated' }
+$tests = @{ RealPc = 'on a real PC, in the sandbox and simulated'; VirtualPc = 'on a virtual PC with a real Windows, in the sandbox and simulated'; Sandbox = 'in the sandbox and simulated'; Simulated = 'simulated' }
 $names = @{ BatterySaver = 'Battery Saver' }
 $text = @('# All tweaks', '', 'Made from the catalog in the app by `build\New-TweakList.ps1`. Do not edit it by hand.', '',
     "There are $($tweaks.Count). None of them makes a promise. Class **A** means that the maker documents what the setting does, which is no",

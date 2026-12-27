@@ -24,7 +24,7 @@ public enum Evidence
 }
 
 /// <summary>Where a tweak was really tried. Every one of them is applied and restored on a simulated Windows by the unit tests.</summary>
-public enum TestStatus { Simulated, Sandbox, RealPc }
+public enum TestStatus { Simulated, Sandbox, VirtualPc, RealPc }
 
 public enum RestartNeed { None, SignOut, Restart }
 
