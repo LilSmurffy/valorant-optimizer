@@ -71,7 +71,7 @@ jobs:
           $msi = (Get-Item artifacts/*-setup.msi).FullName; $cli = (Resolve-Path artifacts/app/remedyos-cli.exe).Path
           switch ($env:TEST) {
             'Tweaks' { ./tests/vm/Test-Tweaks.ps1 -Cli $cli }
-            'Apps' { ./tests/vm/Test-Apps.ps1 -Cli $cli }
+            'Apps' { ./tests/vm/Install-WinGet.ps1; ./tests/vm/Test-Apps.ps1 -Cli $cli }
             'Upgrade' { ./tests/vm/Test-Upgrade.ps1 -Msi $msi }
             'Repair' { ./tests/vm/Test-Repair.ps1 -Cli $cli }
             'SmartAppControl' { ./tests/vm/Test-SmartAppControl.ps1 -Msi $msi -App artifacts/app }

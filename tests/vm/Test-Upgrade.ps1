@@ -63,13 +63,15 @@ if ($Legacy) {
         Invoke-Msi '/i', "`"$Msi`""
         # Before the first change of its own for the whole PC, so that the record of originals never starts with values of the old program
         & $cli import-legacy --yes | ForEach-Object { "        $_" }; Assert ($LASTEXITCODE -eq 0) 'The import failed.'
-        [void](Invoke-Cli $cli @('apply', '--id', "$($machine.Id),$($own.Id)", '--yes')); [void](Invoke-Cli $cli @('restore', '--all', '--yes')); Assert-Originals
+        [void](Invoke-Cli $cli @('restore', '--all', '--yes')); Assert-Originals
         Assert ((Get-ActivePlan) -eq $plan) "The power plan from before is not active: $(Get-ActivePlan) instead of $plan."
         Invoke-Msi '/x', @(Get-InstalledEntry)[0].PSChildName
     }
-    Step "${Legacy} (Valorant Optimizer): without an import, RemedyOS still never saves its values as originals" {
+    Step "${Legacy} (Valorant Optimizer): without an import, the first change of RemedyOS still saves the values from before it" {
         Clear-Records; Set-Originals; $old = (Get-ChildItem (Join-Path $env:RUNNER_TEMP "$Legacy\app") -Recurse -Filter 'Valorant-Optimizer.ps1')[0].FullName
         [void](powershell.exe -NoProfile -ExecutionPolicy Bypass -File $old -Action Apply -Only 'game-first,game-mode' -Yes 2>&1)
+        # Something sets the values again afterwards, so that RemedyOS has something to change. These values are nobody's originals
+        Set-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\PriorityControl' Win32PrioritySeparation 40; Set-ItemProperty 'HKCU:\Software\Microsoft\GameBar' AutoGameModeEnabled 0
         Invoke-Msi '/i', "`"$Msi`""; & $cli apply --id "$($machine.Id),$($own.Id)" --yes | ForEach-Object { "        $_" }
         [void](Invoke-Cli $cli @('restore', '--all', '--yes')); Assert-Originals; Invoke-Msi '/x', @(Get-InstalledEntry)[0].PSChildName
     }

@@ -31,6 +31,8 @@ jobs:
         shell: powershell
         run: |
           $cli = (Get-ChildItem src/RemedyOs.CLI/bin/Release -Recurse -Filter remedyos-cli.exe | Select-Object -First 1).FullName
+          & $cli apps status   # what RemedyOS says about this PC as it is
+          ./tests/vm/Install-WinGet.ps1
           & $cli apps status
           & $cli apps validate --report catalog-report.json
           exit $LASTEXITCODE

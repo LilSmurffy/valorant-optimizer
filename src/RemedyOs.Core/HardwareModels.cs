@@ -110,6 +110,11 @@ public sealed record SystemContext(HardwareProfile Hardware, IReadOnlyList<Detec
 {
     /// <summary>False when an administrator window runs as a different account than the one signed in.</summary>
     public bool IsSignedInUser { get; init; } = true;
+    /// <summary>
+    /// The User Choice Protection Driver of Windows runs. It refuses some values, such as the one for widgets, from every program that is
+    /// not part of Windows, whatever its rights are. RemedyOs respects that and never touches the driver.
+    /// </summary>
+    public bool ProtectsChoices { get; init; }
     /// <summary>A company or school decides about its settings.</summary>
     public bool IsManaged { get; init; }
     public bool OnBattery { get; init; }

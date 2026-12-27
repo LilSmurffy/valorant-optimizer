@@ -192,7 +192,7 @@ public sealed class RemedyOsSystem
         var managed = Task.Run(ManagedPc.IsManaged);
         return new SystemContext(await hardware, await games)
         {
-            IsSignedInUser = await signedIn, IsManaged = await managed, AntivirusOn = await antivirus, UserAccountControlOn = Elevation.IsPromptOn, OnBattery = SystemMonitor.ReadBattery() is { PluggedIn: false },
+            IsSignedInUser = await signedIn, IsManaged = await managed, ProtectsChoices = ManagedPc.ProtectsChoices(), AntivirusOn = await antivirus, UserAccountControlOn = Elevation.IsPromptOn, OnBattery = SystemMonitor.ReadBattery() is { PluggedIn: false },
         };
     }
 }

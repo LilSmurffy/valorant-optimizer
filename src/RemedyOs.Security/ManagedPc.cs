@@ -22,6 +22,14 @@ public static class ManagedPc
         return false;
     }
 
+    /// <summary>Whether Windows guards the user's own choices with its driver. Only read, never changed.</summary>
+    public static bool ProtectsChoices()
+    {
+        const int disabled = 4;
+        using var driver = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Services\UCPD");
+        return driver?.GetValue("Start") is int start && start != disabled;
+    }
+
     internal static bool IsManager(string? provider) => !string.IsNullOrWhiteSpace(provider) && !provider.EndsWith(" Authority", StringComparison.OrdinalIgnoreCase) && !provider.Equals("WMI_Bridge_Server", StringComparison.OrdinalIgnoreCase);
 
     [DllImport("netapi32.dll", CharSet = CharSet.Unicode)] private static extern int NetGetJoinInformation(string? server, out nint name, out int status);

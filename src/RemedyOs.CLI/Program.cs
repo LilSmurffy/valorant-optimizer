@@ -287,7 +287,7 @@ public static partial class Program
         var plan = system.Engine.Plan(chosen, context);
         if (!parsed.GetValue(AsJson) && !PrintPlan(plan)) return Failed;
         if (plan.Problems.Count > 0) return Failed;
-        if (plan.Changes.Count == 0) return Ok;
+        if (plan.Changes.Count == 0) return parsed.GetValue(AsJson) ? Report(parsed, []) : Ok;
         if (!Confirm("\nApply?", yes)) { Console.WriteLine("Nothing was changed."); return Ok; }
         if (pointFirst) await RequireRestorePointAsync(system);
         return Report(parsed, await Coordinator(system).ApplyAsync(chosen, context));
@@ -299,7 +299,7 @@ public static partial class Program
         if (all == chosen.Length > 0) throw new InvalidOperationException("Use either --all, or --id, or --kind with --target.");
         if (!Confirm(all ? "Put all original settings back?" : $"Put back {string.Join(", ", chosen)}?", yes)) { Console.WriteLine("Nothing was changed."); return Ok; }
         var outcomes = await Coordinator(system).RestoreAsync(all ? null : chosen);
-        if (outcomes.Count == 0) { Console.WriteLine("There is nothing to restore."); return Ok; }
+        if (outcomes.Count == 0 && !parsed.GetValue(AsJson)) { Console.WriteLine("There is nothing to restore."); return Ok; }
         return Report(parsed, outcomes);
     }
 

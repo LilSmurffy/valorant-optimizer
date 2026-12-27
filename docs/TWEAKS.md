@@ -295,11 +295,12 @@ Older games that run in a window or borderless window use the same modern way to
 
 Removes the board with news and weather, and the processes behind it.
 
-- **How:** The policy AllowNewsAndInterests = 0. The board uses WebView2, so it brings several browser processes.
+- **How:** The policy AllowNewsAndInterests = 0. The board uses WebView2, so it brings several browser processes. Current versions of Windows 11 guard this value with a driver (UCPD) and take it only from their own Settings app.
 - **Expect:** Some memory and fewer processes, if you had widgets on.
 - **Downside:** No weather in the taskbar, no widgets.
 - **Evidence:** C, depends on the PC. Microsoft documents what the policy does. The saving depends on the PC and was not measured here.
 - **Risk:** Low · **Profiles:** Competitive, Battery Saver, Minimal · needs administrator rights · works after a restart · tested in the sandbox and simulated · from Windows build 22000
+- **Only for:** a Windows without its driver that guards such choices (UCPD). With it, use Settings > Personalization > Taskbar
 - **Source:** [learn.microsoft.com](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-newsandinterests)
 - **Id:** `no-widgets`
 

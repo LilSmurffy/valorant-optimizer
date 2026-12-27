@@ -309,6 +309,18 @@ public sealed class RespectTests
         Assert.All(catalog.Tweaks, t => Assert.Empty(t.Policies.Select(p => p.Address).Intersect(catalog.Tweaks.SelectMany(o => o.Registry.Where(r => !t.PerGame && !o.PerGame).Select(r => r.Address)))));
     }
 
+    [Fact]
+    public void Widgets_are_left_to_Windows_where_it_guards_them()
+    {
+        var widgets = Catalog.LoadBuiltIn().Tweaks.Single(t => t.Id == "no-widgets");
+        Assert.NotEqual(Fit.NotApplicable, Applicability.Decide(widgets, World.Laptop).Fit);
+        var guarded = Applicability.Decide(widgets, World.Laptop with { ProtectsChoices = true });
+        Assert.Equal(Fit.NotApplicable, guarded.Fit);
+        Assert.Contains("Settings > Personalization > Taskbar", guarded.Reason, StringComparison.Ordinal);
+        Assert.DoesNotContain(Catalog.LoadBuiltIn().Tweaks.SelectMany(t => t.Registry), r => r.Path.Contains("UCPD", StringComparison.OrdinalIgnoreCase));
+        Assert.NotNull(Security.ProtectedSettings.FindService("UCPD"));
+    }
+
     [Theory]
     [InlineData("""{ "path": "HKCU\\Software\\Something", "name": "X" }""")]
     public void Only_policies_count_as_policies(string rule)

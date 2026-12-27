@@ -89,7 +89,7 @@ public sealed partial class ServiceHandler : IItemHandler
     };
 
     /// <summary>Things people use every day and miss at once, but may switch off for good reasons, such as a PC without a printer.</summary>
-    internal static readonly IReadOnlySet<string> Daily = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "bthserv", "BTAGService", "BthAvctpSvc", "DeviceAssociationService", "Spooler", "PrintNotify" };
+    internal static readonly IReadOnlySet<string> Daily = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "bthserv", "BTAGService", "BthAvctpSvc", "Spooler", "PrintNotify" };
 
     /// <summary>Programs with which PC makers steer fans, performance modes and keyboard lights.</summary>
     internal static bool IsMakerControl(string text) => MakerControl().IsMatch(text);

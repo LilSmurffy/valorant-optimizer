@@ -20,12 +20,14 @@ gets administrator rights when you approve a change.
 
 **Which file?** `x64` for normal PCs. `arm64` is for Windows on ARM. It was only tried on a virtual PC, not on a real one.
 
-**The warning from Windows.** The programs are not signed yet, so Windows SmartScreen may say "Windows protected your PC".
-Do not click it away unseen. First compare the checksum of your download with its line in `SHA256SUMS.txt`:
+**Check the download first.** Compare it with its line in `SHA256SUMS.txt`, which is on the same release page. When the two are
+different, the download is damaged or not ours: delete it.
 
 ```powershell
 Get-FileHash .\RemedyOs-*
 ```
+
+If Windows warns about the file or does not let it start, read [When Windows blocks RemedyOS](#when-windows-blocks-remedyos).
 
 **Before you remove RemedyOs:** settings that you changed with it stay changed. To put them back, open **Backup & Recovery** and
 press Restore everything first. The saved originals stay on the PC either way, so you can install RemedyOs again later and
@@ -198,10 +200,47 @@ Add `--sandbox` to try a command in memory, and `--json` for output that scripts
 | A setting jumps back after each start | Tools of laptop makers often set their own power plan. Decide which of the two is in charge |
 | "Saved originals are damaged" | RemedyOs changes nothing until you repair the record: [how](RECOVERY.md#saved-originals-are-damaged) |
 | Windows does not start | [What to do without Windows](RECOVERY.md) |
-| RemedyOs does not start | It needs Windows 10 version 2004 or newer. Extract the whole ZIP, do not start the program inside it |
+| RemedyOS does not start, or Windows warns about it | [When Windows blocks RemedyOS](#when-windows-blocks-remedyos). It needs Windows 10 version 2004 or newer |
 | Windows never asks for administrator rights | User Account Control is off. RemedyOs works, but every program then has full rights. Better switch it on |
 | Valorant or its anti-cheat complains | RemedyOs does not touch Vanguard. Restore everything, restart, and check again |
 
+### When Windows blocks RemedyOS
+
+Windows trusts programs that carry the signature of a known publisher, or that many people have downloaded. As long as a version says
+"not signed" on its release page, it has neither. Several protections react to that, each in its own way. **Please leave all of them
+on, and do not add an exclusion for RemedyOS.** No tweak is worth that.
+
+| What you see | Who says it | What to do |
+| --- | --- | --- |
+| "This file isn't commonly downloaded" | The browser | Compare the checksum. If it is right, you can keep the file |
+| "Windows protected your PC" | SmartScreen | Compare the checksum. SmartScreen does not say that the file is harmful, only that it does not know it. **More info** shows who made it, and the decision is yours |
+| "Smart App Control blocked a part of this app", "An Application Control policy has blocked this file", or Setup stops with "Smart App Control is on" | Smart App Control | An unsigned version cannot run on this PC, and there is no way to allow a single program. Wait for a signed version. Switching Smart App Control off only for RemedyOS is a bad trade |
+| "Your organization used Device Guard" or "This app has been blocked by your system administrator" | A rule of your company or school | Ask whoever looks after the PC |
+| Windows Security names a **threat**, or a file disappears right after the download or while the ZIP is being unpacked | Microsoft Defender or another antivirus program | Do not open the file. See below |
+| "RemedyOS could not start. Files are missing from its folder" | RemedyOS itself | The ZIP was not unpacked completely, or something removed a file. Unpack all of it into a new folder, or use the installer |
+
+**If antivirus software names a threat:** delete the file. Then open an issue with the version, the name of the threat and the checksum,
+without the file. If the checksum matches the release page, Microsoft can check the file again: you can send it in at
+[microsoft.com/wdsi/filesubmission](https://www.microsoft.com/wdsi/filesubmission).
+
+**What exactly was blocked?** These two only read, and change nothing. The first says whether Smart App Control is on, the second lists
+the files it blocked last:
+
+```powershell
+(Get-MpComputerStatus).SmartAppControlState
+```
+
+```powershell
+Get-WinEvent -FilterHashtable @{ LogName = 'Microsoft-Windows-CodeIntegrity/Operational'; Id = 3033, 3077 } -MaxEvents 10 | Format-List TimeCreated, Message
+```
+
+**It starts and closes again, or shows no window?** Each start writes `%LOCALAPPDATA%\LilSmurffy\RemedyOs\Logs\startup.log`, one line
+for each step. The names of your account and your PC are taken out. When the file is not there at all, Windows stopped the program
+before its first line, and the table above applies.
+
+The origin that GitHub signs (`gh attestation verify`) proves that a file was built from this source code. It is no signature of a
+publisher, and Windows does not look at it.
+
 Still stuck? Open an issue on [GitHub](https://github.com/LilSmurffy/valorant-optimizer/issues) with your Windows version, the
-RemedyOs version, and the file that `remedyos-cli.exe report` writes. Read it first. Look through the log before you attach it: it can contain names
-of your folders and programs. Report security problems as [SECURITY.md](../SECURITY.md) says, not in an issue.
+RemedyOs version, and the file that `remedyos-cli.exe report` writes. Read it first. Look through the logs before you attach them: they can contain names
+of programs and folders. Report security problems as [SECURITY.md](../SECURITY.md) says, not in an issue.

@@ -25,7 +25,10 @@ if ($isSigned) {
 } else {
     Step 'Windows does not let the unsigned version start, and writes down why' {
         $is = Start-Portable; "        $is"; Assert ($is -ne 'starts') 'It starts. Then the documents and the check of the installer are out of date.'
-        $events = @(Get-WinEvent -FilterHashtable @{ LogName = 'Microsoft-Windows-CodeIntegrity/Operational'; Id = 3033, 3077 } -MaxEvents 5 -ErrorAction SilentlyContinue | Where-Object Message -like '*remedyos*'); Assert $events.Count 'There is no entry in the CodeIntegrity log, which the user guide mentions.'
+        # The same question as in the user guide
+        $all = @(Get-WinEvent -FilterHashtable @{ LogName = 'Microsoft-Windows-CodeIntegrity/Operational'; Id = 3033, 3077 } -MaxEvents 50 -ErrorAction SilentlyContinue)
+        $events = @($all | Where-Object { $_.Message -match 'remedyos' }); "        $($all.Count) entries, $($events.Count) about RemedyOS"; if ($events) { "        $($events[0].Id): $($events[0].Message -replace '\s+', ' ')" } elseif ($all) { "        $($all[0].Id): $($all[0].Message -replace '\s+', ' ')" }
+        Assert $events.Count 'There is no entry in the CodeIntegrity log, which the user guide mentions.'
     }
     Step 'The installer says so, and installs nothing' {
         Invoke-Msi @('/i', "`"$Msi`"") 1603; Assert (-not (Test-Path $target) -and -not (Get-InstalledEntry)) 'It installed something.'

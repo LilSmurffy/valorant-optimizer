@@ -36,7 +36,7 @@ public static class ProtectedSettings
     {
         ["WinDefend"] = "Microsoft Defender", ["WdNisSvc"] = "Microsoft Defender", ["WdNisDrv"] = "Microsoft Defender",
         ["WdFilter"] = "Microsoft Defender", ["WdBoot"] = "Microsoft Defender", ["Sense"] = "Microsoft Defender",
-        ["SecurityHealthService"] = "Windows Security", ["wscsvc"] = "Windows Security",
+        ["SecurityHealthService"] = "Windows Security", ["wscsvc"] = "Windows Security", ["UCPD"] = "Windows Security",
         ["mpssvc"] = "Windows Firewall", ["BFE"] = "Windows Firewall", ["mpsdrv"] = "Windows Firewall",
         ["wuauserv"] = "Windows Update", ["UsoSvc"] = "Windows Update", ["WaaSMedicSvc"] = "Windows Update", ["BITS"] = "Windows Update",
         ["TrustedInstaller"] = "Windows servicing", ["CryptSvc"] = "Windows servicing",
