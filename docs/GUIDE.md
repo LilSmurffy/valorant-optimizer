@@ -1,6 +1,6 @@
 # User guide
 
-What each page of RemedyOs does, and what to do when something does not work. Undoing has a guide of its own:
+What each page of RemedyOS does, and what to do when something does not work. Undoing has a guide of its own:
 [Undo and recover](RECOVERY.md). All tweaks with their risk and evidence are in [TWEAKS.md](TWEAKS.md).
 
 ## Install, update, remove
@@ -12,7 +12,7 @@ There are two versions with the same files.
 | Good for | Most people | Trying it, or a USB stick |
 | Where it goes | `Program Files`, which only administrators can change | Any folder you choose |
 | Start | From the Start menu | `RemedyOs.exe` in the folder |
-| Update | Run the newer installer. It replaces the old version | Close RemedyOs and extract the newer ZIP into an empty folder |
+| Update | Run the newer installer. It replaces the old version | Close RemedyOS and extract the newer ZIP into an empty folder |
 | Remove | Windows Settings > Apps > Installed apps | Delete the folder |
 
 The installer is the safer choice. The portable folder can be changed by every program you run, and one of its files
@@ -29,8 +29,8 @@ Get-FileHash .\RemedyOs-*
 
 If Windows warns about the file or does not let it start, read [When Windows blocks RemedyOS](#when-windows-blocks-remedyos).
 
-**Before you remove RemedyOs:** settings that you changed with it stay changed. To put them back, open **Backup & Recovery** and
-press Restore everything first. The saved originals stay on the PC either way, so you can install RemedyOs again later and
+**Before you remove RemedyOS:** settings that you changed with it stay changed. To put them back, open **Backup & Recovery** and
+press Restore everything first. The saved originals stay on the PC either way, so you can install RemedyOS again later and
 still go back. These are left behind:
 
 - `HKLM\SOFTWARE\RemedyOs` and `HKCU\Software\RemedyOs`: the saved originals. Keep them as long as anything is changed
@@ -41,13 +41,13 @@ Administrators can install without questions with `msiexec /i RemedyOs-<version>
 
 ## First steps
 
-1. Start RemedyOs normally, not as administrator. It changes nothing by itself.
+1. Start RemedyOS normally, not as administrator. It changes nothing by itself.
 2. Look at **System Health** and **Recommendations**. They list things that often bring more than any tweak, such as a
    screen that runs below its refresh rate.
 3. Open **Smart Optimize** and choose a profile. Only tweaks that fit your PC are selected. The Review button shows each value now
    and afterwards. Nothing changes before you confirm there.
 4. Windows asks for administrator rights only if a change needs them.
-5. RemedyOs reads every value back and tells you what worked. To undo, press Restore next to a tweak.
+5. RemedyOS reads every value back and tells you what worked. To undo, press Restore next to a tweak.
 
 To look around without any risk, start it with `RemedyOs.exe --sandbox`. Changes then happen in memory only.
 
@@ -60,7 +60,7 @@ The pictures show the sandbox mode, which changes nothing in Windows.
 ### Overview
 
 - **Dashboard:** live readings, and one line each for health, tweaks and backup. "Not available" means that Windows does not provide
-  the value. The processor temperature is always missing, because reading it needs a kernel driver, and RemedyOs installs none.
+  the value. The processor temperature is always missing, because reading it needs a kernel driver, and RemedyOS installs none.
 - **System Health:** protection, updates, drives, devices and crashes, one fact at a time. There is no score, because adding up unlike
   things would say nothing.
 - **Recommendations:** what suits the hardware that was found, and why. Hide what you do not want to see again.
@@ -93,12 +93,12 @@ an extra tick. All tweaks are in **Tweak Explorer**, and your own profiles in **
 - **Measure frames** in the menu: average, slowest frames and hitches of a running game, from Windows' own events. Needs
   administrator rights. It does not touch the game. All measurements stay in a list, so you can compare them.
 - **Your real VALORANT FPS:** from the game's own log files. Compare the same game mode only. You see it when VALORANT is on this PC.
-- A game is missing, or RemedyOs "does not know which program file is the game"? Press Add a game and choose its program.
+- A game is missing, or RemedyOS "does not know which program file is the game"? Press Add a game and choose its program.
 
 ### CPU & Memory, GPU & Graphics
 
 What the hardware and the power plan are really set to, which programs use the most, the page file, shader caches, and
-a guide to undervolting. RemedyOs never changes clocks, voltages, fans or temperature limits.
+a guide to undervolting. RemedyOS never changes clocks, voltages, fans or temperature limits.
 
 ### Power Management
 
@@ -142,7 +142,7 @@ Compares this PC with itself, before and after a change:
 2. Press **Take a snapshot**, with three rounds or more.
 3. Change one thing. Restart if it needs that. Take another snapshot.
 
-RemedyOs only says "better" or "worse" when a change is clearly larger than chance. These are synthetic tests. Only a real game shows what
+RemedyOS only says "better" or "worse" when a change is clearly larger than chance. These are synthetic tests. Only a real game shows what
 a real game does. How it works: [BENCHMARKS.md](BENCHMARKS.md). The snapshots in the picture are invented.
 
 ![Two snapshots compared](images/benchmark.png)
@@ -198,11 +198,11 @@ Add `--sandbox` to try a command in memory, and `--json` for output that scripts
 | A game or program behaves strangely after a change | Restore the last change. Change History shows what it was |
 | A tweak says "Changed since" | Windows, a driver or another tool set the value again. Apply it again, or restore it |
 | A setting jumps back after each start | Tools of laptop makers often set their own power plan. Decide which of the two is in charge |
-| "Saved originals are damaged" | RemedyOs changes nothing until you repair the record: [how](RECOVERY.md#saved-originals-are-damaged) |
+| "Saved originals are damaged" | RemedyOS changes nothing until you repair the record: [how](RECOVERY.md#saved-originals-are-damaged) |
 | Windows does not start | [What to do without Windows](RECOVERY.md) |
 | RemedyOS does not start, or Windows warns about it | [When Windows blocks RemedyOS](#when-windows-blocks-remedyos). It needs Windows 10 version 2004 or newer |
-| Windows never asks for administrator rights | User Account Control is off. RemedyOs works, but every program then has full rights. Better switch it on |
-| Valorant or its anti-cheat complains | RemedyOs does not touch Vanguard. Restore everything, restart, and check again |
+| Windows never asks for administrator rights | User Account Control is off. RemedyOS works, but every program then has full rights. Better switch it on |
+| Valorant or its anti-cheat complains | RemedyOS does not touch Vanguard. Restore everything, restart, and check again |
 
 ### When Windows blocks RemedyOS
 
@@ -242,5 +242,5 @@ The origin that GitHub signs (`gh attestation verify`) proves that a file was bu
 publisher, and Windows does not look at it.
 
 Still stuck? Open an issue on [GitHub](https://github.com/LilSmurffy/valorant-optimizer/issues) with your Windows version, the
-RemedyOs version, and the file that `remedyos-cli.exe report` writes. Read it first. Look through the logs before you attach them: they can contain names
+RemedyOS version, and the file that `remedyos-cli.exe report` writes. Read it first. Look through the logs before you attach them: they can contain names
 of programs and folders. Report security problems as [SECURITY.md](../SECURITY.md) says, not in an issue.

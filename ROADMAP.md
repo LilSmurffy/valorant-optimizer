@@ -1,6 +1,6 @@
 # Roadmap
 
-The state of RemedyOs against its project brief. Update this file with every change, so work can continue from here.
+The state of RemedyOS against its project brief. Update this file with every change, so work can continue from here.
 
 `[x]` works and was tested in the sandbox · `[~]` partly · `[ ]` not built. The app has no buttons for things that are not built.
 
@@ -112,7 +112,7 @@ change was made in the app, checked with Windows' own tools, undone in the app, 
 
 Exports of these settings before and after are the same, with one exception: Windows keeps an empty `NameServer` entry
 for IPv6 after DNS goes back to automatic. It means "automatic". Windows declined a restore point, because one from the
-last 24 hours was there, and RemedyOs said so.
+last 24 hours was there, and RemedyOS said so.
 
 The installer was tried for real on the same day, with the owner's approval and
 [tests/Test-Installer.ps1](tests/Test-Installer.ps1) `-Install`: install, start the app in the sandbox, repair, update to a
@@ -123,14 +123,14 @@ before. The pages of the installer were opened up to the last click before insta
 ## Limits
 
 - **No processor temperature.** Windows gives it only to kernel drivers. The usual ones are blocked by Memory
-  Integrity or by anti-cheat, so RemedyOs does not install one and says "not available".
+  Integrity or by anti-cheat, so RemedyOS does not install one and says "not available".
 - **Roblox** has no program path that stays the same, so it gets no graphics card preference. No FastFlags are offered,
   because Roblox accepts only a short list and nothing shows that those raise FPS.
-- **Shader cache size** can only be set in the graphics driver's own program. RemedyOs can empty the cache, not size it.
+- **Shader cache size** can only be set in the graphics driver's own program. RemedyOS can empty the cache, not size it.
 - **Microsoft Edge** is not removed. It has its own uninstaller where Microsoft offers one.
 - **Windows start times** are in a log that only administrators may read.
 - **Settings by policy for one account** are not offered, because normal accounts may not write there.
-- **Recovery files are not signed.** RemedyOs cannot tell whether someone edited one. It takes only settings it could change
+- **Recovery files are not signed.** RemedyOS cannot tell whether someone edited one. It takes only settings it could change
   itself, and shows them first.
 - **Portable version:** its folder can be changed by any program you run, and the helper that gets administrator rights is in it.
   Version 4 checks the helper before each use, which stops other people and foreign .NET code, but not a program that already runs as
@@ -140,14 +140,14 @@ before. The pages of the installer were opened up to the last click before insta
 
 ## Name
 
-The project was planned as WinPulse. It became **RemedyOs** on 25 December 2026, because about 15 GitHub projects are
+The project was planned as WinPulse. It became **RemedyOS** on 25 December 2026, because about 15 GitHub projects are
 called WinPulse and two of them are Windows optimizers. The branch `winpulse-v2` kept its name.
 
-RemedyOs on that day: no Windows tool with this name was found. A small project called "Remedy OS" (Android and home
+RemedyOS on that day: no Windows tool with this name was found. A small project called "Remedy OS" (Android and home
 concept) exists on GitHub, and "Remedy" is used by Remedy Entertainment and BMC. No trademark register was searched.
 
 ## Open decisions
 
 - **Code signing,** which needs a certificate in the owner's name.
-- **Old install line.** Copies of the old `get.ps1` break when RemedyOs becomes the *latest* release, see
+- **Old install line.** Copies of the old `get.ps1` break when RemedyOS becomes the *latest* release, see
   [docs/MIGRATION.md](docs/MIGRATION.md).

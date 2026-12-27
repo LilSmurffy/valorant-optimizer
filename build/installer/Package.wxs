@@ -1,7 +1,7 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
   <!-- UpgradeCode ties all versions together. Never change it -->
   <Package Name="RemedyOs" Manufacturer="LilSmurffy" Version="$(ProductNumber)" UpgradeCode="BB31A28E-55F4-47FB-AAEC-6D313C3A4BC1" Scope="perMachine" InstallerVersion="500">
-    <SummaryInformation Description="RemedyOs $(FullVersion)" />
+    <SummaryInformation Description="RemedyOS $(FullVersion)" />
     <MajorUpgrade Schedule="afterInstallInitialize" AllowSameVersionUpgrades="yes" DowngradeErrorMessage="!(loc.NewerInstalled)" />
     <MediaTemplate EmbedCab="yes" CompressionLevel="medium" />
 
@@ -29,7 +29,7 @@
 
     <Component Directory="INSTALLFOLDER">
       <File Source="$(AppFolder)\RemedyOs.exe" KeyPath="yes">
-        <Shortcut Id="StartMenu" Name="RemedyOs" Directory="ProgramMenuFolder" WorkingDirectory="INSTALLFOLDER" Icon="RemedyOs.ico" Advertise="yes" />
+        <Shortcut Id="StartMenu" Name="RemedyOS" Directory="ProgramMenuFolder" WorkingDirectory="INSTALLFOLDER" Icon="RemedyOs.ico" Advertise="yes" />
       </File>
     </Component>
     <Files Directory="INSTALLFOLDER" Include="$(AppFolder)\**"><Exclude Files="$(AppFolder)\RemedyOs.exe" /></Files>

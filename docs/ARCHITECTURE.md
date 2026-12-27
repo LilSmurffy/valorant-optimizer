@@ -1,6 +1,6 @@
 # Architecture
 
-How RemedyOs is built, and why. How to build it yourself is in [BUILDING.md](BUILDING.md).
+How RemedyOS is built, and why. How to build it yourself is in [BUILDING.md](BUILDING.md).
 
 ## The parts
 
@@ -44,7 +44,7 @@ prompt, for this one job.
 | Somebody hands the helper a command | It takes no commands. It takes tweak ids, which it looks up in its own built-in catalog, or a file with single changes |
 | The file is swapped after you approved it | The helper gets the SHA-256 of the file you approved, and refuses any other |
 | A tweak, profile, recovery file or registry edit touches security | The engine refuses protected areas itself: Defender, firewall, updates, Secure Boot, TPM, Memory Integrity, User Account Control, driver signatures, anti-cheat, Safe Mode, SmartScreen, and keys that can stop or replace programs |
-| A game or its anti-cheat sees RemedyOs as an attack | Other programs are asked only for their name, file, times and size, with a right that gives no access to their memory. Nothing is injected. The one thing that can be set is the efficiency mode of background programs you choose |
+| A game or its anti-cheat sees RemedyOS as an attack | Other programs are asked only for their name, file, times and size, with a right that gives no access to their memory. Nothing is injected. The one thing that can be set is the efficiency mode of background programs you choose |
 | Another person on this PC swaps the helper | Its folder and file are checked right before. If other accounts can write there, it does not start |
 | Files are swapped between the check and the start | They are held open until the helper is done |
 | .NET is told to load foreign code into the helper | The known variables for that are looked for, and the helper does not start |
@@ -52,10 +52,10 @@ prompt, for this one job.
 | The record of your account is edited to change the whole PC | Entries in it can only lead to settings of the account |
 
 **What remains.** The portable version lies in a folder that you can change, and so can every program you start. Such a
-program could replace RemedyOs as a whole and wait until you say "Yes" to Windows. No check inside a program can prevent
+program could replace RemedyOS as a whole and wait until you say "Yes" to Windows. No check inside a program can prevent
 that. Use the installer if you want to close this gap: only administrators can write to `Program Files`.
 
-RemedyOs does not use TrustedInstaller, does not take ownership of anything, and does not change permissions.
+RemedyOS does not use TrustedInstaller, does not take ownership of anything, and does not change permissions.
 
 ## Where things are kept
 
@@ -65,7 +65,7 @@ RemedyOs does not use TrustedInstaller, does not take ownership of anything, and
 | Preferences, own profiles, measurements, log | `%LOCALAPPDATA%\LilSmurffy\RemedyOs` |
 | Exports, snapshots, reports | `Documents\RemedyOs` |
 
-There is no service, no driver, no startup entry, no account and no tracking. RemedyOs uses the network only when you test a
+There is no service, no driver, no startup entry, no account and no tracking. RemedyOS uses the network only when you test a
 connection, compare DNS servers, or look for a new version.
 
 ## The interface
@@ -78,7 +78,7 @@ and screen readers, without a browser inside the program.
 - **Animations** take 120 to 220 ms. They are off when Windows' animation effects are off, or by a switch in the settings.
 - **Reading Windows** happens beside the interface. Lists only build the rows that are visible.
 - **Live readings** run only while a page shows them, and pause while the window is minimized.
-- **Charts** are drawn by RemedyOs itself, with a value under the pointer, arrow keys, and the same numbers as text.
+- **Charts** are drawn by RemedyOS itself, with a value under the pointer, arrow keys, and the same numbers as text.
 
 ## Tweaks
 
@@ -92,4 +92,4 @@ What was looked at and left out is in [TWEAK-CATALOG.md](TWEAK-CATALOG.md), and 
 ## Sandbox
 
 With `--sandbox`, the registry, power plans and everything that changes Windows are replaced by copies in memory. The rest of
-the program is the same. Most tests run this way, and it is why RemedyOs can be tried without any risk.
+the program is the same. Most tests run this way, and it is why RemedyOS can be tried without any risk.

@@ -40,7 +40,7 @@ Because of that, the script refuses to run in one, and asks a Windows service fo
 .\tests\ui\Test-Real.ps1 -ChangeThisPC -Startup "<startup app>" -Adapter "<adapter that is not connected>"
 ```
 
-`.\tests\Test-Installer.ps1 -Msi <file> -Install` really installs RemedyOs, starts it, repairs it, removes it, and checks
+`.\tests\Test-Installer.ps1 -Msi <file> -Install` really installs RemedyOS, starts it, repairs it, removes it, and checks
 that saved originals, preferences and startup entries are as before. GitHub does this on a PC that is thrown away
 afterwards. Add `-Newer <file>` with an installer of a higher version to test an update too.
 
@@ -60,7 +60,7 @@ Add `-Architecture arm64` for ARM64. It publishes nothing online.
   WiX 5 gets no more fixes from its makers since February 2026. Newer versions come with a maintenance fee agreement, so
   changing is the owner's decision. WiX only runs while building, and nothing of it runs on the PC of a user.
 - **Why not MSIX:** Windows installs an MSIX only with a trusted signature, and gives such apps a private copy of parts of
-  the registry. RemedyOs needs the real one.
+  the registry. RemedyOS needs the real one.
 - **Same input, same output:** the SDK, all packages and the GitHub actions are pinned, and the compiler is set to give the
   same result for the same source. The ZIP and the installer still differ from build to build, because they contain the time.
 - **Not signed.** Signing needs a certificate in the owner's name. Until then, checksums and GitHub's signed build origin
@@ -122,7 +122,7 @@ Publishing always needs the owner.
    build origin and creates a *draft* that only maintainers can see. Tick "Final version" only for a version without
    "alpha". It stops if the version was released before.
 3. Download the files of the draft into an empty folder, check them with `.\build\Test-Checksums.ps1 <folder>`, and
-   install and start RemedyOs once.
+   install and start RemedyOS once.
 4. Publish the draft by hand.
 
 Going back: delete a draft, or mark a published release as a pre-release, so that it is no longer the latest one. Never

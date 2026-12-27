@@ -1,6 +1,6 @@
 # Third-party notices
 
-RemedyOs itself is under the [MIT License](LICENSE). A release also contains the software below. The full licence
+RemedyOS itself is under the [MIT License](LICENSE). A release also contains the software below. The full licence
 texts are in the `licenses` folder of each release.
 
 | Software | Version | Licence |
@@ -8,7 +8,7 @@ texts are in the `licenses` folder of each release.
 | .NET runtime, System.Management, System.CodeDom, System.CommandLine, Microsoft.Extensions.DependencyInjection | 10.0 (System.CommandLine 2.0) | MIT |
 | CommunityToolkit.Mvvm | 8.4.2 | MIT |
 | Windows App SDK (WinUI 3, Base, Foundation, InteractiveExperiences) | 2.7.2 | Microsoft Software License Terms. Its files may be distributed with an application |
-| WebView2 SDK (comes with WinUI 3, RemedyOs does not use it) | 1.0.3719.77 | Microsoft, BSD style |
+| WebView2 SDK (comes with WinUI 3, RemedyOS does not use it) | 1.0.3719.77 | Microsoft, BSD style |
 
 Used for building and testing only, not part of a release: xunit.v3 (Apache-2.0), Windows SDK Build Tools (Microsoft).
 The installer is made with the WiX Toolset 5.0.2 (MS-RL). It contains WiX's standard pages and texts, but no program of it.
@@ -19,10 +19,10 @@ Please keep this in mind before adding code under the GPL or a similar licence.
 ## Projects that were studied
 
 These were read as technical references. **No code, text, data, pictures or layouts were copied from them**, and each setting
-in RemedyOs cites the original vendor documentation instead.
+in RemedyOS cites the original vendor documentation instead.
 
 The developers of ZOICWARE and AutoOS allowed the use of their public projects as references, on the condition that they are
-not copied one-to-one. Thank you! What was looked at, what RemedyOs does differently, and what it leaves out is written down in
+not copied one-to-one. Thank you! What was looked at, what RemedyOS does differently, and what it leaves out is written down in
 [docs/REFERENCE-AUDIT.md](docs/REFERENCE-AUDIT.md).
 
 | Project | Licence |
@@ -34,4 +34,4 @@ not copied one-to-one. Thank you! What was looked at, what RemedyOs does differe
 | [ChrisTitusTech/winutil](https://github.com/ChrisTitusTech/winutil), [Raphire/Win11Debloat](https://github.com/Raphire/Win11Debloat) | MIT |
 | [PresentMon](https://github.com/GameTechDev/PresentMon) | MIT |
 
-Windows, Valorant, Steam and all other product names belong to their owners. RemedyOs is not affiliated with them.
+Windows, Valorant, Steam and all other product names belong to their owners. RemedyOS is not affiliated with them.

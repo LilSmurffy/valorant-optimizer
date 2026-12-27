@@ -1,6 +1,6 @@
 # Research behind the tweaks
 
-What was looked at for RemedyOs 4, and what became of it. The settings that are in the app are explained one by one in
+What was looked at for RemedyOS 4, and what became of it. The settings that are in the app are explained one by one in
 [TWEAKS.md](TWEAKS.md). This page has the ones that are **not** in the app, with the reason.
 
 | | Count |
@@ -19,9 +19,9 @@ What was looked at for RemedyOs 4, and what became of it. The settings that are 
 | D | Without effect today, disproven, unsupported, or harmful. | never as a tweak |
 
 "No documentation found" means: not found in Microsoft's own documentation in December 2026. It does not prove that a
-setting does nothing. It means that RemedyOs could not explain honestly what it does, or promise that it can be undone.
+setting does nothing. It means that RemedyOS could not explain honestly what it does, or promise that it can be undone.
 
-**Detector** means that RemedyOs does not offer the setting, but the Bad Tweak Detector looks for it, because other tools set it.
+**Detector** means that RemedyOS does not offer the setting, but the Bad Tweak Detector looks for it, because other tools set it.
 
 ## Processor, timers and scheduling
 
@@ -39,12 +39,12 @@ setting does nothing. It means that RemedyOs could not explain honestly what it 
 | `PowerThrottlingOff` | full speed for everything | Takes away the [quality of service levels](https://learn.microsoft.com/en-us/windows/win32/procthread/quality-of-service) that keep background programs off the P-cores. | D, detector |
 | Maximum processor state below 100 % | cooler | Works, but often stays behind by accident and then costs a lot of speed. | detector |
 | Minimum processor state 100 % | no slow clock | More heat and less boost on laptops. With 5 % and awake P-cores together, a synthetic test on one laptop ran 5 to 16 % better. | D, detector |
-| Core parking off for every core | all cores ready | On some Ryzen X3D processors parking picks the right cores for a game. RemedyOs only keeps P-cores of Intel hybrids awake. | left out |
+| Core parking off for every core | all cores ready | On some Ryzen X3D processors parking picks the right cores for a game. RemedyOS only keeps P-cores of Intel hybrids awake. | left out |
 | Idle states off | no delay when waking up | The processor then never rests. Heat, noise, less boost. | D, detector |
 | `HIGH` or `REALTIME` priority for a game | more frames | Microsoft: use high [with care, realtime almost never](https://learn.microsoft.com/en-us/windows/win32/procthread/scheduling-priorities). It can block input and sound. | D, detector |
 | `csrss.exe` `PerfOptions` | faster input | No documentation found. Changes a critical part of Windows. | D, detector |
 | `ThreadDpcEnable` 0 | lower latency | Drivers' work then [runs at a higher level](https://learn.microsoft.com/en-us/windows-hardware/drivers/kernel/introduction-to-threaded-dpcs) and blocks more. | D, detector |
-| `FeatureSettingsOverride` 3 | speed without Spectre protection | Switches off a protection. RemedyOs never does that. | D, detector |
+| `FeatureSettingsOverride` 3 | speed without Spectre protection | Switches off a protection. RemedyOS never does that. | D, detector |
 | HPET switched off in Device Manager | even frame times | Windows uses the clock of the processor anyway. | D, detector |
 | `SvcHostSplitThresholdInKB` | fewer processes | Splitting services [is deliberate](https://learn.microsoft.com/en-us/windows/application-management/svchost-service-refactoring): one that crashes no longer takes others along. | D, detector |
 | Large numbers in `MouseDataQueueSize`, `KeyboardDataQueueSize` | faster input | The length of a queue, not a delay. Too small loses input. | D, detector |
@@ -67,7 +67,7 @@ setting does nothing. It means that RemedyOs could not explain honestly what it 
 | `EnablePrefetcher` 0 | less disk use | Programs start slower. | D, detector |
 | `NtfsDisableLastAccessUpdate` | fewer writes | Windows [manages this by itself](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/fsutil-behavior) on today's systems. | left out |
 | 8.3 names off | faster folders | Real for folders with very many files. Old installers can fail. | left out |
-| Storage Sense by policy | more space | Deletes files by itself. RemedyOs shows files before anything is deleted. | left out |
+| Storage Sense by policy | more space | Deletes files by itself. RemedyOS shows files before anything is deleted. | left out |
 | Memory compression off | less processor use | More swapping instead. No gain could be shown. | D |
 
 ## Network
@@ -87,7 +87,7 @@ setting does nothing. It means that RemedyOs could not explain honestly what it 
 | Candidate | What people expect | What was found | Decision |
 |---|---|---|---|
 | Game Bar removed by policy | more frames | The setting ["AllowGameDVR"](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-applicationmanagement) also takes away what people use. Switching off background recording is enough. | left out |
-| "Optimizations for windowed games" and variable refresh rate as two tweaks | two improvements | Both live in one value of the registry. RemedyOs has the documented half and keeps the other as it is. | merged |
+| "Optimizations for windowed games" and variable refresh rate as two tweaks | two improvements | Both live in one value of the registry. RemedyOS has the documented half and keeps the other as it is. | merged |
 | `OverlayTestMode` 5 | no flicker | Switches off a part of the picture path that saves power and delay. A last resort against faulty drivers. | detector |
 | Fullscreen optimizations off for every game | lower latency | Today's version is as fast as real fullscreen. It is a setting for one game with problems. | detector |
 | `TdrDelay`, `TdrLevel` | no driver crashes | Hides crashes and can freeze the screen. | detector |
@@ -101,7 +101,7 @@ setting does nothing. It means that RemedyOs could not explain honestly what it 
 | `TurnOffWindowsCopilot` | no Copilot | [Deprecated](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-windowsai), and only for the old sidebar. Copilot is an app now: remove it on the page Apps & Debloat. | D |
 | Policies in the part of the registry for one user | no Spotlight, no tips | Normal accounts may not write there, and some need Enterprise. The ordinary settings do the same. | left out |
 | Cloud notifications off | quiet | Breaks chat, mail and two-factor messages. | left out |
-| Clipboard history off | privacy | It stays on the PC. RemedyOs switches off the part that goes to the cloud. | left out |
+| Clipboard history off | privacy | It stays on the PC. RemedyOS switches off the part that goes to the cloud. | left out |
 | Find my device off | privacy | Helps when a laptop is stolen. "No location" says that it stops too. | left out |
 | More text on a blue screen (`DisplayParameters`) | easier diagnosis | Microsoft does not document the value. System Diagnostics already shows the same parameters from the Windows log. | left out |
 | Error reporting off | quiet | Takes away the reports that explain crashes. System Diagnostics uses them. | D, detector |

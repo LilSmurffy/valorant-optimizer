@@ -1,6 +1,6 @@
 # Measuring
 
-How RemedyOs measures, what the numbers mean, and what was really measured so far.
+How RemedyOS measures, what the numbers mean, and what was really measured so far.
 
 ## Before and after
 
@@ -49,9 +49,9 @@ only appears after 10,000 frames, because it would be a guess before that. It ne
 Checked against a test program that shows frames at a known pace: 94.1 FPS measured and 94.5 real, 1% low 25.0 and 24.9.
 It was **not** checked with a real game yet.
 
-## What was measured with RemedyOs
+## What was measured with RemedyOS
 
-**No gain in a real game was measured so far, so RemedyOs promises none.**
+**No gain in a real game was measured so far, so RemedyOS promises none.**
 
 | What | Result |
 | --- | --- |
@@ -62,7 +62,7 @@ It was **not** checked with a real game yet.
 How far runs of the same test lie apart: 4 to 8 % for one core on a quiet PC, about 20 % while a game runs, and 1 % for
 graphics.
 
-## RemedyOs itself
+## RemedyOS itself
 
 Packaged x64 build of 4.0.0-alpha.1 on 26 December 2026. GIGABYTE G6 KF, Core i7-13620H, 16 GB, Windows 11 26H2. A game was
 running and used about half of the processor, and the window was on an invisible desktop.

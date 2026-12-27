@@ -56,7 +56,7 @@ On 26 December the app crashed once in a window test, about four seconds after i
 time. Windows recorded an access violation below WinUI's layout. There is no memory dump of it, so the cause is **not known**.
 
 It did not come back in 274 fresh starts that open the same page, in more than 3,000 automatic page changes with memory cleaned up at
-random moments, or in the final round. The test PC also runs a tool that loads its own code into every program, RemedyOs included.
+random moments, or in the final round. The test PC also runs a tool that loads its own code into every program, RemedyOS included.
 Whether that had a part in it is not known either. The window tests now keep a memory dump of every crash.
 
 The search did find other things, and these are fixed:

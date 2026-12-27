@@ -36,6 +36,7 @@ foreach ($tag in $Older) {
     }
     Step "${tag}: the new version replaces it" {
         Invoke-Msi '/i', "`"$Msi`""; $entry = @(Get-InstalledEntry); Assert ($entry.Count -eq 1) "There are $($entry.Count) entries."
+        $link = @(Get-ChildItem ([Environment]::GetFolderPath('CommonPrograms')) -Filter 'RemedyOS.lnk').Name; Assert ($link -ceq 'RemedyOS.lnk') "The Start menu has '$link'."
         $version = (Get-Item (Join-Path $target 'RemedyOs.exe')).VersionInfo.ProductVersion; $should = (Split-Path $Msi -Leaf) -replace '^RemedyOs-|-win-.*$'; Assert ($version -eq $should) "The files say $version instead of $should."
         "        now $version"; Assert-Changed
     }

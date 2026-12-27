@@ -2,7 +2,7 @@
 
 How to get your own settings back, from the easy case to a PC that no longer starts.
 
-## What RemedyOs keeps
+## What RemedyOS keeps
 
 | What | Where | Made |
 | --- | --- | --- |
@@ -15,11 +15,11 @@ How to get your own settings back, from the easy case to a PC that no longer sta
 | **Restore point** | Windows | When you ask for it, on the page Backup & Recovery or in a review |
 
 The original of a setting is saved once and never overwritten. Since version 4, each record carries a checksum, so that damage is noticed. It is on the drive before the setting changes, so a power
-cut in between does not lose it. Uninstalling or deleting RemedyOs does not remove the originals.
+cut in between does not lose it. Uninstalling or deleting RemedyOS does not remove the originals.
 
 **Good habit:** choose **Backup & Recovery > Export** after bigger changes, and keep a copy on another drive.
 
-## RemedyOs still starts
+## RemedyOS still starts
 
 Open **Backup & Recovery**.
 
@@ -31,7 +31,7 @@ Open **Backup & Recovery**.
   This also takes back what Windows and other programs changed since then.
 - **Removed apps:** press Install again. That works while Windows still has the files. Otherwise use the Microsoft Store.
 
-The same on the command line, in a PowerShell window as administrator, in the folder of RemedyOs. After using the
+The same on the command line, in a PowerShell window as administrator, in the folder of RemedyOS. After using the
 installer, that is `cd "$env:ProgramFiles\RemedyOs"`:
 
 ```powershell
@@ -45,14 +45,14 @@ installer, that is `cd "$env:ProgramFiles\RemedyOs"`:
 
 ## "Saved originals are damaged"
 
-RemedyOs then changes nothing there, because it could mistake changed values for the originals. The page Backup & Recovery shows
+RemedyOS then changes nothing there, because it could mistake changed values for the originals. The page Backup & Recovery shows
 **Repair**, and `.\remedyos-cli.exe repair` does the same:
 
 1. The damaged record is kept under another name, `State.damaged-<time>`.
-2. RemedyOs goes back to the copy from before the last change.
+2. RemedyOS goes back to the copy from before the last change.
 3. If that copy is damaged too, it asks before it starts an empty record. Import a recovery file afterwards.
 
-A repair changes no setting of Windows. A record of a *newer* RemedyOs is not damaged and is never "repaired": use the
+A repair changes no setting of Windows. A record of a *newer* RemedyOS is not damaged and is never "repaired": use the
 newer version.
 
 ## The record is gone
@@ -63,12 +63,12 @@ For example after cleaning tools or a new user account. If you have a recovery f
 - On the command line: `.\remedyos-cli.exe import-recovery --file <file>`
 
 Choose the `.json` file. Backups of Valorant Optimizer work too. You see the list first. Importing changes no setting: it
-gives RemedyOs its memory back, and then you can restore. It never replaces an original that RemedyOs still has.
+gives RemedyOS its memory back, and then you can restore. It never replaces an original that RemedyOS still has.
 
-Only use files that you saved yourself. RemedyOs treats each file as untrusted: it takes only settings that it can change
+Only use files that you saved yourself. RemedyOS treats each file as untrusted: it takes only settings that it can change
 itself, never protected ones, and says how many it left out.
 
-## Without RemedyOs
+## Without RemedyOS
 
 An export writes up to three files. The two `.reg` files work on any Windows:
 
@@ -80,7 +80,7 @@ An export writes up to three files. The two `.reg` files work on any Windows:
 4. Restart Windows.
 
 Your power plan: `powercfg /import <full path of the .pow file>`, then choose it in the Control Panel under Power Options.
-RemedyOs never edits your own plan. It works on a copy, so choosing your own plan again is enough.
+RemedyOS never edits your own plan. It works on a copy, so choosing your own plan again is enough.
 
 ## Windows starts, but not properly
 
@@ -92,10 +92,10 @@ RemedyOs never edits your own plan. It works on a copy, so choosing your own pla
 ## Windows does not start
 
 1. Switch the PC off during startup three times in a row. Windows then opens its recovery environment.
-2. Choose Troubleshoot > Advanced options > **System Restore** and a point from before the change. This is why RemedyOs
+2. Choose Troubleshoot > Advanced options > **System Restore** and a point from before the change. This is why RemedyOS
    offers a restore point for risky changes.
 
-System Restore takes back services, tasks and registry values, also those RemedyOs did not change. It leaves your files
+System Restore takes back services, tasks and registry values, also those RemedyOS did not change. It leaves your files
 alone.
 
 ## What cannot be undone
@@ -104,7 +104,7 @@ alone.
 - Data of a removed app, and removed apps that Windows no longer has files for
 - The snapshots of Recall, if you switch Recall off for good
 
-RemedyOs says so before it does one of these.
+RemedyOS says so before it does one of these.
 
 ## What was tried
 

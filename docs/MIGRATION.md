@@ -1,6 +1,6 @@
 # Migration
 
-## From RemedyOs 3 to 4
+## From RemedyOS 3 to 4
 
 Install version 4 over version 3, or extract the portable ZIP into a new folder. Nothing has to be exported first.
 
@@ -19,7 +19,7 @@ restore those first.
 Tested: unit tests with records and profiles of version 3, and `check` on a PC with 7 originals that 3.0.0-alpha.1 had really
 saved. **Not tested:** installing version 4 over an installed version 3.
 
-## From Valorant Optimizer to RemedyOs
+## From Valorant Optimizer to RemedyOS
 
 The rest of this page is about the change from Valorant Optimizer, which came with version 3.
 
@@ -28,10 +28,10 @@ The rest of this page is about the change from Valorant Optimizer, which came wi
 | Item | Decision |
 | --- | --- |
 | `legacy/valorant-optimizer` branch | Exact copy of `main` at `v2.1.0`. Never changed |
-| `winpulse-v2` branch | RemedyOs development until it was merged into `main` on 26 December 2026 |
+| `winpulse-v2` branch | RemedyOS development until it was merged into `main` on 26 December 2026 |
 | `main` | Changes only through a reviewed pull request |
 | Tags and releases | `v1.0.0`, `v2.0.0`, `v2.1.0` and the 2.1.0 release stay as they are |
-| Version | RemedyOs starts at **3.0.0**. `v2.0.0` already exists, and a lower number than 2.1.0 would look like a downgrade |
+| Version | RemedyOS starts at **3.0.0**. `v2.0.0` already exists, and a lower number than 2.1.0 would look like a downgrade |
 | PowerShell version | Moved to `legacy/` with its history. Its tests still run in CI |
 
 Not done without the owner's approval: merging anything to `main`, renaming the repository, publishing a release.
@@ -42,19 +42,19 @@ Old instructions run `get.ps1` from `main`, which downloads `Valorant-Optimizer.
 release. Two things follow:
 
 1. Pre-releases change nothing, because GitHub does not count them as the latest release.
-   When RemedyOs 3.0.0 becomes the latest release, copies of the old `get.ps1` would get a 404. Either attach
+   When RemedyOS 3.0.0 becomes the latest release, copies of the old `get.ps1` would get a 404. Either attach
    `Valorant-Optimizer.zip` (2.1.0) to the release as well, or accept the error message.
-2. After the merge, `get.ps1` only prints where to download RemedyOs. It downloads and runs nothing.
+2. After the merge, `get.ps1` only prints where to download RemedyOS. It downloads and runs nothing.
 
 ### A PC that already uses Valorant Optimizer
 
 Its saved originals are the only record of how Windows was set up, so these rules hold:
 
-- RemedyOs **never writes to or deletes** `HKLM\SOFTWARE\ValorantOptimizer`.
-- The first time RemedyOs changes a machine-wide setting, it imports those originals **first**. Otherwise it
+- RemedyOS **never writes to or deletes** `HKLM\SOFTWARE\ValorantOptimizer`.
+- The first time RemedyOS changes a machine-wide setting, it imports those originals **first**. Otherwise it
   would mistake already-tweaked values for the originals.
-- An original that RemedyOs already holds is never replaced by an import.
-- Importing changes no Windows setting. It only fills RemedyOs's own state.
+- An original that RemedyOS already holds is never replaced by an import.
+- Importing changes no Windows setting. It only fills RemedyOS's own state.
 - The old "Valorant Optimizer" power plan is adopted, not duplicated. Restoring returns to the plan that was
   active before Valorant Optimizer, then removes the copy.
 

@@ -74,7 +74,7 @@ jobs:
             'Apps' { ./tests/vm/Install-WinGet.ps1; ./tests/vm/Test-Apps.ps1 -Cli $cli }
             'Upgrade' { ./tests/vm/Test-Upgrade.ps1 -Msi $msi }
             'Repair' { ./tests/vm/Test-Repair.ps1 -Cli $cli }
-            'Window' { ./tests/ui/Run-Tests.ps1 -Exe (Resolve-Path artifacts/app/RemedyOs.exe).Path -AtOnce 2 -Seconds 500 -Screenshots (New-Item -ItemType Directory pictures).FullName }   # in the sandbox, but on a PC that never saw RemedyOS
+            'Window' { ./tests/vm/Set-Screen.ps1; ./tests/ui/Run-Tests.ps1 -Exe (Resolve-Path artifacts/app/RemedyOs.exe).Path -AtOnce 2 -Seconds 500 -Screenshots (New-Item -ItemType Directory pictures).FullName }   # in the sandbox, but on a PC that never saw RemedyOS
             'SmartAppControl' { ./tests/vm/Test-SmartAppControl.ps1 -Msi $msi -App artifacts/app }
           }
           exit $LASTEXITCODE

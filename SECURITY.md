@@ -5,7 +5,7 @@
 Please do not open a public issue. Use **Security > Report a vulnerability** on the GitHub page of this project. Only
 the newest version gets fixes.
 
-## What RemedyOs protects
+## What RemedyOS protects
 
 - **Protected areas.** Every registry write goes through one check. It refuses Defender, the firewall, Windows Update,
   SmartScreen, Secure Boot, TPM, Memory Integrity and Core Isolation, processor security fixes and protection against
@@ -18,15 +18,15 @@ the newest version gets fixes.
   SHA-256 is part of the approved command, so it cannot be swapped afterwards, and the helper checks every entry against
   the protected areas again. Recovery files and power plans are tied to your approval in the same way. It runs no scripts
   and no command text, and loads Windows' own libraries only from the System32 folder.
-- **Games.** Frame times come from events Windows writes anyway. RemedyOs does not open a game's process.
+- **Games.** Frame times come from events Windows writes anyway. RemedyOS does not open a game's process.
 - **Saved originals.** Machine-wide originals are stored in `HKLM\SOFTWARE\RemedyOs`, where only administrators can
   write. Originals of your account are in `HKCU\Software\RemedyOs`, where any of your programs can write. That record can
-  therefore only lead to changes in your account: if it names anything machine-wide, RemedyOs calls it damaged and uses
+  therefore only lead to changes in your account: if it names anything machine-wide, RemedyOS calls it damaged and uses
   none of it. A record that is damaged, incomplete or gone stops all changes until you decide.
 - **Files from outside** are treated as untrusted: recovery files, snapshots, profiles, `.reg` files and old backups. Only
-  settings that RemedyOs can change itself are taken, each is checked against the protected areas, and you see the list
+  settings that RemedyOS can change itself are taken, each is checked against the protected areas, and you see the list
   first. The commands in exported files contain only plain names, so an edited name cannot become a command.
-- **Almost no network.** There is no telemetry and no download code. RemedyOs connects only for a delay test or a
+- **Almost no network.** There is no telemetry and no download code. RemedyOS connects only for a delay test or a
   comparison of DNS servers that you start, and for the update check, which asks GitHub for the newest version number. The check at the start is off unless
   you switch it on. Links open in your browser.
 - **Releases** have SHA-256 checksums and a signed statement of where they were built. The installer only copies files and
@@ -41,6 +41,6 @@ the newest version gets fixes.
 
 - The portable version lies in a folder that your other programs can change. Someone who already runs code on your PC
   could replace the helper before you approve the administrator prompt. Use the installer if this matters to you: it puts
-  RemedyOs in `Program Files`, where only administrators can write.
+  RemedyOS in `Program Files`, where only administrators can write.
 - The programs are not code-signed yet, so Windows SmartScreen may warn about them.
-- When User Account Control is off, every program has full rights, RemedyOs too. The dashboard tells you.
+- When User Account Control is off, every program has full rights, RemedyOS too. The dashboard tells you.
