@@ -40,6 +40,8 @@ public sealed partial class MainWindow : Window
             FitToScreen();
             if (Navigation.DisplayMode == NavigationViewDisplayMode.Expanded && !_settings.IsMenuOpen) Navigation.IsPaneOpen = false;
             _isReady = true;
+            Program.Log.Done();
+            if (Program.Log.StoppedAfter is { } step) _state.Notify(NoticeKind.Warning, "The last start did not finish", $"It came as far as: {step}. If this happens again, the start-up log can tell why. You find it in Settings, under Open the log folder.");
         };
         _state.Noticed += ShowNotice;
 
@@ -54,7 +56,7 @@ public sealed partial class MainWindow : Window
             // - WinUI takes its objects apart while .NET still releases some of them on another thread, and crashes
             // - Environment.Exit stops all other threads first. WinUI's library then waits forever for something that never comes, and
             //   the program stays in memory until the user signs out. Not even Task Manager can end it, because it counts as ending already
-            TerminateProcess(-1, 0);
+            Program.End(0);
         };
         AppWindow.Closing += OnClosing;
 
@@ -65,9 +67,6 @@ public sealed partial class MainWindow : Window
     }
 
     private bool _isAsking;
-
-    /// <param name="process">-1 is this program.</param>
-    [DllImport("kernel32.dll")] private static extern bool TerminateProcess(nint process, uint exitCode);
 
     /// <summary>A running installer must not lose its queue without a word, and a game session has to put its settings back before the window goes away.</summary>
     private void OnClosing(AppWindow sender, AppWindowClosingEventArgs e)

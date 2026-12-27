@@ -1,5 +1,6 @@
 using System.Text.Json;
 using RemedyOs.Benchmark;
+using RemedyOs.Core;
 using RemedyOs.Diagnostics;
 
 namespace RemedyOs.Tests;
@@ -141,8 +142,8 @@ public sealed class LabTests : IDisposable
     public void A_report_names_neither_the_account_nor_the_PC()
     {
         const string text = @"C:\Users\Jo.Doe\x.exe, JO.DOE, Jo.Does, on LAPTOP, RTX 4060 Laptop GPU, C:\USERS\JO.DOE\y";
-        Assert.Equal(@"%USERPROFILE%\x.exe, (account), Jo.Does, on (this PC), RTX 4060 Laptop GPU, %USERPROFILE%\y", Troubles.Clean(text, @"C:\Users\Jo.Doe", "Jo.Doe", "LAPTOP"));
-        Assert.Equal("My PC", Troubles.Clean("My PC", "", "PC", "PC"));
+        Assert.Equal(@"%USERPROFILE%\x.exe, (account), Jo.Does, on (this PC), RTX 4060 Laptop GPU, %USERPROFILE%\y", PrivateText.Clean(text, @"C:\Users\Jo.Doe", "Jo.Doe", "LAPTOP"));
+        Assert.Equal("My PC", PrivateText.Clean("My PC", "", "PC", "PC"));
     }
 
     [Fact]

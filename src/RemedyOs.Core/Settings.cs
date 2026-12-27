@@ -122,7 +122,7 @@ public sealed class FileLog(string folder)
                 Directory.CreateDirectory(Folder);
                 var file = Path.Combine(Folder, "remedyos.log");
                 if (File.Exists(file) && new FileInfo(file).Length > MaxBytes) File.Move(file, file + ".old", overwrite: true);
-                File.AppendAllText(file, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {message}{Environment.NewLine}");
+                File.AppendAllText(file, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {PrivateText.Clean(message)}{Environment.NewLine}");
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* a log must never break the app */ }
         }

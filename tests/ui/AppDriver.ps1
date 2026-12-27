@@ -18,6 +18,10 @@ public static class WindowShot {
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr SendMessage(IntPtr w, uint message, IntPtr wide, string text);
   [DllImport("user32.dll")] static extern bool PostMessage(IntPtr w, uint message, IntPtr wide, IntPtr text);
   public static void Type(IntPtr edit, string text) { SendMessage(edit, 0x000C, IntPtr.Zero, text); }
+  // What a message window of Windows says. Its text does not answer UI Automation on such a desktop either
+  [DllImport("user32.dll")] static extern IntPtr GetDlgItem(IntPtr w, int id);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "SendMessageW")] static extern IntPtr ReadMessage(IntPtr w, uint message, IntPtr size, System.Text.StringBuilder text);
+  public static string MessageOf(IntPtr box) { var text = new System.Text.StringBuilder(4000); ReadMessage(GetDlgItem(box, 0xFFFF), 0x000D, (IntPtr)text.Capacity, text); return text.ToString(); }
   // The command that a press of the button sends. A real press only works in the active window
   public static void Press(IntPtr dialog, int id, IntPtr button) { PostMessage(dialog, 0x0111, (IntPtr)id, button); }
   [DllImport("kernel32.dll")] static extern IntPtr OpenThread(uint access, bool inherit, int id);

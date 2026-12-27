@@ -18,14 +18,11 @@ public partial class App : Application
     public App()
     {
         InitializeComponent();
-        var sandbox = Environment.GetCommandLineArgs().Contains("--sandbox", StringComparer.OrdinalIgnoreCase);
-        // The sandbox keeps its own preferences and log, so trying things out leaves the real ones alone
-        var folder = SettingsStore.FolderFor(sandbox);
-        var store = new SettingsStore(folder);
-        var settings = store.Load();
+        Program.Log.Step("look of the app loaded");
+        var (sandbox, folder, settings) = (Program.IsSandbox, Program.Folder, Program.Settings);
         var helper = Path.Combine(AppContext.BaseDirectory, "remedyos-cli.exe");
         _services = new ServiceCollection()
-            .AddSingleton(store).AddSingleton(settings)
+            .AddSingleton(Program.Store).AddSingleton(settings)
             .AddSingleton(new FileLog(Path.Combine(folder, "Logs")) { Enabled = settings.LoggingEnabled })
             .AddSingleton(new RemedyOsSystem(sandbox))
             .AddSingleton(s => new ChangeCoordinator(s.GetRequiredService<RemedyOsSystem>(), helper))
@@ -44,6 +41,8 @@ public partial class App : Application
 
         UnhandledException += (_, e) =>
         {
+            if (Window is null) Program.Fail(e.Exception);   // nothing else could show it, and the program would stay without a window
+            Program.Log.Step($"error: {PrivateText.Clean(e.Message)}");
             Get<FileLog>().Write($"Unexpected error: {e.Exception}");
             e.Handled = true;
             Get<AppState>().Notify(NoticeKind.Error, "Something went wrong", e.Message);
@@ -54,7 +53,9 @@ public partial class App : Application
     {
         Get<FileLog>().Write($"{ProductInfo.DisplayName} {ProductInfo.Version} started{(Get<RemedyOsSystem>().IsSandbox ? " in sandbox mode" : "")}.");
         Look.ApplyAccent(Get<AppSettings>().Accent);
+        Program.Log.Step("parts of the app ready");
         Window = new MainWindow();
+        Program.Log.Step("window made");
         Window.Activate();
     }
 }

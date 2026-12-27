@@ -122,19 +122,6 @@ public static class Troubles
         var set = audit.Where(t => t.Condition is TweakCondition.Applied or TweakCondition.ChangedSince).ToList();
         if (set.Count == 0) text.Append("Nothing.\r\n");
         foreach (var t in set) text.Append(CultureInfo.InvariantCulture, $"{t.Tweak.Name}{(t.Condition == TweakCondition.ChangedSince ? " (changed by something else since)" : "")}\r\n");
-        return Clean(text.ToString(), Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), Environment.UserName, Environment.MachineName);
+        return PrivateText.Clean(text.ToString());
     }
-
-    /// <summary>Takes the names of the account and the PC out of paths and texts.</summary>
-    internal static string Clean(string text, string profile, string user, string machine)
-    {
-        if (profile.Length > 3) text = text.Replace(profile, "%USERPROFILE%", StringComparison.OrdinalIgnoreCase);
-        text = Hide(text, user, "(account)", RegexOptions.IgnoreCase);
-        // Windows writes the name of the PC in capitals. "LAPTOP" is a name, "Laptop" in the name of a graphics card is not
-        return Hide(text, machine, "(this PC)", RegexOptions.None);
-    }
-
-    /// <summary>Only whole words. A very short name, such as "PC", is part of too many other things.</summary>
-    private static string Hide(string text, string name, string sign, RegexOptions options) =>
-        name.Length < 3 ? text : Regex.Replace(text, $@"(?<![\p{{L}}\p{{N}}]){Regex.Escape(name)}(?![\p{{L}}\p{{N}}])", sign, options | RegexOptions.CultureInvariant);
 }
