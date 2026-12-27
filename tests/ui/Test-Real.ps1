@@ -79,7 +79,7 @@ try {
     if ($RestorePoint) {
         Step 'Restore point' {
             function Read-Newest { (Get-CimInstance -Namespace root/default -ClassName SystemRestore | Sort-Object SequenceNumber | Select-Object -Last 1).SequenceNumber }
-            $number = Read-Newest; Open-Page 'Recovery'; Wait-Text 'Windows restore points'; Invoke-Element (Find-Id 'MakeRestorePoint')
+            $number = Read-Newest; Open-Page 'Recovery'; Wait-Text 'Windows restore points'; Invoke-Element (Get-Id 'MakeRestorePoint')
             $answer = Wait-For { Get-Texts | Where-Object { $_ -match '^(Windows made|Not available in the sandbox|Windows refused|System protection is off)' } | Select-Object -First 1 } 'an answer' 150
             $made = (Read-Newest) -gt $number; $script:Answer = "$answer Newest number: $number -> $(Read-Newest)."
             Assert ($made -eq ($answer -like 'Windows made a restore point*')) "RemedyOs says '$answer', which is not true."; Shot 'Real-RestorePoint'
@@ -87,10 +87,10 @@ try {
         "        $($script:Answer)"
     }
     Test-Change 'Registry: a new key and value' { Read-Value 'HKCU:\Software\RemedyOsTest' 'Test'; "key: $(Test-Path HKCU:\Software\RemedyOsTest)"; "service: $(Read-Outside 'Software\RemedyOsTest' 'Test')" } 'Hello; key: True; service: Hello' {
-        function Go([string]$Path) { Set-Text (Find-Id 'RegPath') $Path; Invoke-Element (Find-Id 'RegGo'); [void](Wait-For { (Get-Value (Find-Id 'RegPath')) -eq $Path -and (Get-TextOf 'RegNote') -match 'key|value' } "the key $Path") }
+        function Go([string]$Path) { Set-Text (Wait-For { Find-Id 'RegPath' } 'RegPath') $Path; Invoke-Element (Get-Id 'RegGo'); [void](Wait-For { (Get-Value (Get-Id 'RegPath')) -eq $Path -and (Get-TextOf 'RegNote') -match 'key|value' } "the key $Path") }
         Open-Page 'Registry'; [void](Wait-For { Find-Id 'RegPath' } 'the page'); Go 'HKCU\Software'
-        Open-Dialog (Find-Id 'RegNewKey'); Set-Text (Find-Id 'RegKeyName') 'RemedyOsTest'; Click-Dialog 'PrimaryButton'; [void](Wait-For { Find-Name 'Make this key?' } 'the review'); Click-Dialog 'PrimaryButton'; Wait-Text 'Made 1 change'
-        Go 'HKCU\Software\RemedyOsTest'; Open-Dialog (Find-Id 'RegNewValue'); Set-Text (Find-Id 'RegValueName') 'Test'; Set-Text (Find-Id 'RegValueText') 'Hello'; Click-Dialog 'PrimaryButton'
+        Open-Dialog (Get-Id 'RegNewKey'); Set-Text (Wait-For { Find-Id 'RegKeyName' } 'RegKeyName') 'RemedyOsTest'; Click-Dialog 'PrimaryButton'; [void](Wait-For { Find-Name 'Make this key?' } 'the review'); Click-Dialog 'PrimaryButton'; Wait-Text 'Made 1 change'
+        Go 'HKCU\Software\RemedyOsTest'; Open-Dialog (Get-Id 'RegNewValue'); Set-Text (Wait-For { Find-Id 'RegValueName' } 'RegValueName') 'Test'; Set-Text (Wait-For { Find-Id 'RegValueText' } 'RegValueText') 'Hello'; Click-Dialog 'PrimaryButton'
         [void](Wait-For { Find-Name 'Make this value?' } 'the review'); Click-Dialog 'PrimaryButton'; [void](Wait-For { (Get-Texts) -contains 'Hello' } 'the value')
     } {
         Open-Page 'Recovery'
@@ -101,22 +101,22 @@ try {
     Test-Change 'Privacy: suggestions and tips off' { $suggestionNames | ForEach-Object { Read-Value $suggestions $_ } } (($suggestionNames | ForEach-Object { '0' }) -join '; ') {
         Open-Page 'Privacy'; Switch-Element (Wait-For { Find-Name 'Select Turn off suggestions and tips' 'CheckBox' } 'the tweak'); Open-Dialog (Wait-For { if (Test-Button 'Review') { Find-Id 'Review' } } 'the review button'); Shot 'Real-Privacy'; Approve; Wait-Text 'Applied 1 change'
     } {
-        Expand-Element (Find-Name 'Turn off suggestions and tips*' 'Button'); Open-Dialog (Wait-For { Find-Name 'Restore Turn off suggestions and tips' 'Button' } 'the restore button'); Click-Dialog 'PrimaryButton'; Wait-Text 'Restored 1 change'
+        Expand-Element (Get-Named 'Turn off suggestions and tips*' 'Button'); Open-Dialog (Wait-For { Find-Name 'Restore Turn off suggestions and tips' 'Button' } 'the restore button'); Click-Dialog 'PrimaryButton'; Wait-Text 'Restored 1 change'
     } { for ($i = 0; $i -lt $values.Count; $i++) { if ($values[$i] -eq 'not there') { Remove-ItemProperty $suggestions $suggestionNames[$i] -ErrorAction SilentlyContinue } else { Set-ItemProperty $suggestions $suggestionNames[$i] ([int]$values[$i]) } } }
 
     Test-Change 'Service: Retail Demo Service disabled' { (sc.exe qc RetailDemo | Select-String 'START_TYPE').Line.Split(':')[1].Trim() -replace '\s+', ' ' } '4 DISABLED' {
         Open-Page 'Services'; Wait-List; Open-Tab 'Services'; Search-List 'RetailDemo'; Select-Row '*'; Assert ((Get-TextOf 'ListMore') -like '*Service name: RetailDemo*') 'The wrong service.'
-        Open-Dialog (Find-Id 'ListOff'); Approve; Wait-Text 'Made 1 change'; Wait-Text 'Changed by RemedyOs'; Shot 'Real-Service'
+        Open-Dialog (Get-Id 'ListOff'); Approve; Wait-Text 'Made 1 change'; Wait-Text 'Changed by RemedyOs'; Shot 'Real-Service'
     } { Restore-Row '*' } { sc.exe config RetailDemo start= demand | Out-Null }
 
     Test-Change 'Task: EduPrintProv off' { "$((Get-ScheduledTask @task).State)" } 'Disabled' {
-        Search-List ''; Open-Tab 'Tasks'; Search-List 'EduPrintProv'; Select-Row 'EduPrintProv, *'; Open-Dialog (Find-Id 'ListOff'); Approve; Wait-Text 'Made 1 change'; [void](Get-Row 'EduPrintProv, *Disabled*')
+        Search-List ''; Open-Tab 'Tasks'; Search-List 'EduPrintProv'; Select-Row 'EduPrintProv, *'; Open-Dialog (Get-Id 'ListOff'); Approve; Wait-Text 'Made 1 change'; [void](Get-Row 'EduPrintProv, *Disabled*')
     } { Restore-Row 'EduPrintProv, *' } { Enable-ScheduledTask @task | Out-Null }
 
     if ($Startup) {
         $bytes = (Get-Item $approved).GetValue($Startup)
         Test-Change "Startup app: $Startup off" { ((Get-Item $approved).GetValue($Startup) | ForEach-Object { '{0:x2}' -f $_ }) -join ' ' } '03 *' {
-            Search-List ''; Open-Tab 'Startup'; Search-List $Startup; Select-Row "$Startup, *"; Open-Dialog (Find-Id 'ListOff'); Approve; Wait-Text 'Made 1 change'; [void](Get-Row "$Startup, *Disabled*"); Shot 'Real-Startup'
+            Search-List ''; Open-Tab 'Startup'; Search-List $Startup; Select-Row "$Startup, *"; Open-Dialog (Get-Id 'ListOff'); Approve; Wait-Text 'Made 1 change'; [void](Get-Row "$Startup, *Disabled*"); Shot 'Real-Startup'
         } { Restore-Row "$Startup, *" } { Set-ItemProperty $approved $Startup ([byte[]]$bytes) }
     }
     if ($Adapter) {
@@ -128,7 +128,7 @@ try {
     Test-Change 'Games: a session, then the settings go back by themselves' { Read-Value $graphics $game } 'GpuPreference=2;' {
         Open-Page 'Games'; Open-Dialog (Wait-For { Find-Name "Start a session for $gameName" 'Button' } 'our game')
         # Only the preference of our own program may change here. Anything else belongs to the owner of this PC
-        $lines = @(Get-All 'Text' (Find-Id 'Dialog') | ForEach-Object { $_.Cached.Name -split "`r?`n" } | Where-Object { $_ -match [char]0x2192 }); $script:Lines = $lines -join '; '
+        $lines = @(Get-All 'Text' (Get-Id 'Dialog') | ForEach-Object { $_.Cached.Name -split "`r?`n" } | Where-Object { $_ -match [char]0x2192 }); $script:Lines = $lines -join '; '
         if ($lines.Count -ne 1 -or $lines[0] -notlike 'Graphics preference*') { Click-Dialog 'CloseButton'; throw "Only the graphics preference may change, but the session shows: $($script:Lines)" }
         Shot 'Real-Session'; Approve; Wait-Text 'The settings are on. Start the game now.*'
     } { Start-Process $game -WindowStyle Hidden; Wait-Text 'The game is running.*'; Wait-Text 'The session ended' 25; Wait-Text 'Your own settings are back.' } { Remove-ItemProperty $graphics $game -ErrorAction SilentlyContinue }

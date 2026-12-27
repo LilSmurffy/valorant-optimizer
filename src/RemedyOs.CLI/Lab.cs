@@ -74,7 +74,7 @@ public static partial class Program
         {
             var r = await Troubles.ReadAsync();
             if (p.GetValue(AsJson)) return PrintJson(r);
-            if (r.Problems is null) Console.WriteLine("  Windows does not let this account read its log.");
+            if (r.Problems is null) Console.WriteLine($"  {EventLogs.WhyNot}");
             foreach (var x in r.Problems ?? []) Console.WriteLine($"  {x.Time.ToLocalTime():g}  {Troubles.Of(x.Kind)}{(x.Subject.Length > 0 ? $": {x.Subject}" : "")}. {(x.Kind == ProblemKind.BlueScreen && Troubles.Explain(x.Subject) is var (code, meaning) ? $"{code}. {meaning}" : x.Detail)}");
             if (r.Problems is { Count: 0 }) Console.WriteLine($"  No crash and no error in the last {EventLogs.Days} days.");
             foreach (var x in r.HeldUp ?? []) Console.WriteLine($"  Windows holds up {x.Name} since {x.Since.ToLocalTime():g}, because it crashed too often.");

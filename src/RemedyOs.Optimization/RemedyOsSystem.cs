@@ -42,7 +42,7 @@ public sealed class RemedyOsSystem
     /// <summary>Everything written into the history until the next call belongs together. The elevated helper gets the same mark.</summary>
     public string BeginGroup(string? mark = null)
     {
-        if (mark is not null && !IsMark(mark)) throw new ArgumentException("This is not a mark of RemedyOs.", nameof(mark));
+        if (mark is not null && !IsMark(mark)) throw new ArgumentException("This is not a mark of RemedyOS.", nameof(mark));
         return _machine.Group = _user.Group = mark ?? Guid.NewGuid().ToString("N")[..12];
     }
 
@@ -75,6 +75,9 @@ public sealed class RemedyOsSystem
         Log(ChangeCoordinator.RestorePoint, "Windows", detail, SettingScope.Machine, made || detail == RestorePoints.Recent);
         return new(ChangeCoordinator.RestorePoint, made ? OutcomeKind.Changed : detail == RestorePoints.Recent ? OutcomeKind.AlreadyFine : OutcomeKind.Failed, detail);
     }
+
+    /// <summary>So that the result can still be read when the window was closed meanwhile.</summary>
+    internal void LogRepair(RepairResult result) => Log(ChangeCoordinator.ActionRepair, WindowsRepair.Info(result.Step).Title, $"{result.Text} (code 0x{result.Code:X}, {TimeSpan.FromSeconds(result.Seconds):h\\:mm\\:ss})", SettingScope.Machine, result.Outcome is not (RepairOutcome.Failed or RepairOutcome.NotRepairable));
 
     // ---------- Recovery files ----------
 
@@ -160,15 +163,15 @@ public sealed class RemedyOsSystem
         var problems = new List<BackupProblem>();
         var records = Engine.CheckRecords();
         foreach (var r in records.Where(r => r.Condition != RecordCondition.Fine))
-            problems.Add(new(r.Condition == RecordCondition.Newer ? "A newer RemedyOs saved the originals" : "Saved originals are damaged",
+            problems.Add(new(r.Condition == RecordCondition.Newer ? "A newer RemedyOS saved the originals" : "Saved originals are damaged",
                 r.Condition == RecordCondition.Newer ? $"{StateStore.Place(r.Scope)}: {r.Problem} Use the newer version to change or restore settings."
-                : $"{StateStore.Place(r.Scope)}: {r.Problem} {(r.HasEarlierCopy ? "There is a copy from just before the last change." : "There is no earlier copy. If you have a recovery file, import it.")} Until this is repaired, RemedyOs changes nothing there."));
+                : $"{StateStore.Place(r.Scope)}: {r.Problem} {(r.HasEarlierCopy ? "There is a copy from just before the last change." : "There is no earlier copy. If you have a recovery file, import it.")} Until this is repaired, RemedyOS changes nothing there."));
         var count = 0;
         foreach (var scope in new[] { SettingScope.Machine, SettingScope.User })
         {
             var state = Engine.LoadState(scope);
             count += state.Baseline.Count + state.Items.Count + (state.Power is null ? 0 : 1);
-            foreach (var b in state.Baseline) if (ProtectedSettings.Find(b.Address) is { } area) problems.Add(new($"{b.Address} cannot go back by itself", $"It belongs to {area}, which RemedyOs does not touch. It was: {b.Original?.ToString() ?? "not there"}."));
+            foreach (var b in state.Baseline) if (ProtectedSettings.Find(b.Address) is { } area) problems.Add(new($"{b.Address} cannot go back by itself", $"It belongs to {area}, which RemedyOS does not touch. It was: {b.Original?.ToString() ?? "not there"}."));
             foreach (var a in state.Applied.Where(a => a.State == TweakState.Pending)) problems.Add(new($"A change was interrupted: {a.Id}", "Restore it, or apply it again, on the page Smart Optimize."));
             if (state.Power is { } power && !Power.Exists(power.SourcePlan))
                 problems.Add(new("Your own power plan was deleted", $"Restoring will use {(Power.Exists(power.OriginalPlan) ? $"\"{Power.NameOf(power.OriginalPlan)}\"" : "Balanced")} instead. If you saved it as a file, import it."));
@@ -186,9 +189,10 @@ public sealed class RemedyOsSystem
         var games = Task.Run(() => GameDetector.Detect(LauncherFolders.Real(), added, programs));
         var signedIn = Task.Run(Elevation.IsSignedInUser);
         var antivirus = Task.Run(AntivirusStatus.IsOn);
+        var managed = Task.Run(ManagedPc.IsManaged);
         return new SystemContext(await hardware, await games)
         {
-            IsSignedInUser = await signedIn, AntivirusOn = await antivirus, UserAccountControlOn = Elevation.IsPromptOn, OnBattery = SystemMonitor.ReadBattery() is { PluggedIn: false },
+            IsSignedInUser = await signedIn, IsManaged = await managed, ProtectsChoices = ManagedPc.ProtectsChoices(), AntivirusOn = await antivirus, UserAccountControlOn = Elevation.IsPromptOn, OnBattery = SystemMonitor.ReadBattery() is { PluggedIn: false },
         };
     }
 }
@@ -215,7 +219,7 @@ public sealed record BackupReport(int Originals, IReadOnlyList<BackupProblem> Pr
 /// </summary>
 public sealed class ChangeCoordinator(RemedyOsSystem system, string helperPath)
 {
-    public const string RestorePoint = "Restore point", ActionImport = "Import", ActionPlan = "Power plan";
+    public const string RestorePoint = "Restore point", ActionImport = "Import", ActionPlan = "Power plan", ActionRepair = "Windows repair";
     public const string Declined = "Administrator rights were declined. Nothing machine-wide was changed.";
 
     public bool CanChangeMachine => system.IsSandbox || Elevation.IsAdministrator;
@@ -311,6 +315,39 @@ public sealed class ChangeCoordinator(RemedyOsSystem system, string helperPath)
         return outcome.Detail == RestorePoints.Recent ? outcome with { Kind = OutcomeKind.AlreadyFine } : outcome;   // the history only knows good or bad
     }
 
+    private sealed record RepairMessage(double? Percent, RepairResult? Result);
+
+    /// <summary>
+    /// Runs one of Windows' own checks. Always in the helper, also when this window has administrator rights: the check then ends well when the window is closed or crashes.
+    /// </summary>
+    public async Task<RepairResult> RepairWindowsAsync(RepairStep step, IProgress<double>? progress, CancellationToken stop)
+    {
+        if (system.IsSandbox) return new(step, RepairOutcome.Stopped, 0, 0, "Not available in the sandbox: Windows' own tools would work on the real Windows. Nothing was started.", "");
+        RepairResult? result = null;
+        var isAllowed = await HelperChannel.ListenAsync<RepairMessage>(helperPath, channel => ["worker", "repair-windows", "--step", step.ToString(), "--channel", channel], message =>
+        {
+            if (message.Percent is { } percent) progress?.Report(percent);
+            result = message.Result ?? result;
+        }, stop);
+        return !isAllowed ? new(step, RepairOutcome.Stopped, 0, 0, "Administrator rights were declined. Nothing was started.", "")
+            : result ?? new(step, RepairOutcome.Failed, 0, 0, "The administrator helper ended before Windows was finished. The history and the log of Windows (CBS.log) may say more.", "");
+    }
+
+    /// <summary>The helper's side. The step comes from a fixed list, and nothing else can be passed on.</summary>
+    public static Task RunRepairHelperAsync(RemedyOsSystem system, RepairStep step, string channel) => HelperChannel.SendAsync<RepairMessage>(channel, async (send, stop) =>
+    {
+        var last = -1.0;
+        // Only whole steps, because Windows reports some of them hundreds of times
+        var progress = new Direct(percent => { if (Math.Abs(percent - last) >= 0.5) send(new(last = percent, null)); });
+        RepairResult result;
+        try { result = await WindowsRepair.RunAsync(step, progress, WindowsRepair.Info(step).CanStop ? stop : CancellationToken.None); }
+        catch (Exception e) when (e is System.ComponentModel.Win32Exception or DllNotFoundException or EntryPointNotFoundException or IOException or InvalidOperationException) { result = new(step, RepairOutcome.Failed, e.HResult, 0, $"Windows could not start this. {e.Message}", ""); }
+        system.LogRepair(result);
+        send(new(null, result));
+    });
+
+    private sealed class Direct(Action<double> report) : IProgress<double> { public void Report(double value) => report(value); }
+
     /// <summary>Makes sure there is a recent restore point. Returns why there is none, or null.</summary>
     public async Task<string?> EnsureRestorePointAsync() =>
         await CreateRestorePointAsync() is { Kind: OutcomeKind.Failed or OutcomeKind.Skipped } none && !system.IsSandbox ? none.Detail : null;
@@ -357,7 +394,7 @@ public sealed class ChangeCoordinator(RemedyOsSystem system, string helperPath)
     public async Task<IReadOnlyList<TweakOutcome>> RunSessionAsync(DetectedGame game, IReadOnlyCollection<string> ids, SystemContext context, IGameWatch watch, IProgress<GamePhase>? progress, CancellationToken stop, SessionExtras? extras = null)
     {
         _group = system.BeginGroup();
-        if (game.Process is not { Length: > 0 } process) throw new InvalidOperationException("RemedyOs does not know which program this game runs as.");
+        if (game.Process is not { Length: > 0 } process) throw new InvalidOperationException("RemedyOS does not know which program this game runs as.");
         if (OpenSessions().FirstOrDefault() is { } open) throw new InvalidOperationException($"A session for {open.GameName} was cut off earlier. End it first.");
         var chosen = SessionChanges(ids, context, extras);
         ids = [.. chosen.Select(c => c.Id)];
@@ -408,7 +445,7 @@ public sealed class ChangeCoordinator(RemedyOsSystem system, string helperPath)
     public static async Task RunSessionHelperAsync(RemedyOsSystem system, DetectedGame game, string process, Guid stopId, IReadOnlyCollection<string> ids, IGameWatch watch)
     {
         using var stopped = new CancellationTokenSource();
-        using var signal = EventWaitHandle.TryOpenExisting(StopName(stopId), out var found) ? found : throw new InvalidOperationException("RemedyOs is not waiting for this session.");
+        using var signal = EventWaitHandle.TryOpenExisting(StopName(stopId), out var found) ? found : throw new InvalidOperationException("RemedyOS is not waiting for this session.");
         var wait = ThreadPool.RegisterWaitForSingleObject(signal, (_, _) => stopped.Cancel(), null, Timeout.Infinite, executeOnlyOnce: true);
         try
         {
@@ -458,7 +495,7 @@ public sealed class ChangeCoordinator(RemedyOsSystem system, string helperPath)
         }
         var values = (user?.Values ?? 0) + (machine?.Values ?? 0);
         return values == 0 && machine is not { PowerPlan: true }
-            ? "Nothing new to import: RemedyOs already has these originals."
+            ? "Nothing new to import: RemedyOS already has these originals."
             : $"Imported {values} original value(s){(machine is { PowerPlan: true } ? " and your original power plan" : "")}. No Windows setting was changed.";
     }
 

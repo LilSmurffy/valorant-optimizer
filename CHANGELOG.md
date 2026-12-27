@@ -1,5 +1,57 @@
 # Changelog
 
+## 4.0.0 - 2026-12-28
+
+The first final version of RemedyOS, the native Windows app that Valorant Optimizer became. **Coming from Valorant Optimizer?** Install it, and it takes
+over your saved originals: [how](docs/MIGRATION.md). Everything of the previews below is in it. New compared with 4.0.0-alpha.1:
+
+New
+
+- **App Center:** 289 apps in 19 categories, installed, updated and removed through Windows Package Manager. Several at once, with a review
+  before, one result for each app afterwards, and Try again for what failed. Also search in everything Windows Package Manager
+  knows, collections, lists to take along, browser extensions with their official stores, and links for what is not there
+- **Home** says what is in this PC, what is pending, and what was changed last, with an Undo button
+- **Sound, Devices, Firmware & Security:** volume and formats, processor cores and interrupts, USB and Bluetooth, BIOS, Secure Boot, TPM and Smart App
+  Control. Displays & Graphics shows every screen with refresh rate, scale and HDR, and every driver with the page of its maker
+- **Windows Tools:** Windows checks and repairs its own files (DISM and SFC), with the real progress and result. Opens 30 tools of Windows
+- **Gaming Center:** covers, Play through the launcher, recordings, comparison of two recordings, and statistics over time
+- The menu has groups that open and close. Three new tweaks for File Explorer, 71 in all
+- Commands `apps` and `windows`
+- **New ways online, and only these:** the App Center asks the catalog of Windows Package Manager for versions once you agree or choose Check now,
+  and for what you search in the whole catalog. When you install or update, installers come from their publishers. Repairing the store of system files
+  asks Windows Update. RemedyOS itself still sends nothing about you, and all other pages work offline. [The whole list](docs/GUIDE.md#what-goes-online)
+- When RemedyOS cannot start, it says why. Each start writes a small log without the names of the account and the PC. The guide explains
+  [what to do when Windows blocks it](docs/GUIDE.md#when-windows-blocks-remedyos)
+
+Changed
+
+- RemedyOS leaves a setting alone when a policy on the PC already decides about it, and does not offer policies on PCs that a company looks after
+- Services of PC makers that control fans and temperature are protected. Bluetooth and printing are marked as a high risk
+- On PCs with Modern Standby, Power Management says which sleep settings have no effect
+- Widgets are left to Windows where current versions of Windows 11 guard that choice
+- Libraries of Microsoft and others keep the signature of their maker. The download is about 10 MB smaller, and the start takes about
+  [0.4 seconds longer](docs/BENCHMARKS.md#remedyos-itself)
+- The installer stops with an explanation when Smart App Control is on, because Windows would not let an unsigned version start
+- The name is written RemedyOS. Files, folders and saved records keep the old spelling, so that everything older still works
+
+Fixed
+
+- The check for updates did not see that a final version is newer than its own preview. **4.0.0-alpha.1 therefore does not tell you about 4.0.0.**
+  Install 4.0.0 over it by hand
+- With `--json`, some commands wrote a sentence instead of an empty list when there was nothing to do
+
+Tested for real for the first time, on virtual PCs of GitHub that are thrown away: applying and restoring the tweaks, ending RemedyOS in the
+middle of a change, installing, updating and removing apps, repairing Windows, and updating from 2.1.0, 3.0.0-alpha.1 and 4.0.0-alpha.1.
+[All results](docs/TEST-RESULTS.md)
+
+Known problems
+
+- **Not signed.** SmartScreen may warn. On PCs with Smart App Control switched on, Windows does not let RemedyOS start
+- Not tested: Windows 10, AMD Ryzen processors, AMD graphics, Intel Arc, desktop PCs, a physical ARM64 PC, and frame times of a real game
+- Copies of the old install line for Valorant Optimizer (`get.ps1`) stop with an error, because the newest release is now RemedyOS.
+  [What to do instead](docs/MIGRATION.md#the-install-line-that-is-already-out-there)
+- One crash in a window test of the first preview [has no explanation](docs/TEST-RESULTS.md#one-crash-without-an-explanation). It did not come back
+
 ## 4.0.0-alpha.1 - 2026-12-27
 
 Everything of version 3 stays, with a new look and many more things to see, explain and undo. [What was tested](docs/TEST-RESULTS.md):

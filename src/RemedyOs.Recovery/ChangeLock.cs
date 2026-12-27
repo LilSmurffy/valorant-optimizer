@@ -16,7 +16,7 @@ public sealed class SystemChangeLock : IChangeLock
         rules.AddAccessRule(new(new System.Security.Principal.SecurityIdentifier(System.Security.Principal.WellKnownSidType.AuthenticatedUserSid, null),
             System.Security.AccessControl.MutexRights.Synchronize | System.Security.AccessControl.MutexRights.Modify, System.Security.AccessControl.AccessControlType.Allow));
         var mutex = MutexAcl.Create(false, @"Global\RemedyOs.Changes", out _, rules);
-        try { if (!mutex.WaitOne(TimeSpan.FromSeconds(10))) { mutex.Dispose(); throw new TimeoutException("Another RemedyOs window is changing settings. Try again when it is done."); } }
+        try { if (!mutex.WaitOne(TimeSpan.FromSeconds(10))) { mutex.Dispose(); throw new TimeoutException("Another RemedyOS window is changing settings. Try again when it is done."); } }
         catch (AbandonedMutexException) { /* the previous owner crashed; its pending tweaks are reported as interrupted */ }
         return new Holder(mutex);
     }

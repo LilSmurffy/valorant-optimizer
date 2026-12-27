@@ -74,7 +74,7 @@ public static class HelperTrust
     /// </summary>
     public static IDisposable Guard(string executable)
     {
-        if (FindInjection() is { } name) throw new InvalidOperationException($"The setting {name} of your account makes .NET load extra code into programs. RemedyOs does not ask for administrator rights while it is there. Remove it under \"Edit environment variables for your account\", then start RemedyOs again.");
+        if (FindInjection() is { } name) throw new InvalidOperationException($"The setting {name} of your account makes .NET load extra code into programs. RemedyOS does not ask for administrator rights while it is there. Remove it under \"Edit environment variables for your account\", then start RemedyOS again.");
         var held = new Held();
         try
         {
@@ -82,7 +82,7 @@ public static class HelperTrust
             foreach (var file in Directory.EnumerateFiles(Path.GetDirectoryName(Path.GetFullPath(executable))!).Where(f => Path.GetExtension(f).ToLowerInvariant() is ".exe" or ".dll" or ".json"))
                 held.Add(new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read));
             if (Check(executable) == HelperPlace.Others)
-                throw new InvalidOperationException("Other people who use this PC can change the files of RemedyOs in this folder, so it does not ask for administrator rights here. Use the installer, or move RemedyOs into your own user folder.");
+                throw new InvalidOperationException("Other people who use this PC can change the files of RemedyOS in this folder, so it does not ask for administrator rights here. Use the installer, or move RemedyOS into your own user folder.");
             return held;
         }
         catch { held.Dispose(); throw; }

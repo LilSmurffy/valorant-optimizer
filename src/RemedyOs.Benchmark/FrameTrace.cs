@@ -16,6 +16,12 @@ public sealed record FrameReport(string Source, double Seconds, int Frames, doub
     /// <summary>With fewer frames than these, the slowest thousandth is only a handful of them, and says nothing.</summary>
     public const int EnoughForLowest = 10_000;
 
+    /// <summary>The slowest hundredth has to be at least ten frames, or one hitch decides alone.</summary>
+    public const int EnoughForLow = 1000;
+    /// <summary>A game changes its scene all the time, so a few seconds only show one place of it.</summary>
+    public const int EnoughSeconds = 20;
+
+    public bool HasEnough => Frames >= EnoughForLow && Seconds >= EnoughSeconds;
     public bool HasPointOnePercentLow => Frames >= EnoughForLowest;
     /// <summary>95 of 100 frames, and 99 of 100, took at most this long.</summary>
     public double NinetyFivePercentMs { get; init; }

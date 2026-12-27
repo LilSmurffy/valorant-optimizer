@@ -12,6 +12,8 @@
     <WindowsPackageType>None</WindowsPackageType>
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
     <EnableMsixTooling>true</EnableMsixTooling>
+    <!-- Program.cs has the entry point, so that a start that fails can say so -->
+    <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
     <ApplicationIcon>..\..\assets\RemedyOs.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
@@ -26,6 +28,7 @@
     <ProjectReference Include="..\RemedyOs.Benchmark\RemedyOs.Benchmark.csproj" />
     <ProjectReference Include="..\RemedyOs.Diagnostics\RemedyOs.Diagnostics.csproj" />
     <ProjectReference Include="..\RemedyOs.Optimization\RemedyOs.Optimization.csproj" />
+    <ProjectReference Include="..\RemedyOs.Packages\RemedyOs.Packages.csproj" />
   </ItemGroup>
 
   <!-- The app starts remedyos-cli.exe for the few steps that need administrator rights, so it must sit next to it -->

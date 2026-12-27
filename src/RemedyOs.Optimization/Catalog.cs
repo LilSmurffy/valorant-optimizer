@@ -24,7 +24,7 @@ public enum Evidence
 }
 
 /// <summary>Where a tweak was really tried. Every one of them is applied and restored on a simulated Windows by the unit tests.</summary>
-public enum TestStatus { Simulated, Sandbox, RealPc }
+public enum TestStatus { Simulated, Sandbox, VirtualPc, RealPc }
 
 public enum RestartNeed { None, SignOut, Restart }
 
@@ -85,6 +85,14 @@ public sealed record RegistryChange
     [JsonIgnore] public RegistryAddress Address => RegistryAddress.Parse(Path, Name);
 }
 
+/// <summary>A policy that decides the same thing for everybody on the PC. While it is there, the user's own setting does nothing.</summary>
+/// <param name="When">Only with this number. Without one, every value counts.</param>
+public sealed record PolicyRule(string Path, string Name, int? When = null)
+{
+    [JsonIgnore] public RegistryAddress Address => RegistryAddress.Parse(Path, Name);
+    public bool Decides(RegistryData? now) => now is not null && (When is null || now.Value is int number && number == When);
+}
+
 /// <summary>Which other values are fine as well: smaller ones (but not 0, which means never), or larger ones.</summary>
 public enum PowerFine { Exact, Lower, Higher }
 
@@ -132,7 +140,10 @@ public sealed record TweakDefinition
     public RestartNeed Restart { get; init; }
     public RegistryChange[] Registry { get; init; } = [];
     public PowerChange[] Power { get; init; } = [];
+    public PolicyRule[] Policies { get; init; } = [];
 
+    /// <summary>It is a policy itself, the kind of setting with which companies run their PCs.</summary>
+    [JsonIgnore] public bool IsPolicy => Registry.Any(r => r.Path.Contains(@"\Policies\", StringComparison.OrdinalIgnoreCase));
     [JsonIgnore] public SettingScope Scope => RequiresAdministrator ? SettingScope.Machine : SettingScope.User;
 }
 
@@ -187,6 +198,7 @@ public sealed record Catalog(int Schema, string Version, TweakDefinition[] Tweak
             if (t.Irreversible is not null && t.Profiles.Length > 0) Problem("what cannot be undone is never part of a profile.");
             if (!Categories.Contains(t.Category)) Problem($"unknown category '{t.Category}'.");
             if (t.Power.Length > 0 && !t.RequiresAdministrator) Problem("power plans need administrator rights.");
+            foreach (var p in t.Policies) if (!p.Path.Contains(@"\Policies\", StringComparison.OrdinalIgnoreCase) || !p.Path.StartsWith("HK", StringComparison.Ordinal)) Problem($"{p.Path} is no policy.");
             foreach (var p in t.Power) Claim((p.Id, p.OnBattery), t.Id);
             foreach (var r in t.Registry)
             {

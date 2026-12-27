@@ -182,6 +182,16 @@ public static class StorageTools
         return new(place, bytes, files, examples);
     }
 
+    /// <summary>Somebody may have pointed the temporary folder at a personal one, or at one that holds it.</summary>
+    internal static bool HoldsPersonalFiles(string folder)
+    {
+        static string Full(string path) => Path.TrimEndingDirectorySeparator(Path.GetFullPath(path)) + '\\';
+        var here = Full(folder);
+        var personal = new[] { Environment.SpecialFolder.MyDocuments, Environment.SpecialFolder.DesktopDirectory, Environment.SpecialFolder.MyPictures, Environment.SpecialFolder.MyMusic, Environment.SpecialFolder.MyVideos }.Select(Environment.GetFolderPath)
+            .Append(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads")).Append(Environment.GetEnvironmentVariable("OneDrive") ?? "").Where(p => p.Length > 0).Select(Full).ToList();
+        return personal.Exists(p => p.StartsWith(here, StringComparison.OrdinalIgnoreCase) || here.StartsWith(p, StringComparison.OrdinalIgnoreCase));
+    }
+
     private static IEnumerable<FileInfo> Files(CleanupPlace place)
     {
         var limit = DateTime.UtcNow - place.OlderThan;
@@ -189,7 +199,7 @@ public static class StorageTools
         {
             var root = new DirectoryInfo(folder);
             // Never through a link, and never when the setting for the temporary folder points somewhere broad like a drive
-            if (!root.Exists || root.Attributes.HasFlag(FileAttributes.ReparsePoint) || folder.TrimEnd('\\').Count(c => c == '\\') < 2) continue;
+            if (!root.Exists || root.Attributes.HasFlag(FileAttributes.ReparsePoint) || folder.TrimEnd('\\').Count(c => c == '\\') < 2 || HoldsPersonalFiles(folder)) continue;
             foreach (var file in root.EnumerateFiles("*", Inside))
                 if (place.OlderThan == TimeSpan.Zero || (file.LastWriteTimeUtc < limit && file.CreationTimeUtc < limit)) yield return file;
         }

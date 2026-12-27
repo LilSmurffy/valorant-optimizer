@@ -103,13 +103,13 @@ public static class Troubles
     {
         var text = new StringBuilder();
         void Title(string t) => text.Append(CultureInfo.InvariantCulture, $"\r\n{t}\r\n{new string('-', t.Length)}\r\n");
-        text.Append(CultureInfo.InvariantCulture, $"RemedyOs {appVersion}, report of {DateTimeOffset.Now:yyyy-MM-dd HH:mm}\r\nMade on this PC and sent nowhere. Read it before you give it to anybody.\r\n");
+        text.Append(CultureInfo.InvariantCulture, $"RemedyOS {appVersion}, report of {DateTimeOffset.Now:yyyy-MM-dd HH:mm}\r\nMade on this PC and sent nowhere. Read it before you give it to anybody.\r\n");
         Title("This PC");
         foreach (var (label, value) in SpecSheet.Of(context, plan)) text.Append(CultureInfo.InvariantCulture, $"{label}: {value.ReplaceLineEndings("; ")}\r\n");
         Title("System Health");
         foreach (var c in health.OrderBy(c => c.State)) text.Append(CultureInfo.InvariantCulture, $"{c.State}: {c.Title}: {c.Detail.ReplaceLineEndings("; ")}\r\n");
         Title($"Problems of the last {EventLogs.Days} days");
-        if (troubles.Problems is null) text.Append("Windows did not let RemedyOs read them.\r\n");
+        if (troubles.Problems is null) text.Append("Windows did not let RemedyOS read them.\r\n");
         else if (troubles.Problems.Count == 0) text.Append("None.\r\n");
         else foreach (var p in troubles.Problems) text.Append(CultureInfo.InvariantCulture, $"{p.Time.ToLocalTime():yyyy-MM-dd HH:mm}  {Of(p.Kind)}{(p.Subject.Length > 0 ? $": {p.Subject}" : "")}. {p.Detail}\r\n");
         if (scan is not null)
@@ -118,23 +118,10 @@ public static class Troubles
             if (scan.Findings.Count == 0) text.Append("Nothing found.\r\n");
             foreach (var f in scan.Findings) text.Append(CultureInfo.InvariantCulture, $"{FindingText.Of(f.Confidence)}: {f.Title}. {f.Found}\r\n");
         }
-        Title("Set by RemedyOs");
+        Title("Set by RemedyOS");
         var set = audit.Where(t => t.Condition is TweakCondition.Applied or TweakCondition.ChangedSince).ToList();
         if (set.Count == 0) text.Append("Nothing.\r\n");
         foreach (var t in set) text.Append(CultureInfo.InvariantCulture, $"{t.Tweak.Name}{(t.Condition == TweakCondition.ChangedSince ? " (changed by something else since)" : "")}\r\n");
-        return Clean(text.ToString(), Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), Environment.UserName, Environment.MachineName);
+        return PrivateText.Clean(text.ToString());
     }
-
-    /// <summary>Takes the names of the account and the PC out of paths and texts.</summary>
-    internal static string Clean(string text, string profile, string user, string machine)
-    {
-        if (profile.Length > 3) text = text.Replace(profile, "%USERPROFILE%", StringComparison.OrdinalIgnoreCase);
-        text = Hide(text, user, "(account)", RegexOptions.IgnoreCase);
-        // Windows writes the name of the PC in capitals. "LAPTOP" is a name, "Laptop" in the name of a graphics card is not
-        return Hide(text, machine, "(this PC)", RegexOptions.None);
-    }
-
-    /// <summary>Only whole words. A very short name, such as "PC", is part of too many other things.</summary>
-    private static string Hide(string text, string name, string sign, RegexOptions options) =>
-        name.Length < 3 ? text : Regex.Replace(text, $@"(?<![\p{{L}}\p{{N}}]){Regex.Escape(name)}(?![\p{{L}}\p{{N}}])", sign, options | RegexOptions.CultureInvariant);
 }

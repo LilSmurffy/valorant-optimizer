@@ -16,6 +16,7 @@
       "expectedBenefit": "Less heat, and higher sustained clocks on laptops that are limited by temperature.",
       "evidence": "Measured",
       "evidenceNote": "5-16% higher average in 4 of 4 synthetic runs on one laptop (GIGABYTE G6 KF), together with p-cores-awake. Not measured in a real game.",
+      "tested": "VirtualPc",
       "requiresAdministrator": true,
       "power": [
         { "subgroup": "54533251-82be-4824-96c1-47b60b740d00", "setting": "893dee8e-2bef-41e0-89c6-b55d0929964c", "value": 5, "label": "Minimum processor state (%)" },
@@ -56,6 +57,7 @@
       "expectedBenefit": "Avoids the small delay when the link wakes up. Uses slightly more power.",
       "evidence": "Unmeasured",
       "evidenceNote": "Documented setting. The effect on games was not measured.",
+      "tested": "VirtualPc",
       "requiresAdministrator": true,
       "power": [
         { "subgroup": "501a4d13-42af-4429-9fd1-a8218c268e20", "setting": "ee12f906-d277-404b-b6da-e5fa1a576df5", "value": 0, "label": "PCI Express link power saving (0 = off)" }
@@ -75,6 +77,7 @@
       "expectedBenefit": "The window you use gets longer turns on the CPU.",
       "evidence": "Documented",
       "evidenceNote": "Microsoft describes the setting. The effect on FPS was not measured.",
+      "tested": "VirtualPc",
       "requiresAdministrator": true,
       "restart": "Restart",
       "registry": [
@@ -95,6 +98,7 @@
       "expectedBenefit": "Quicker reaction to short bursts of work on PCs with good cooling.",
       "evidence": "Unmeasured",
       "evidenceNote": "Microsoft documents the setting. The effect depends on the processor and its cooling, and was not measured here.",
+      "tested": "VirtualPc",
       "requiresAdministrator": true,
       "power": [
         { "subgroup": "54533251-82be-4824-96c1-47b60b740d00", "setting": "36687f9e-e3a5-4dbf-b1dc-15eb381c6863", "value": 0, "label": "Energy preference (0 = speed, 100 = saving)" },
@@ -114,6 +118,7 @@
       "expectedBenefit": "Downloads no longer stop because nobody touched the mouse.",
       "evidence": "Documented",
       "evidenceNote": "Microsoft documents the setting.",
+      "tested": "VirtualPc",
       "requiresAdministrator": true,
       "power": [
         { "subgroup": "238c9fa8-0aad-41ed-83f4-97be242c8f20", "setting": "29f6c1db-86da-48c5-9fdb-f2b67b1f44da", "value": 0, "label": "Sleep after (seconds, 0 = never)" }
@@ -132,6 +137,7 @@
       "expectedBenefit": "Problems that come back after every shutdown can disappear, and a second operating system can use the drive.",
       "evidence": "Documented",
       "evidenceNote": "Microsoft documents how fast startup works. It is no speed gain; starting gets slower.",
+      "tested": "VirtualPc",
       "requiresAdministrator": true,
       "registry": [
         { "path": "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Power", "name": "HiberbootEnabled", "kind": "DWord", "value": "0" }
@@ -307,7 +313,11 @@
       "expectedBenefit": "Frees the video encoder and some memory, only if background recording was on.",
       "evidence": "Unmeasured",
       "evidenceNote": "Microsoft documents the recording feature. Its cost was not measured here.",
+      "tested": "VirtualPc",
       "requiresAdministrator": false,
+      "policies": [
+        { "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\GameDVR", "name": "AllowGameDVR", "when": 0 }
+      ],
       "registry": [
         { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\GameDVR", "name": "HistoricalCaptureEnabled", "kind": "DWord", "value": "0", "missingIsOk": true }
       ]
@@ -326,6 +336,7 @@
       "expectedBenefit": "While a game runs, Windows Update does not install drivers or ask to restart.",
       "evidence": "Documented",
       "evidenceNote": "Microsoft describes what it does and says any FPS effect depends on the game and PC. Not measured here.",
+      "tested": "VirtualPc",
       "requiresAdministrator": false,
       "registry": [
         { "path": "HKCU\\Software\\Microsoft\\GameBar", "name": "AutoGameModeEnabled", "kind": "DWord", "value": "1", "missingIsOk": true }
@@ -345,6 +356,7 @@
       "expectedBenefit": "Games that use Shift a lot are no longer interrupted.",
       "evidence": "Documented",
       "evidenceNote": "Microsoft documents the bit. It is comfort, not speed.",
+      "tested": "VirtualPc",
       "requiresAdministrator": false,
       "restart": "SignOut",
       "registry": [
@@ -366,6 +378,7 @@
       "expectedBenefit": "Aiming is easier to learn in games that use the Windows pointer.",
       "evidence": "Documented",
       "evidenceNote": "Microsoft documents the numbers. Nothing gets faster; it is a matter of taste and practice.",
+      "tested": "VirtualPc",
       "requiresAdministrator": false,
       "restart": "SignOut",
       "registry": [
@@ -387,6 +400,7 @@
       "expectedBenefit": "No overlay by accident.",
       "evidence": "Documented",
       "evidenceNote": "Microsoft lists this exact value.",
+      "tested": "VirtualPc",
       "requiresAdministrator": false,
       "registry": [
         { "path": "HKCU\\Software\\Microsoft\\GameBar", "name": "UseNexusForGameBarEnabled", "kind": "DWord", "value": "0" }
@@ -427,6 +441,7 @@
       "expectedBenefit": "Less delay between a click and the picture in DirectX 10 and 11 games that are not in full-screen mode. Nothing changes for DirectX 12 and full-screen games.",
       "evidence": "Documented",
       "evidenceNote": "Microsoft describes the lower delay, and documents the switch but not the value it writes. Not measured here.",
+      "tested": "VirtualPc",
       "requiresAdministrator": false,
       "registry": [
         { "path": "HKCU\\Software\\Microsoft\\DirectX\\UserGpuPreferences", "name": "DirectXUserGlobalSettings", "kind": "String", "value": "SwapEffectUpgradeEnable=1;", "merge": "SwapEffectUpgradeEnable=\\d+;" }
@@ -436,16 +451,18 @@
       "id": "no-widgets",
       "name": "Turn off widgets",
       "description": "Removes the board with news and weather, and the processes behind it.",
-      "technical": "The policy AllowNewsAndInterests = 0. The board uses WebView2, so it brings several browser processes.",
+      "technical": "The policy AllowNewsAndInterests = 0. The board uses WebView2, so it brings several browser processes. Current versions of Windows 11 guard this value with a driver (UCPD) and take it only from their own Settings app.",
       "disadvantages": "No weather in the taskbar, no widgets.",
       "category": "Background work",
       "references": ["https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-newsandinterests"],
+      "requires": ["choicesNotProtected"],
       "windows": { "minBuild": 22000 },
       "profiles": ["Competitive", "BatterySaver", "Minimal"],
       "risk": "Low",
       "expectedBenefit": "Some memory and fewer processes, if you had widgets on.",
       "evidence": "Unmeasured",
       "evidenceNote": "Microsoft documents what the policy does. The saving depends on the PC and was not measured here.",
+      "tested": "VirtualPc",
       "requiresAdministrator": true,
       "restart": "Restart",
       "registry": [
@@ -465,6 +482,7 @@
       "expectedBenefit": "Less memory in use and a calmer start of Windows, if Edge did run in the background.",
       "evidence": "Documented",
       "evidenceNote": "Microsoft documents both policies. The saving depends on the PC and was not measured here.",
+      "tested": "VirtualPc",
       "requiresAdministrator": true,
       "registry": [
         { "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Edge", "name": "StartupBoostEnabled", "kind": "DWord", "value": "0" },
@@ -485,6 +503,7 @@
       "expectedBenefit": "Fewer apps that you did not ask for.",
       "evidence": "Documented",
       "evidenceNote": "Microsoft documents this policy for Enterprise and Education only.",
+      "tested": "VirtualPc",
       "requiresAdministrator": true,
       "registry": [
         { "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\CloudContent", "name": "DisableWindowsConsumerFeatures", "kind": "DWord", "value": "1" }
@@ -503,6 +522,7 @@
       "expectedBenefit": "No upload in the background while you play.",
       "evidence": "Documented",
       "evidenceNote": "Microsoft documents the modes. How much your PC uploaded is shown in Settings > Windows Update > Delivery Optimization.",
+      "tested": "VirtualPc",
       "requiresAdministrator": true,
       "registry": [
         { "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\DeliveryOptimization", "name": "DODownloadMode", "kind": "DWord", "value": "0", "accept": ["99"] }
@@ -521,6 +541,7 @@
       "expectedBenefit": "Drives can be removed more often without \"This device is currently in use\".",
       "evidence": "Unmeasured",
       "evidenceNote": "Microsoft documents the policy. The effect on removing drives was not tested here.",
+      "tested": "VirtualPc",
       "requiresAdministrator": true,
       "registry": [
         { "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\Windows Search", "name": "DisableRemovableDriveIndexing", "kind": "DWord", "value": "1" }
@@ -539,6 +560,7 @@
       "expectedBenefit": "No more errors about paths that are too long, in programs that support it.",
       "evidence": "Documented",
       "evidenceNote": "Microsoft documents this exact value.",
+      "tested": "VirtualPc",
       "requiresAdministrator": true,
       "registry": [
         { "path": "HKLM\\SYSTEM\\CurrentControlSet\\Control\\FileSystem", "name": "LongPathsEnabled", "kind": "DWord", "value": "1" }
@@ -557,7 +579,11 @@
       "expectedBenefit": "A bit safer with drives from other people.",
       "evidence": "Documented",
       "evidenceNote": "Microsoft lists this exact value.",
+      "tested": "VirtualPc",
       "requiresAdministrator": false,
+      "policies": [
+        { "path": "HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\Explorer", "name": "NoDriveTypeAutoRun", "when": 255 }
+      ],
       "registry": [
         { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\AutoplayHandlers", "name": "DisableAutoplay", "kind": "DWord", "value": "1" }
       ]
@@ -576,7 +602,11 @@
       "expectedBenefit": "Privacy only. Does not change performance.",
       "evidence": "Documented",
       "evidenceNote": "Writes the same per-user value as the Settings switch. Microsoft's guide documents that switch.",
+      "tested": "VirtualPc",
       "requiresAdministrator": false,
+      "policies": [
+        { "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\AdvertisingInfo", "name": "DisabledByGroupPolicy", "when": 1 }
+      ],
       "registry": [
         { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\AdvertisingInfo", "name": "Enabled", "kind": "DWord", "value": "0" }
       ]
@@ -594,7 +624,11 @@
       "expectedBenefit": "Privacy only. Does not change performance.",
       "evidence": "Documented",
       "evidenceNote": "Writes the same value as the switch in Windows Settings. Microsoft documents the switch, not the value.",
+      "tested": "VirtualPc",
       "requiresAdministrator": false,
+      "policies": [
+        { "path": "HKCU\\Software\\Policies\\Microsoft\\Windows\\CloudContent", "name": "DisableTailoredExperiencesWithDiagnosticData", "when": 1 }
+      ],
       "registry": [
         { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Privacy", "name": "TailoredExperiencesWithDiagnosticDataEnabled", "kind": "DWord", "value": "0" }
       ]
@@ -639,7 +673,11 @@
       "expectedBenefit": "Privacy only. Does not change performance.",
       "evidence": "Documented",
       "evidenceNote": "Microsoft's guide lists this exact value.",
+      "tested": "VirtualPc",
       "requiresAdministrator": false,
+      "policies": [
+        { "path": "HKCU\\Software\\Policies\\Microsoft\\Windows\\EdgeUI", "name": "DisableMFUTracking", "when": 1 }
+      ],
       "registry": [
         { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "Start_TrackProgs", "kind": "DWord", "value": "0" }
       ]
@@ -657,6 +695,7 @@
       "expectedBenefit": "Privacy only. Does not change performance.",
       "evidence": "Documented",
       "evidenceNote": "Microsoft's guide lists this exact value.",
+      "tested": "VirtualPc",
       "requiresAdministrator": false,
       "registry": [
         { "path": "HKCU\\Control Panel\\International\\User Profile", "name": "HttpAcceptLanguageOptOut", "kind": "DWord", "value": "1" }
@@ -675,7 +714,11 @@
       "expectedBenefit": "Privacy only. Does not change performance.",
       "evidence": "Documented",
       "evidenceNote": "Microsoft's guide lists this exact value.",
+      "tested": "VirtualPc",
       "requiresAdministrator": false,
+      "policies": [
+        { "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\InputPersonalization", "name": "AllowInputPersonalization", "when": 0 }
+      ],
       "registry": [
         { "path": "HKCU\\Software\\Microsoft\\Speech_OneCore\\Settings\\OnlineSpeechPrivacy", "name": "HasAccepted", "kind": "DWord", "value": "0" }
       ]
@@ -693,6 +736,7 @@
       "expectedBenefit": "Privacy only. Does not change performance.",
       "evidence": "Documented",
       "evidenceNote": "Microsoft's guide lists this exact value.",
+      "tested": "VirtualPc",
       "requiresAdministrator": false,
       "registry": [
         { "path": "HKCU\\Software\\Microsoft\\InputPersonalization", "name": "RestrictImplicitTextCollection", "kind": "DWord", "value": "1" },
@@ -714,6 +758,9 @@
       "evidenceNote": "Microsoft's guide lists this exact value.",
       "tested": "RealPc",
       "requiresAdministrator": false,
+      "policies": [
+        { "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\DataCollection", "name": "DoNotShowFeedbackNotifications", "when": 1 }
+      ],
       "registry": [
         { "path": "HKCU\\Software\\Microsoft\\Siuf\\Rules", "name": "NumberOfSIUFInPeriod", "kind": "DWord", "value": "0" },
         { "path": "HKCU\\Software\\Microsoft\\Siuf\\Rules", "name": "PeriodInNanoSeconds", "kind": "DWord", "value": "0" }
@@ -733,6 +780,7 @@
       "expectedBenefit": "Privacy only. Does not change performance.",
       "evidence": "Documented",
       "evidenceNote": "Microsoft documents level 1 as required data. Lower than that is only possible in Enterprise and Education editions.",
+      "tested": "VirtualPc",
       "requiresAdministrator": true,
       "registry": [
         { "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\DataCollection", "name": "AllowTelemetry", "kind": "DWord", "value": "1", "accept": ["0"] }
@@ -751,6 +799,7 @@
       "expectedBenefit": "Privacy only. Does not change performance.",
       "evidence": "Documented",
       "evidenceNote": "Microsoft documents these three policies for Pro, Enterprise and Education. Home may ignore them.",
+      "tested": "VirtualPc",
       "requiresAdministrator": true,
       "registry": [
         { "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\System", "name": "EnableActivityFeed", "kind": "DWord", "value": "0" },
@@ -772,6 +821,7 @@
       "expectedBenefit": "Privacy only. Does not change performance.",
       "evidence": "Documented",
       "evidenceNote": "Microsoft documents this policy for Enterprise and Education only.",
+      "tested": "VirtualPc",
       "requiresAdministrator": true,
       "registry": [
         { "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\Windows Search", "name": "ConnectedSearchUseWeb", "kind": "DWord", "value": "0" }
@@ -790,6 +840,7 @@
       "expectedBenefit": "Less background work, only if you have Store apps that do any.",
       "evidence": "Unmeasured",
       "evidenceNote": "Microsoft documents the policy, and warns that Windows search may not work as expected. The gain was not measured here.",
+      "tested": "VirtualPc",
       "requiresAdministrator": true,
       "registry": [
         { "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\AppPrivacy", "name": "LetAppsRunInBackground", "kind": "DWord", "value": "2" }
@@ -808,6 +859,7 @@
       "expectedBenefit": "Fewer interruptions. Does not change performance.",
       "evidence": "Documented",
       "evidenceNote": "Writes the same value as the switch in Windows Settings. Microsoft documents the switch, not the value.",
+      "tested": "VirtualPc",
       "requiresAdministrator": false,
       "registry": [
         { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\UserProfileEngagement", "name": "ScoobeSystemSettingEnabled", "kind": "DWord", "value": "0" }
@@ -826,7 +878,11 @@
       "expectedBenefit": "Fewer advertisements. Does not change performance.",
       "evidence": "Documented",
       "evidenceNote": "Writes the same value as the switch in Windows Settings. Microsoft documents the switch, not the value.",
+      "tested": "VirtualPc",
       "requiresAdministrator": false,
+      "policies": [
+        { "path": "HKCU\\Software\\Policies\\Microsoft\\Windows\\CloudContent", "name": "DisableWindowsSpotlightFeatures", "when": 1 }
+      ],
       "registry": [
         { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", "name": "RotatingLockScreenOverlayEnabled", "kind": "DWord", "value": "0" },
         { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", "name": "SubscribedContent-338387Enabled", "kind": "DWord", "value": "0" }
@@ -845,6 +901,7 @@
       "expectedBenefit": "Less traffic and a calmer search window.",
       "evidence": "Documented",
       "evidenceNote": "Microsoft documents this policy.",
+      "tested": "VirtualPc",
       "requiresAdministrator": true,
       "registry": [
         { "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\Windows Search", "name": "EnableDynamicContentInWSB", "kind": "DWord", "value": "0" }
@@ -863,6 +920,7 @@
       "expectedBenefit": "Privacy only. Does not change performance.",
       "evidence": "Documented",
       "evidenceNote": "Microsoft documents both policies.",
+      "tested": "VirtualPc",
       "requiresAdministrator": true,
       "registry": [
         { "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\Windows Search", "name": "AllowCloudSearch", "kind": "DWord", "value": "0" },
@@ -882,6 +940,7 @@
       "expectedBenefit": "Privacy only. Does not change performance.",
       "evidence": "Documented",
       "evidenceNote": "Microsoft documents this policy.",
+      "tested": "VirtualPc",
       "requiresAdministrator": true,
       "registry": [
         { "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\System", "name": "AllowCrossDeviceClipboard", "kind": "DWord", "value": "0" }
@@ -900,6 +959,7 @@
       "expectedBenefit": "Privacy only. Does not change performance.",
       "evidence": "Documented",
       "evidenceNote": "Microsoft documents this policy.",
+      "tested": "VirtualPc",
       "requiresAdministrator": true,
       "registry": [
         { "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\LocationAndSensors", "name": "DisableLocation", "kind": "DWord", "value": "1" }
@@ -919,6 +979,7 @@
       "expectedBenefit": "Privacy only. Does not change performance.",
       "evidence": "Documented",
       "evidenceNote": "Microsoft documents both policies.",
+      "tested": "VirtualPc",
       "requiresAdministrator": true,
       "registry": [
         { "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\DataCollection", "name": "LimitDiagnosticLogCollection", "kind": "DWord", "value": "1" },
@@ -938,6 +999,7 @@
       "expectedBenefit": "Privacy only. Does not change performance.",
       "evidence": "Documented",
       "evidenceNote": "Microsoft documents this policy.",
+      "tested": "VirtualPc",
       "requiresAdministrator": true,
       "registry": [
         { "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\AppPrivacy", "name": "LetAppsGetDiagnosticInfo", "kind": "DWord", "value": "2" }
@@ -956,6 +1018,7 @@
       "expectedBenefit": "Privacy only. Does not change performance.",
       "evidence": "Documented",
       "evidenceNote": "Microsoft documents both policies.",
+      "tested": "VirtualPc",
       "requiresAdministrator": true,
       "registry": [
         { "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\AppPrivacy", "name": "LetAppsActivateWithVoice", "kind": "DWord", "value": "2" },
@@ -975,6 +1038,7 @@
       "expectedBenefit": "Privacy only. Does not change performance.",
       "evidence": "Documented",
       "evidenceNote": "Microsoft documents this policy.",
+      "tested": "VirtualPc",
       "requiresAdministrator": true,
       "registry": [
         { "path": "HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\TextInput", "name": "AllowLinguisticDataCollection", "kind": "DWord", "value": "0" }
@@ -993,9 +1057,32 @@
       "expectedBenefit": "One way less into the PC. Does not change performance.",
       "evidence": "Documented",
       "evidenceNote": "Microsoft documents the setting.",
+      "tested": "VirtualPc",
       "requiresAdministrator": true,
+      "policies": [
+        { "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\Terminal Services", "name": "fAllowToGetHelp" }
+      ],
       "registry": [
         { "path": "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Remote Assistance", "name": "fAllowToGetHelp", "kind": "DWord", "value": "0" }
+      ]
+    },
+    {
+      "id": "no-explorer-ads",
+      "name": "No messages from OneDrive in File Explorer",
+      "description": "File Explorer shows no banners of sync providers. Microsoft has used them to offer more OneDrive storage.",
+      "technical": "ShowSyncProviderNotifications = 0 for your account. The same as the box Show sync provider notifications in the folder options.",
+      "disadvantages": "Useful messages of OneDrive or another sync provider do not appear there either. Their own icon still shows them.",
+      "category": "Privacy",
+      "references": ["https://support.microsoft.com/en-us/windows/file-explorer-in-windows-ef370130-1cca-9dc5-e0df-2f7416fe1cb1"],
+      "profiles": ["Privacy"],
+      "risk": "Low",
+      "expectedBenefit": "No offers inside of File Explorer.",
+      "evidence": "Documented",
+      "evidenceNote": "The switch is in the folder options of Windows. Microsoft does not describe the value it writes.",
+      "tested": "VirtualPc",
+      "requiresAdministrator": false,
+      "registry": [
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "ShowSyncProviderNotifications", "kind": "DWord", "value": "0" }
       ]
     },
     {
@@ -1013,6 +1100,7 @@
       "expectedBenefit": "Privacy only. Does not change performance.",
       "evidence": "Documented",
       "evidenceNote": "Microsoft documents this policy for Windows 11 24H2 and newer.",
+      "tested": "VirtualPc",
       "requiresAdministrator": true,
       "registry": [
         { "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsAI", "name": "DisableAIDataAnalysis", "kind": "DWord", "value": "1" }
@@ -1022,7 +1110,7 @@
       "id": "no-recall",
       "name": "Remove Recall from this PC",
       "description": "Windows takes the Recall component away. Restoring the original allows it again, and Windows downloads it when you turn it on.",
-      "technical": "The policy AllowRecallEnablement = 0. Windows itself removes the files at the next restart; RemedyOs deletes nothing.",
+      "technical": "The policy AllowRecallEnablement = 0. Windows itself removes the files at the next restart; RemedyOS deletes nothing.",
       "disadvantages": "Recall is gone until you restore this and turn it on again.",
       "irreversible": "Pictures that Recall has already saved are deleted by Windows and cannot come back.",
       "category": "Windows AI",
@@ -1033,6 +1121,7 @@
       "expectedBenefit": "Privacy only. Does not change performance.",
       "evidence": "Documented",
       "evidenceNote": "Microsoft documents this policy for Windows 11 24H2 and newer.",
+      "tested": "VirtualPc",
       "requiresAdministrator": true,
       "restart": "Restart",
       "registry": [
@@ -1053,6 +1142,7 @@
       "expectedBenefit": "Fewer entry points to AI. Does not change performance.",
       "evidence": "Documented",
       "evidenceNote": "Microsoft documents this policy. Older builds of Windows 11 24H2 may not know it yet.",
+      "tested": "VirtualPc",
       "requiresAdministrator": true,
       "registry": [
         { "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsAI", "name": "DisableClickToDo", "kind": "DWord", "value": "1" }
@@ -1072,6 +1162,7 @@
       "expectedBenefit": "Fewer entry points to AI. Does not change performance.",
       "evidence": "Documented",
       "evidenceNote": "Microsoft documents the three policies.",
+      "tested": "VirtualPc",
       "requiresAdministrator": true,
       "registry": [
         { "path": "HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\Paint", "name": "DisableCocreator", "kind": "DWord", "value": "1" },
@@ -1093,6 +1184,7 @@
       "expectedBenefit": "Fewer entry points to AI. Does not change performance.",
       "evidence": "Documented",
       "evidenceNote": "Microsoft documents this exact value.",
+      "tested": "VirtualPc",
       "requiresAdministrator": true,
       "registry": [
         { "path": "HKLM\\SOFTWARE\\Policies\\WindowsNotepad", "name": "DisableAIFeatures", "kind": "DWord", "value": "1" }
@@ -1113,6 +1205,7 @@
       "expectedBenefit": "Fewer entry points to AI. Does not change performance.",
       "evidence": "Documented",
       "evidenceNote": "Microsoft documents this policy for Enterprise and Education only.",
+      "tested": "VirtualPc",
       "requiresAdministrator": true,
       "registry": [
         { "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsAI", "name": "DisableSettingsAgent", "kind": "DWord", "value": "1" }
@@ -1132,6 +1225,7 @@
       "expectedBenefit": "Fewer advertisements. Does not change performance.",
       "evidence": "Documented",
       "evidenceNote": "Microsoft lists the first value. The second one is behind the switch next to it in Settings.",
+      "tested": "VirtualPc",
       "requiresAdministrator": false,
       "registry": [
         { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "Start_IrisRecommendations", "kind": "DWord", "value": "0" },
@@ -1151,7 +1245,11 @@
       "expectedBenefit": "Privacy for everyone who sees your screen. Does not change performance.",
       "evidence": "Documented",
       "evidenceNote": "Microsoft's guide lists this exact value.",
+      "tested": "VirtualPc",
       "requiresAdministrator": false,
+      "policies": [
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Policies\\Explorer", "name": "NoRecentDocsHistory", "when": 1 }
+      ],
       "registry": [
         { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "Start_TrackDocs", "kind": "DWord", "value": "0" }
       ]
@@ -1170,6 +1268,7 @@
       "expectedBenefit": "A matter of taste.",
       "evidence": "Documented",
       "evidenceNote": "Microsoft lists this setting.",
+      "tested": "VirtualPc",
       "requiresAdministrator": false,
       "registry": [
         { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "TaskbarAl", "kind": "DWord", "value": "0" }
@@ -1188,7 +1287,11 @@
       "expectedBenefit": "More room in the taskbar.",
       "evidence": "Documented",
       "evidenceNote": "Microsoft lists this setting.",
+      "tested": "VirtualPc",
       "requiresAdministrator": false,
+      "policies": [
+        { "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\Explorer", "name": "HideTaskViewButton", "when": 1 }
+      ],
       "registry": [
         { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "ShowTaskViewButton", "kind": "DWord", "value": "0" }
       ]
@@ -1207,6 +1310,7 @@
       "expectedBenefit": "A frozen program is gone with two clicks.",
       "evidence": "Documented",
       "evidenceNote": "Microsoft documents the switch, not the value it writes.",
+      "tested": "VirtualPc",
       "requiresAdministrator": false,
       "registry": [
         { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced\\TaskbarDeveloperSettings", "name": "TaskbarEndTask", "kind": "DWord", "value": "1" }
@@ -1225,6 +1329,7 @@
       "expectedBenefit": "A little less work for the graphics chip, noticeable at most on weak built-in graphics.",
       "evidence": "Unmeasured",
       "evidenceNote": "Microsoft lists this exact value. The gain was not measured here.",
+      "tested": "VirtualPc",
       "requiresAdministrator": false,
       "registry": [
         { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize", "name": "EnableTransparency", "kind": "DWord", "value": "0" }
@@ -1243,6 +1348,7 @@
       "expectedBenefit": "Windows feels quicker. No program runs faster.",
       "evidence": "Documented",
       "evidenceNote": "Microsoft documents the setting.",
+      "tested": "VirtualPc",
       "requiresAdministrator": false,
       "restart": "SignOut",
       "registry": [
@@ -1262,6 +1368,7 @@
       "expectedBenefit": "Menus feel quicker. No program runs faster.",
       "evidence": "Documented",
       "evidenceNote": "Microsoft documents the setting.",
+      "tested": "VirtualPc",
       "requiresAdministrator": false,
       "restart": "SignOut",
       "registry": [
@@ -1281,6 +1388,7 @@
       "expectedBenefit": "Easier on the eyes in a dark room. Saves power only on OLED screens.",
       "evidence": "Documented",
       "evidenceNote": "Microsoft lists these exact values.",
+      "tested": "VirtualPc",
       "requiresAdministrator": false,
       "registry": [
         { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize", "name": "AppsUseLightTheme", "kind": "DWord", "value": "0" },
@@ -1300,9 +1408,48 @@
       "expectedBenefit": "Safer with files from other people.",
       "evidence": "Documented",
       "evidenceNote": "Microsoft documents the switch, not the value it writes.",
+      "tested": "VirtualPc",
       "requiresAdministrator": false,
       "registry": [
         { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "HideFileExt", "kind": "DWord", "value": "0" }
+      ]
+    },
+    {
+      "id": "show-hidden-files",
+      "name": "Show hidden files",
+      "description": "File Explorer also shows files and folders that programs and Windows mark as hidden, such as AppData. Protected system files stay hidden.",
+      "technical": "Hidden = 1 for your account.",
+      "disadvantages": "More things on the screen that are better left alone. Hidden files can be deleted like any other file.",
+      "category": "Look and feel",
+      "references": ["https://support.microsoft.com/en-us/windows/view-hidden-files-and-folders-in-windows-97fbc472-c603-9d90-91d0-1166d1d9f4b5"],
+      "profiles": [],
+      "risk": "Low",
+      "expectedBenefit": "Settings and saved games of programs are easier to find.",
+      "evidence": "Documented",
+      "evidenceNote": "Microsoft documents the switch, not the value it writes.",
+      "tested": "VirtualPc",
+      "requiresAdministrator": false,
+      "registry": [
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "Hidden", "kind": "DWord", "value": "1" }
+      ]
+    },
+    {
+      "id": "explorer-this-pc",
+      "name": "Open File Explorer at This PC",
+      "description": "A new File Explorer window starts with your drives instead of Home with its recently used files.",
+      "technical": "LaunchTo = 1 for your account.",
+      "disadvantages": "Pinned folders and recent files are one click further away.",
+      "category": "Look and feel",
+      "references": ["https://support.microsoft.com/en-us/windows/file-explorer-in-windows-ef370130-1cca-9dc5-e0df-2f7416fe1cb1"],
+      "profiles": [],
+      "risk": "Low",
+      "expectedBenefit": "Drives at once, and nobody next to you sees your recent files.",
+      "evidence": "Documented",
+      "evidenceNote": "Microsoft documents the switch, not the value it writes.",
+      "tested": "VirtualPc",
+      "requiresAdministrator": false,
+      "registry": [
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "LaunchTo", "kind": "DWord", "value": "1" }
       ]
     }
   ]

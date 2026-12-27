@@ -3,12 +3,12 @@
     <Grid Padding="32,20,32,32">
     <StackPanel Spacing="12" MaxWidth="{StaticResource PageMaxWidth}">
       <TextBlock Text="Backup &amp; Recovery" Style="{StaticResource PageTitle}" />
-      <TextBlock Text="RemedyOs saves each original before it changes anything, inside Windows itself, so uninstalling RemedyOs does not lose them." Style="{StaticResource Secondary}" />
+      <TextBlock Text="RemedyOS saves each original before it changes anything, inside Windows itself, so uninstalling RemedyOS does not lose them." Style="{StaticResource Secondary}" />
 
       <Border Style="{StaticResource Card}" Visibility="{x:Bind Model.CanImport, Mode=OneWay}">
         <StackPanel Spacing="8">
           <TextBlock Text="A Valorant Optimizer backup is on this PC" />
-          <TextBlock Text="Import it so RemedyOs can take you back to how Windows was before Valorant Optimizer. This changes no setting and leaves the old backup as it is." Style="{StaticResource Secondary}" />
+          <TextBlock Text="Import it so RemedyOS can take you back to how Windows was before Valorant Optimizer. This changes no setting and leaves the old backup as it is." Style="{StaticResource Secondary}" />
           <Button Content="Import" Click="OnImport" Style="{StaticResource AccentButtonStyle}" AutomationProperties.AutomationId="ImportLegacy" />
         </StackPanel>
       </Border>
@@ -81,7 +81,7 @@
       <TextBlock Text="Recovery files" Style="{StaticResource SectionTitle}" />
       <Border Style="{StaticResource Card}">
         <StackPanel Spacing="8">
-          <TextBlock Text="Files with every saved original, for a time when RemedyOs or its record is gone. Keep a copy on another drive. They also say how to put everything back by hand." Style="{StaticResource Secondary}" />
+          <TextBlock Text="Files with every saved original, for a time when RemedyOS or its record is gone. Keep a copy on another drive. They also say how to put everything back by hand." Style="{StaticResource Secondary}" />
           <StackPanel Orientation="Horizontal" Spacing="8">
             <Button Content="Export" Click="OnExport" IsEnabled="{x:Bind Model.CanExport, Mode=OneWay}" AutomationProperties.AutomationId="Export" AutomationProperties.Name="Export recovery files" />
             <Button Content="Import" Click="OnImportRecovery" AutomationProperties.AutomationId="ImportRecovery" AutomationProperties.Name="Import a recovery file" />
@@ -107,7 +107,7 @@
       </Border>
 
       <TextBlock Text="Saved originals" Style="{StaticResource SectionTitle}" Visibility="{x:Bind Model.ShowsOriginals, Mode=OneWay}" />
-      <TextBlock Text="None. RemedyOs has nothing to put back." Style="{StaticResource Secondary}" Visibility="{x:Bind Model.HasNoOriginals, Mode=OneWay}" />
+      <TextBlock Text="None. RemedyOS has nothing to put back." Style="{StaticResource Secondary}" Visibility="{x:Bind Model.HasNoOriginals, Mode=OneWay}" />
       <ItemsControl ItemsSource="{x:Bind Model.Originals, Mode=OneWay}" IsTabStop="False">
         <ItemsControl.ItemTemplate>
           <DataTemplate x:DataType="vm:OriginalViewModel">

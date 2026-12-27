@@ -39,7 +39,7 @@ public sealed partial class MonitorService(AppSettings settings, FileLog log) : 
             while (true)
             {
                 var snapshot = monitor.Read();
-                _ui.TryEnqueue(() => { if (!cancel.IsCancellationRequested) Updated?.Invoke(snapshot); });
+                _ui.Post(() => { if (!cancel.IsCancellationRequested) Updated?.Invoke(snapshot); });
                 await Task.Delay(TimeSpan.FromSeconds(settings.RefreshSeconds), cancel);
             }
         }

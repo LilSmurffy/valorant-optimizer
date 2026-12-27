@@ -1,4 +1,6 @@
 using RemedyOs.Core;
+using RemedyOs.Management;
+using RemedyOs.Optimization;
 using RemedyOs.Recovery;
 using Xunit;
 
@@ -6,7 +8,7 @@ namespace RemedyOs.Tests;
 
 public sealed class AccentTests
 {
-    private static readonly Rgb DarkPage = Rgb.Parse("#0B0D12"), DarkCard = Rgb.Parse("#161A23"), LightPage = Rgb.Parse("#F4F6FA");
+    private static readonly Rgb DarkPage = Rgb.Parse("#0F1112"), DarkCard = Rgb.Parse("#191C1E"), LightPage = Rgb.Parse("#F5F7F7");
 
     public static TheoryData<string> Names => [.. Accents.Presets.Keys];
 
@@ -39,7 +41,7 @@ public sealed class AccentTests
     public void Contrast_matches_the_known_extremes() => Assert.Equal((21.0, 1.0), (Math.Round(Rgb.White.ContrastWith(Rgb.Black), 3), Rgb.White.ContrastWith(Rgb.White)));
 
     [Fact]
-    public void The_default_accent_is_the_brand_color() => Assert.Equal("#7C8CFF", Accents.Ramp(Accents.Presets[Accents.Default]).Light2.ToString());
+    public void The_default_accent_is_the_brand_color() => Assert.Equal("#3CC6B4", Accents.Ramp(Accents.Presets[Accents.Default]).Light2.ToString());
 
     [Fact]
     public void An_unknown_accent_in_the_settings_file_becomes_the_default()
@@ -79,4 +81,59 @@ public sealed class TextMatchTests
 
     [Fact]
     public void Extra_words_count_less_than_the_title() => Assert.True(TextMatch.Score("dns", "DNS servers") > TextMatch.Score("dns", "Network", "DNS servers, ping"));
+}
+
+public sealed class RunTests
+{
+    private readonly World _world = new();
+
+    private IReadOnlyList<Run> Runs(params ItemId[] changed) => Run.Of(_world.Machine.History.Concat(_world.User.History), _world.Engine.Audit(World.Laptop), changed);
+
+    [Fact]
+    public void What_was_applied_can_be_undone_and_then_done_again()
+    {
+        _world.Apply("game-first", SettingScope.Machine);
+        var run = Assert.Single(Runs());
+        Assert.Equal((true, false), (run.CanUndo, run.CanRedo));
+        Assert.Equal(["game-first"], run.Undo);
+
+        _world.Engine.Restore(run.Undo, SettingScope.Machine);
+        var runs = Runs();
+        Assert.Equal((2, false, true), (runs.Count, runs[0].CanUndo, runs[0].CanRedo));
+        Assert.Equal(["game-first"], runs[0].Redo);
+        Assert.False(runs[1].CanUndo);   // it is undone, so the older step has nothing left
+
+        _world.Apply("game-first", SettingScope.Machine);
+        runs = Runs();
+        Assert.Equal([true, false, false], runs.Select(r => r.CanUndo));   // only the newest step owns the setting
+        Assert.All(runs, r => Assert.False(r.CanRedo));
+    }
+
+    [Fact]
+    public void Services_and_other_items_can_be_undone_while_an_original_is_saved()
+    {
+        var spooler = new ItemId(ItemKind.Service, "Spooler");
+        var time = DateTimeOffset.UtcNow;
+        HistoryEntry[] history = [new(time, ItemEngine.ActionApply, "Service:Spooler", true, "", "aaaaaaaaaaaa"), new(time.AddSeconds(9), ItemEngine.ActionApply, "Service:Fax", false, "Access is denied.", "bbbbbbbbbbbb")];
+        var runs = Run.Of(history, [], [spooler, new(ItemKind.Service, "Fax")]);
+        Assert.False(runs[0].CanUndo);   // it failed, so nothing was changed
+        Assert.Equal([spooler], runs[1].UndoItems);
+        Assert.All(Run.Of(history, [], []), r => Assert.False(r.CanUndo));   // no original is saved any more
+    }
+
+    [Fact]
+    public void Only_what_is_newer_than_the_last_start_waits_for_a_restart()
+    {
+        var late = _world.Engine.Catalog.Tweaks.First(t => t.Restart == RestartNeed.Restart).Id;
+        var start = DateTimeOffset.Parse("2026-12-27T10:00:00Z");
+        HistoryEntry[] history =
+        [
+            new(start.AddHours(-1), OptimizationEngine.ActionApply, late, true, ""), new(start.AddHours(-1), ItemEngine.ActionApply, "Feature:Old", true, ItemEngine.AfterRestart),
+            new(start.AddHours(1), ItemEngine.ActionApply, "Feature:New", true, $"Done. {ItemEngine.AfterRestart}."), new(start.AddHours(1), OptimizationEngine.ActionApply, "game-mode", true, ""),
+        ];
+        var audit = _world.Engine.Audit(World.Laptop);
+        Assert.Equal(1, Run.WaitingForRestart(history, audit, start));
+        Assert.Equal(3, Run.WaitingForRestart(history, audit, start.AddDays(-1)));
+        Assert.Equal(0, Run.WaitingForRestart(history, audit, start.AddDays(1)));
+    }
 }

@@ -27,8 +27,14 @@ public static class Updates
         using var document = JsonDocument.Parse(json);
         var tag = document.RootElement.GetProperty("tag_name").GetString() ?? "";
         // The page is built from the tag, so that an answer from elsewhere can never open another site
-        return new(tag.TrimStart('v', 'V'), Number(tag) > Number(current), new($"{ProductInfo.RepositoryUrl}/releases/tag/{Uri.EscapeDataString(tag)}"));
+        return new(tag.TrimStart('v', 'V'), IsNewer(tag, current), new($"{ProductInfo.RepositoryUrl}/releases/tag/{Uri.EscapeDataString(tag)}"));
     }
+
+    /// <summary>A final version is also newer than its own previews: 4.0.0 comes after 4.0.0-alpha.1.</summary>
+    private static bool IsNewer(string tag, string current) =>
+        Number(tag) is var there && Number(current) is var here && (there > here || (there == here && IsPreview(current) && !IsPreview(tag)));
+
+    private static bool IsPreview(string text) => text.Split('+')[0].Contains('-');
 
     private static Version Number(string text) => Version.TryParse(text.TrimStart('v', 'V').Split('-', '+')[0], out var v) ? new(v.Major, v.Minor, Math.Max(0, v.Build)) : new(0, 0, 0);
 }

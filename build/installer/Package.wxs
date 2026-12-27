@@ -1,13 +1,20 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
   <!-- UpgradeCode ties all versions together. Never change it -->
   <Package Name="RemedyOs" Manufacturer="LilSmurffy" Version="$(ProductNumber)" UpgradeCode="BB31A28E-55F4-47FB-AAEC-6D313C3A4BC1" Scope="perMachine" InstallerVersion="500">
-    <SummaryInformation Description="RemedyOs $(FullVersion)" />
+    <SummaryInformation Description="RemedyOS $(FullVersion)" />
     <MajorUpgrade Schedule="afterInstallInitialize" AllowSameVersionUpgrades="yes" DowngradeErrorMessage="!(loc.NewerInstalled)" />
     <MediaTemplate EmbedCab="yes" CompressionLevel="medium" />
 
     <!-- Windows tells installers an old version number, so the real one comes from the registry -->
     <Property Id="WINDOWSBUILD"><RegistrySearch Id="WindowsBuild" Root="HKLM" Key="SOFTWARE\Microsoft\Windows NT\CurrentVersion" Name="CurrentBuildNumber" Type="raw" /></Property>
     <Launch Condition="Installed OR WINDOWSBUILD &gt;= 19041" Message="!(loc.WindowsTooOld)" />
+
+    <!-- Smart App Control lets no program without a trusted signature start. Setup would work and RemedyOs would then do nothing at
+         all, so it says that before anything is installed. The state is only read. Signed versions do not have this check -->
+    <?if $(IsSigned) = no ?>
+    <Property Id="SMARTAPPCONTROL"><RegistrySearch Id="SmartAppControl" Root="HKLM" Key="SYSTEM\CurrentControlSet\Control\CI\Policy" Name="VerifiedAndReputablePolicyState" Type="raw" /></Property>
+    <Launch Condition="Installed OR SMARTAPPCONTROL &lt;&gt; &quot;#1&quot;" Message="!(loc.SmartAppControlIsOn)" />
+    <?endif?>
 
     <Icon Id="RemedyOs.ico" SourceFile="$(AppFolder)\Assets\RemedyOs.ico" />
     <Property Id="ARPPRODUCTICON" Value="RemedyOs.ico" />
@@ -22,7 +29,7 @@
 
     <Component Directory="INSTALLFOLDER">
       <File Source="$(AppFolder)\RemedyOs.exe" KeyPath="yes">
-        <Shortcut Id="StartMenu" Name="RemedyOs" Directory="ProgramMenuFolder" WorkingDirectory="INSTALLFOLDER" Icon="RemedyOs.ico" Advertise="yes" />
+        <Shortcut Id="StartMenu" Name="RemedyOS" Directory="ProgramMenuFolder" WorkingDirectory="INSTALLFOLDER" Icon="RemedyOs.ico" Advertise="yes" />
       </File>
     </Component>
     <Files Directory="INSTALLFOLDER" Include="$(AppFolder)\**"><Exclude Files="$(AppFolder)\RemedyOs.exe" /></Files>

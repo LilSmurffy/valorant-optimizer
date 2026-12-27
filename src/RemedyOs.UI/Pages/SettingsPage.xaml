@@ -36,7 +36,7 @@
           <TextBlock Text="{x:Bind Model.UpdateText, Mode=OneWay}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="UpdateText" />
           <HyperlinkButton Content="Open the release page" NavigateUri="{x:Bind Model.UpdatePage, Mode=OneWay}" Visibility="{x:Bind Model.HasUpdate, Mode=OneWay}" Padding="0,4" />
           <Button Content="Check now" Click="OnCheckUpdates" AutomationProperties.Name="Check for updates now" AutomationProperties.AutomationId="CheckUpdates" />
-          <ToggleSwitch Header="Also check when RemedyOs starts" IsOn="{x:Bind Model.CheckUpdatesAtStart, Mode=TwoWay}" OnContent="On" OffContent="Off" AutomationProperties.AutomationId="CheckAtStart" />
+          <ToggleSwitch Header="Also check when RemedyOS starts" IsOn="{x:Bind Model.CheckUpdatesAtStart, Mode=TwoWay}" OnContent="On" OffContent="Off" AutomationProperties.AutomationId="CheckAtStart" />
         </StackPanel>
       </Border>
     </StackPanel></Grid>

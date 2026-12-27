@@ -22,7 +22,7 @@ public static class GameAdvice
             {
                 { NeedsWork: true } => new(AdviceLevel.Suggestion, "Choose the fast graphics card for it", "Windows usually finds the right one. With this setting there is no doubt.") { Id = "game-fast-gpu", Because = "Two graphics chips", Tweaks = [graphics.Id] },
                 { } => new(AdviceLevel.LeaveAlone, "The fast graphics card is already chosen", "Nothing to do.") { Id = "game-fast-gpu", Because = "The graphics setting of Windows" },
-                _ => new(AdviceLevel.Suggestion, "Choose its graphics card in Windows Settings", game.Executable is null && game.Process is null ? "RemedyOs does not know the program of this game. You can point to it in the menu, or add the game in Windows Settings." : "Its program moves, or belongs to a Store app. Windows Settings can handle that, and RemedyOs leaves it to Windows.") { Id = "game-fast-gpu", Because = "Two graphics chips", Settings = PerGameGraphics },
+                _ => new(AdviceLevel.Suggestion, "Choose its graphics card in Windows Settings", game.Executable is null && game.Process is null ? "RemedyOS does not know the program of this game. You can point to it in the menu, or add the game in Windows Settings." : "Its program moves, or belongs to a Store app. Windows Settings can handle that, and RemedyOS leaves it to Windows.") { Id = "game-fast-gpu", Because = "Two graphics chips", Settings = PerGameGraphics },
             });
         if (pc.PrimaryDisplay is { } screen)
             list.Add(screen.MaxRefreshHz - screen.RefreshHz > 1
@@ -32,7 +32,7 @@ public static class GameAdvice
             list.Add(new(AdviceLevel.Suggestion, "Use NVIDIA Reflex, if the game has it", "It is in the video settings of the game, and shortens the time from a click to the picture. No Windows setting can do the same from outside.") { Id = "game-reflex", Because = pc.Gpus.First(g => g.Vendor == Vendor.Nvidia).Name });
         if (context.OnBattery) list.Add(new(AdviceLevel.Important, "You are on battery", "Laptops hold back the processor and the graphics card without the charger. Plug it in before you play or measure.") { Id = "game-battery", Because = "The charger is not connected" });
         if (pc.Memory.TotalBytes is > 0 and <= 8 * Gigabyte) list.Add(new(AdviceLevel.Suggestion, "Close what you do not need", "With 8 GB of memory, a browser beside the game can make Windows move data to the drive.") { Id = "game-memory", Because = "8 GB of memory or less" });
-        if (game.Id is "valorant" or "league-of-legends") list.Add(new(AdviceLevel.LeaveAlone, "Riot Vanguard asks for security features", "Secure Boot, TPM 2.0 and memory integrity can be required to play. RemedyOs never switches them off, whatever a guide on the internet says.") { Id = "game-vanguard", Because = "Riot's support pages" });
+        if (game.Id is "valorant" or "league-of-legends") list.Add(new(AdviceLevel.LeaveAlone, "Riot Vanguard asks for security features", "Secure Boot, TPM 2.0 and memory integrity can be required to play. RemedyOS never switches them off, whatever a guide on the internet says.") { Id = "game-vanguard", Because = "Riot's support pages" });
         if (game.Id == "roblox") list.Add(new(AdviceLevel.LeaveAlone, "No FastFlags", "Roblox accepts only a short list of them, and nothing shows that those raise the frame rate.") { Id = "game-roblox", Because = "Roblox's own rules" });
         return [.. list.OrderBy(a => a.Level)];
     }

@@ -18,6 +18,10 @@ public static class WindowShot {
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr SendMessage(IntPtr w, uint message, IntPtr wide, string text);
   [DllImport("user32.dll")] static extern bool PostMessage(IntPtr w, uint message, IntPtr wide, IntPtr text);
   public static void Type(IntPtr edit, string text) { SendMessage(edit, 0x000C, IntPtr.Zero, text); }
+  // What a message window of Windows says. Its text does not answer UI Automation on such a desktop either
+  [DllImport("user32.dll")] static extern IntPtr GetDlgItem(IntPtr w, int id);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "SendMessageW")] static extern IntPtr ReadMessage(IntPtr w, uint message, IntPtr size, System.Text.StringBuilder text);
+  public static string MessageOf(IntPtr box) { var text = new System.Text.StringBuilder(4000); ReadMessage(GetDlgItem(box, 0xFFFF), 0x000D, (IntPtr)text.Capacity, text); return text.ToString(); }
   // The command that a press of the button sends. A real press only works in the active window
   public static void Press(IntPtr dialog, int id, IntPtr button) { PostMessage(dialog, 0x0111, (IntPtr)id, button); }
   [DllImport("kernel32.dll")] static extern IntPtr OpenThread(uint access, bool inherit, int id);
@@ -43,9 +47,10 @@ function Start-App([string]$Exe, [string[]]$Arguments = @('--sandbox')) {
 }
 function Assert-Running { if (-not $script:Stopped -and $script:App.HasExited) { throw 'RemedyOs is no longer running.' } }
 function Wait-For([scriptblock]$Get, [string]$What, [int]$Seconds = 20) {
-    $until = (Get-Date).AddSeconds($Seconds)
-    do { Assert-Running; $r = & $Get; if ($r) { return $r }; Start-Sleep -Milliseconds 100 } while ((Get-Date) -lt $until)
-    throw "Timed out waiting for $What."
+    $until = (Get-Date).AddSeconds($Seconds); $why = ''
+    # While a page is drawn again, asking it can fail for a moment. That means "not yet", and only counts when it stays so
+    do { Assert-Running; try { $why = ''; $r = & $Get } catch { $r = $null; $why = " The last answer was: $($_.Exception.Message)" }; if ($r) { return $r }; Start-Sleep -Milliseconds 100 } while ((Get-Date) -lt $until)
+    throw "Timed out waiting for $What.$why"
 }
 # Asks for the names and types of everything at once. One question for each element would take seconds on a full page
 function Get-All([string]$Type, $Within = $script:Root) {
@@ -57,11 +62,25 @@ function Get-All([string]$Type, $Within = $script:Root) {
 }
 function Find-Id([string]$Id, $Within = $script:Root) { $Within.FindFirst($script:Tree::Descendants, [Windows.Automation.PropertyCondition]::new($script:Ae::AutomationIdProperty, $Id)) }
 function Find-Name([string]$Name, [string]$Type) { foreach ($e in Get-All $Type) { if ($e.Cached.Name -like $Name) { return $e } } }
+# The same for something that has to be there. A slow PC may need a moment to draw it
+function Get-Id([string]$Id, $Within = $script:Root) { Get-Sure { Find-Id $Id $Within } "'$Id'" }
+function Get-Named([string]$Name, [string]$Type) { Get-Sure { Find-Name $Name $Type } "'$Name'" }
+# Writes down what was not there at once, and for how long. The report shows it, so that something that is often missing does not stay unseen
+$script:Late = @()
+function Get-Sure([scriptblock]$Get, [string]$What) {
+    $first = try { & $Get } catch { $null }
+    if ($first) { return $first }
+    $clock = [Diagnostics.Stopwatch]::StartNew(); $found = Wait-For $Get $What
+    $script:Late += "$What after $($clock.ElapsedMilliseconds) ms"; $found
+}
+# For something that not every PC has. It gets a few seconds to appear, and then there is nothing
+function Find-Optional([string]$Name, [string]$Type) { try { Wait-For { Find-Name $Name $Type } "'$Name'" 4 } catch { Assert-Running } }
 function Get-Texts { @(foreach ($e in Get-All 'Text') { $e.Cached.Name }) }
 # On a desktop that is not on the screen, Windows takes two seconds for each of these, because it first tries to bring the window to the front
 function Invoke-Element($Element) { $Element.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke() }
 function Select-Element($Element) { $Element.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select() }
 function Switch-Element($Element) { $Element.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Toggle() }
+function Collapse-Element($Element) { $Element.GetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern).Collapse() }
 function Expand-Element($Element) { $Element.GetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern).Expand() }
 function Open-Page([string]$Name) { Select-Element (Wait-For { Find-Id "Nav$Name" } "the $Name menu item"); Start-Sleep -Milliseconds 400 }
 function Save-Shot([string]$File) { $script:App.Refresh(); [WindowShot]::Unminimize($script:App.MainWindowHandle); [WindowShot]::Save($script:App.MainWindowHandle, $File) }

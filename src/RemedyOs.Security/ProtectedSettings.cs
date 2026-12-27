@@ -36,7 +36,7 @@ public static class ProtectedSettings
     {
         ["WinDefend"] = "Microsoft Defender", ["WdNisSvc"] = "Microsoft Defender", ["WdNisDrv"] = "Microsoft Defender",
         ["WdFilter"] = "Microsoft Defender", ["WdBoot"] = "Microsoft Defender", ["Sense"] = "Microsoft Defender",
-        ["SecurityHealthService"] = "Windows Security", ["wscsvc"] = "Windows Security",
+        ["SecurityHealthService"] = "Windows Security", ["wscsvc"] = "Windows Security", ["UCPD"] = "Windows Security",
         ["mpssvc"] = "Windows Firewall", ["BFE"] = "Windows Firewall", ["mpsdrv"] = "Windows Firewall",
         ["wuauserv"] = "Windows Update", ["UsoSvc"] = "Windows Update", ["WaaSMedicSvc"] = "Windows Update", ["BITS"] = "Windows Update",
         ["TrustedInstaller"] = "Windows servicing", ["CryptSvc"] = "Windows servicing",
@@ -44,6 +44,16 @@ public static class ProtectedSettings
         ["EasyAntiCheat"] = "Easy Anti-Cheat", ["EasyAntiCheat_EOS"] = "Easy Anti-Cheat", ["BEService"] = "BattlEye", ["BEDaisy"] = "BattlEye",
         ["EAAntiCheatService"] = "EA anti-cheat", ["FACEIT"] = "FACEIT anti-cheat", ["FACEITService"] = "FACEIT anti-cheat", ["npggsvc"] = "nProtect GameGuard",
         ["AntiCheatExpert Service"] = "Anti-Cheat Expert", ["AntiCheatExpert Protection"] = "Anti-Cheat Expert", ["PnkBstrA"] = "PunkBuster", ["PnkBstrB"] = "PunkBuster",
+    };
+
+    private const string Heat = "the cooling and power limits of this PC's maker";
+
+    // Services that steer fans and heat. Without them a laptop can run hot or slow
+    private static readonly HashSet<string> CoolingServices = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "esifsvc", "ipfsvc", "dptftcs",   // Intel Dynamic Tuning and its successor
+        "LITSSVC",                         // Lenovo Intelligent Thermal Solution
+        "AsusFanControlService", "ASUSOptimization", "AWCCService", "PSSvc",   // ASUS, Alienware, Acer Predator
     };
 
     // Single values in keys that also hold harmless settings
@@ -80,7 +90,7 @@ public static class ProtectedSettings
     public static string? FindService(string name)
     {
         var plain = name.Split('_') is [var first, { Length: >= 4 } tail] && tail.All(char.IsAsciiHexDigit) ? first : name;
-        return Services.GetValueOrDefault(plain) ?? Services.GetValueOrDefault(name) ?? (CoreServices.Contains(plain) || CoreServices.Contains(name) ? "a core part of Windows" : null);
+        return Services.GetValueOrDefault(plain) ?? Services.GetValueOrDefault(name) ?? (CoolingServices.Contains(plain) ? Heat : null) ?? (CoreServices.Contains(plain) || CoreServices.Contains(name) ? "a core part of Windows" : null);
     }
 
     /// <summary>Why a startup entry may not be switched on or off, or null when it may.</summary>
@@ -104,7 +114,7 @@ public static class ProtectedSettings
 }
 
 public sealed class ProtectedSettingException(RegistryAddress address, string area)
-    : InvalidOperationException($"RemedyOs does not change {area} ({address}).");
+    : InvalidOperationException($"RemedyOS does not change {area} ({address}).");
 
 /// <summary>Last line of defence: checks every write, not only what the catalog declares.</summary>
 public sealed class GuardedRegistry(IRegistry inner) : IRegistry

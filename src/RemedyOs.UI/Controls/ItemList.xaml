@@ -28,14 +28,14 @@
                 </StackPanel>
                 <StackPanel Grid.Column="1" VerticalAlignment="Center" MinWidth="110">
                   <TextBlock Text="{x:Bind State}" Style="{StaticResource CaptionTextBlockStyle}" HorizontalAlignment="Right" />
-                  <TextBlock Text="Changed by RemedyOs" Visibility="{x:Bind IsChanged}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource SystemFillColorSuccessBrush}" HorizontalAlignment="Right" />
+                  <TextBlock Text="Changed by RemedyOS" Visibility="{x:Bind IsChanged}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource SystemFillColorSuccessBrush}" HorizontalAlignment="Right" />
                 </StackPanel>
               </Grid>
             </DataTemplate>
           </ListView.ItemTemplate>
         </ListView>
         <c:Skeleton IsActive="{x:Bind Model.IsFirstLoad, Mode=OneWay}" />
-        <TextBlock x:Name="Empty" Text="Nothing to show." Style="{StaticResource Secondary}" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" />
+        <TextBlock x:Name="Empty" Text="{x:Bind Model.EmptyText, Mode=OneWay}" TextAlignment="Center" MaxWidth="460" AutomationProperties.AutomationId="EmptyText" Style="{StaticResource Secondary}" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" />
       </Grid>
     </Border>
     <ScrollViewer Grid.Row="4" x:Name="MoreArea" MaxHeight="110" Visibility="Collapsed">

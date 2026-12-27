@@ -52,6 +52,20 @@ internal static class Look
 
     private static ResourceDictionary Theme(string name) => (ResourceDictionary)Application.Current.Resources.MergedDictionaries[^1].ThemeDictionaries[name];
 
+    /// <summary>
+    /// Runs something in the thread of the window. An error in such a call would end the program at once, without a message, so it is written down and shown instead.
+    /// </summary>
+    public static void Post(this Microsoft.UI.Dispatching.DispatcherQueue screen, Action work) => screen.TryEnqueue(() =>
+    {
+        if (IsClosed) return;
+        try { work(); }
+        catch (Exception e) when (e is not OutOfMemoryException)
+        {
+            App.Get<Core.FileLog>().Write($"Unexpected error: {e}");
+            App.Get<ViewModels.AppState>().Notify(ViewModels.NoticeKind.Error, "Something went wrong", e.Message);
+        }
+    });
+
     // ---------- Movement ----------
 
     /// <summary>A short fade with a few pixels of movement, for a page or a panel that appears.</summary>

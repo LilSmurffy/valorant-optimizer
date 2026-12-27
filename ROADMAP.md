@@ -1,48 +1,43 @@
 # Roadmap
 
-The state of RemedyOs against its project brief. Update this file with every change, so work can continue from here.
+What RemedyOS can do, what is missing, and what comes next. Update this file with every change, so work can continue from here.
 
-`[x]` works and was tested in the sandbox · `[~]` partly · `[ ]` not built. The app has no buttons for things that are not built.
+`[x]` works and was tested · `[~]` partly · `[ ]` not built. The app has no buttons for things that are not built.
 
-Last updated: 26 December 2026. The newest version is 4.0.0-alpha.1, a
-[pre-release](https://github.com/LilSmurffy/valorant-optimizer/releases). Every release needs the owner's approval.
-
-## Phases of version 4
-
-| | Phase | State |
-| --- | --- | --- |
-| 1 | Audit of this repository and the reference projects | Done: [docs/REFERENCE-AUDIT.md](docs/REFERENCE-AUDIT.md) |
-| 2 | Architecture and recovery | Done: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Checksums, single power settings, boot options, checks of the helper |
-| 3 | Design and navigation | Done: 28 pages in five groups, command palette, messages, accent colors |
-| 4 | Optimization engine | Done: 68 tweaks out of 134 that were looked at, see [docs/TWEAK-CATALOG.md](docs/TWEAK-CATALOG.md) |
-| 5 | Recommendations from the hardware | Done, tested with made-up PCs for everything except the one real laptop |
-| 6 | Gaming and power | **Done, with the limits below.** No real game was measured |
-| 7 | Services, privacy, apps, network, storage | Done |
-| 8 | Bad Tweak Detector | Done: 33 checks |
-| 9 | Benchmarks and diagnostics | Done: [docs/BENCHMARKS.md](docs/BENCHMARKS.md) |
-| 10 | Tests, measurements, packages | **Done, with one large gap:** no change was made on a real Windows. [docs/TEST-RESULTS.md](docs/TEST-RESULTS.md) |
+Last updated: 27 December 2026, for version 4.0.0. Every release needs the owner's approval.
 
 ## Next, in this order
 
-1. **Try version 4 for real, on a test PC or a virtual one,** with the owner's approval: power settings, corrections of the detector
-   and above all the boot options, removing an app and a Windows feature, "Restore everything", and the update of an installed
-   version 3
+1. **Code signing.** Without it, Windows does not let RemedyOS start where Smart App Control is on, and SmartScreen warns. Needs a certificate in
+   the owner's name. The release workflow is ready for it: [how to switch it on](docs/BUILDING.md#switching-signing-on)
 2. Measure a real game, and compare with another tool
-3. Code signing. It needs a certificate in the owner's name
-4. Other hardware: AMD, Intel Arc, desktop PCs, Windows 10, a real ARM64 PC
+3. Other hardware: AMD, Intel Arc, desktop PCs, Windows 10, a physical ARM64 PC
+4. Try the remaining changes for real, on a throwaway PC: corrections of the detector, boot options, making and deleting power plans,
+   Windows features
 
 ## Modules
 
 **Overview**
-- [x] Dashboard: live processor, graphics, memory, storage, network, battery. Health, open tweaks and backup in one line each
+- [x] Home: what is in the PC, what is pending, the last changes with Undo, live processor, graphics, memory, storage, network, battery
 - [x] System Health: protection, updates, drives, devices, crashes. No score
 - [x] Recommendations with their reason. Can be hidden and shown again
 - [~] Temperatures: graphics card yes, processor no (see Limits)
 
+**App Center**
+- [x] 289 apps in 19 categories, compared with Windows Package Manager on x64 and ARM64 before each release and every week
+- [x] Install, update and remove several, with a review, a result for each, and Try again. Search in the whole source, the Microsoft Store after a yes
+- [x] Collections, lists to take along, extensions for browsers, links for what the source does not have
+- [~] On a new Windows account, the first app that another program installs only for you can take two minutes to show up
+
+**Sound, Devices, Firmware & Security, Windows Tools**
+- [x] Volume and formats, processor cores, interrupts, USB, Bluetooth, BIOS, protections. Reading only, except for volume and mute
+- [x] DISM and SFC with real progress and result, 30 tools of Windows
+
 **Smart Optimize, Tweak Explorer, Profile Manager**
-- [x] 68 tweaks with benefit, disadvantages, risk, evidence, source, conflicts, and where they were tried
+- [x] 71 tweaks with benefit, disadvantages, risk, evidence, source, conflicts, and where they were tried
 - [x] Balanced, Gaming, Competitive, Performance, Battery Saver, Privacy, Minimal, and own profiles: make, copy, edit, compare, import, export
 - [x] Review before every change, restore point on request, read-back afterwards, single restore
+- [x] Leaves settings alone that a policy or a company decides about
 - [x] Notices what something else changed later, and says so before overwriting it
 
 **Gaming Center**
@@ -50,6 +45,7 @@ Last updated: 26 December 2026. The newest version is 4.0.0-alpha.1, a
 - [~] For some Steam games the program stays unknown. Choose it once by hand
 - [x] Sessions with settings, a power plan and slowed-down background programs of your choice. They go back when the game ends, also
   after a crash or power cut
+- [x] Covers, Play through the launcher, comparison of two recordings, statistics over time
 - [~] Frame times, percentiles, hitches, use of processor, graphics and memory, with a history. Right within 1 % for a test program with a
   known pace. Not tried with a real game, DirectX 9, DirectX 12 or Vulkan
 - [x] Real Valorant FPS from the game's own logs
@@ -58,7 +54,7 @@ Last updated: 26 December 2026. The newest version is 4.0.0-alpha.1, a
 - [x] Every plan and setting, explained, with charger and battery values. Compare, copy, edit, put single settings back
 - [x] Plans as files. [ ] Creating, changing and deleting a real plan was not tried for real
 
-**CPU & Memory, GPU & Graphics, Network, Storage**
+**CPU & Memory, Displays & Graphics, Network, Storage**
 - [x] What is really set, what uses the most, page file, screens and refresh rates, shader caches, undervolting guide
 - [x] Adapters, delay, jitter, lost packets, comparison of DNS servers, connection history, what TCP is set to. No TCP tweaks
 - [x] Drives, health, TRIM, large files, temporary files after a preview. Nothing is ticked beforehand
@@ -90,14 +86,16 @@ Last updated: 26 December 2026. The newest version is 4.0.0-alpha.1, a
 
 **Packages**
 - [x] Portable ZIP and installer for x64 and ARM64, with checksums and licence texts
-- [ ] Code signing
+- [~] Code signing: prepared, never run, needs a certificate
+- [x] A start-up log without names, and a message when files are missing
 - [ ] One crash in the window tests [has no explanation yet](docs/TEST-RESULTS.md#one-crash-without-an-explanation)
 
 ## Tried for real
 
-All of this was done with 3.0.0-alpha.1. **Version 4 has not changed anything on a real Windows yet.**
+**Version 4.0.0,** on virtual PCs of GitHub that are thrown away: tweaks, apps, repair of Windows, updates from older versions, and Smart App
+Control. [What exactly, and the results](docs/TEST-RESULTS.md#real-changes-on-throwaway-pcs)
 
-On 26 December 2026, on the PC below, with the owner's approval and [tests/ui/Test-Real.ps1](tests/ui/Test-Real.ps1). Each
+**3.0.0-alpha.1,** on 26 December 2026, on [the owner's PC](docs/TEST-RESULTS.md), with the owner's approval and [tests/ui/Test-Real.ps1](tests/ui/Test-Real.ps1). Each
 change was made in the app, checked with Windows' own tools, undone in the app, and checked again.
 
 | Change | Before | During | After |
@@ -112,7 +110,7 @@ change was made in the app, checked with Windows' own tools, undone in the app, 
 
 Exports of these settings before and after are the same, with one exception: Windows keeps an empty `NameServer` entry
 for IPv6 after DNS goes back to automatic. It means "automatic". Windows declined a restore point, because one from the
-last 24 hours was there, and RemedyOs said so.
+last 24 hours was there, and RemedyOS said so.
 
 The installer was tried for real on the same day, with the owner's approval and
 [tests/Test-Installer.ps1](tests/Test-Installer.ps1) `-Install`: install, start the app in the sandbox, repair, update to a
@@ -123,14 +121,14 @@ before. The pages of the installer were opened up to the last click before insta
 ## Limits
 
 - **No processor temperature.** Windows gives it only to kernel drivers. The usual ones are blocked by Memory
-  Integrity or by anti-cheat, so RemedyOs does not install one and says "not available".
+  Integrity or by anti-cheat, so RemedyOS does not install one and says "not available".
 - **Roblox** has no program path that stays the same, so it gets no graphics card preference. No FastFlags are offered,
   because Roblox accepts only a short list and nothing shows that those raise FPS.
-- **Shader cache size** can only be set in the graphics driver's own program. RemedyOs can empty the cache, not size it.
+- **Shader cache size** can only be set in the graphics driver's own program. RemedyOS can empty the cache, not size it.
 - **Microsoft Edge** is not removed. It has its own uninstaller where Microsoft offers one.
 - **Windows start times** are in a log that only administrators may read.
 - **Settings by policy for one account** are not offered, because normal accounts may not write there.
-- **Recovery files are not signed.** RemedyOs cannot tell whether someone edited one. It takes only settings it could change
+- **Recovery files are not signed.** RemedyOS cannot tell whether someone edited one. It takes only settings it could change
   itself, and shows them first.
 - **Portable version:** its folder can be changed by any program you run, and the helper that gets administrator rights is in it.
   Version 4 checks the helper before each use, which stops other people and foreign .NET code, but not a program that already runs as
@@ -140,14 +138,12 @@ before. The pages of the installer were opened up to the last click before insta
 
 ## Name
 
-The project was planned as WinPulse. It became **RemedyOs** on 25 December 2026, because about 15 GitHub projects are
+The project was planned as WinPulse. It became **RemedyOS** on 25 December 2026, because about 15 GitHub projects are
 called WinPulse and two of them are Windows optimizers. The branch `winpulse-v2` kept its name.
 
-RemedyOs on that day: no Windows tool with this name was found. A small project called "Remedy OS" (Android and home
+RemedyOS on that day: no Windows tool with this name was found. A small project called "Remedy OS" (Android and home
 concept) exists on GitHub, and "Remedy" is used by Remedy Entertainment and BMC. No trademark register was searched.
 
 ## Open decisions
 
 - **Code signing,** which needs a certificate in the owner's name.
-- **Old install line.** Copies of the old `get.ps1` break when RemedyOs becomes the *latest* release, see
-  [docs/MIGRATION.md](docs/MIGRATION.md).

@@ -8,14 +8,14 @@ namespace RemedyOs.UI.ViewModels;
 
 internal static class ListParts
 {
-    public static readonly ListFilter All = new("Show all", _ => true), Changed = new("Changed by RemedyOs", r => r.IsChanged), Open = new("Can be changed", r => r.CanChange), NotWindows = new("Not part of Windows", r => !r.IsFromWindows), On = new("Enabled", r => r.IsOn);
+    public static readonly ListFilter All = new("Show all", _ => true), Changed = new("Changed by RemedyOS", r => r.IsChanged), Open = new("Can be changed", r => r.CanChange), NotWindows = new("Not part of Windows", r => !r.IsFromWindows), On = new("Enabled", r => r.IsOn);
 
     public static string? Note(string? why, string? guidance = null) => why is not null ? $"Protected: belongs to {why}" : guidance;
     public static string Lines(params string?[] lines) => string.Join(Environment.NewLine, lines.Where(l => !string.IsNullOrWhiteSpace(l)));
     public static string When(DateTime? time) => time is { } t ? t.ToString("g") : "never";
     /// <summary>What RemedyOs has changed, with the state it had before.</summary>
     public static Dictionary<ItemId, string?> Originals(AppState state) => state.System.Manage.Items.Changed().ToDictionary(c => c.Id, c => c.Original);
-    public static string? Before(Dictionary<ItemId, string?> originals, ItemId id) => originals.TryGetValue(id, out var value) ? $"Before RemedyOs changed it: {ItemEngine.Show(value)}" : null;
+    public static string? Before(Dictionary<ItemId, string?> originals, ItemId id) => originals.TryGetValue(id, out var value) ? $"Before RemedyOS changed it: {ItemEngine.Show(value)}" : null;
     public static string? By(ProgramFile file) => file.Publisher is { } name ? $"Publisher, as the file says: {name}" : null;
     public static string? Where(ProgramFile file) => file.Path is { } path ? $"File: {path}" : null;
 
@@ -53,12 +53,12 @@ public sealed class ListModels(AppState state)
                     return new ItemRow(s.Target, s.Name, string.Join("  ·  ", new[] { s.File.Publisher, s.Source, use }.OfType<string>()), s.IsEnabled ? Switch.On : Switch.Off,
                         ListParts.Lines(s.Command, ListParts.Where(s.File), ListParts.By(s.File), $"Kept in: {s.Source}", ListParts.Before(changed, id)))
                     {
-                        Item = id, IsChanged = changed.ContainsKey(id), IsOn = s.IsEnabled, CanChange = s.Protected is null, IsHint = s.File.IsMissing,
-                        Note = ListParts.Note(s.Protected, s.File.IsMissing ? $"Its program is no longer on this PC{(s.IsEnabled ? ", so Windows looks for it in vain at every sign-in" : "")}." : null),
+                        Source = s, Item = id, IsChanged = changed.ContainsKey(id), IsOn = s.IsEnabled, CanChange = s.Protected is null, IsHint = s.File.IsMissing,
+                        Note = ListParts.Note(s.Protected, s.File.IsMissing ? $"Its program is no longer on this PC{(s.IsEnabled ? ", so Windows looks for it in vain at every sign-in" : "")}." : s.WorthALook is { } look ? $"{look}. Do you need it right after signing in?" : null),
                     };
                 })];
             },
-            [ListParts.All, ListParts.On, new("Program is missing", r => r.IsHint), ListParts.Changed],
+            [ListParts.All, ListParts.On, new("Worth a look", r => r.Source is StartupEntry { WorthALook: not null }), new("Program is missing", r => r.IsHint), ListParts.Changed],
             [
                 ListParts.Set(state, "ListOff", "Switch off", "\uE711", Switch.Off, r => $"Stop {ListParts.Count(r, "program", "programs")} from starting by itself?"),
                 ListParts.Set(state, "ListOn", "Switch on", "\uE73E", Switch.On, r => $"Let {ListParts.Count(r, "program", "programs")} start when you sign in?"),
@@ -134,7 +134,7 @@ public sealed class ListModels(AppState state)
                             s.Needs.Count > 0 ? $"Needs: {string.Join(", ", s.Needs)}" : null, s.NeededBy.Count > 0 ? $"Needed by: {string.Join(", ", s.NeededBy)}" : "No other service needs it.", ListParts.Before(changed, new(ItemKind.Service, s.Name))))
                     {
                         Source = s, Item = new(ItemKind.Service, s.Name), CanChange = s.Protected is null, IsFromWindows = s.IsPartOfWindows, IsOn = s.IsRunning, IsChanged = changed.ContainsKey(new(ItemKind.Service, s.Name)),
-                        Note = ListParts.Note(s.Protected, s.Guidance ?? (s.NeededBy.Count > 0 ? $"{s.NeededBy.Count} other{(s.NeededBy.Count == 1 ? " needs" : "s need")} it" : null)),
+                        Note = ListParts.Note(s.Protected, s.Guidance ?? (s.IsMaker ? why : s.NeededBy.Count > 0 ? $"{s.NeededBy.Count} other{(s.NeededBy.Count == 1 ? " needs" : "s need")} it" : null)),
                     };
                 })];
             },
@@ -217,11 +217,11 @@ public sealed class ListModels(AppState state)
             },
             [ListParts.All, ListParts.Open, ListParts.Changed],
             [
-                ListParts.Set(state, "ListOff", "Do not install", "\uE711", Switch.Off, r => $"Leave {ListParts.Count(r, "app", "apps")} out of new accounts?", footer: "RemedyOs can put these back only while their files are on this PC. After that, the Microsoft Store has them."),
+                ListParts.Set(state, "ListOff", "Do not install", "\uE711", Switch.Off, r => $"Leave {ListParts.Count(r, "app", "apps")} out of new accounts?", footer: "RemedyOS can put these back only while their files are on this PC. After that, the Microsoft Store has them."),
                 ListParts.Restore(state),
             ]),
 
-            new("Programs", "Programs", "RemedyOs only lists these. Each has its own uninstaller, which Windows Settings starts. The sizes are what the installers wrote down.", () =>
+            new("Programs", "Programs", "RemedyOS only lists these. Each has its own uninstaller, which Windows Settings starts. The sizes are what the installers wrote down.", () =>
                 [.. AppManager.Programs().Select(p => new ItemRow(p.Name, p.Name, p.Publisher.Length > 0 ? p.Publisher : "Does not say who made it", p.Bytes is { } b ? CleanupRow.Megabytes(b) : "", $"Version {p.Version}") { CanChange = false, Source = p })],
             [ListParts.All, .. Kinds(r => (r.Source as DesktopProgram)?.Category)],
             [new("ListSettings", "Open Windows Settings", "\uE713", _ => true, (_, _) => { Ui.Open("ms-settings:appsfeatures"); return Task.FromResult(false); }, NeedsRows: false)]),
@@ -262,7 +262,7 @@ public sealed class ListModels(AppState state)
             {
                 x.Row.Bytes is { } bytes ? $"Frees {CleanupRow.Megabytes(bytes)}, and what it saved" : null, x.App.Warning, x.App.NeededBy.Count > 0 ? $"Needed by {string.Join(", ", x.App.NeededBy)}" : null, x.App.HowBack,
             }.OfType<string>()])),
-            "Only for your account. RemedyOs notes what was removed, so you can install it again from the Backup & Recovery page, as a new app without your data.", "Remove",
+            "Only for your account. RemedyOS notes what was removed, so you can install it again from the Backup & Recovery page, as a new app without your data.", "Remove",
             "The data these apps saved on this PC is deleted with them. I accept that this cannot be undone.")) return false;
         await state.RunAsync("Could not remove", async () => await state.ReportAsync("Removed", "You can install them again from the Backup & Recovery page.", await Task.Run(() => state.System.Manage.Apps.RemoveAsync([.. apps.Select(a => a.FamilyName)])), "app"));
         return true;

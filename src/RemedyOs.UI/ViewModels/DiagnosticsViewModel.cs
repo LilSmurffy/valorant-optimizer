@@ -70,7 +70,7 @@ public sealed partial class DiagnosticsViewModel : ObservableObject
             var all = report.Problems ?? [];
             var kinds = all.GroupBy(p => p.Kind).OrderBy(g => g.Key).ToList();
             HasProblems = all.Count > 0;
-            Summary = report.Problems is null ? "Windows does not let this account read its log." : all.Count == 0 ? $"Windows recorded no crash and no error in the last {EventLogs.Days} days."
+            Summary = report.Problems is null ? EventLogs.WhyNot : all.Count == 0 ? $"Windows recorded no crash and no error in the last {EventLogs.Days} days."
                 : $"In the last {EventLogs.Days} days: {string.Join(", ", kinds.Select(g => $"{g.Count()} × {char.ToLowerInvariant(Troubles.Of(g.Key)[0])}{Troubles.Of(g.Key)[1..]}"))}.";
             Filters = [new($"Everything ({all.Count})", _ => true), .. kinds.Select(g => new ProblemFilter($"{Troubles.Of(g.Key)} ({g.Count()})", p => p.Kind == g.Key))];
             Filter = Filters[0];

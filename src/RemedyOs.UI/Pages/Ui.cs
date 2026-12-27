@@ -167,7 +167,7 @@ internal static class Ui
     /// <summary>What the user should know before a tweak is applied, besides the values.</summary>
     private static IEnumerable<string> Notes(TweakStatus tweak)
     {
-        if (tweak.Condition == TweakCondition.ChangedSince) yield return "Something else changed this after RemedyOs had set it. Applying it again overwrites that change.";
+        if (tweak.Condition == TweakCondition.ChangedSince) yield return "Something else changed this after RemedyOS had set it. Applying it again overwrites that change.";
         if (!tweak.Tweak.Definition.Disadvantages.StartsWith("None known", StringComparison.Ordinal)) yield return $"Disadvantage: {tweak.Tweak.Definition.Disadvantages}";
         if (tweak.Tweak.Definition.Irreversible is { } lost) yield return $"Cannot be undone: {lost}";
     }
@@ -175,7 +175,20 @@ internal static class Ui
     public static async Task RestoreAsync(FrameworkElement page, AppState state, string id)
     {
         var isChanged = state.Audit.FirstOrDefault(t => t.Id == id)?.Condition == TweakCondition.ChangedSince;
-        if (!state.IsBusy && await ConfirmAsync(page, "Restore the original?", $"RemedyOs puts back the value Windows had before this tweak.{(isChanged ? " Something else changed it in the meantime, and restoring overwrites that change too." : "")}", "Restore")) await state.RestoreAsync([id]);
+        if (!state.IsBusy && await ConfirmAsync(page, "Restore the original?", $"RemedyOS puts back the value Windows had before this tweak.{(isChanged ? " Something else changed it in the meantime, and restoring overwrites that change too." : "")}", "Restore")) await state.RestoreAsync([id]);
+    }
+
+    /// <summary>Shows what one step of the history would put back, and does it when the user agrees.</summary>
+    public static async Task UndoAsync(FrameworkElement page, AppState state, Run run)
+    {
+        if (state.IsBusy || !run.CanUndo) return;
+        var changed = run.UndoItems.Count == 0 ? [] : await Task.Run(() => state.System.Manage.Items.Changed().Where(c => run.UndoItems.Contains(c.Id)).ToList());
+        var tweaks = state.Audit.Where(t => run.Undo.Contains(t.Id)).ToList();
+        var lines = tweaks.Select(t => new ReviewLine(t.Tweak.Name, [.. t.Settings.Where(s => s.Original is not null && s.Original != s.Current).Select(s => $"{s.Label}: {s.Current}  →  {s.Original}"),
+                .. t.Condition == TweakCondition.ChangedSince ? ["Something else changed this in the meantime. Undoing it overwrites that change too."] : Array.Empty<string>()]))
+            .Concat(changed.Select(c => new ReviewLine(c.Label, $"{Show(c.Id.Kind, c.Current, c.Id.Target)}  →  {Show(c.Id.Kind, c.Original, c.Id.Target)}"))).ToList();
+        var machine = changed.Any(c => c.Scope == SettingScope.Machine) || tweaks.Any(t => t.Tweak.Definition.RequiresAdministrator);
+        if (await ReviewAsync(page, $"Undo {lines.Count} change{(lines.Count == 1 ? "" : "s")}?", lines, $"Every setting gets the value back that it had before RemedyOS first changed it. {(machine ? "Windows may ask for administrator rights." : "No administrator rights needed.")}", "Undo")) await state.UndoAsync(run);
     }
 
     /// <summary>Asks for the name of a profile until it is a usable one. Null when the user cancelled.</summary>

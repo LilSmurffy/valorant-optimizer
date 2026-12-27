@@ -70,7 +70,7 @@ public sealed partial class BenchmarkViewModel : ObservableObject
         CanCompare = CanStart && !_state.System.IsSandbox && Plans() is not null;
         CompareHint = _state.System.IsSandbox ? "Not available in the sandbox, because plans are not really switched there."
             : Plans() is null ? "Available after you apply a power tweak, so there are two plans to compare."
-            : "Switches between your own plan and the RemedyOs plan four times, then goes back to the active one. About 35 seconds.";
+            : "Switches between your own plan and the RemedyOS plan four times, then goes back to the active one. About 35 seconds.";
     }
 
     private void ShowEarlier()
@@ -118,7 +118,7 @@ public sealed partial class BenchmarkViewModel : ObservableObject
         var change = 100 * (results[1].AverageFps / results[0].AverageFps - 1);
         var verdict = Math.Abs(change) < PowerPlanComparison.NoisePercent
             ? $"No real difference ({change:+0.0;-0.0} %). Anything under about {PowerPlanComparison.NoisePercent} % is noise."
-            : $"The RemedyOs plan was {Math.Abs(change):0.0} % {(change > 0 ? "faster" : "slower")} in this synthetic test.";
+            : $"The RemedyOS plan was {Math.Abs(change):0.0} % {(change > 0 ? "faster" : "slower")} in this synthetic test.";
         Results = [new("Power plans", verdict, [.. results.Select(r => new ResultRow(r.Plan.Name, $"{r.AverageFps:0} frames/s, 1% low {r.OnePercentLow:0}", $"each run: {string.Join(" / ", r.Runs.Select(x => $"{x.AverageFps:0}"))}"))]), .. Results.Where(r => r.Title != "Power plans")];
         HasResults = true;
     });

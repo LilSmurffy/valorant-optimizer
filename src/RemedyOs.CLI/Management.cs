@@ -41,6 +41,9 @@ public static partial class Program
         root.Add(Command("snapshot", "Save how services, tasks, startup apps, features, DNS, the page file and the registry values of tweaks are now.", (p, s) => p.GetValue(goBack) is { } file ? GoBackAsync(p, s, file, p.GetValue(yes), p.GetValue(pointFirst)) : SnapshotAsync(p, s, p.GetValue(output), p.GetValue(compare)), output, compare, goBack, yes, pointFirst));
         root.Add(Command("restore-point", "Ask Windows to make a restore point.", async (p, s) => Report(p, [await Coordinator(s).CreateRestorePointAsync()])));
 
+        var check = new Option<RepairStep>("--step") { Required = true, Description = string.Join(" ", WindowsRepair.Steps.Select(s => $"{s.Step}: {s.Title}.")) };
+        root.Add(Command("windows", "Let Windows check or repair its own files, with DISM and SFC. Asks for administrator rights.", (p, s) => RepairWindowsAsync(p, s, p.GetValue(check), p.GetValue(yes)), check, yes));
+
         var host = new Argument<string>("target") { Description = "A name or address, for example 1.1.1.1." };
         var ping = new Command("ping", "Measure delay, jitter and packet loss.") { host };
         ping.SetAction(async (p, cancel) =>
@@ -66,6 +69,22 @@ public static partial class Program
             return Ok;
         }, process, length));
     }
+
+    private static async Task<int> RepairWindowsAsync(ParseResult parsed, RemedyOsSystem system, RepairStep step, bool yes)
+    {
+        var info = WindowsRepair.Info(step);
+        Console.WriteLine($"  {info.Title}. {info.Detail} It takes {info.Time}.");
+        if (info.Changes && !Confirm("Start it?", yes)) { Console.WriteLine("Nothing was started."); return Ok; }
+        using var stop = new CancellationTokenSource();
+        Console.CancelKeyPress += (_, e) => { e.Cancel = true; stop.Cancel(); };
+        var last = -10.0;
+        var result = await Coordinator(system).RepairWindowsAsync(step, new Percent(p => { if (p - last < 10 && p < 100 || p <= last) return; last = p; Console.WriteLine($"  {p:0} %"); }), stop.Token);
+        if (parsed.GetValue(AsJson)) PrintJson(result);
+        else Console.WriteLine($"  {result.Text}\n  Code 0x{result.Code:X} after {result.Seconds:0} s.{(result.Said.Length > 0 ? $" Windows says: {result.Said}" : "")}");
+        return result.Outcome is RepairOutcome.Fine or RepairOutcome.Repaired ? Ok : Failed;
+    }
+
+    private sealed class Percent(Action<double> show) : IProgress<double> { public void Report(double value) => show(value); }
 
     private static void AddWorker(Command worker, Option<string[]> ids)
     {
@@ -100,6 +119,8 @@ public static partial class Program
 
         var seconds = new Option<int>("--seconds") { Required = true };
         var channel = new Option<string>("--channel") { Required = true };
+        var step = new Option<RepairStep>("--step") { Required = true };
+        worker.Add(Command("repair-windows", "", async (p, s) => { await ChangeCoordinator.RunRepairHelperAsync(s, p.GetValue(step), p.GetValue(channel)!); return Ok; }, step, channel));
         worker.Add(Command("frames", "", async (p, _) => { await FrameCapture.RunHelperAsync(p.GetValue(process)!, TimeSpan.FromSeconds(p.GetValue(seconds)), p.GetValue(channel)!); return Ok; }, process, seconds, channel));
     }
 

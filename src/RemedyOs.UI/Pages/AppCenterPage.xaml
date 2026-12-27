@@ -1,0 +1,237 @@
+<Page x:Class="RemedyOs.UI.Pages.AppCenterPage" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:RemedyOs.UI.ViewModels" xmlns:c="using:RemedyOs.UI.Controls" xmlns:local="using:RemedyOs.UI.Pages">
+  <Page.Resources>
+    <!-- One app as a tile -->
+    <DataTemplate x:Key="Tile" x:DataType="vm:AppRow">
+      <Grid Background="{ThemeResource CardBrush}" CornerRadius="10">
+        <Grid Padding="12,10,8,8" ColumnSpacing="10" RowSpacing="6" BorderBrush="{ThemeResource CardBorderBrush}" BorderThickness="1" CornerRadius="10">
+          <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+          <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+          <c:AppPicture AppName="{x:Bind Name}" Icon="{x:Bind Icon}" Size="40" />
+          <StackPanel Grid.Column="1" VerticalAlignment="Center">
+            <TextBlock Text="{x:Bind Name}" Style="{StaticResource BodyStrongTextBlockStyle}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+            <TextBlock Text="{x:Bind Publisher}" Style="{StaticResource Secondary}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+          </StackPanel>
+          <CheckBox Grid.Column="2" MinWidth="0" Margin="0,-4,0,0" VerticalAlignment="Top" IsChecked="{x:Bind IsSelected, Mode=TwoWay}" AutomationProperties.Name="{x:Bind SelectName}" />
+          <TextBlock Grid.Row="1" Grid.ColumnSpan="3" Text="{x:Bind Purpose}" Style="{StaticResource Secondary}" MaxLines="2" TextTrimming="CharacterEllipsis" Margin="0,0,4,0" />
+          <Grid Grid.Row="2" Grid.ColumnSpan="3">
+            <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock Text="{x:Bind State, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+              <TextBlock Text="{x:Bind Origin}" Style="{StaticResource Secondary}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" FontSize="11" />
+            </StackPanel>
+            <Button Grid.Column="1" Style="{StaticResource QuietButton}" Tag="{x:Bind}" Click="OnFavorite" AutomationProperties.Name="{x:Bind FavoriteName, Mode=OneWay}"><FontIcon Glyph="{x:Bind FavoriteGlyph, Mode=OneWay}" FontSize="13" /></Button>
+            <Button Grid.Column="2" Style="{StaticResource QuietButton}" Tag="{x:Bind}" Click="OnDetails" AutomationProperties.Name="{x:Bind DetailsName}"><FontIcon Glyph="&#xE946;" FontSize="13" /></Button>
+          </Grid>
+        </Grid>
+        <Border BorderBrush="{ThemeResource PulseBrush}" BorderThickness="2" CornerRadius="10" IsHitTestVisible="False" Visibility="{x:Bind IsSelected, Mode=OneWay}" />
+      </Grid>
+    </DataTemplate>
+    <!-- One app as a line -->
+    <DataTemplate x:Key="Line" x:DataType="vm:AppRow">
+      <Grid ColumnSpacing="10">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="3*" /><ColumnDefinition Width="4*" /><ColumnDefinition Width="3*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+        <CheckBox MinWidth="0" IsChecked="{x:Bind IsSelected, Mode=TwoWay}" AutomationProperties.Name="{x:Bind SelectName}" />
+        <c:AppPicture Grid.Column="1" AppName="{x:Bind Name}" Icon="{x:Bind Icon}" Size="28" />
+        <StackPanel Grid.Column="2" VerticalAlignment="Center">
+          <TextBlock Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" />
+          <TextBlock Text="{x:Bind Publisher}" Style="{StaticResource Secondary}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+        </StackPanel>
+        <TextBlock Grid.Column="3" Text="{x:Bind Purpose}" Style="{StaticResource Secondary}" MaxLines="2" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+        <StackPanel Grid.Column="4" VerticalAlignment="Center">
+          <TextBlock Text="{x:Bind State, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+          <TextBlock Text="{x:Bind Origin}" Style="{StaticResource Secondary}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+        </StackPanel>
+        <Button Grid.Column="5" Style="{StaticResource QuietButton}" Tag="{x:Bind}" Click="OnFavorite" AutomationProperties.Name="{x:Bind FavoriteName, Mode=OneWay}"><FontIcon Glyph="{x:Bind FavoriteGlyph, Mode=OneWay}" FontSize="13" /></Button>
+        <Button Grid.Column="6" Style="{StaticResource QuietButton}" Tag="{x:Bind}" Click="OnDetails" AutomationProperties.Name="{x:Bind DetailsName}"><FontIcon Glyph="&#xE946;" FontSize="13" /></Button>
+      </Grid>
+    </DataTemplate>
+    <DataTemplate x:Key="Program" x:DataType="vm:ProgramRow">
+      <Grid ColumnSpacing="10">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="32" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="4*" /><ColumnDefinition Width="3*" /><ColumnDefinition Width="2*" /></Grid.ColumnDefinitions>
+        <CheckBox MinWidth="0" IsChecked="{x:Bind IsMarked, Mode=TwoWay}" Visibility="{x:Bind CanMark}" AutomationProperties.Name="{x:Bind MarkName}" />
+        <c:AppPicture Grid.Column="1" AppName="{x:Bind Name}" Icon="{x:Bind Icon}" Size="28" />
+        <StackPanel Grid.Column="2" VerticalAlignment="Center">
+          <TextBlock Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" />
+          <TextBlock Text="{x:Bind Detail}" Style="{StaticResource Secondary}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+        </StackPanel>
+        <StackPanel Grid.Column="3" VerticalAlignment="Center">
+          <TextBlock Text="{x:Bind Version}" Style="{StaticResource CaptionTextBlockStyle}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+          <TextBlock Text="{x:Bind Available}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource PulseBrush}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+        </StackPanel>
+        <TextBlock Grid.Column="4" Text="{x:Bind Source}" Style="{StaticResource Secondary}" VerticalAlignment="Center" />
+      </Grid>
+    </DataTemplate>
+    <DataTemplate x:Key="Collection" x:DataType="vm:CollectionCard">
+      <Grid Background="{ThemeResource CardBrush}" BorderBrush="{ThemeResource CardBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="16,14" RowSpacing="8">
+        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+        <Grid ColumnSpacing="8">
+          <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+          <TextBlock Text="{x:Bind Name}" Style="{StaticResource BodyStrongTextBlockStyle}" TextTrimming="CharacterEllipsis" />
+          <Border Grid.Column="1" Style="{StaticResource Tag}" Visibility="{x:Bind HasKind}"><TextBlock Text="{x:Bind Kind}" FontSize="11" /></Border>
+        </Grid>
+        <TextBlock Grid.Row="1" Text="{x:Bind Purpose}" Style="{StaticResource Secondary}" MaxLines="2" TextTrimming="CharacterEllipsis" />
+        <TextBlock Grid.Row="2" Text="{x:Bind Names}" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" />
+        <Grid Grid.Row="3" ColumnSpacing="8">
+          <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+          <TextBlock Text="{x:Bind Count}" Style="{StaticResource Secondary}" VerticalAlignment="Center" />
+          <Button Grid.Column="1" Content="Select all" Tag="{x:Bind}" Click="OnSelectCollection" AutomationProperties.Name="{x:Bind SelectLabel}" />
+          <Button Grid.Column="2" Tag="{x:Bind}" Click="OnCollectionMenu" AutomationProperties.Name="{x:Bind MoreLabel}"><FontIcon Glyph="&#xE712;" FontSize="14" /></Button>
+        </Grid>
+      </Grid>
+    </DataTemplate>
+    <DataTemplate x:Key="Link" x:DataType="vm:LinkCard">
+      <Grid ColumnSpacing="12">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="3*" /><ColumnDefinition Width="4*" /><ColumnDefinition Width="200" /></Grid.ColumnDefinitions>
+        <c:AppPicture AppName="{x:Bind Name}" Size="28" />
+        <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" /><TextBlock Text="{x:Bind Publisher}" Style="{StaticResource Secondary}" /></StackPanel>
+        <TextBlock Grid.Column="2" Text="{x:Bind Purpose}" Style="{StaticResource Secondary}" VerticalAlignment="Center" />
+        <HyperlinkButton Grid.Column="3" HorizontalAlignment="Right" Content="{x:Bind Host}" NavigateUri="{x:Bind Page}" AutomationProperties.Name="{x:Bind Label}" />
+      </Grid>
+    </DataTemplate>
+    <DataTemplate x:Key="Job" x:DataType="vm:JobRow">
+      <Grid ColumnSpacing="12">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="2*" /><ColumnDefinition Width="5*" /><ColumnDefinition Width="110" /></Grid.ColumnDefinitions>
+        <c:AppPicture AppName="{x:Bind Name}" Icon="{x:Bind Icon}" Size="32" />
+        <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" /><TextBlock Text="{x:Bind Action}" Style="{StaticResource Secondary}" /></StackPanel>
+        <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="3">
+          <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="{x:Bind Glyph, Mode=OneWay}" FontSize="14" Foreground="{x:Bind local:AppCenterPage.BrushOf(Color), Mode=OneWay}" /><TextBlock Text="{x:Bind State, Mode=OneWay}" AutomationProperties.LiveSetting="Polite" /></StackPanel>
+          <ProgressBar Visibility="{x:Bind IsRunning, Mode=OneWay}" IsIndeterminate="{x:Bind IsOpenEnd, Mode=OneWay}" Value="{x:Bind Percent, Mode=OneWay}" AutomationProperties.Name="{x:Bind Name}" />
+          <TextBlock Text="{x:Bind Detail, Mode=OneWay}" Style="{StaticResource Secondary}" />
+        </StackPanel>
+        <Button Grid.Column="3" HorizontalAlignment="Right" Content="Try again" Tag="{x:Bind}" Click="OnRetryOne" Visibility="{x:Bind CanRetry, Mode=OneWay}" AutomationProperties.Name="{x:Bind RetryName}" />
+      </Grid>
+    </DataTemplate>
+    <DataTemplate x:Key="Extension" x:DataType="vm:ExtensionCard">
+      <Grid Background="{ThemeResource CardBrush}" BorderBrush="{ThemeResource CardBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="14,10" ColumnSpacing="12" Margin="0,0,8,6">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+        <c:AppPicture AppName="{x:Bind Name}" Size="28" />
+        <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Text="{x:Bind Name}" /><TextBlock Style="{StaticResource Secondary}"><Run Text="{x:Bind Publisher}" /><Run Text=" · " /><Run Text="{x:Bind Purpose}" /></TextBlock></StackPanel>
+        <ItemsControl Grid.Column="2" ItemsSource="{x:Bind Pages}" VerticalAlignment="Center" IsTabStop="False">
+          <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="4" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:StorePage"><HyperlinkButton Content="{x:Bind Browser}" NavigateUri="{x:Bind Page}" AutomationProperties.Name="{x:Bind Label}" /></DataTemplate></ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </Grid>
+    </DataTemplate>
+    <Style x:Key="Row" TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}"><Setter Property="HorizontalContentAlignment" Value="Stretch" /><Setter Property="Padding" Value="10,5" /></Style>
+    <Style x:Key="TileItem" TargetType="GridViewItem" BasedOn="{StaticResource DefaultGridViewItemStyle}">
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" /><Setter Property="VerticalContentAlignment" Value="Stretch" /><Setter Property="Margin" Value="0,0,8,8" /><Setter Property="CornerRadius" Value="10" />
+    </Style>
+  </Page.Resources>
+  <Grid>
+    <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+    <Grid Padding="32,20,32,0">
+      <Grid MaxWidth="{StaticResource PageMaxWidth}" RowSpacing="8">
+        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+        <Grid ColumnSpacing="8">
+          <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+          <StackPanel>
+            <TextBlock Text="App Center" Style="{StaticResource PageTitle}" />
+            <TextBlock Text="{x:Bind Model.Status, Mode=OneWay}" Style="{StaticResource Secondary}" AutomationProperties.AutomationId="AppStatus" AutomationProperties.LiveSetting="Polite" />
+          </StackPanel>
+          <Button Grid.Column="1" Click="OnCheck" VerticalAlignment="Center" AutomationProperties.AutomationId="AppCheck" ToolTipService.ToolTip="Asks Windows Package Manager for newer versions. This goes online."><StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE72C;" FontSize="14" /><TextBlock Text="Check now" /></StackPanel></Button>
+          <Button Grid.Column="2" VerticalAlignment="Center" AutomationProperties.Name="More" AutomationProperties.AutomationId="AppMore">
+            <FontIcon Glyph="&#xE712;" FontSize="14" />
+            <Button.Flyout>
+              <MenuFlyout Placement="BottomEdgeAlignedRight">
+                <MenuFlyoutItem Text="Import a list…" Click="OnImport" AutomationProperties.AutomationId="AppImport"><MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8B5;" /></MenuFlyoutItem.Icon></MenuFlyoutItem>
+                <MenuFlyoutItem Text="Export the installed apps" Click="OnExportInstalled" AutomationProperties.AutomationId="AppExportInstalled"><MenuFlyoutItem.Icon><FontIcon Glyph="&#xEDE1;" /></MenuFlyoutItem.Icon></MenuFlyoutItem>
+                <MenuFlyoutItem Text="Open the export folder" Click="OnFolder"><MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8B7;" /></MenuFlyoutItem.Icon></MenuFlyoutItem>
+                <MenuFlyoutSeparator />
+                <ToggleMenuFlyoutItem x:Name="AlwaysCheck" Text="Compare versions online when this page opens" Click="OnAlwaysCheck" AutomationProperties.AutomationId="AppAlwaysCheck" />
+                <ToggleMenuFlyoutItem x:Name="UseStore" Text="Also use the Microsoft Store" Click="OnUseStore" AutomationProperties.AutomationId="AppUseStore" />
+              </MenuFlyout>
+            </Button.Flyout>
+          </Button>
+        </Grid>
+        <InfoBar Grid.Row="1" x:Name="Ask" IsOpen="{x:Bind Model.IsAsking, Mode=OneWay}" IsClosable="False" Severity="Informational" Title="Compare versions online?"
+                 Message="The list works without the internet. To show newer versions, Windows Package Manager reads Microsoft's public catalogue. RemedyOS sends nothing about you, and nothing is installed.">
+          <InfoBar.Content>
+            <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,12">
+              <Button Content="Yes, whenever I open this page" Click="OnAllow" AutomationProperties.AutomationId="AppAllow" />
+              <Button Content="Only when I choose Check now" Click="OnNotNow" AutomationProperties.AutomationId="AppNotNow" />
+            </StackPanel>
+          </InfoBar.Content>
+        </InfoBar>
+        <InfoBar Grid.Row="2" IsOpen="{x:Bind Model.IsMissing, Mode=OneWay}" IsClosable="False" Severity="Warning" Title="Apps cannot be installed at the moment" Message="{x:Bind Model.MissingText, Mode=OneWay}">
+          <InfoBar.Content>
+            <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,12">
+              <Button Content="Get App Installer" Click="OnGetInstaller" AutomationProperties.AutomationId="AppGetInstaller" />
+              <Button Content="Look again" Click="OnLookAgain" AutomationProperties.AutomationId="AppLookAgain" />
+              <HyperlinkButton Content="Help from Microsoft" NavigateUri="https://learn.microsoft.com/windows/package-manager/winget/" />
+            </StackPanel>
+          </InfoBar.Content>
+        </InfoBar>
+        <SelectorBar Grid.Row="3" x:Name="Tabs" SelectionChanged="OnTab" Margin="-12,0,0,0" AutomationProperties.Name="View">
+          <SelectorBarItem Text="Browse" Tag="Browse" AutomationProperties.AutomationId="TabBrowse" />
+          <SelectorBarItem Text="Installed" Tag="Installed" AutomationProperties.AutomationId="TabInstalled" />
+          <SelectorBarItem Text="Updates" Tag="Updates" AutomationProperties.AutomationId="TabUpdates" />
+          <SelectorBarItem Text="Collections" Tag="Collections" AutomationProperties.AutomationId="TabCollections" />
+          <SelectorBarItem Text="Browsers &amp; Extensions" Tag="Browsers" AutomationProperties.AutomationId="TabBrowsers" />
+          <SelectorBarItem Text="Official links" Tag="Links" AutomationProperties.AutomationId="TabLinks" />
+          <SelectorBarItem Text="{x:Bind Model.QueueTitle, Mode=OneWay}" Tag="Queue" AutomationProperties.AutomationId="TabQueue" />
+        </SelectorBar>
+
+        <Grid Grid.Row="4" RowSpacing="6">
+          <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+          <Grid x:Name="Tools" ColumnSpacing="8">
+            <Grid.ColumnDefinitions><ColumnDefinition MinWidth="140" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+            <TextBox x:Name="SearchBox" PlaceholderText="Search apps by name, publisher or purpose" TextChanged="OnSearch" KeyDown="OnSearchKey" AutomationProperties.Name="Search apps" AutomationProperties.AutomationId="AppSearch" />
+            <ComboBox Grid.Column="1" x:Name="CategoryBox" Width="176" ItemsSource="{x:Bind Model.Categories}" SelectedIndex="{x:Bind Model.CategoryIndex, Mode=TwoWay}" AutomationProperties.Name="Category" AutomationProperties.AutomationId="AppCategory" />
+            <ComboBox Grid.Column="2" x:Name="ConditionBox" Width="156" ItemsSource="{x:Bind Model.Conditions}" SelectedIndex="{x:Bind Model.ConditionIndex, Mode=TwoWay}" AutomationProperties.Name="Installed or not" AutomationProperties.AutomationId="AppCondition" />
+            <Button Grid.Column="3" x:Name="MoreFilters" AutomationProperties.Name="More filters" ToolTipService.ToolTip="More filters" AutomationProperties.AutomationId="AppFilters">
+              <FontIcon Glyph="&#xE71C;" FontSize="14" />
+              <Button.Flyout><Flyout Placement="BottomEdgeAlignedRight"><StackPanel Spacing="12" MinWidth="240">
+                <ComboBox Header="Processor" HorizontalAlignment="Stretch" ItemsSource="{x:Bind Model.Machines}" SelectedIndex="{x:Bind Model.MachineIndex, Mode=TwoWay}" AutomationProperties.AutomationId="AppMachine" />
+                <ComboBox Header="Source" HorizontalAlignment="Stretch" ItemsSource="{x:Bind Model.Origins}" SelectedIndex="{x:Bind Model.OriginIndex, Mode=TwoWay}" AutomationProperties.AutomationId="AppOrigin" />
+              </StackPanel></Flyout></Button.Flyout>
+            </Button>
+            <StackPanel Grid.Column="4" x:Name="Views" Orientation="Horizontal" Spacing="4">
+              <ToggleButton x:Name="AsGrid" Click="OnAsGrid" AutomationProperties.Name="Show as tiles" ToolTipService.ToolTip="Tiles" AutomationProperties.AutomationId="AppAsGrid"><FontIcon Glyph="&#xF0E2;" FontSize="14" /></ToggleButton>
+              <ToggleButton x:Name="AsList" Click="OnAsList" AutomationProperties.Name="Show as a list" ToolTipService.ToolTip="List" AutomationProperties.AutomationId="AppAsList"><FontIcon Glyph="&#xEA37;" FontSize="14" /></ToggleButton>
+            </StackPanel>
+          </Grid>
+          <StackPanel Grid.Row="1" x:Name="Below" Orientation="Horizontal" Spacing="12" MinHeight="32">
+            <TextBlock x:Name="CountText" Text="{x:Bind Model.Count, Mode=OneWay}" Style="{StaticResource Secondary}" VerticalAlignment="Center" AutomationProperties.AutomationId="AppCount" />
+            <HyperlinkButton x:Name="SelectShown" Content="Select all shown" Padding="6,2" Click="OnSelectShown" AutomationProperties.AutomationId="AppSelectShown" />
+            <Button Click="OnSearchMore" Visibility="{x:Bind Model.CanSearchMore, Mode=OneWay}" Padding="10,3" AutomationProperties.AutomationId="AppSearchMore" ToolTipService.ToolTip="Sends these words to the catalogue of Windows Package Manager"><StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE774;" FontSize="13" /><TextBlock Text="Search all of WinGet (goes online)" /></StackPanel></Button>
+            <ProgressRing Width="16" Height="16" Visibility="{x:Bind Model.IsSearching, Mode=OneWay}" IsActive="{x:Bind Model.IsSearching, Mode=OneWay}" AutomationProperties.Name="Searching" />
+            <TextBlock x:Name="Intro" Style="{StaticResource Secondary}" VerticalAlignment="Center" />
+          </StackPanel>
+        </Grid>
+
+        <Grid Grid.Row="5">
+          <ProgressBar IsIndeterminate="{x:Bind Model.IsLooking, Mode=OneWay}" Visibility="{x:Bind Model.IsLooking, Mode=OneWay}" VerticalAlignment="Top" AutomationProperties.Name="Reading" Canvas.ZIndex="1" />
+          <GridView x:Name="Tiles" ItemTemplate="{StaticResource Tile}" ItemContainerStyle="{StaticResource TileItem}" SelectionMode="None" IsItemClickEnabled="True" ItemClick="OnTile" SizeChanged="OnTilesSize" Margin="0,4,-8,0" AutomationProperties.Name="Apps" AutomationProperties.AutomationId="AppTiles" />
+          <ListView x:Name="Lines" ItemTemplate="{StaticResource Line}" ItemContainerStyle="{StaticResource Row}" SelectionMode="None" IsItemClickEnabled="True" ItemClick="OnTile" AutomationProperties.Name="Apps" AutomationProperties.AutomationId="AppLines" />
+          <ListView x:Name="ProgramList" ItemTemplate="{StaticResource Program}" ItemContainerStyle="{StaticResource Row}" SelectionMode="None" ItemsSource="{x:Bind Model.ShownPrograms, Mode=OneWay}" AutomationProperties.Name="Installed programs" AutomationProperties.AutomationId="AppPrograms" />
+          <GridView x:Name="CollectionGrid" ItemTemplate="{StaticResource Collection}" ItemContainerStyle="{StaticResource TileItem}" SelectionMode="None" ItemsSource="{x:Bind Model.Collections, Mode=OneWay}" SizeChanged="OnCollectionsSize" Margin="0,4,-8,0" AutomationProperties.Name="Collections" AutomationProperties.AutomationId="AppCollections" />
+          <ListView x:Name="LinkList" ItemTemplate="{StaticResource Link}" ItemContainerStyle="{StaticResource Row}" SelectionMode="None" ItemsSource="{x:Bind Model.ShownLinks, Mode=OneWay}" AutomationProperties.Name="Official links" AutomationProperties.AutomationId="AppLinks" />
+          <Grid x:Name="QueuePanel" RowSpacing="8">
+            <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Button Content="{x:Bind Model.RetryText, Mode=OneWay}" IsEnabled="{x:Bind Model.CanRetry, Mode=OneWay}" Click="OnRetry" AutomationProperties.AutomationId="AppRetry" />
+              <Button Content="Stop after this one" IsEnabled="{x:Bind Model.CanStop, Mode=OneWay}" Click="OnStop" AutomationProperties.AutomationId="AppStop" />
+              <Button Content="Clear finished" IsEnabled="{x:Bind Model.CanClear, Mode=OneWay}" Click="OnClearFinished" AutomationProperties.AutomationId="AppClearFinished" />
+              <TextBlock Text="{x:Bind Model.QueueText, Mode=OneWay}" Style="{StaticResource Secondary}" VerticalAlignment="Center" AutomationProperties.AutomationId="AppQueueText" />
+            </StackPanel>
+            <ListView Grid.Row="1" x:Name="JobList" ItemTemplate="{StaticResource Job}" ItemContainerStyle="{StaticResource Row}" SelectionMode="None" ItemsSource="{x:Bind Model.Jobs}" AutomationProperties.Name="Queue" AutomationProperties.AutomationId="AppJobs" />
+          </Grid>
+          <TextBlock x:Name="Empty" Text="{x:Bind Model.EmptyText, Mode=OneWay}" Style="{StaticResource Secondary}" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" MaxWidth="420" />
+        </Grid>
+      </Grid>
+    </Grid>
+
+    <Border Grid.Row="1" Background="{ThemeResource CardBrush}" BorderBrush="{ThemeResource CardBorderBrush}" BorderThickness="0,1,0,0" Padding="32,10">
+      <Grid MaxWidth="{StaticResource PageMaxWidth}" ColumnSpacing="8">
+        <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+        <TextBlock Text="{x:Bind Model.SelectedText, Mode=OneWay}" Style="{StaticResource Secondary}" MaxLines="2" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Visibility="{x:Bind local:AppCenterPage.HideIf(Model.IsReviewing), Mode=OneWay}" AutomationProperties.AutomationId="AppSelected" />
+        <StackPanel Orientation="Horizontal" Spacing="10" Visibility="{x:Bind Model.IsReviewing, Mode=OneWay}"><ProgressRing Width="18" Height="18" IsActive="{x:Bind Model.IsReviewing, Mode=OneWay}" AutomationProperties.Name="Working" /><TextBlock Text="{x:Bind Model.ReviewingText, Mode=OneWay}" VerticalAlignment="Center" /></StackPanel>
+        <Button Grid.Column="1" Content="Clear" IsEnabled="{x:Bind Model.HasSelection, Mode=OneWay}" Click="OnClear" AutomationProperties.AutomationId="AppClear" AutomationProperties.Name="Clear the selection" />
+        <Button Grid.Column="2" Content="Export" IsEnabled="{x:Bind Model.HasSelection, Mode=OneWay}" Click="OnExport" AutomationProperties.AutomationId="AppExport" AutomationProperties.Name="Export the selection" ToolTipService.ToolTip="Writes the selection to a file for another PC" />
+        <Button Grid.Column="3" Content="Save as collection" IsEnabled="{x:Bind Model.HasSelection, Mode=OneWay}" Click="OnSaveCollection" AutomationProperties.AutomationId="AppSaveCollection" />
+        <Button Grid.Column="4" Content="{x:Bind Model.RemoveText, Mode=OneWay}" Visibility="{x:Bind Model.HasMarked, Mode=OneWay}" Click="OnReviewRemoval" AutomationProperties.AutomationId="AppReviewRemoval" />
+        <Button Grid.Column="5" Content="{x:Bind Model.ReviewText, Mode=OneWay}" IsEnabled="{x:Bind Model.HasSelection, Mode=OneWay}" Style="{StaticResource AccentButtonStyle}" MinWidth="170" Click="OnReview" AutomationProperties.AutomationId="AppReview" />
+      </Grid>
+    </Border>
+  </Grid>
+</Page>

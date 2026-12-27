@@ -11,6 +11,8 @@ public sealed class OptimizationEngine(
     Catalog catalog, IRegistry registry, IPowerPlans power, StateStore machineState, StateStore userState, IChangeLock changeLock, TimeProvider clock)
 {
     public const string PlanName = "RemedyOs", SessionPlan = "session-plan";
+    /// <summary>What the history calls it.</summary>
+    public const string ActionApply = "Apply", ActionRestore = "Restore";
     private const string SourceRemedyOs = "RemedyOs", SourceLegacy = "Valorant Optimizer";
 
     public Catalog Catalog => catalog;
@@ -56,6 +58,8 @@ public sealed class OptimizationEngine(
     private TweakStatus Inspect(TweakInstance tweak, StateDocument state, Guid plan)
     {
         if (tweak.Fit.Fit == Fit.NotApplicable) return new(tweak, TweakCondition.NotApplicable, tweak.Fit.Reason, []);
+        // What RemedyOs has set stays in view, so that it can go back
+        if (state.FindApplied(tweak.Id) is null && tweak.Definition.Policies.Any(p => p.Decides(registry.Read(p.Address)))) return new(tweak, TweakCondition.NotApplicable, "a policy on this PC already decides this for everybody, so your own setting would do nothing", []);
         var settings = ReadSettings(tweak, plan, state);
         if (settings.Count == 0) return new(tweak, TweakCondition.NotApplicable, "this Windows version does not have the setting", []);
         var ok = settings.All(s => s.Ok);
@@ -156,7 +160,7 @@ public sealed class OptimizationEngine(
                     throw new InvalidOperationException($"Windows did not keep {wrong.Label}: it is {wrong.Current}, not {wrong.Wanted}.");
                 state.SetApplied(tweak.Id, TweakState.Applied, clock.GetUtcNow());
                 if (replacedPlan != Guid.Empty && power.Exists(replacedPlan)) power.Delete(replacedPlan);   // only once the new copy is proven
-                Finish(new(tweak.Id, OutcomeKind.Changed, "Applied and checked."), "Apply");
+                Finish(new(tweak.Id, OutcomeKind.Changed, "Applied and checked."), ActionApply);
             }
             catch (Exception e) when (e is not OutOfMemoryException)
             {
@@ -165,7 +169,7 @@ public sealed class OptimizationEngine(
                 // If putting back failed it stays pending, so it is reported as interrupted and can be restored
                 if (putBack && wasApplied) state.SetApplied(tweak.Id, TweakState.Applied, clock.GetUtcNow());
                 else if (putBack) state.Applied.RemoveAll(a => a.Id == tweak.Id);
-                Finish(new(tweak.Id, OutcomeKind.Failed, detail), "Apply");
+                Finish(new(tweak.Id, OutcomeKind.Failed, detail), ActionApply);
             }
         }
         return outcomes;
@@ -307,7 +311,7 @@ public sealed class OptimizationEngine(
             state.Session = null;
         }
         if (outcomes.Count == 0 && !sessionEnded) return outcomes;
-        foreach (var o in outcomes) state.Log(clock.GetUtcNow(), "Restore", o.Id, o.Kind == OutcomeKind.Changed, o.Detail);
+        foreach (var o in outcomes) state.Log(clock.GetUtcNow(), ActionRestore, o.Id, o.Kind == OutcomeKind.Changed, o.Detail);
         store.Save(state);
         return outcomes;
     }

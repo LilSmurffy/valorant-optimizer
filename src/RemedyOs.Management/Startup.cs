@@ -14,6 +14,27 @@ public sealed record StartupEntry(string Target, string Name, string Command, st
     /// <summary>What it has used since it started, or null when it does not run now or cannot be measured.</summary>
     public RunningUse? Use { get; init; }
     public bool IsStoreApp => Target.StartsWith(@"app\", StringComparison.Ordinal);
+
+    /// <summary>
+    /// Why it is worth a look, or null. Only what was measured since it started counts, never the name of the program:
+    /// whether somebody needs it at sign-in is something only they know.
+    /// </summary>
+    public string? WorthALook
+    {
+        get
+        {
+            const long manyBytes = 200L << 20;
+            var longTime = TimeSpan.FromMinutes(1);
+            if (!IsEnabled || Protected is not null || Use is not { } use) return null;
+            return (use.PrivateBytes >= manyBytes, use.Cpu >= longTime) switch
+            {
+                (true, true) => $"Worth a look: it holds {use.PrivateBytes >> 20} MB and has used {use.Cpu.TotalMinutes:0} min of processor time",
+                (true, false) => $"Worth a look: it holds {use.PrivateBytes >> 20} MB",
+                (false, true) => $"Worth a look: it has used {use.Cpu.TotalMinutes:0} min of processor time",
+                _ => null,
+            };
+        }
+    }
 }
 
 /// <summary>
@@ -74,7 +95,7 @@ public sealed class StartupHandler(IRegistry registry) : IItemHandler
 
     public string? Refuse(string target, string? value) =>
         value is not (Switch.On or Switch.Off) ? $"'{value}' is not a state." : Address(target) is null || Command(target) is not { } command ? "This startup entry is not there any more."
-        : ProtectedSettings.FindStartup(Split(target).Name, command) is { } area ? $"RemedyOs does not change this startup entry: it belongs to {area}." : null;
+        : ProtectedSettings.FindStartup(Split(target).Name, command) is { } area ? $"RemedyOS does not change this startup entry: it belongs to {area}." : null;
 
     public WriteResult Write(string target, string? value)
     {

@@ -29,7 +29,22 @@ public sealed record RunRow(GameRun Run)
     public string Hitches => $"{Run.Frames.StuttersPerMinute:0.#}";
     public string Gpu => Run.Usage?.GpuAverage is { } gpu ? $"{gpu:0} %" : "no reading";
     public string Plan => Run.OnBattery ? $"{Run.PowerPlan}, on battery" : Run.PowerPlan;
-    public string Label => $"{When}, {Length} minutes, average {Average} FPS, 1% low {Low} FPS";
+    public string Label => $"{When}, {Length} minutes, average {Average} FPS, 1% low {Low} FPS{(Run.Frames.HasEnough ? "" : ", too short to judge")}";
+    public bool IsShort => !Run.Frames.HasEnough;
+    public override string ToString() => Label;   // what a combo box shows and says
+}
+
+/// <summary>One value of two recordings beside each other.</summary>
+public sealed record PairRow(RunValue Value)
+{
+    private string Show(double number) => Value.Unit == "FPS" ? $"{number:0} FPS" : $"{number:0.0} {Value.Unit}";
+    public string Name => Value.Name;
+    public string Before => Show(Value.Before);
+    public string After => Show(Value.After);
+    public string Difference => Value.Percent is { } p ? $"{p:+0.0;-0.0;0.0} %" : "";
+    public string Meaning => Value.IsBetter switch { true => "better", false => "worse", _ => "within the usual" };
+    public Diagnostics.HealthState State => Value.IsBetter switch { true => Diagnostics.HealthState.Fine, false => Diagnostics.HealthState.Problem, _ => Diagnostics.HealthState.Unknown };
+    public string Label => $"{Name}: {Before}, then {After}, {Difference}, {Meaning}";
 }
 
 public sealed class GameViewModel(DetectedGame game, TweakStatus? gpu, bool isAdded, bool wasChosen, GameRun? last)
@@ -47,15 +62,19 @@ public sealed class GameViewModel(DetectedGame game, TweakStatus? gpu, bool isAd
     public bool HasLast => last is not null;
     public bool HasProcess => game.Process is { Length: > 0 };
     /// <summary>False when every entry of the menu would be hidden.</summary>
-    public bool HasMenu => HasProcess || CanRestore || IsAdded || CanChooseProgram;
+    public bool HasMenu => HasProcess || CanApply || CanRestore || IsAdded || CanChooseProgram;
     public string Detail => game.Note ?? gpu?.Condition switch
     {
-        TweakCondition.Applied => "Runs on the fast graphics card (set by RemedyOs)",
+        TweakCondition.Applied => "Runs on the fast graphics card (set by RemedyOS)",
         TweakCondition.AlreadySet => "Runs on the fast graphics card",
-        TweakCondition.ChangedSince or TweakCondition.Interrupted => "The graphics preference was changed since RemedyOs set it",
+        TweakCondition.ChangedSince or TweakCondition.Interrupted => "The graphics preference was changed since RemedyOS set it",
         TweakCondition.Available => "Windows decides which graphics card it uses",
-        _ => game.Executable is null ? "RemedyOs does not know where its program is" : "This PC has one graphics chip, so there is nothing to choose",
+        _ => game.Executable is null ? "RemedyOS does not know where its program is" : "This PC has one graphics chip, so there is nothing to choose",
     };
+    public GameCover? Cover => game.Cover;
+    public bool CanPlay => game.Launch is not null;
+    public string PlayText => game.Launch is { OpensLauncherOnly: true } launch ? $"Open {launch.Through}" : "Play";
+    public string PlayLabel => game.Launch is not { } launch ? Name : launch.OpensLauncherOnly ? $"Open {launch.Through} for {Name}" : $"Play {Name} through {launch.Through}";
     public string ApplyLabel => $"Use the fast graphics card for {Name}";
     public string RestoreLabel => $"Restore the graphics preference of {Name}";
     public string SessionLabel => $"Start a session for {Name}";
@@ -86,6 +105,9 @@ public sealed partial class GamesViewModel : ObservableObject
 
     [ObservableProperty] public partial IReadOnlyList<GameViewModel> Games { get; private set; } = [];
     [ObservableProperty] public partial bool HasNoGames { get; private set; }
+    [ObservableProperty] public partial string CountText { get; private set; } = "";
+    private IReadOnlyList<GameViewModel> _allGames = [];
+    public string Search { get; set { field = value; Filter(); } } = "";
     [ObservableProperty] public partial IReadOnlyList<SessionViewModel> Sessions { get; private set; } = [];
     /// <summary>The game is here, but no finished round. Without the game, the page says nothing about it.</summary>
     [ObservableProperty] public partial bool HasNoSessions { get; private set; }
@@ -113,6 +135,16 @@ public sealed partial class GamesViewModel : ObservableObject
     [ObservableProperty] public partial bool HasNoRuns { get; private set; } = true;
     [ObservableProperty] public partial IReadOnlyList<RunRow> Runs { get; private set; } = [];
     [ObservableProperty] public partial RunRow? Run { get; set; }
+    /// <summary>The earlier recording that <see cref="Run"/> is compared with.</summary>
+    [ObservableProperty] public partial RunRow? Other { get; set; }
+    [ObservableProperty] public partial bool CanCompare { get; private set; }
+    [ObservableProperty] public partial bool HasPair { get; private set; }
+    [ObservableProperty] public partial IReadOnlyList<PairRow> Pair { get; private set; } = [];
+    [ObservableProperty] public partial string PairVerdict { get; private set; } = "";
+    [ObservableProperty] public partial string PairChanged { get; private set; } = "";
+    [ObservableProperty] public partial string PairDoubts { get; private set; } = "";
+    [ObservableProperty] public partial bool HasDoubts { get; private set; }
+    [ObservableProperty] public partial IReadOnlyList<Fact> Statistics { get; private set; } = [];
     /// <summary>Average and 1% low of every run. Needs at least two.</summary>
     [ObservableProperty] public partial ChartData? Trend { get; private set; }
     [ObservableProperty] public partial bool HasTrend { get; private set; }
@@ -135,14 +167,40 @@ public sealed partial class GamesViewModel : ObservableObject
 
     private void Refresh()
     {
-        Games = [.. _state.Context!.Games.Select(g => new GameViewModel(g, _state.Audit.FirstOrDefault(t => t.Tweak.Game?.Id == g.Id), _settings.Games.Exists(a => a.Id == g.Id), _settings.GamePrograms.ContainsKey(g.Id), LastRun(g)))];
-        HasNoGames = Games.Count == 0;
+        _allGames = [.. _state.Context!.Games.Select(g => new GameViewModel(g, _state.Audit.FirstOrDefault(t => t.Tweak.Game?.Id == g.Id), _settings.Games.Exists(a => a.Id == g.Id), _settings.GamePrograms.ContainsKey(g.Id), LastRun(g)))];
+        Filter();
         ShowFps();
         Settings = ReadSettings(_state.Context);
         var open = IsSessionRunning ? null : _state.Changes.OpenSessions().FirstOrDefault();
         HasLeftover = open is not null;
         LeftoverText = open is null ? "" : $"The session for {open.GameName} from {open.Started.ToLocalTime():g} did not end normally, so its settings are still in use.";
     }
+
+    private void Filter()
+    {
+        var words = Search.Trim();
+        Games = words.Length == 0 ? _allGames : [.. _allGames.Where(g => TextMatch.Score(words, g.Name, g.Source) > 0)];
+        HasNoGames = _allGames.Count == 0;
+        CountText = _allGames.Count == 0 ? "" : Games.Count == _allGames.Count ? $"{_allGames.Count} game{(_allGames.Count == 1 ? "" : "s")}" : $"{Games.Count} of {_allGames.Count} games";
+    }
+
+    // ---------- Playing ----------
+
+    /// <summary>Why RemedyOs does not start a game itself right now, or null.</summary>
+    private string? PlayProblem(DetectedGame game) => game.Launch is null ? "RemedyOS knows no sure way to start it. Use its launcher."
+        : _state.System.IsSandbox ? $"The sandbox starts no games. Otherwise RemedyOS would open it through {game.Launch.Through}."
+        : Security.Elevation.IsAdministrator && _state.Context?.UserAccountControlOn == true ? "This window runs as administrator, and a game started from here would get the same rights. Open RemedyOS normally, or use the launcher." : null;
+
+    public void Play(DetectedGame game)
+    {
+        if (PlayProblem(game) is { } problem) { _state.Notify(NoticeKind.Info, $"{game.Name} was not started", problem); return; }
+        if (game.Process is { } process && GameWatch.Find(process) is not null) { _state.Notify(NoticeKind.Info, $"{game.Name} is already running", "Nothing was started."); return; }
+        GameLaunchers.Start(game.Launch!);
+        _state.Notify(NoticeKind.Info, game.Launch!.OpensLauncherOnly ? $"{game.Launch.Through} opens" : $"{game.Name} starts", game.Launch.OpensLauncherOnly ? "Press Play there." : $"Through {game.Launch.Through}, without any change by RemedyOS.");
+    }
+
+    /// <summary>Whether a session starts the game too.</summary>
+    public bool SessionPlays(DetectedGame game) => SessionOf(game).Play && PlayProblem(game) is null;
 
     public async Task LoadSessionsAsync()
     {
@@ -218,10 +276,11 @@ public sealed partial class GamesViewModel : ObservableObject
     {
         var session = SessionOf(game);
         var changes = SessionChanges(game).Select(t => t.Tweak.Name).ToList();
-        var extras = new[] { session.Plan is { } plan && _state.System.Power.Exists(plan) ? $"power plan {_state.System.Power.NameOf(plan)}" : null, ExtrasOf(game).Quiet is { Count: > 0 } quiet ? $"{string.Join(", ", quiet)} held back" : null, session.Measure ? "frames measured" : null }.OfType<string>();
+        var extras = new[] { session.Plan is { } plan && _state.System.Power.Exists(plan) ? $"power plan {_state.System.Power.NameOf(plan)}" : null, ExtrasOf(game).Quiet is { Count: > 0 } quiet ? $"{string.Join(", ", quiet)} held back" : null, SessionPlays(game) ? $"the game itself, through {game.Launch!.Through}" : null, session.Measure ? "frames measured" : null }.OfType<string>();
         return
         [
             new("Found through", game.Source), new("Folder", game.InstallFolder ?? "Windows keeps it to itself"), new("Program", game.Executable ?? (game.Process is { } name ? $"{name}.exe" : "not known yet")),
+            new("How it starts", game.Launch is { } launch ? launch.OpensLauncherOnly ? $"RemedyOS opens {launch.Through}, and you press Play there" : $"Through {launch.Through}. RemedyOS adds no options of its own" : "RemedyOS knows no sure way. Use its launcher"),
             new("Graphics card", new GameViewModel(game, GraphicsOf(game), false, false, null).Detail), new("A session switches on", changes.Concat(extras).ToList() is { Count: > 0 } list ? string.Join(", ", list) : "nothing, because everything chosen is already in use"),
             new("Measured", LastRun(game) is { } last ? $"{last.Frames.AverageFps:0} FPS on average, 1% low {last.Frames.OnePercentLow:0} FPS, on {last.Time.ToLocalTime():g}" : "not yet"),
         ];
@@ -305,8 +364,12 @@ public sealed partial class GamesViewModel : ObservableObject
             var progress = new Progress<GamePhase>(p =>
             {
                 if (p == GamePhase.Playing && session.Measure && !IsMeasuring) _measuring = MeasureInSessionAsync(game);
-                SessionText = p switch { GamePhase.WaitingForGame => "The settings are on. Start the game now. RemedyOs waits up to 10 minutes.", GamePhase.Playing => "The game is running. Everything goes back when it ends.", _ => "Putting everything back" };
-                if (p == GamePhase.WaitingForGame) _ = _state.RefreshAsync();
+                SessionText = p switch { GamePhase.WaitingForGame => SessionPlays(game) ? $"The settings are on. {game.Name} is being opened through {game.Launch!.Through}. RemedyOS waits up to 10 minutes." : "The settings are on. Start the game now. RemedyOS waits up to 10 minutes.", GamePhase.Playing => "The game is running. Everything goes back when it ends.", _ => "Putting everything back" };
+                if (p != GamePhase.WaitingForGame) return;
+                _ = _state.RefreshAsync();
+                if (!SessionPlays(game)) return;
+                // The settings stay on and the user can still start it by hand
+                try { Play(game); } catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception) { _state.Notify(NoticeKind.Warning, $"{game.Name} could not be started", $"{e.Message} Start it yourself."); }
             });
             outcomes = await _state.Changes.RunSessionAsync(game, SessionIds(game), _state.Context!, new GameWatch(), progress, stop.Token, ExtrasOf(game));
         }
@@ -359,13 +422,18 @@ public sealed partial class GamesViewModel : ObservableObject
 
     private void Keep(DetectedGame game, FrameReport? report, Usage? usage)
     {
-        if (report is null) { _state.Notify(NoticeKind.Warning, "No frames were seen", $"{game.Name} did not show enough new pictures while RemedyOs was listening. It has to be on screen, not minimized."); return; }
-        var run = new GameRun(DateTimeOffset.Now, game.Id, game.Name, report, usage, _state.System.RealPlanName, Hardware.SystemMonitor.ReadBattery() is { PluggedIn: false }) { Session = _sessionText };
+        if (report is null) { _state.Notify(NoticeKind.Warning, "No frames were seen", $"{game.Name} did not show enough new pictures while RemedyOS was listening. It has to be on screen, not minimized."); return; }
+        var run = new GameRun(DateTimeOffset.Now, game.Id, game.Name, report, usage, _state.System.RealPlanName, Hardware.SystemMonitor.ReadBattery() is { PluggedIn: false }) { Session = _sessionText, Screen = ScreenNow, Graphics = GraphicsNow, Windows = WindowsNow };
         _runs.Add(run);
         _history.Add(new(run.Time, $"Frames: {game.Name}", run.PowerPlan, run.OnBattery, [new("fps", "Average", report.AverageFps, "FPS", 0), new("low1", "1% low", report.OnePercentLow, "FPS", 0), new("even", "Even frames", report.EvenPercent, "%", 0)]));
         LoadRuns(game.Name);
         if (_state.Context is not null) Refresh();
     }
+
+    private Core.HardwareProfile? Pc => _state.Context?.Hardware;
+    private string? ScreenNow => Pc?.PrimaryDisplay is { } screen ? $"{screen.Width} × {screen.Height}, {screen.RefreshHz} Hz" : null;
+    private string? GraphicsNow => Pc?.Gpus.OrderBy(g => g.IsIntegrated == true).FirstOrDefault() is { } card ? $"{card.Name}, driver {card.DriverVersion}" : null;
+    private string? WindowsNow => Pc is { Os: var os } ? $"{os.Name} {os.Build}.{os.Revision}" : null;
 
     // ---------- Earlier measurements ----------
 
@@ -386,16 +454,64 @@ public sealed partial class GamesViewModel : ObservableObject
         Trend = !HasTrend ? null : new($"{value}, one point for each measurement", [new("Average", [.. runs.Select(r => (double?)r.Frames.AverageFps)]), new("1% low", [.. runs.Select(r => (double?)r.Frames.OnePercentLow)])], v => $"{v:0} FPS", i => runs[i].Time.ToLocalTime().ToString("g"))
             { Start = runs[0].Time.ToLocalTime().ToString("d"), End = runs[^1].Time.ToLocalTime().ToString("d") };
         Run = Runs.FirstOrDefault();
+        CanCompare = Runs.Count >= 2;
+        ShowStatistics(runs);
     }
+
+    private void ShowStatistics(List<GameRun> runs)
+    {
+        var all = RunStatistics.Of(runs);
+        string Spread(RunSpread? s, string unit, string format) => s is null ? "No recording is long enough yet" : all.Usable == 1 ? $"{s.Middle.ToString(format)} {unit}" : $"{s.Middle.ToString(format)} {unit} in the middle, from {s.Lowest.ToString(format)} to {s.Highest.ToString(format)}";
+        Statistics =
+        [
+            new("Recordings", all.Recordings == all.Usable ? $"{all.Recordings}" : $"{all.Recordings}, of which {all.Recordings - all.Usable} are too short and left out below"),
+            new("Recorded", $"{(all.Time.TotalHours >= 1 ? $"{all.Time.TotalHours:0.0} hours" : $"{all.Time.TotalMinutes:0} minutes")}, {all.Frames:N0} frames"),
+            new("Average", Spread(all.Average, "FPS", "0")), new("1% low", Spread(all.Low, "FPS", "0")), new("99 % of the frames took at most", Spread(all.P99, "ms", "0.0")),
+            new("Hitches", all.Usable == 0 ? "No recording is long enough yet" : $"{all.HitchesPerMinute:0.#} a minute"),
+        ];
+    }
+
+    partial void OnOtherChanged(RunRow? value) => ShowPair();
+
+    private void ShowPair()
+    {
+        HasPair = Run is not null && Other is not null && Run != Other;
+        if (!HasPair) return;
+        // The earlier one always counts as "before", whichever way round they were chosen
+        var (a, b) = Run!.Run.Time < Other!.Run.Time ? (Run.Run, Other.Run) : (Other.Run, Run.Run);
+        var pair = RunPair.Of(a, b);
+        (Pair, PairVerdict, PairChanged) = ([.. pair.Values.Select(v => new PairRow(v))], pair.Verdict, pair.Changed);
+        (HasDoubts, PairDoubts) = (pair.Doubts.Count > 0, string.Join("\n", pair.Doubts));
+    }
+
+    /// <summary>All recordings of the chosen game in one table, and the chosen one over time in another.</summary>
+    public Task ExportAsync() => _state.RunAsync("Could not write the files", async () =>
+    {
+        if (Run is not { } row) return;
+        var (runs, name) = (Runs.Select(r => r.Run).Reverse().ToList(), Path.Combine(_state.ExportFolder, $"frames-{DateTime.Now:yyyyMMdd-HHmmss}"));
+        await Task.Run(() =>
+        {
+            Directory.CreateDirectory(_state.ExportFolder);
+            // With a mark at the start, or Excel shows letters such as ° wrong
+            var mark = new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: true);
+            File.WriteAllText(name + ".csv", BenchmarkExport.RunsToCsv(runs), mark);
+            File.WriteAllText(name + "-timeline.csv", BenchmarkExport.TimelineToCsv(row.Run), mark);
+        });
+        _state.Notify(NoticeKind.Success, "Recordings written as CSV", $"All {runs.Count} of {MeasuredGame}, and the one from {row.When} over time, in {_state.ExportFolder}");
+    });
 
     partial void OnRunChanged(RunRow? value)
     {
         HasReport = value is not null;
+        // The recording right before it is the most likely thing to compare with
+        Other = value is null ? null : Runs.SkipWhile(r => r != value).Skip(1).FirstOrDefault() ?? Runs.FirstOrDefault(r => r != value);
+        ShowPair();
         if (value?.Run is not { } run) return;
         var (report, use) = (run.Frames, run.Usage);
         ReportTitle = $"{run.Game} on {value.When}, {value.Length} minutes, {report.Frames:N0} frames";
         var facts = new List<Fact>
         {
+            new("Enough to judge", report.HasEnough ? "Yes" : $"No. It takes {FrameReport.EnoughSeconds} seconds and {FrameReport.EnoughForLow:N0} frames, so do not trust the values below"),
             new("Average", $"{report.AverageFps:0} FPS"), new("1% low", $"{report.OnePercentLow:0} FPS. 99 of 100 frames were faster"),
             new("0.1% low", report.HasPointOnePercentLow ? $"{report.PointOnePercentLow:0} FPS. 999 of 1,000 frames were faster" : $"Too few frames to tell. It takes {FrameReport.EnoughForLowest:N0}"),
             new("Frame times", $"half of them up to {report.MedianMs:0.0} ms, 95 % up to {report.NinetyFivePercentMs:0.0} ms, 99 % up to {report.NinetyNinePercentMs:0.0} ms, the slowest {report.SlowestMs:0.0} ms"),
@@ -409,6 +525,7 @@ public sealed partial class GamesViewModel : ObservableObject
             facts.Add(new("Memory", $"{(use.RamHighest is { } ram ? $"{ram / 1073741824.0:0.0} GB used by the whole PC" : "No reading")}{(use.VideoMemoryHighest is { } video ? $", {video / 1073741824.0:0.0} GB on the graphics card" : "")}"));
         }
         facts.Add(new("Conditions", $"{value.Plan}{(run.Session is { Length: > 0 } session ? $". In a session with: {session}" : "")}"));
+        if (new[] { run.Screen, run.Graphics, run.Windows }.OfType<string>().ToList() is { Count: > 0 } with) facts.Add(new("Measured with", string.Join("; ", with)));
         facts.Add(new("Measured through", report.Source));
         facts.Add(new("Compared", GameRuns.Compare(run, _all) is not { } compared ? "There is no earlier measurement of at least 20 seconds to compare with."
             : $"Average {compared.AveragePercent:+0.0;-0.0;0.0} %, 1% low {compared.LowPercent:+0.0;-0.0;0.0} % against the middle of up to five earlier ones. {(compared.IsClear ? "That is more than two rounds of the same game usually differ. Measure again to be sure." : "That is no more than two rounds of the same game usually differ.")}"));

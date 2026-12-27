@@ -39,7 +39,7 @@ public sealed partial class TweakViewModel(TweakStatus status, Action selectionC
         Definition.DependsOn.Length > 0 ? $"Needs: {string.Join(", ", Definition.DependsOn.Select(nameOf))}" : null,
         Definition.ConflictsWith.Length > 0 ? $"Cannot be combined with: {string.Join(", ", Definition.ConflictsWith.Select(nameOf))}" : null,
         Definition.Windows.MinBuild > 19041 ? $"From Windows build {Definition.Windows.MinBuild}{(Definition.Windows.MaxBuild is { } last ? $" to {last}" : "")}" : null,
-        Definition.Tested switch { TestStatus.RealPc => "Applied and restored by RemedyOs on a real PC, in the sandbox and in simulated tests", TestStatus.Sandbox => "Applied and restored by RemedyOs in the sandbox and in simulated tests, not yet on a real PC", _ => "Tried in simulated tests only" },
+        Definition.Tested switch { TestStatus.RealPc => "Applied and restored by RemedyOS on a real PC, in the sandbox and in simulated tests", TestStatus.VirtualPc => "Applied and restored by RemedyOS on a virtual PC with a real Windows, in the sandbox and in simulated tests", TestStatus.Sandbox => "Applied and restored by RemedyOS in the sandbox and in simulated tests, not yet in a real Windows", _ => "Tried in simulated tests only" },
     }.OfType<string>());
 
     public Uri Reference => new(Definition.References[0]);
@@ -54,7 +54,7 @@ public sealed partial class TweakViewModel(TweakStatus status, Action selectionC
 
     public string StateText => Condition switch
     {
-        TweakCondition.Applied => "Applied by RemedyOs", TweakCondition.AlreadySet => "Already set", TweakCondition.ChangedSince => "Changed since",
+        TweakCondition.Applied => "Applied by RemedyOS", TweakCondition.AlreadySet => "Already set", TweakCondition.ChangedSince => "Changed since",
         TweakCondition.Interrupted => "Interrupted", TweakCondition.NotApplicable => "Not for this PC", _ => status.Tweak.Fit.Fit == Fit.Optional ? "Optional" : "Not set",
     };
     // Shape as well as color, so the state never depends on color alone
@@ -93,7 +93,7 @@ public partial class TweakListViewModel : ObservableObject
 
     public IReadOnlyList<TweakFilter> Filters { get; } =
     [
-        new("Everything for this PC", _ => true), new("Not set yet", t => t.CanSelect), new("Set by RemedyOs", t => t.CanRestore), new("Changed since", t => t.Condition is TweakCondition.ChangedSince or TweakCondition.Interrupted),
+        new("Everything for this PC", _ => true), new("Not set yet", t => t.CanSelect), new("Set by RemedyOS", t => t.CanRestore), new("Changed since", t => t.Condition is TweakCondition.ChangedSince or TweakCondition.Interrupted),
         new("Selected", t => t.IsSelected), new("Class A: documented", t => t.EvidenceKind == Evidence.Documented), new("Class B: measured", t => t.EvidenceKind == Evidence.Measured), new("Class C: depends on the PC", t => t.EvidenceKind == Evidence.Unmeasured),
     ];
 
@@ -181,6 +181,9 @@ public sealed class TweakModels(AppState state)
 {
     public const string Explorer = "Tweaks";
     private readonly Dictionary<string, TweakListViewModel> _models = [];
+
+    /// <summary>The pages the user has opened so far.</summary>
+    public IEnumerable<(string Page, TweakListViewModel Model)> Opened => _models.Select(m => (m.Key, m.Value));
 
     public TweakListViewModel For(string page) => _models.TryGetValue(page, out var model) ? model : _models[page] = page switch
     {

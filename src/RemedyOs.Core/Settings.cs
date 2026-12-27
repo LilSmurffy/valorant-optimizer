@@ -24,6 +24,8 @@ public sealed class GameSession
     public Guid? Plan { get; set; }
     /// <summary>Programs that run in efficiency mode meanwhile, without ".exe".</summary>
     public string[] Quiet { get; set; } = [];
+    /// <summary>Start the game through its launcher as soon as the settings are on.</summary>
+    public bool Play { get; set; } = true;
     /// <summary>Also measure the frames.</summary>
     public bool Measure { get; set; }
 }
@@ -36,6 +38,8 @@ public sealed class AppSettings
     /// <summary>No movement in the window, even when Windows allows it.</summary>
     public bool ReduceMotion { get; set; }
     public bool IsMenuOpen { get; set; } = true;
+    /// <summary>The parts of the menu that the user closed.</summary>
+    public List<string> ClosedGroups { get; set; } = [];
     public int RefreshSeconds { get; set; } = 2;
     public bool LoggingEnabled { get; set; } = true;
     /// <summary>Shows the registry page.</summary>
@@ -89,6 +93,7 @@ public sealed class SettingsStore(string folder)
         foreach (var session in settings.GameSessions.Values.Where(s => s is not null)) session.Quiet ??= [];
         foreach (var id in settings.GameSessions.Where(s => s.Value is null).Select(s => s.Key).ToList()) settings.GameSessions.Remove(id);
         settings.HiddenAdvice ??= [];
+        settings.ClosedGroups ??= [];
         return settings;
     }
 
@@ -117,7 +122,7 @@ public sealed class FileLog(string folder)
                 Directory.CreateDirectory(Folder);
                 var file = Path.Combine(Folder, "remedyos.log");
                 if (File.Exists(file) && new FileInfo(file).Length > MaxBytes) File.Move(file, file + ".old", overwrite: true);
-                File.AppendAllText(file, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {message}{Environment.NewLine}");
+                File.AppendAllText(file, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {PrivateText.Clean(message)}{Environment.NewLine}");
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* a log must never break the app */ }
         }

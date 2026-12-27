@@ -73,6 +73,7 @@ public class SandboxTweakTests
     /// <summary>Gives the PC values that the tweak would change, so that a PC with many tweaks tests all of them too.</summary>
     private void Undo(TweakInstance tweak)
     {
+        foreach (var p in tweak.Definition.Policies) _system.Registry.Delete(p.Address);   // a PC may have some of these policies
         foreach (var c in tweak.Definition.Registry) _system.Registry.Write(tweak.AddressOf(c), c.Kind == Microsoft.Win32.RegistryValueKind.String ? RegistryData.Text(c.Default ?? "Other=5;") : RegistryData.DWord(7));
         var plan = _system.Power.GetActive();
         foreach (var p in tweak.Definition.Power.Where(p => _system.Power.Read(plan, p.Id, p.OnBattery) is not null)) _system.Power.Write(plan, p.Id, p.OnBattery, p.Fine == PowerFine.Higher ? p.Value - 5 : p.Value + 5);
@@ -267,4 +268,104 @@ public sealed class ProfileStoreTests : IDisposable
         var result = ProfileStore.Compare(["a", "b"], ["b", "c"]);
         Assert.Equal(("a", "b", "c"), (Assert.Single(result.OnlyLeft), Assert.Single(result.Both), Assert.Single(result.OnlyRight)));
     }
+}
+
+/// <summary>What a company, the hardware or a PC maker has decided already is left alone.</summary>
+public sealed class RespectTests
+{
+    [Fact]
+    public void A_policy_of_the_same_thing_makes_a_tweak_pointless()
+    {
+        var world = new World();
+        var tweak = Catalog.LoadBuiltIn().Tweaks.Single(t => t.Id == "no-advertising-id");
+        var policy = tweak.Policies.Single().Address;
+        Assert.Equal(TweakCondition.Available, world.Condition(tweak.Id));
+        world.Registry.Write(policy, RegistryData.DWord(0));   // there, but it leaves the choice to the user
+        Assert.Equal(TweakCondition.Available, world.Condition(tweak.Id));
+        world.Registry.Write(policy, RegistryData.DWord(1));
+        Assert.Equal(TweakCondition.NotApplicable, world.Condition(tweak.Id));
+        Assert.Contains("policy", world.Apply(tweak.Id, SettingScope.User).Detail, StringComparison.Ordinal);
+        Assert.Equal(1, world.Registry.Read(policy)!.Value);   // and the policy itself is never touched
+    }
+
+    [Fact]
+    public void What_was_set_before_the_policy_came_can_still_go_back()
+    {
+        var world = new World();
+        var policy = Catalog.LoadBuiltIn().Tweaks.Single(t => t.Id == "no-advertising-id").Policies.Single().Address;
+        world.Apply("no-advertising-id", SettingScope.User);
+        world.Registry.Write(policy, RegistryData.DWord(1));
+        Assert.Equal(TweakCondition.Applied, world.Condition("no-advertising-id"));
+    }
+
+    [Fact]
+    public void A_managed_PC_keeps_its_policies()
+    {
+        var catalog = Catalog.LoadBuiltIn();
+        var managed = World.Laptop with { IsManaged = true };
+        Assert.Equal(Fit.NotApplicable, Applicability.Decide(catalog.Tweaks.Single(t => t.Id == "no-widgets"), managed).Fit);
+        Assert.NotEqual(Fit.NotApplicable, Applicability.Decide(catalog.Tweaks.Single(t => t.Id == "game-mode"), managed).Fit);
+        // No tweak that is a policy itself may be called pointless because of its own value
+        Assert.All(catalog.Tweaks, t => Assert.Empty(t.Policies.Select(p => p.Address).Intersect(catalog.Tweaks.SelectMany(o => o.Registry.Where(r => !t.PerGame && !o.PerGame).Select(r => r.Address)))));
+    }
+
+    [Fact]
+    public void Widgets_are_left_to_Windows_where_it_guards_them()
+    {
+        var widgets = Catalog.LoadBuiltIn().Tweaks.Single(t => t.Id == "no-widgets");
+        Assert.NotEqual(Fit.NotApplicable, Applicability.Decide(widgets, World.Laptop).Fit);
+        var guarded = Applicability.Decide(widgets, World.Laptop with { ProtectsChoices = true });
+        Assert.Equal(Fit.NotApplicable, guarded.Fit);
+        Assert.Contains("Settings > Personalization > Taskbar", guarded.Reason, StringComparison.Ordinal);
+        Assert.DoesNotContain(Catalog.LoadBuiltIn().Tweaks.SelectMany(t => t.Registry), r => r.Path.Contains("UCPD", StringComparison.OrdinalIgnoreCase));
+        Assert.NotNull(Security.ProtectedSettings.FindService("UCPD"));
+    }
+
+    [Theory]
+    [InlineData("""{ "path": "HKCU\\Software\\Something", "name": "X" }""")]
+    public void Only_policies_count_as_policies(string rule)
+    {
+        var text = System.Text.Json.JsonSerializer.Deserialize<PolicyRule>(rule, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web))!;
+        var catalog = Catalog.LoadBuiltIn();
+        Assert.Contains(new Catalog(catalog.Schema, catalog.Version, [catalog.Tweaks[0] with { Policies = [text] }]).Validate(), p => p.Contains("is no policy", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Sleep_settings_say_when_they_do_nothing()
+    {
+        static StandbyInfo Of(params int[] on) { var bytes = new byte[76]; foreach (var i in on) bytes[i] = 1; return Hardware.HardwareDetector.ParseStandby(bytes); }
+        Assert.Equal((new StandbyInfo(true, false, true), new StandbyInfo(false, true, false), new StandbyInfo(false, false, false)), (Of(8, 20), Of(5), Of()));
+        Assert.Contains("Modern Standby", Management.PowerWorkspace.StandbyNote(World.Pc().Hardware with { Standby = new(true, false, true) }), StringComparison.Ordinal);
+        Assert.Null(Management.PowerWorkspace.StandbyNote(World.Pc().Hardware with { Standby = new(false, true, true) }));
+        Assert.Null(Management.PowerWorkspace.StandbyNote(null));
+    }
+
+    [Theory]
+    [InlineData("esifsvc", true)] [InlineData("LITSSVC", true)] [InlineData("PSSvc", true)] [InlineData("Themes", false)]
+    public void Services_that_cool_the_PC_are_protected(string name, bool expected) => Assert.Equal(expected, Security.ProtectedSettings.FindService(name)?.Contains("cooling", StringComparison.Ordinal) == true);
+
+    [Fact]
+    public void Startup_programs_are_flagged_by_what_they_used()
+    {
+        static Management.StartupEntry With(double minutes, long megabytes, bool on = true, string? area = null) => new(@"user\X", "X", "x.exe", "Registry", on, SettingScope.User, area) { Use = new(1, TimeSpan.FromMinutes(minutes), megabytes << 20) };
+        Assert.Equal("Worth a look: it holds 300 MB", With(0.5, 300).WorthALook);
+        Assert.Equal("Worth a look: it has used 4 min of processor time", With(4, 20).WorthALook);
+        Assert.Null(With(0.5, 50).WorthALook);
+        Assert.Null(With(9, 900, on: false).WorthALook);
+        Assert.Null(With(9, 900, area: "Windows Defender").WorthALook);
+        Assert.Null((With(9, 900) with { Use = null }).WorthALook);   // not measured, so nothing is said
+    }
+
+    [Theory]
+    [InlineData("bthserv", Management.ServiceRisk.High)] [InlineData("Spooler", Management.ServiceRisk.High)] [InlineData("MapsBroker", Management.ServiceRisk.Medium)]
+    public void Bluetooth_and_printing_are_not_called_harmless(string name, Management.ServiceRisk risk) =>
+        Assert.Equal(risk, new Management.ServiceEntry(name, name, "", Management.ServiceHandler.Automatic, true, 0, true, [], null, null).Risk.Risk);
+
+    [Theory]
+    [InlineData(@"HKClipSvc|HotKey Clipboard Service|C:\Program Files (x86)\ControlCenter\Driver\x64\HKClipSvc.exe", true)]
+    [InlineData(@"MSI_Central_Service|MSI Central Service|C:\Program Files (x86)\MSI\MSI Center\MSI.CentralServer.exe", true)]
+    [InlineData(@"ArmouryCrateService|ARMOURY CRATE Service|C:\x.exe", true)]
+    [InlineData(@"GoogleUpdater|Google Updater|C:\Program Files (x86)\Google\updater.exe", false)]
+    [InlineData(@"Steam Client Service|Steam Client Service|C:\Program Files (x86)\Common Files\Steam\steamservice.exe", false)]
+    public void Control_programs_of_PC_makers_are_recognized(string text, bool expected) => Assert.Equal(expected, Management.ServiceHandler.IsMakerControl(text));
 }

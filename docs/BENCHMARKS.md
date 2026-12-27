@@ -1,6 +1,6 @@
 # Measuring
 
-How RemedyOs measures, what the numbers mean, and what was really measured so far.
+How RemedyOS measures, what the numbers mean, and what was really measured so far.
 
 ## Before and after
 
@@ -49,9 +49,9 @@ only appears after 10,000 frames, because it would be a guess before that. It ne
 Checked against a test program that shows frames at a known pace: 94.1 FPS measured and 94.5 real, 1% low 25.0 and 24.9.
 It was **not** checked with a real game yet.
 
-## What was measured with RemedyOs
+## What was measured with RemedyOS
 
-**No gain in a real game was measured so far, so RemedyOs promises none.**
+**No gain in a real game was measured so far, so RemedyOS promises none.**
 
 | What | Result |
 | --- | --- |
@@ -62,20 +62,25 @@ It was **not** checked with a real game yet.
 How far runs of the same test lie apart: 4 to 8 % for one core on a quiet PC, about 20 % while a game runs, and 1 % for
 graphics.
 
-## RemedyOs itself
+## RemedyOS itself
 
-Packaged x64 build of 4.0.0-alpha.1 on 26 December 2026. GIGABYTE G6 KF, Core i7-13620H, 16 GB, Windows 11 26H2. A game was
-running and used about half of the processor, and the window was on an invisible desktop.
+Packaged x64 build of 4.0.0 on 27 December 2026. GIGABYTE G6 KF, Core i7-13620H, 16 GB, Windows 11 26H2. Other programs used a quarter to
+two thirds of the processor, and the window was on an invisible desktop.
 
-| | Result | Goal |
-| --- | --- | --- |
-| Window is there, median of 5 starts | 0.8 s | under 2 s |
-| Live readings show, median of 5 starts | 1.7 s | under 2 s |
-| Processor, dashboard open with live charts | 0.15 % | under 0.5 % |
-| Processor, minimized | 0.01 % | under 0.5 % |
-| Memory of its own, as in Task Manager | 80 MB, minimized 69 MB | under 150 MB |
-| Memory including files shared with other programs | 208 MB | |
-| All pages opened four times, in two halves | Private memory after each round: 226, 275, 271, 282 MB and 216, 261, 272, 274 MB. Handles did not grow | no growth |
+| | 4.0.0 | 4.0.0-alpha.1, in turns on the same evening | Goal |
+| --- | --- | --- | --- |
+| Window is there, middle of 5 starts, five rounds | 1.4 to 1.5 s | 1.0 to 1.1 s | under 2 s |
+| Live readings show | 2.2 to 2.3 s | 1.8 to 1.9 s | under 2 s, **missed** |
+| Processor, Home open with live charts | 0.22 % | 0.15 % | under 0.5 % |
+| Processor, minimized | 0.00 % | 0.01 % | under 0.5 % |
+| Memory of its own, as in Task Manager | 92 MB, minimized 91 MB | 80 MB, minimized 69 MB | under 150 MB |
+| Memory including files shared with other programs | 224 MB | 208 MB | |
+
+**Why it starts 0.4 seconds later than the preview:** the preview shipped libraries of Microsoft that were compiled again for a faster
+start. That removed the signature of their maker. Now they stay as Microsoft signed them, and .NET compiles parts of them at every start.
+
+Processor and memory of the preview were measured a day earlier. All pages were opened four times, in two halves. Private memory after each round:
+231, 251, 276, 271 MB and 253, 296, 308, 312 MB. Handles did not grow.
 
 The program files were in Windows' cache for these starts. The first start after switching on the PC takes longer and
 was not measured. Measure it yourself with [tests/ui/Measure-App.ps1](../tests/ui/Measure-App.ps1).

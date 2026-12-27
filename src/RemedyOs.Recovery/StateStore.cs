@@ -21,8 +21,8 @@ public sealed record RecordHealth(SettingScope Scope, RecordCondition Condition,
 
 public sealed class StateUnreadableException(SettingScope scope, RecordCondition condition, string problem, Exception? inner = null) : InvalidOperationException(
     condition == RecordCondition.Newer
-        ? "A newer version of RemedyOs saved the originals on this PC. Use that version. Nothing will be changed."
-        : $"RemedyOs's saved originals ({StateStore.Place(scope)}) could not be read. Nothing will be changed, because new originals could take the place of the real ones. The Backup & Recovery page or \"remedyos-cli repair\" can fix this.", inner)
+        ? "A newer version of RemedyOS saved the originals on this PC. Use that version. Nothing will be changed."
+        : $"RemedyOS's saved originals ({StateStore.Place(scope)}) could not be read. Nothing will be changed, because new originals could take the place of the real ones. The Backup & Recovery page or \"remedyos-cli repair\" can fix this.", inner)
 {
     public RecordCondition Condition { get; } = condition;
     public string Problem { get; } = problem;
@@ -77,7 +77,7 @@ public sealed class StateStore(IRegistry registry, SettingScope scope)
         var data = RegistryData.Text(Seal(JsonSerializer.Serialize(state, Json)));
         if (registry.Read(_current) is { } old && !old.Equals(data)) registry.Write(_previous, old);
         registry.Write(_current, data);
-        if (!data.Equals(registry.Read(_current))) throw new InvalidOperationException($"Windows did not keep RemedyOs's record of originals ({Place(scope)}), so nothing more was changed.");
+        if (!data.Equals(registry.Read(_current))) throw new InvalidOperationException($"Windows did not keep RemedyOS's record of originals ({Place(scope)}), so nothing more was changed.");
         // Windows writes the registry to the drive some seconds later. After a power cut a setting could be changed and its original lost
         registry.Flush(_current);
     }
@@ -96,7 +96,7 @@ public sealed class StateStore(IRegistry registry, SettingScope scope)
         state.Group = Group;
         SetAside(_current, "State.damaged");
         if (earlier is null) SetAside(_previous, "State.previous.damaged");
-        state.Log(now, ActionRepair, Place(scope), true, earlier is not null ? "The saved originals were damaged. RemedyOs went back to the copy from before the last change." : "The saved originals were damaged and there was no copy. RemedyOs started a new record.");
+        state.Log(now, ActionRepair, Place(scope), true, earlier is not null ? "The saved originals were damaged. RemedyOS went back to the copy from before the last change." : "The saved originals were damaged and there was no copy. RemedyOS started a new record.");
         Save(state);
         return state;
 
@@ -149,7 +149,7 @@ public sealed class StateStore(IRegistry registry, SettingScope scope)
                 if (!document.RootElement.TryGetProperty(nameof(StateDocument.Schema), out var schema) || !schema.TryGetInt32(out var number)) throw new FormatException("It has no known format.");
                 if (number > StateDocument.CurrentSchema) throw new StateUnreadableException(scope, RecordCondition.Newer, $"It has format {number}. This version knows format {StateDocument.CurrentSchema}.");
             }
-            if (!IsIntact(text)) throw new FormatException("Something other than RemedyOs changed it.");
+            if (!IsIntact(text)) throw new FormatException("Something other than RemedyOS changed it.");
             var state = JsonSerializer.Deserialize<StateDocument>(text, Json);
             if (state is not { Schema: StateDocument.CurrentSchema }) throw new FormatException("It has no known format.");
             if (state.Baseline.Contains(null!) || state.Originals.Contains(null!) || state.Items.Contains(null!) || state.Applied.Contains(null!) || state.History.Contains(null!) || state.RemovedApps.Contains(null!)) throw new FormatException("Parts of it are empty.");

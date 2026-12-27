@@ -27,7 +27,7 @@ public sealed partial class PowerPage : Page
         if (!item.CanEdit) { state.Notify(NoticeKind.Info, row.Name, item.Text); return; }
         var content = new StackPanel { Spacing = 12, MinWidth = 380 };
         TextBlock Line(string text) => new() { Text = text, Style = (Style)Application.Current.Resources["Secondary"], TextWrapping = TextWrapping.Wrap };
-        content.Children.Add(Line(row.Note is { } note ? $"{note.Text}\n{note.Cost}" : row.Info.Description.Length > 0 ? $"{row.Info.Description}\nRemedyOs has no advice for this one." : "Windows does not explain this one, and RemedyOs has no advice for it."));
+        content.Children.Add(Line(row.Note is { } note ? $"{note.Text}\n{note.Cost}" : row.Info.Description.Length > 0 ? $"{row.Info.Description}\nRemedyOs has no advice for this one." : "Windows does not explain this one, and RemedyOS has no advice for it."));
         if (row.NoEffect is { } none) content.Children.Add(Line(none));
         var hasBattery = state.Context?.Hardware.HasBattery != false;
         (FrameworkElement Element, Func<uint?> Read)? charger = row.Ac is { } ac ? Editor(row, "Plugged in", ac, "PowerAc") : null;
@@ -99,7 +99,7 @@ public sealed partial class PowerPage : Page
     private void OnImport(object sender, RoutedEventArgs e) => Ui.Run(async () =>
     {
         if (Model.State.IsBusy || await Ui.PickFileAsync(".pow") is not { } file) return;
-        if (await Ui.ConfirmAsync(this, "Add this power plan to Windows?", $"{file}\n\nIt is added next to your other plans. RemedyOs does not switch to it. Windows may ask for administrator rights.", "Add")) await Model.ImportAsync(file);
+        if (await Ui.ConfirmAsync(this, "Add this power plan to Windows?", $"{file}\n\nIt is added next to your other plans. RemedyOS does not switch to it. Windows may ask for administrator rights.", "Add")) await Model.ImportAsync(file);
     });
 
     private void OnRestore(object sender, RoutedEventArgs e) => Ui.Run(() => Ui.RestoreItemsAsync(this, Model.State, Model.ChangedHere()));

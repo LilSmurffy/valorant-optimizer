@@ -1,6 +1,6 @@
 # Audit of Valorant Optimizer 2.1.0
 
-What the project was before RemedyOs, what is worth keeping, and what changes. Audited at commit
+What the project was before RemedyOS, what is worth keeping, and what changes. Audited at commit
 `043abad` (tag `v2.1.0`). All 18 of its own tests passed before any change was made.
 
 ## Structure
@@ -42,9 +42,9 @@ History: three commits, tags `v1.0.0`, `v2.0.0`, `v2.1.0`, one GitHub release (`
 | Frame-pacing test and mirrored plan order | `RemedyOs.Benchmark` |
 | Advice on refresh rate, memory, battery, antivirus | `RemedyOs.Optimization/Advice.cs` |
 
-## Problems found, and what RemedyOs does instead
+## Problems found, and what RemedyOS does instead
 
-| Problem | RemedyOs |
+| Problem | RemedyOS |
 | --- | --- |
 | State does not record *which* tweaks are active, so a value that changed later cannot be told apart from a tweak that was never chosen | Records each applied tweak, and reports **Changed since** |
 | Undo is all or nothing | Each tweak can be restored alone |
@@ -59,7 +59,7 @@ History: three commits, tags `v1.0.0`, `v2.0.0`, `v2.1.0`, one GitHub release (`
 ## Removed, and why
 
 - **`get.ps1` as an installer.** It downloads and immediately runs code. The file stays at the same address
-  so old instructions do not break, but it now only explains where to get RemedyOs.
+  so old instructions do not break, but it now only explains where to get RemedyOS.
 - **`tools/Publish.ps1`.** It pushes straight to `main` and publishes in one step. Releases are now built by
   GitHub Actions and need approval. The old script is in the `legacy/valorant-optimizer` branch.
 

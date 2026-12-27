@@ -31,8 +31,8 @@ public static partial class ManualSteps
         } : Otherwise();
 
         string Service(string start) => $"sc.exe config '{target}' start= {start}";
-        string Otherwise() => $"{item.Kind} {target}: put back \"{was ?? "not there"}\" by hand or with RemedyOs.";
+        string Otherwise() => $"{item.Kind} {target}: put back \"{was ?? "not there"}\" by hand or with RemedyOS.";
     }
 
-    [GeneratedRegex(@"^[\p{L}\p{N} .,:;_+#&(){}\[\]@~!?\\/-]{1,300}$")] private static partial Regex Plain();
+    [GeneratedRegex(@"^[\p{L}\p{N} .,:;_+#&(){}\[\]@~!?\\/-]{1,300}\z")] private static partial Regex Plain();
 }

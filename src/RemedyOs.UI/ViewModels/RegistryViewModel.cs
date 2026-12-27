@@ -65,7 +65,7 @@ public sealed partial class RegistryViewModel(AppState state, AppSettings settin
         if (RegistryBrowser.Normalize(text) is not { } path || !await Task.Run(() => Browser.Exists(path)))
         {
             if (turn != _steps) return;
-            state.Notify(NoticeKind.Warning, "There is no such key", $"{text}. RemedyOs shows HKEY_CURRENT_USER (HKCU) and HKEY_LOCAL_MACHINE (HKLM).");
+            state.Notify(NoticeKind.Warning, "There is no such key", $"{text}. RemedyOS shows HKEY_CURRENT_USER (HKCU) and HKEY_LOCAL_MACHINE (HKLM).");
             PathText = Path;
             return;
         }
@@ -80,7 +80,7 @@ public sealed partial class RegistryViewModel(AppState state, AppSettings settin
         var isRoot = !path.Contains('\\');
         var area = isRoot ? null : RegistryRules.FindProtected(RegistryAddress.Parse(path, ""));
         CanEdit = !isRoot && area is null;
-        Note = isRoot ? "Choose a key." : area is not null ? $"RemedyOs shows this key but does not change it: it belongs to {area}." : $"{_keys.Count} key{(_keys.Count == 1 ? "" : "s")}, {_values.Count} value{(_values.Count == 1 ? "" : "s")}";
+        Note = isRoot ? "Choose a key." : area is not null ? $"RemedyOS shows this key but does not change it: it belongs to {area}." : $"{_keys.Count} key{(_keys.Count == 1 ? "" : "s")}, {_values.Count} value{(_values.Count == 1 ? "" : "s")}";
         IsBookmarked = settings.RegistryBookmarks.Contains(path, StringComparer.OrdinalIgnoreCase);
         Show();
     }
@@ -160,7 +160,7 @@ public sealed partial class RegistryViewModel(AppState state, AppSettings settin
     {
         const int most = 300;
         text = text.Trim();
-        if (IsSearching || text.Length < 2) { if (text.Length < 2) state.Notify(NoticeKind.Info, "Type at least two letters", "Then RemedyOs looks through everything below the open key."); return; }
+        if (IsSearching || text.Length < 2) { if (text.Length < 2) state.Notify(NoticeKind.Info, "Type at least two letters", "Then RemedyOS looks through everything below the open key."); return; }
         using var stop = _stop = new CancellationTokenSource();
         (IsSearching, HasHits, SearchText, Hits) = (true, true, $"Looking below {Path}", []);
         var progress = new Progress<int>(seen => { if (IsSearching) SearchText = $"Looking below {Path}: {seen:N0} keys so far"; });

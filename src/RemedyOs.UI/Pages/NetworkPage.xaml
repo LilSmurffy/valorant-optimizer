@@ -3,7 +3,7 @@
     <Grid Padding="32,20,32,32">
     <StackPanel Spacing="8" MaxWidth="{StaticResource PageMaxWidth}">
       <TextBlock Text="Network" Style="{StaticResource PageTitle}" />
-      <TextBlock Text="RemedyOs changes no hidden TCP settings, and nothing here promises a lower ping. The way to the game server decides most of it." Style="{StaticResource Secondary}" />
+      <TextBlock Text="RemedyOS changes no hidden TCP settings, and nothing here promises a lower ping. The way to the game server decides most of it." Style="{StaticResource Secondary}" />
       <c:MetricCard Metric="{x:Bind Model.Live.Network}" Height="170" />
       <c:AdviceList Advice="{x:Bind Model.Advice, Mode=OneWay}" />
 
@@ -67,6 +67,31 @@
 
       <TextBlock Text="How the connection has been" Style="{StaticResource SectionTitle}" />
       <Border Style="{StaticResource Card}"><c:FactList Facts="{x:Bind Model.Tcp, Mode=OneWay}" /></Border>
+      <Expander Header="What the driver of each adapter is set to" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" AutomationProperties.AutomationId="DriverSettings">
+        <StackPanel Spacing="8">
+          <TextBlock Text="The same list as in the Device Manager, next to what the maker of the driver chose. RemedyOS only shows it: no value for offloads, buffers or interrupts is better on every PC, and a wrong one costs speed or the connection. To change one, open the adapter in the Device Manager." Style="{StaticResource Secondary}" />
+          <StackPanel Orientation="Horizontal" Spacing="16">
+            <ComboBox ItemsSource="{x:Bind Model.Adapters, Mode=OneWay}" SelectedItem="{x:Bind Model.DriverAdapter, Mode=OneWay}" SelectionChanged="OnDriverAdapter" DisplayMemberPath="Name" MinWidth="240" AutomationProperties.Name="Adapter" AutomationProperties.AutomationId="DriverAdapter" />
+            <CheckBox Content="Only what differs" IsChecked="{x:Bind p:NetworkPage.Checked(Model.OnlyChanged), Mode=OneWay}" Click="OnOnlyChanged" AutomationProperties.AutomationId="DriverOnlyChanged" />
+          </StackPanel>
+          <TextBlock Text="{x:Bind Model.DriverText, Mode=OneWay}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="DriverText" />
+          <Grid ColumnSpacing="12"><Grid.ColumnDefinitions><ColumnDefinition Width="2*" /><ColumnDefinition /><ColumnDefinition /></Grid.ColumnDefinitions>
+            <TextBlock Text="Setting" Style="{StaticResource Secondary}" /><TextBlock Grid.Column="1" Text="Now" Style="{StaticResource Secondary}" /><TextBlock Grid.Column="2" Text="Default of the driver" Style="{StaticResource Secondary}" />
+          </Grid>
+          <ItemsControl ItemsSource="{x:Bind Model.DriverRows, Mode=OneWay}" IsTabStop="False">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:DriverRow">
+                <Grid ColumnSpacing="12" Margin="0,3" ToolTipService.ToolTip="{x:Bind Tip}">
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="2*" /><ColumnDefinition /><ColumnDefinition /></Grid.ColumnDefinitions>
+                  <TextBlock Text="{x:Bind Name}" TextWrapping="Wrap" />
+                  <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6"><TextBlock Text="{x:Bind Value}" TextWrapping="Wrap" /><FontIcon Glyph="&#xE70F;" FontSize="12" Visibility="{x:Bind IsChanged}" Foreground="{ThemeResource PulseBrush}" AutomationProperties.Name="Changed" /></StackPanel>
+                  <TextBlock Grid.Column="2" Text="{x:Bind Default}" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Expander>
       <Expander Header="When this PC connected and disconnected" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" AutomationProperties.AutomationId="ConnectionHistory">
         <StackPanel>
           <TextBlock Text="{x:Bind Model.HistoryText, Mode=OneWay}" Visibility="{x:Bind p:NetworkPage.HasText(Model.HistoryText), Mode=OneWay}" Style="{StaticResource Secondary}" />

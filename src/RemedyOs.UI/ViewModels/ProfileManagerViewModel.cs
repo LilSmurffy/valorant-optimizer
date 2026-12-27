@@ -96,7 +96,7 @@ public sealed partial class ProfileManagerViewModel : ObservableObject
 
     private static string StateOf(TweakStatus t) => t.Condition switch
     {
-        TweakCondition.Applied => "set by RemedyOs", TweakCondition.AlreadySet => "already set", TweakCondition.NotApplicable => "not for this PC", TweakCondition.ChangedSince => "changed since", TweakCondition.Interrupted => "interrupted", _ => "not set",
+        TweakCondition.Applied => "set by RemedyOS", TweakCondition.AlreadySet => "already set", TweakCondition.NotApplicable => "not for this PC", TweakCondition.ChangedSince => "changed since", TweakCondition.Interrupted => "interrupted", _ => "not set",
     };
 
     private string NameOf(string id) => _state.Audit.FirstOrDefault(t => t.Id == id)?.Tweak.Name ?? _state.System.Engine.Catalog.Tweaks.FirstOrDefault(t => t.Id == id.Split('@')[0])?.Name ?? id;

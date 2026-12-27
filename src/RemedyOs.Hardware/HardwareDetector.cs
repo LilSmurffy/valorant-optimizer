@@ -28,7 +28,7 @@ public static class HardwareDetector
         return new HardwareProfile(model.Length == 0 ? "Unknown PC" : model, laptop, cpu.Result.Cpu, gpus.Result, memory.Result, ReadDisplays(), ReadOs()) 
         {
             Drives = drives.Result, Virtualization = new(system.Result?["HypervisorPresent"] is true ? true : cpu.Result.Virtualization, integrity.Result, IsVirtualMachine(model)),
-            Scheduling = GraphicsKernel.ReadScheduling(), HasBattery = SystemMonitor.ReadBattery() is not null };
+            Scheduling = GraphicsKernel.ReadScheduling(), HasBattery = SystemMonitor.ReadBattery() is not null, Standby = ReadStandby() };
     }
 
     /// <summary>The names the common virtual machines give themselves.</summary>
@@ -90,7 +90,7 @@ public static class HardwareDetector
         return Query("SELECT SecurityServicesRunning FROM Win32_DeviceGuard", @"root\Microsoft\Windows\DeviceGuard").FirstOrDefault()?["SecurityServicesRunning"] is uint[] running ? running.Contains(hypervisorEnforcedCodeIntegrity) : null;
     }
 
-    private static List<DisplayInfo> ReadDisplays()
+    public static IReadOnlyList<DisplayInfo> ReadDisplays()
     {
         const int attached = 1, primary = 4, current = -1;
         var list = new List<DisplayInfo>();
@@ -105,7 +105,7 @@ public static class HardwareDetector
             var mode = new Native.DisplayMode { Size = now.Size };
             for (var k = 0; Native.EnumDisplaySettingsW(device.Name, k, ref mode); k++)
                 if (mode.Width == now.Width && mode.Height == now.Height) best = Math.Max(best, mode.Hz);
-            list.Add(new DisplayInfo(device.Text, (int)now.Width, (int)now.Height, (int)now.Hz, (int)best, (device.Flags & primary) != 0));
+            list.Add(new DisplayInfo(device.Text, (int)now.Width, (int)now.Height, (int)now.Hz, (int)best, (device.Flags & primary) != 0) { Device = device.Name });
         }
     }
 
@@ -137,4 +137,17 @@ public static class HardwareDetector
     }
 
     private static long Number(object? value) => value is null ? 0 : Convert.ToInt64(value, CultureInfo.InvariantCulture);
+
+    // ---------- Sleep ----------
+
+    [DllImport("powrprof.dll")] [return: MarshalAs(UnmanagedType.U1)] private static extern bool GetPwrCapabilities([Out] byte[] capabilities);
+
+    private static StandbyInfo? ReadStandby() { var bytes = new byte[128]; return GetPwrCapabilities(bytes) ? ParseStandby(bytes) : null; }
+
+    /// <summary>SYSTEM_POWER_CAPABILITIES: one byte for each answer.</summary>
+    internal static StandbyInfo ParseStandby(ReadOnlySpan<byte> bytes)
+    {
+        const int s1 = 3, s2 = 4, s3 = 5, hibernationFile = 8, alwaysOnAlwaysConnected = 20;
+        return new(bytes[alwaysOnAlwaysConnected] != 0, bytes[s1] != 0 || bytes[s2] != 0 || bytes[s3] != 0, bytes[hibernationFile] != 0);
+    }
 }

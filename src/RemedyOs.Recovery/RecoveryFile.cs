@@ -26,9 +26,9 @@ public sealed record RecoveryFile(StateDocument Machine, StateDocument User, Leg
             var legacy = LegacyReader.Parse(text);
             if (legacy.Values.Count > 0 || legacy.ManagedPlan is not null) return new(new(), new(), legacy, null);
         }
-        catch (StateUnreadableException e) when (e.Condition == RecordCondition.Newer) { throw new InvalidDataException("This file was made by a newer version of RemedyOs. Use that version to read it.", e); }
+        catch (StateUnreadableException e) when (e.Condition == RecordCondition.Newer) { throw new InvalidDataException("This file was made by a newer version of RemedyOS. Use that version to read it.", e); }
         catch (StateUnreadableException e) { throw new InvalidDataException($"This recovery file is damaged. {e.Problem}", e); }
-        catch (Exception e) when (e is JsonException or FormatException or InvalidOperationException) { throw new InvalidDataException("This is not a recovery file of RemedyOs or Valorant Optimizer.", e); }
-        throw new InvalidDataException("This is not a recovery file of RemedyOs or Valorant Optimizer.");
+        catch (Exception e) when (e is JsonException or FormatException or InvalidOperationException) { throw new InvalidDataException("This is not a recovery file of RemedyOS or Valorant Optimizer.", e); }
+        throw new InvalidDataException("This is not a recovery file of RemedyOS or Valorant Optimizer.");
     }
 }

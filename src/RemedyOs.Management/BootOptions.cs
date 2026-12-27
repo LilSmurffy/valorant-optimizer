@@ -30,7 +30,7 @@ public sealed class BootOptionHandler(IBootOptions store) : IItemHandler
     public string? Read(string target) => Options.Contains(target) ? store.Read(target) : null;
 
     public string? Refuse(string target, string? value) =>
-        !Options.Contains(target) ? "RemedyOs does not change this boot option."
+        !Options.Contains(target) ? "RemedyOS does not change this boot option."
         : value is null || (target == "tscsyncpolicy" ? SyncPolicies.Contains(value) : value is On or Off) ? null : $"'{value}' is not possible for {target}.";
 
     public WriteResult Write(string target, string? value)

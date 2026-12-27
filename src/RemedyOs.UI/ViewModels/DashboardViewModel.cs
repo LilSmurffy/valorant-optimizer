@@ -1,89 +1,140 @@
-using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using RemedyOs.Core;
 using RemedyOs.Optimization;
+using RemedyOs.Packages;
 using RemedyOs.Recovery;
 
 namespace RemedyOs.UI.ViewModels;
 
-/// <summary>One card of the dashboard, which opens its page.</summary>
-public sealed record StatusCard(string Page, string Kind, string Title, string Detail, string Glyph)
+/// <summary>What people come for most often.</summary>
+public sealed record Shortcut(string Page, string Title, string Detail, string Glyph) { public string ButtonId => $"Open{Page}"; }
+
+/// <summary>One part of this PC on the start page.</summary>
+public sealed record Part(string Glyph, string Title, string Detail);
+
+/// <summary>Something that waits for the user or for Windows. The button opens the page where it is done.</summary>
+public sealed record Pending(string Page, string Title, string Detail, string Glyph)
 {
-    public string ButtonId => $"Open{Page}";
-    public string Label => $"{Kind}: {Title}. {Detail}";
+    /// <summary>For two things that lead to the same page.</summary>
+    public string Key { get; init; } = Page;
+    public string ButtonId => $"Pending{Key}";
+    public string Label => $"{Title}. {Detail}";
 }
 
+/// <summary>The start page: what is in this PC, what is waiting, and how to undo the last changes.</summary>
 public sealed partial class DashboardViewModel : ObservableObject
 {
-    private readonly AppState _state;
+    private readonly HealthViewModel _health;
+    private readonly AppSettings _settings;
+    private readonly OptimizeViewModel _optimize;
+    private readonly TweakModels _tweaks;
+    private readonly AppCenterViewModel _apps;
+    private BatteryStatus? _battery;
+    private bool _hasPower;
 
+    public AppState State { get; }
     public LiveViewModel Live { get; }
+    public ChangeHistoryViewModel History { get; }
     [ObservableProperty] public partial string PcName { get; private set; } = "Reading this PC…";
     [ObservableProperty] public partial string PcSummary { get; private set; } = "";
     [ObservableProperty] public partial IReadOnlyList<Fact> Specifications { get; private set; } = [];
     [ObservableProperty] public partial IReadOnlyList<AdviceItemViewModel> Advice { get; private set; } = [];
     [ObservableProperty] public partial bool HasNoAdvice { get; private set; }
-    public ObservableCollection<StatusCard> Cards { get; } = [];
-    [ObservableProperty] public partial bool IsReading { get; private set; } = true;
-
     [ObservableProperty] public partial string AdviceLabel { get; private set; } = "";
     [ObservableProperty] public partial bool HasMoreAdvice { get; private set; }
-    private readonly HealthViewModel _health;
-    private readonly AppSettings _settings;
+    [ObservableProperty] public partial bool IsReading { get; private set; } = true;
+    [ObservableProperty] public partial string SavedText { get; private set; } = "";
+    [ObservableProperty] public partial bool HasNothingPending { get; private set; }
+    // Whole lists, and only when something in them is new, so that a line does not lose the keyboard focus. A collection that changes line by line
+    // would also reach the list of a page that was left, and WinUI answers that with "Unspecified error"
+    [ObservableProperty] public partial IReadOnlyList<Part> Parts { get; private set; } = [];
+    [ObservableProperty] public partial IReadOnlyList<Pending> Waiting { get; private set; } = [];
 
-    public DashboardViewModel(AppState state, LiveViewModel live, HealthViewModel health, AppSettings settings)
+    public DashboardViewModel(AppState state, LiveViewModel live, HealthViewModel health, AppSettings settings, OptimizeViewModel optimize, TweakModels tweaks, AppCenterViewModel apps, ChangeHistoryViewModel history, MonitorService monitor)
     {
-        (_state, Live, _health, _settings) = (state, live, health, settings);
-        state.Refreshed += Refresh;
-        health.Loaded += () => { if (Cards.Count > 0) ShowCard(0, HealthCard()); };
+        (State, Live, _health, _settings, _optimize, _tweaks, _apps, History) = (state, live, health, settings, optimize, tweaks, apps, history);
+        state.Settled += Refresh;
+        health.Loaded += ShowPending;
+        monitor.Updated += s => { var isNew = !_hasPower || _battery != s.Battery; (_hasPower, _battery) = (true, s.Battery); if (isNew) ShowParts(); };
         if (state.Context is not null) Refresh();
     }
 
     private void Refresh()
     {
-        var context = _state.Context!;
+        var context = State.Context!;
         var pc = context.Hardware;
         PcName = pc.Model;
         PcSummary = $"{pc.Os.Name}, build {pc.Os.Build}.{pc.Os.Revision}";
-        var plan = _state.System.Power;
+        var plan = State.System.Power;
         Specifications = [.. SpecSheet.Of(context, plan.NameOf(plan.GetActive())).Select(l => new Fact(l.Label, l.Text))];
-        var advice = Optimization.Advice.All(context, _state.Audit).Where(a => a.Level != AdviceLevel.LeaveAlone && !_settings.HiddenAdvice.Contains(a.Id)).ToList();
+        var advice = Optimization.Advice.All(context, State.Audit).Where(a => a.Level != AdviceLevel.LeaveAlone && !_settings.HiddenAdvice.Contains(a.Id)).ToList();
         Advice = [.. advice.Take(3).Select(a => new AdviceItemViewModel(a))];
         AdviceLabel = $"All {advice.Count} recommendations";
         HasMoreAdvice = advice.Count > 3;
         HasNoAdvice = Advice.Count == 0;
-
-        var applied = _state.Audit.Count(t => t.Condition == TweakCondition.Applied);
-        var already = _state.Audit.Count(t => t.Condition == TweakCondition.AlreadySet);
-        var open = _state.Audit.Count(t => t.NeedsWork && t.Tweak.Fit.Fit == Fit.Recommended);
-        var optimize = new StatusCard("Optimize", "Optimization", open == 0 ? "Nothing left to do" : $"{open} more tweak{(open == 1 ? " fits" : "s fit")} this PC", $"{applied} applied by RemedyOs, {already} already set in Windows", "\uE945");
-
-        var records = new[] { SettingScope.Machine, SettingScope.User }.Select(_state.System.Engine.LoadState).ToList();
-        var saved = records.Sum(s => s.Baseline.Count + s.Items.Count) + records.Count(s => s.Power is not null);
-        var last = HistoryGroups.Of(records.SelectMany(s => s.History)).FirstOrDefault();
-        var drifts = _state.System.FindDrift(_state.Audit).Count;
-        var title = saved == 0 ? "Nothing to restore" : $"{saved} original setting{(saved == 1 ? "" : "s")} saved";
-        var backup = _state.System.Engine.CheckRecords().Any(r => r.Condition != RecordCondition.Fine)
-            ? new StatusCard("Recovery", "Backup", "The saved originals cannot be read", "RemedyOs changes nothing there until this is solved.", "\uE7BA")
-            : drifts > 0 ? new("History", "Changes", title, $"{drifts} setting{(drifts == 1 ? " was" : "s were")} changed by something else since", "\uE7BA")
-            : new("Recovery", "Backup", title, last is null ? "Originals are saved before the first change." : $"Last change {last.Time.ToLocalTime():g}. All is as RemedyOs left it.", "\uE777");
-        foreach (var (index, card) in new[] { HealthCard(), optimize, backup }.Index()) ShowCard(index, card);
+        ShowParts();
+        ShowPending();
         IsReading = false;
         _ = _health.LoadAsync();
     }
 
-    /// <summary>Only a card that says something new is drawn again, so that none changes its place under the pointer or loses the keyboard focus.</summary>
-    private void ShowCard(int index, StatusCard card)
+    // ---------- What is in this PC ----------
+
+    private void ShowParts()
     {
-        if (index == Cards.Count) Cards.Add(card);
-        else if (Cards[index] != card) Cards[index] = card;
+        if (State.Context is not { } context) return;
+        var pc = context.Hardware;
+        var main = pc.PrimaryDisplay;
+        var speed = pc.Memory.Modules.Count == 0 || pc.Memory.Modules.Min(m => m.ConfiguredSpeed) == 0 ? "" : $", {pc.Memory.Modules.Min(m => m.ConfiguredSpeed)} MT/s";
+        var parts = new List<Part> { new("\uE950", pc.Cpu.Name, pc.Cpu.EfficiencyCores > 0 ? $"{pc.Cpu.PerformanceCores} fast and {pc.Cpu.EfficiencyCores} efficient cores, {pc.Cpu.Threads} threads" : $"{pc.Cpu.Cores} cores, {pc.Cpu.Threads} threads") };
+        parts.AddRange(pc.Gpus.Select(g => new Part("\uF211", g.Name, string.Join(", ", new[] { g.IsIntegrated switch { true => "In the processor", false => "A card of its own", _ => "Graphics" }, main?.Adapter == g.Name ? "drives the main screen" : null }.OfType<string>()))));
+        parts.Add(new("\uE964", $"{pc.Memory.TotalBytes >> 30} GB memory", $"{(pc.Memory.Modules.Count == 0 ? "Windows does not say which modules" : $"{pc.Memory.Modules.Count} module{(pc.Memory.Modules.Count == 1 ? "" : "s")}")}{speed}"));
+        if (main is not null) parts.Add(new("\uE7F4", $"{main.Width} × {main.Height} at {main.RefreshHz} Hz", main.RefreshHz < main.MaxRefreshHz ? $"Main screen, can do {main.MaxRefreshHz} Hz" : "Main screen, at its highest refresh rate"));
+        var power = State.System.Power;
+        parts.Add(PowerPart(pc, context.OnBattery, power.NameOf(power.GetActive())));
+        if (!parts.SequenceEqual(Parts)) Parts = parts;
     }
 
-    private StatusCard HealthCard()
+    private Part PowerPart(HardwareProfile pc, bool wasOnBattery, string plan)
     {
+        var onBattery = _hasPower ? _battery is { PluggedIn: false } : wasOnBattery;
+        var title = !pc.HasBattery ? "Mains power" : $"{(onBattery ? "On battery" : "Plugged in")}{(_battery?.Percent is { } percent ? $", {percent} %" : "")}";
+        return new(onBattery ? "\uE83F" : "\uE945", title, $"Power plan: {plan}{(_battery?.SaverOn == true ? ", battery saver on" : "")}");
+    }
+
+    // ---------- What waits ----------
+
+    /// <summary>Called again when the page opens, because the user may have selected something elsewhere.</summary>
+    public void ShowPending()
+    {
+        if (State.Context is null) return;
+        var records = new[] { SettingScope.Machine, SettingScope.User }.Select(State.System.Engine.LoadState).ToList();
+        var isBroken = State.System.Engine.CheckRecords().Any(r => r.Condition != RecordCondition.Fine);
+        var items = new List<Pending>();
+        static string S(int n) => n == 1 ? "" : "s";
+
+        if (isBroken) items.Add(new("Recovery", "The saved originals cannot be read", "RemedyOS changes nothing there until this is solved.", "\uE7BA"));
+        var interrupted = State.Audit.Count(t => t.Condition == TweakCondition.Interrupted);
+        if (interrupted > 0) items.Add(new(TweakModels.Explorer, $"{interrupted} change{S(interrupted)} did not finish", "Apply them again or put the originals back.", "\uEA39"));
+        var restart = Run.WaitingForRestart(records.SelectMany(r => r.History), State.Audit, DateTimeOffset.UtcNow - TimeSpan.FromMilliseconds(Environment.TickCount64));
+        if (restart > 0) items.Add(new("History", $"{restart} change{S(restart)} wait{(restart == 1 ? "s" : "")} for a restart", "Restart Windows when it suits you. RemedyOS never does it by itself.", "\uE777") { Key = "Restart" });
+
+        if (_apps.Queue.IsRunning) items.Add(new("AppCenter", "Apps are being installed", _apps.QueueText, "\uE896"));
+        else if (_apps.SelectedCount > 0) items.Add(new("AppCenter", $"{_apps.SelectedCount} app{S(_apps.SelectedCount)} selected", "Nothing is installed before you have reviewed it.", "\uE719"));
+        foreach (var (page, model) in _tweaks.Opened)
+            if (model.SelectedIds.Count is > 0 and var n) items.Add(new(page, $"{n} change{S(n)} selected on {PageMap.Find(page)?.Title}", "Nothing is changed before you have reviewed it.", "\uE73A"));
+        if (_optimize.SelectedIds.Count is > 0 and var chosen) items.Add(new("Optimize", $"{chosen} tweak{S(chosen)} ready to review", $"Smart Optimize, profile {Profiles.NameOf(_optimize.Profile)}. Nothing is changed before you have reviewed it.", "\uE945"));
+
+        var drifts = State.System.FindDrift(State.Audit).Count;
+        if (drifts > 0) items.Add(new("History", $"{drifts} setting{S(drifts)} changed by something else", "RemedyOS had set them. See which ones, and decide.", "\uE7BA"));
         var open = _health.Open;
-        return _health.Checks.Count == 0 ? new("Health", "Health", "Looking at this PC…", "Protection, updates, drives and crashes.", "\uE95E")
-            : new("Health", "Health", open.Count == 0 ? "Nothing needs your attention" : $"{open.Count} thing{(open.Count == 1 ? " needs" : "s need")} your attention", open.Count switch { 0 => $"{_health.Checks.Count} things were looked at.", <= 2 => string.Join(", ", open.Select(o => o.Title)), _ => $"{open[0].Title}, {open[1].Title} and {open.Count - 2} more" }, open.Count == 0 ? "\uE95E" : "\uE7BA");
+        if (open.Count > 0) items.Add(new("Health", $"{open.Count} thing{(open.Count == 1 ? " needs" : "s need")} your attention", open.Count <= 2 ? string.Join(", ", open.Select(o => o.Title)) : $"{open[0].Title}, {open[1].Title} and {open.Count - 2} more", "\uE95E"));
+
+        if (!items.SequenceEqual(Waiting)) Waiting = items;
+        HasNothingPending = items.Count == 0;
+
+        var saved = records.Sum(s => s.Baseline.Count + s.Items.Count) + records.Count(s => s.Power is not null);
+        SavedText = isBroken ? "" : saved == 0 ? "RemedyOS saves every original before the first change." : $"{saved} original setting{S(saved)} saved, ready to be put back.";
     }
 }
 

@@ -154,7 +154,7 @@ public sealed partial class StorageViewModel : ObservableObject
             var progress = new Progress<string>(text => { if (IsMeasuring) MeasureText = text; });
             var files = await Task.Run(() => StorageTools.LargestFiles(folder, shown, progress, stop.Token));
             LargeFiles = [.. files.Select(f => new FileRow(f.Path, Path.GetFileName(f.Path), $"{Path.GetDirectoryName(f.Path)}  ·  changed {f.Changed:d}", CleanupRow.Megabytes(f.Bytes)))];
-            MeasureText = files.Count == 0 ? "There are no files here that you can read." : $"The {files.Count} largest files in this folder and below. RemedyOs does not delete them. Games and programs need theirs: remove those in Windows Settings instead.";
+            MeasureText = files.Count == 0 ? "There are no files here that you can read." : $"The {files.Count} largest files in this folder and below. RemedyOS does not delete them. Games and programs need theirs: remove those in Windows Settings instead.";
         }
         catch (OperationCanceledException) { MeasureText = "Stopped"; }
         finally { (_stop, IsMeasuring) = (null, false); }

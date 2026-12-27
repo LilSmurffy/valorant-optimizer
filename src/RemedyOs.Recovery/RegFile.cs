@@ -101,7 +101,7 @@ public static partial class RegFile
                 path = null;
                 if (!line.EndsWith(']')) { problems.Add($"Line {number}: the key name is not closed."); continue; }
                 var name = line[1..^1];
-                if (name.StartsWith('-')) { problems.Add($"Line {number}: deletes a whole key ({name[1..]}). RemedyOs does not do that."); continue; }
+                if (name.StartsWith('-')) { problems.Add($"Line {number}: deletes a whole key ({name[1..]}). RemedyOS does not do that."); continue; }
                 try { path = RegistryAddress.Parse(name, "").Path; keys.Add(path); }
                 catch (FormatException) { problems.Add($"Line {number}: {name} is outside HKEY_LOCAL_MACHINE and HKEY_CURRENT_USER."); }
                 continue;

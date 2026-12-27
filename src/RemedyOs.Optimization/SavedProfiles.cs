@@ -31,7 +31,7 @@ public sealed class ProfileStore(string folder, Catalog catalog, TimeProvider cl
         if (!File.Exists(_file)) return [];
         try
         {
-            if (JsonSerializer.Deserialize<Document>(File.ReadAllText(_file), Json) is not { Schema: 1, Profiles: { } list }) throw new InvalidDataException("The file with your profiles is from a newer RemedyOs or damaged.");
+            if (JsonSerializer.Deserialize<Document>(File.ReadAllText(_file), Json) is not { Schema: 1, Profiles: { } list }) throw new InvalidDataException("The file with your profiles is from a newer RemedyOS or damaged.");
             return [.. list.Where(p => p is { Name: not null, Tweaks: not null }).Select(p => p with { Tweaks = Clean(p.Tweaks) }).OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase)];
         }
         catch (JsonException) { throw new InvalidDataException("The file with your profiles is damaged."); }
@@ -48,7 +48,7 @@ public sealed class ProfileStore(string folder, Catalog catalog, TimeProvider cl
         name = name.Trim();
         if (name.Length is 0 or > MaxName) return $"A name has 1 to {MaxName} characters.";
         if (name.Any(char.IsControl)) return "This name has characters that cannot be shown.";
-        if (Profiles.TryParse(name, out _)) return "RemedyOs has a profile with this name.";
+        if (Profiles.TryParse(name, out _)) return "RemedyOS has a profile with this name.";
         return Load().Any(p => Same(p.Name, name) && (except is null || !Same(p.Name, except))) ? "You already have a profile with this name." : null;
     }
 

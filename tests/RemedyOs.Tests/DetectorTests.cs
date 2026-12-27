@@ -133,7 +133,7 @@ public sealed class DetectorTests
 
     [Theory]
     [InlineData("MS DM Server", true)] [InlineData("AirWatch", true)] [InlineData("Local Authority", false)] [InlineData("Cloud Authority", false)] [InlineData("Deploy Authority", false)] [InlineData("WMI_Bridge_Server", false)] [InlineData("", false)] [InlineData(null, false)]
-    public void Entries_of_Windows_itself_are_no_company(string? provider, bool expected) => Assert.Equal(expected, DetectorReader.IsManager(provider));
+    public void Entries_of_Windows_itself_are_no_company(string? provider, bool expected) => Assert.Equal(expected, Security.ManagedPc.IsManager(provider));
 
     [Fact]
     public void Boot_options_go_away_but_not_on_a_virtual_machine()
@@ -238,8 +238,9 @@ public sealed class DetectorTests
         var system = new RemedyOsSystem(sandbox: true);
         var context = await system.DetectAsync();
         var facts = await DetectorReader.ReadAsync(system, context, system.Engine.Audit(context), TestContext.Current.CancellationToken);
-        Assert.NotNull(facts.Services); Assert.NotNull(facts.Startup); Assert.NotNull(facts.Tasks); Assert.NotNull(facts.PageFile); Assert.NotNull(facts.BootOptions);
-        Assert.Contains(facts.Tasks!, t => t.Command.Length > 0);
+        Assert.NotNull(facts.Services); Assert.NotNull(facts.Startup); Assert.NotNull(facts.PageFile); Assert.NotNull(facts.BootOptions);
+        // A PC whose Task Scheduler is disabled has no list of tasks, and the scan still works
+        if (ServiceHandler.IsSwitchedOff("Schedule")) Assert.Null(facts.Tasks); else Assert.Contains(facts.Tasks!, t => t.Command.Length > 0);
         Assert.NotNull(Scan(facts));
     }
 }

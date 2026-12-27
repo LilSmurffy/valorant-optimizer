@@ -33,7 +33,7 @@ public static class Lab
         new("Memory", "Memory", "Reading speed and delay, three times each. About 10 seconds.", 8, Synthetic.MemoryAsync),
         new("Storage", "Storage", $"Writes and reads one temporary file of {Synthetic.StorageTestMegabytes} MB on the Windows drive, three times, then deletes it.", 12, cancel => Synthetic.StorageAsync(Path.Combine(ProductInfo.UserDataFolder, "Benchmark"), cancel)) { IsHeavy = true },
         new("Gpu", "Graphics", "Calculations on each graphics chip. Tells you whether a chip runs at its usual speed, not the FPS of a game.", 12, async cancel => [.. await GpuCompute.RunAsync(cancel), .. await Task.Run(Temperatures, cancel)]),
-        new("Start", "Start of a program", $"Starts the command line of RemedyOs {Starts} times and times it. Security programs and the drive decide most of it.", 4, cancel => StartAsync(starter, cancel)),
+        new("Start", "Start of a program", $"Starts the command line of RemedyOS {Starts} times and times it. Security programs and the drive decide most of it.", 4, cancel => StartAsync(starter, cancel)),
         new("Network", "Connection to the router", "20 test packets to your own router. Nothing goes to the internet.", 5, RouterAsync),
         new("Idle", "Use while idle", $"What the PC does when you do nothing, for {IdleSeconds} seconds. Do not touch the mouse or keyboard.", IdleSeconds + 1, IdleAsync),
     ];
@@ -47,7 +47,7 @@ public static class Lab
     /// <summary>The first start reads the files from the drive, the others from memory. So both are said.</summary>
     private static Task<IReadOnlyList<Measurement>> StartAsync(string program, CancellationToken cancel) => Task.Run<IReadOnlyList<Measurement>>(async () =>
     {
-        if (!File.Exists(program)) throw new InvalidOperationException("The command line of RemedyOs is not in its folder.");
+        if (!File.Exists(program)) throw new InvalidOperationException("The command line of RemedyOS is not in its folder.");
         async Task<double> Once()
         {
             var start = new ProcessStartInfo(program) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true };

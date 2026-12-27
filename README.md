@@ -1,97 +1,93 @@
 <img src="assets/RemedyOs-256.png" width="96" alt="">
 
-# RemedyOs
+# RemedyOS
 
 **Performance. Precision. Control.**
 
-An open-source, hardware-aware Windows performance, privacy, and optimization suite. It looks at your PC, shows what
-Windows is really set to, changes only what you approve, checks every change, and can put every setting back. The
-exceptions are deleted temporary files, and removed apps that Windows no longer has files for.
+A free, open-source toolbox for Windows 10 and 11. It installs and updates your apps, looks at your PC, shows what Windows is really set to,
+and changes only what you approve. Every change is checked, and every setting can go back.
 
-> **Alpha.** Everything on screen works, but the changes of version 4 were only tried in the sandbox so far, not on a real Windows.
-> [What was tested](docs/TEST-RESULTS.md) and [what is missing](ROADMAP.md) are written down.
+[Download](https://github.com/LilSmurffy/valorant-optimizer/releases/latest) · [User guide](docs/GUIDE.md) ·
+[What was tested](docs/TEST-RESULTS.md) · [What changed](CHANGELOG.md)
 
-![The profiles, with what fits this PC](docs/images/optimize.png)
+![The App Center](docs/images/app-center.png)
 
 ## What it does
 
-**Overview**
-- **Dashboard:** live processor, graphics, memory, storage, network and battery readings. If Windows does not provide
-  a value, it says "not available".
-- **System Health:** protection, updates, drives, crashes and devices, one fact at a time. No made-up score.
-- **Recommendations:** from the hardware that was found, each with its reason.
+**App Center**
+- [289 apps](docs/GUIDE.md#app-center) in 19 categories, each with its publisher and what it is for. Install, update or remove several in one go.
+- Everything goes through **Windows Package Manager** by Microsoft, which checks each file. RemedyOS downloads no installers itself, and
+  cannot switch that check off.
+- Shows source, version, publisher and administrator prompts *before* anything happens, one result for each app afterwards, and tries again
+  only what failed. Save your own list, and take it to another PC.
 
-**Optimization**
-- **Smart Optimize:** the profiles Balanced, Gaming, Competitive, Performance, Battery Saver, Privacy and Minimal, and your own.
-- **Gaming Center:** finds games of Steam, Epic Games, Riot, Battle.net, the EA app, Ubisoft Connect, the Xbox app, Minecraft and
-  Roblox. A session changes settings only while the game runs. Measures the frame times of a running game and keeps a history.
+**This PC**
+- **Home and System Health:** what is in the PC, live readings, protection, updates, drives and crashes. No made-up score. If Windows does not
+  provide a value, it says "not available".
+- **Displays & Graphics, Sound, Devices, Network, Storage, Firmware & Security:** what is really set, what it means, and where to change it.
+
+**Performance**
+- **Smart Optimize:** the presets Balanced, Gaming, Competitive, Performance, Battery Saver, Privacy and Minimal, and your own.
+- **Gaming Center:** finds games of nine launchers and starts them the normal way. A session changes settings only while the game
+  runs. Measures real frame times and compares recordings.
 - **Power Management:** every setting of every power plan, explained, compared, and restorable one by one.
-- **CPU & Memory, GPU & Graphics, Network, Storage:** what is really set, what uses the most, delay and lost packets, DNS, large
-  files, and cleaning up your own temporary files.
+- **Benchmark Lab:** before and after, and an honest answer whether anything really changed.
 
 **Windows**
-- **Apps, Services, Startup, Scheduled Tasks, Features:** switch things off or remove them one by one. RemedyOs protects what
+- **Apps, Services, Startup, Scheduled Tasks, Features:** switch things off or remove them one by one. RemedyOS protects what
   Windows, security and other apps need, and has no list of services to kill.
 - **Privacy, Windows AI, Personalization:** settings that Microsoft documents.
 
-**Advanced**
-- **Tweak Explorer:** all [68 tweaks](docs/TWEAKS.md) with benefit, disadvantages, risk, evidence and source.
-- **Bad Tweak Detector:** 33 checks for settings that do harm or nothing, such as leftovers of tweaking tools. Only looks, until
-  you allow corrections.
-- **Benchmark Lab:** snapshots before and after a change, and an honest answer whether anything really changed.
-- **System Diagnostics:** crashes, slow starts, and a report for somebody who helps you.
-- **Profile Manager,** and a careful **registry editor** that is hidden until you switch on advanced mode.
-
-**Maintenance**
-- **Backup & Recovery:** original values are saved before the first change and are never overwritten. Restore one thing or all,
-  take snapshots, make restore points, or repair a damaged record. The [recovery guide](docs/RECOVERY.md) also covers a PC that no
-  longer starts.
+**Advanced and Recovery**
+- **Tweak Explorer:** all [71 tweaks](docs/TWEAKS.md) with benefit, disadvantages, risk, evidence and source.
+- **Bad Tweak Detector:** 33 checks for settings that do harm or nothing, such as leftovers of tweaking tools.
+- **Windows Tools:** lets Windows check and repair its own files, and opens 30 tools that are hard to find.
+- **Backup & Recovery:** original values are saved before the first change and are never overwritten. Restore one thing or all. The
+  [recovery guide](docs/RECOVERY.md) also covers a PC that no longer starts.
 
 Press **Ctrl+K** anywhere to find a page, a setting or an action.
 
-| You see every change first | Every power setting, explained |
+| You see every change first | Windows repairs itself, with a real result |
 | --- | --- |
-| ![The review dialog](docs/images/review.png) | ![Power Management](docs/images/power.png) |
-| **Before and after, without wishful thinking** | **A history of measured games** |
-| ![The Benchmark Lab](docs/images/benchmark.png) | ![Measured games](docs/images/games.png) |
+| ![The review dialog](docs/images/review.png) | ![Windows Tools](docs/images/tools.png) |
+| **Every power setting, explained** | **A finding of the Bad Tweak Detector** |
+| ![Power Management](docs/images/power.png) | ![The detector](docs/images/detector.png) |
 
-![A finding of the Bad Tweak Detector](docs/images/detector.png)
-
-The pictures show the sandbox mode, which changes nothing in Windows. The snapshots, the measured game and the finding in them
-are invented examples from the tests.
+The pictures show the sandbox mode, which changes nothing in Windows. The finding is an invented example from the tests.
 
 ## What it never does
 
-It does not switch off or weaken Defender, the firewall, Windows Update, User Account Control, Secure Boot, TPM, Memory Integrity,
-driver signatures or anti-cheat programs. The code enforces this: it refuses to write to those registry areas, even if a tweak asked for it. It does not read or change a
-game's memory, change a game's files, install or change drivers, overclock, or change voltages. It has no account, ads,
-tracking or background service, and it works offline. It uses the network only when you start a connection or
-DNS test, or look for a new version.
+- It does not switch off or weaken Defender, SmartScreen, Smart App Control, the firewall, Windows Update, User Account Control, Secure
+  Boot, TPM, Memory Integrity, driver signatures or anti-cheat programs. The code enforces this: it refuses to write to those registry
+  areas, even if a tweak asked for it.
+- It does not read or change a game's memory, change a game's files, install drivers, overclock, or change voltages.
+- It has no account, ads, tracking or background service. It works offline, except for what needs the internet: the App Center when you
+  search, install or look for updates, connection tests that you start, and the check for a new version. [All of it in one table](docs/GUIDE.md#what-goes-online)
 
 ## Install
 
-The newest version is 4.0.0-alpha.1, a pre-release. All versions are under [Releases](https://github.com/LilSmurffy/valorant-optimizer/releases). GitHub marks
-Valorant Optimizer 2.1.0 as "Latest" there until RemedyOs has a final version. You can also
-[build it yourself](docs/BUILDING.md). Each version has these files:
+Get the newest version from [Releases](https://github.com/LilSmurffy/valorant-optimizer/releases/latest):
 
 | File | For |
 | --- | --- |
 | `RemedyOs-<version>-win-x64-setup.msi` | Most people. Installs in `Program Files`, where other programs cannot change it |
 | `RemedyOs-<version>-win-x64-portable.zip` | Runs from any folder. Extract all of it, then start `RemedyOs.exe` |
+| The same with `arm64` | Windows on ARM |
 
-.NET is included in both. Before you open the file, compare its checksum with the line in `SHA256SUMS.txt`:
+.NET is included. Before you open the file, compare its checksum with the line in `SHA256SUMS.txt` on the same page:
 
 ```powershell
 Get-FileHash .\RemedyOs-*
 ```
 
-The programs are not signed yet, so Windows SmartScreen may warn about them. The [user guide](docs/GUIDE.md) explains that,
-updating, removing, and every page.
-
 Start it normally, not as administrator. It asks for administrator rights only for a change that needs them.
 
-**Coming from version 3 or Valorant Optimizer?** Your saved originals are taken over, and old backups are
-left as they are. See [docs/MIGRATION.md](docs/MIGRATION.md). The last PowerShell version is in [legacy](legacy/README.md).
+> **Not signed yet.** The programs do not carry the signature of a publisher, so SmartScreen may warn about them. On a PC with **Smart App
+> Control** switched on, Windows does not let them start at all, and the installer says so before it installs anything. Please leave your
+> protection on: [what each message means](docs/GUIDE.md#when-windows-blocks-remedyos).
+
+**Coming from version 3, a preview of version 4, or Valorant Optimizer?** Install over it. Your saved originals are taken over. See
+[docs/MIGRATION.md](docs/MIGRATION.md). The last PowerShell version is in [legacy](legacy/README.md).
 
 ## Try it without changing anything
 
@@ -99,16 +95,15 @@ left as they are. See [docs/MIGRATION.md](docs/MIGRATION.md). The last PowerShel
 .\RemedyOs.exe --sandbox
 ```
 
-Everything works, but changes happen in memory only. The command line tool can do the same:
+Everything works, but changes happen in memory only, and the App Center installs nothing. The command line tool can do the same:
 
 ```powershell
 .\remedyos-cli.exe status
+.\remedyos-cli.exe apps list browser
+.\remedyos-cli.exe apps install Mozilla.Firefox --sandbox --yes
 .\remedyos-cli.exe plan --profile Gaming
 .\remedyos-cli.exe apply --profile Gaming --sandbox --yes
 .\remedyos-cli.exe restore --all --sandbox --yes
-.\remedyos-cli.exe scan
-.\remedyos-cli.exe lab take --name Before --sandbox
-.\remedyos-cli.exe check
 ```
 
 `.\remedyos-cli.exe --help` lists all commands. Add `--json` for output a script can read.
@@ -117,22 +112,12 @@ Everything works, but changes happen in memory only. The command line tool can d
 
 | | State |
 | --- | --- |
-| Windows 11, x64 | Developed and tested on one laptop |
+| Windows 11, x64 | Developed on one laptop with an Intel processor and NVIDIA graphics, in the sandbox |
+| Windows Server 2025, x64 | Tweaks, apps, repair and updates tested with real changes, on virtual PCs of GitHub |
+| Windows 11, ARM64 | Tweaks and apps tested with real changes on virtual PCs of GitHub, never on a physical one |
 | Windows 10 version 2004 or newer, x64 | Should work, not tested |
-| ARM64 | Installs and starts on a virtual PC of GitHub, never tried on a real one |
 
-## How fast is RemedyOs itself?
-
-The packaged build of 4.0.0-alpha.1 on a laptop with a Core i7-13620H and 16 GB, while a game was running:
-
-| | Result | Goal |
-| --- | --- | --- |
-| Window is there | 0.8 s (median of 5 starts) | under 2 s |
-| CPU, dashboard open | 0.15 % | under 0.5 % |
-| CPU, minimized | 0.01 % | under 0.5 % |
-| Memory of its own, as in Task Manager | 80 MB | under 150 MB |
-
-How this was measured, and more numbers: [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
+Not tried: AMD Ryzen processors, AMD graphics, Intel Arc, and desktop PCs. [Everything that was and was not tested](docs/TEST-RESULTS.md)
 
 ## Do the tweaks make games faster?
 
@@ -150,4 +135,4 @@ place in the same game before and after in the Gaming Center.
 [Build and release](docs/BUILDING.md) · [Contribute](CONTRIBUTING.md) · [Security](SECURITY.md) ·
 [Changelog](CHANGELOG.md) · [Licence: MIT](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 
-RemedyOs is not affiliated with Microsoft, Riot Games or any other company named here.
+RemedyOS is not affiliated with Microsoft, Riot Games or any other company named here.

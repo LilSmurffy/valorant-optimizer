@@ -14,7 +14,7 @@ public sealed partial class ProfilesPage : Page
     private void OnNew(object sender, RoutedEventArgs e) => Ui.Run(async () =>
     {
         var ids = Model.SetNow;
-        if (ids.Count == 0) { Model.State.Notify(NoticeKind.Info, "RemedyOs has not set anything yet", "Duplicate one of the profiles instead, and edit the copy."); return; }
+        if (ids.Count == 0) { Model.State.Notify(NoticeKind.Info, "RemedyOS has not set anything yet", "Duplicate one of the profiles instead, and edit the copy."); return; }
         if (await Ui.AskNameAsync(this, Model.Store, "Name of the new profile", Model.Store.FreeName("My profile")) is { } name) await Model.AddAsync(name, ids);
     });
 

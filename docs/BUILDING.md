@@ -15,7 +15,9 @@ dotnet build RemedyOs.slnx -c Release
 | Command | What it does | Time |
 | --- | --- | --- |
 | `dotnet test --project tests/RemedyOs.Tests -c Release` | Engine, recovery, rules, detection, import. Uses made-up PCs and in-memory settings | 10 s |
-| `.\tests\ui\Run-Tests.ps1` | Uses every page of the real app, in the sandbox. Runs on invisible desktops, so you can keep using the PC. `-Tests Apps,Games` runs only some parts | 10 min |
+| `.\tests\ui\Run-Tests.ps1` | Uses every page of the real app, in the sandbox. Runs on invisible desktops, so you can keep using the PC. `-Tests Apps,Games` runs only some parts, `-AtOnce 3` as many at the same time | 16 min |
+| `.\build\Test-Signatures.ps1 -Path <folder>` | Files of other companies still carry the signature of their maker, and which ones have none | 10 s |
+| `remedyos-cli.exe apps validate` | Compares every app in the list with Windows Package Manager. Goes online, installs nothing | 1 min |
 | `.\tests\ui\Run-Tests.ps1 -Tests AllBenchmarks` | Presses "Run all tests" in the Benchmark Lab. Puts full load on the processor and the graphics chips, so not while a game runs | 2 min |
 | `.\tests\ui\Test-Frames.ps1` | Checks the frame times against a program with a known pace. Needs an administrator terminal | 15 s |
 | `.\tests\Test-Installer.ps1 -Msi <file>` | Reads and unpacks an installer, and compares every file with the build. Installs nothing | 10 s |
@@ -40,9 +42,13 @@ Because of that, the script refuses to run in one, and asks a Windows service fo
 .\tests\ui\Test-Real.ps1 -ChangeThisPC -Startup "<startup app>" -Adapter "<adapter that is not connected>"
 ```
 
-`.\tests\Test-Installer.ps1 -Msi <file> -Install` really installs RemedyOs, starts it, repairs it, removes it, and checks
+`.\tests\Test-Installer.ps1 -Msi <file> -Install` really installs RemedyOS, starts it, repairs it, removes it, and checks
 that saved originals, preferences and startup entries are as before. GitHub does this on a PC that is thrown away
 afterwards. Add `-Newer <file>` with an installer of a higher version to test an update too.
+
+The scripts in `tests/vm` go further. They apply every tweak that fits, end RemedyOS in the middle of a change, install, update and remove apps,
+repair Windows, update from published older versions, and switch Smart App Control on. **They refuse to run anywhere but on the
+throwaway PCs of GitHub,** where the workflow *Real changes on throwaway PCs* starts them.
 
 If PowerShell refuses to run a script, start it with `powershell -ExecutionPolicy Bypass -File <script>`.
 
@@ -53,18 +59,33 @@ If PowerShell refuses to run a script, start it with `powershell -ExecutionPolic
 ```
 
 Runs the unit tests, then writes the portable ZIP, the installer and their checksums to `artifacts`. Takes about 4 minutes.
-Add `-Architecture arm64` for ARM64. It publishes nothing online.
+Add `-Architecture arm64` for ARM64. It publishes nothing online. Without `-Release`, the version ends in `-dev`. `-Step Programs`, `Packages`
+and `Checksums` do one part each, so that the programs can be signed before they are packed.
 
 - **Installer:** made with the [WiX Toolset](https://wixtoolset.org) 5 from NuGet, from the files in `build/installer`. It
   installs for all users in `Program Files` and adds one Start menu entry. It has no scripts, services or startup entries.
   WiX 5 gets no more fixes from its makers since February 2026. Newer versions come with a maintenance fee agreement, so
   changing is the owner's decision. WiX only runs while building, and nothing of it runs on the PC of a user.
 - **Why not MSIX:** Windows installs an MSIX only with a trusted signature, and gives such apps a private copy of parts of
-  the registry. RemedyOs needs the real one.
+  the registry. RemedyOS needs the real one.
 - **Same input, same output:** the SDK, all packages and the GitHub actions are pinned, and the compiler is set to give the
   same result for the same source. The ZIP and the installer still differ from build to build, because they contain the time.
-- **Not signed.** Signing needs a certificate in the owner's name. Until then, checksums and GitHub's signed build origin
-  show where a file comes from.
+- **Signatures.** Libraries of other companies are packed exactly as their makers signed them. Only the code of RemedyOS is compiled ahead of
+  time, because that would destroy a signature. The programs of RemedyOS itself are **not signed yet**. Until then, checksums and
+  GitHub's signed build origin show where a file comes from. Neither is a publisher signature.
+
+### Switching signing on
+
+Signing needs a certificate in the owner's name. The release workflow is ready for
+[Artifact Signing](https://learn.microsoft.com/azure/artifact-signing/) by Microsoft, which keeps the key, so that no secret is in this repository. It was
+**never run**, because there is no account yet. Set these as *variables* of the repository, and allow the workflow to sign in with OpenID Connect:
+
+`SIGNING_ACCOUNT`, `SIGNING_PROFILE`, `SIGNING_ENDPOINT`, `SIGNING_PUBLISHER` (the name in the certificate), `SIGNING_CLIENT_ID`,
+`SIGNING_TENANT_ID`, `SIGNING_SUBSCRIPTION_ID`
+
+The order is then: build, sign and time-stamp the programs, pack them, sign the installer, verify every signature, write the checksums, and only
+then the statement about the build origin. If one signature is missing or has another name, nothing is published. The installer then no longer
+stops on PCs with Smart App Control.
 
 After changing `catalog.json`, run `.\build\New-TweakList.ps1`. It writes [TWEAKS.md](TWEAKS.md), and a unit test compares them.
 
@@ -73,9 +94,11 @@ After changing `catalog.json`, run `.\build\New-TweakList.ps1`. It writes [TWEAK
 | Workflow | Starts | Does |
 | --- | --- | --- |
 | [Build and test](../.github/workflows/build.yml) | On each push and pull request | Unit and legacy tests, links, packages for x64 and ARM64. Then it installs, starts, repairs and removes them on new PCs |
-| [Prepare a release draft](../.github/workflows/release.yml) | Only by hand | The same for x64, then a *draft* of a release |
+| [App catalog](../.github/workflows/catalog.yml) | Every week, by hand, and when the App Center changes | Compares all apps in the list with Windows Package Manager, on x64 and ARM64 |
+| [Real changes on throwaway PCs](../.github/workflows/real.yml) | By hand, and on branches called `test/…` | The scripts in `tests/vm`, and all window tests |
+| [Prepare a release draft](../.github/workflows/release.yml) | Only by hand | Tests and packages for x64 and ARM64, signs if that is set up, then a *draft* of a release |
 
-ARM64 may fail there without stopping the rest, because it was never tried on a real PC. The other window tests do not run on GitHub.
+GitHub's x64 PCs run Windows Server 2025, and the ARM64 ones Windows 11 Enterprise. There is no x64 PC with Windows 11.
 
 When the app crashes in a window test, the output names a memory dump in the temporary folder. It can hold private things of that PC, so
 look at it there and do not share it. With `-Screenshots`, a failed step also leaves a picture.
@@ -100,7 +123,8 @@ How they work together is in [ARCHITECTURE.md](ARCHITECTURE.md).
 | `RemedyOs.Hardware` | Detection and live readings |
 | `RemedyOs.Gaming` | Game detection, Valorant logs |
 | `RemedyOs.Recovery` | Saved originals, history, import and export |
-| `RemedyOs.Management` | Services, tasks, startup, features, apps, network, storage, page file, snapshots, restore points |
+| `RemedyOs.Management` | Services, tasks, startup, features, apps, network, storage, page file, snapshots, restore points, Windows' own tools and repairs |
+| `RemedyOs.Packages` | App Center: `apps.json`, Windows Package Manager, the queue, lists of apps |
 | `RemedyOs.Optimization` | `catalog.json`, rules, the engine, profiles, game sessions |
 | `RemedyOs.Diagnostics` | Health, recommendations, Bad Tweak Detector, snapshots of measurements, crashes |
 | `RemedyOs.Benchmark` | Synthetic tests, frame times, comparisons |
@@ -115,18 +139,18 @@ its SHA-256. The helper checks each change against the protected areas itself. N
 
 Publishing always needs the owner.
 
-1. Raise `VersionPrefix` or the suffix in `Directory.Build.props`, and update `CHANGELOG.md` and `ROADMAP.md`. Replace
+1. Raise `VersionPrefix` in `Directory.Build.props`, and update `CHANGELOG.md` and `ROADMAP.md`. Replace
    "not released" in the changelog with the date. The text of the release comes from there, and without a date nothing is
    built. `.\build\Get-ReleaseNotes.ps1` shows it.
 2. On GitHub, start **Actions > Prepare a release draft**. It tests, builds x64 and ARM64, tries the installer, signs the
    build origin and creates a *draft* that only maintainers can see. Tick "Final version" only for a version without
    "alpha". It stops if the version was released before.
 3. Download the files of the draft into an empty folder, check them with `.\build\Test-Checksums.ps1 <folder>`, and
-   install and start RemedyOs once.
+   install and start RemedyOS once.
 4. Publish the draft by hand.
 
 Going back: delete a draft, or mark a published release as a pre-release, so that it is no longer the latest one. Never
 change the files of a published version. Release a new one instead.
 
-A pre-release does not become the *latest* release, so the old Valorant Optimizer download keeps working until the first
-final version. Before that one, read "The install line that is already out there" in [MIGRATION.md](MIGRATION.md).
+Publishing a final version makes it the *latest* release. What that means for the old install line of Valorant Optimizer is in
+[MIGRATION.md](MIGRATION.md#the-install-line-that-is-already-out-there).

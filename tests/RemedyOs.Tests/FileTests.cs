@@ -59,6 +59,17 @@ public sealed class UpdateTests
     [InlineData("", false)]
     public void Only_a_higher_number_is_newer(string tag, bool newer) => Assert.Equal(newer, Updates.Parse($$"""{"tag_name":"{{tag}}"}""", "3.0.0").IsNewer);
 
+    [Theory]
+    [InlineData("v4.0.0", "4.0.0-alpha.1", true)]
+    [InlineData("v4.0.0", "4.0.0-dev", true)]
+    [InlineData("v4.0.0", "4.0.0", false)]
+    [InlineData("v4.0.0-alpha.1", "4.0.0", false)]
+    [InlineData("v4.0.0-alpha.2", "4.0.0-alpha.1", false)]   // the newest release is never a preview, so this does not come up
+    [InlineData("v4.0.0", "4.0.1-alpha.1", false)]
+    [InlineData("v4.0.0", "4.0.0+build-7", false)]
+    [InlineData("nightly", "4.0.0-alpha.1", false)]
+    public void A_final_version_is_newer_than_its_previews(string tag, string current, bool newer) => Assert.Equal(newer, Updates.Parse($$"""{"tag_name":"{{tag}}"}""", current).IsNewer);
+
     [Fact]
     public void The_link_always_leads_to_the_project()
     {
@@ -212,5 +223,74 @@ public sealed class RunningProgramTests
         var use = RunningUse.Read()[Environment.ProcessPath!];
         Assert.True(use is { Processes: >= 1, PrivateBytes: > 0 } && use.Cpu > TimeSpan.Zero);
         Assert.Null(RunningUse.PathOf(-1));
+    }
+}
+
+public sealed class StartupLogTests : IDisposable
+{
+    private readonly string _folder = Directory.CreateTempSubdirectory("RemedyOs-start-").FullName;
+    public void Dispose() => Directory.Delete(_folder, recursive: true);
+
+    private StartupLog Start(bool enabled = true, bool runs = false) => new(_folder, enabled, "portable, sandbox", _ => runs);
+    private string[] Lines => File.ReadAllLines(Path.Combine(_folder, StartupLog.FileName));
+
+    [Fact]
+    public void Every_step_is_on_the_drive_at_once()
+    {
+        var log = Start();
+        Assert.Contains($"{ProductInfo.DisplayName} {ProductInfo.Version}", Assert.Single(Lines), StringComparison.Ordinal);
+        log.Step("window made");
+        Assert.EndsWith("window made", Lines[^1], StringComparison.Ordinal);
+        log.Done();
+        log.Step("later");   // the app writes its own log from here on
+        Assert.EndsWith("ready", Lines[^1], StringComparison.Ordinal);
+        Assert.Null(Start().StoppedAfter);
+    }
+
+    [Fact]
+    public void The_next_start_knows_how_far_the_last_one_came()
+    {
+        Start().Step("libraries for the window loaded");
+        Assert.Null(Start(runs: true).StoppedAfter);   // that one is only still starting
+        Assert.Equal("the very beginning", Start().StoppedAfter);
+        Start().Step("window made");
+        Assert.Equal("window made", Start().StoppedAfter);
+    }
+
+    [Fact]
+    public void A_failure_is_written_even_when_the_log_is_off_and_without_the_name_of_the_account()
+    {
+        var log = Start(enabled: false);
+        log.Step("libraries for the window loaded");
+        Assert.False(File.Exists(Path.Combine(_folder, StartupLog.FileName)));
+        var profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        log.Fail(new IOException($@"Could not find {profile}\Apps\RemedyOs.pri"));
+        Assert.Equal(3, Lines.Length);
+        Assert.Contains(@"%USERPROFILE%\Apps\RemedyOs.pri", Lines[^1], StringComparison.Ordinal);
+        Assert.Equal("libraries for the window loaded", Start().StoppedAfter);
+    }
+
+    [Fact]
+    public void Only_the_last_ten_starts_are_kept()
+    {
+        for (var i = 0; i < 14; i++) { var log = Start(); log.Step($"start {i}"); log.Done(); }
+        Assert.Equal(10, Lines.Count(l => l.StartsWith("===", StringComparison.Ordinal)));
+        Assert.DoesNotContain(Lines, l => l.EndsWith("start 3", StringComparison.Ordinal));
+        Assert.Contains(Lines, l => l.EndsWith("start 4", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_damaged_log_does_not_stop_the_start()
+    {
+        File.WriteAllBytes(Path.Combine(_folder, StartupLog.FileName), [0xFF, 0x00, 0x3D, 0x3D, 0x0A, 0x20]);
+        Start().Done();
+        Assert.EndsWith("ready", Lines[^1], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_log_of_the_app_holds_no_account_name()
+    {
+        new FileLog(_folder).Write($@"Could not open {Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)}\x");
+        Assert.EndsWith(@"Could not open %USERPROFILE%\x", File.ReadAllLines(Path.Combine(_folder, "remedyos.log"))[^1], StringComparison.Ordinal);
     }
 }

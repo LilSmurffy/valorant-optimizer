@@ -54,7 +54,7 @@ public static class PowerWorkspace
         [new("ea062031-0e34-4ff1-9b6d-eb1059334028")] = MayWake, [new("ea062031-0e34-4ff1-9b6d-eb1059334029")] = MayWake,
         [new("93b8b6dc-0698-4d1c-9ee4-0644e900c85d")] = new(Cores, "Which cores get long work", "On processors with fast and efficient cores: where programs run that work for a while.", "\"Automatic\" lets Windows and the processor decide together, which suits nearly every PC."),
         [new("bae08b81-2d5e-4688-ad6a-13243356654b")] = new(Cores, "Which cores get short work", "The same for work that is over quickly.", "\"Automatic\" suits nearly every PC."),
-        [new("5d76a2ca-e8c0-402f-a133-2158492d58ad")] = new(Cores, "Processor may rest", "Between two pieces of work the processor rests, even for a few millionths of a second.", "Without rest the processor shows 100 % load all the time, gets hot, and boosts less. RemedyOs advises against it.") { Risk = v => v == 1 ? "The processor then never rests. It gets hot, uses much more power, and games often get slower." : null },
+        [new("5d76a2ca-e8c0-402f-a133-2158492d58ad")] = new(Cores, "Processor may rest", "Between two pieces of work the processor rests, even for a few millionths of a second.", "Without rest the processor shows 100 % load all the time, gets hot, and boosts less. RemedyOS advises against it.") { Risk = v => v == 1 ? "The processor then never rests. It gets hot, uses much more power, and games often get slower." : null },
         [new("ee12f906-d277-404b-b6da-e5fa1a576df5")] = new(Devices, "Power saving on the graphics card link", "Lets the link to the graphics card and to fast SSDs sleep while it is not in use.", "Off avoids the moment it takes to wake up, and costs a few watts. On battery that is felt."),
         [new("48e6b7a6-50f5-4782-a5d4-53bb8f07e226")] = new(Devices, "USB devices may sleep", "Lets Windows switch off single USB devices that are not in use.", "Microsoft advises to leave it on. Switch it off only when a mouse, headset or controller drops out."),
         [new("d4e98f31-5ffe-4ce1-be31-1b38b384c009")] = new(Devices, "Power saving on USB 3 links", "Lets the link to USB 3 devices sleep.", "Off can help with a device that drops out. On saves a little power."),
@@ -108,12 +108,20 @@ public static class PowerWorkspace
         return new(bytes);
     }
 
+    private static readonly Guid HybridSleep = new("94ac6d29-73ce-41a6-809f-6363ba21b47e"), ClassicSleep = new("abfc2519-3608-4c2a-94ea-171b0ed546ab");
+    /// <summary>What to know about plans on a PC with Modern Standby, or null.</summary>
+    public static string? StandbyNote(HardwareProfile? pc) => pc?.Standby is { Modern: true } ? "This PC uses Modern Standby. Windows then shows only the Balanced plan itself, and the power mode in Windows Settings decides more than a plan does." : null;
+
     private static string? FindNoEffect(PowerSettingId id, int coreKind, HardwareProfile pc)
     {
         if (coreKind > 0 && pc.Cpu.EfficiencyCores == 0) return "This processor has one kind of core, so this does nothing.";
         if (id.Setting == new Guid("93b8b6dc-0698-4d1c-9ee4-0644e900c85d") || id.Setting == new Guid("bae08b81-2d5e-4688-ad6a-13243356654b")) return pc.Cpu.EfficiencyCores == 0 ? "This processor has one kind of core, so this does nothing." : null;
         if (id.Setting == new Guid("6738e2c4-e8a5-4a42-b16a-e040e769756e") && pc.Drives.Count > 0 && pc.Drives.All(d => d.Kind == "SSD")) return "This PC has only SSDs, so this does nothing.";
         if (id.Setting == new Guid("5ca83367-6e45-459f-a27b-476b1d01c936") && !pc.IsLaptop) return "This PC has no lid.";
+        if (pc.Standby is not { } standby) return null;
+        if (id.Setting == HybridSleep || id.Setting == ClassicSleep) return standby.Modern ? "This PC uses Modern Standby, which takes the place of this." : !standby.Classic ? "This PC cannot sleep in the classic way at the moment." : null;
+        if (id.Setting == new Guid("29f6c1db-86da-48c5-9fdb-f2b67b1f44da") && !standby.Modern && !standby.Classic) return "Windows says that this PC cannot sleep at the moment. \"powercfg /a\" in a terminal shows why.";
+        if (id.Setting == new Guid("9d7815a6-7ee4-497e-8888-515a05f02364") && !standby.Hibernation) return "Hibernation is switched off on this PC, so this does nothing.";
         return null;
     }
 

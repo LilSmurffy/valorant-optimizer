@@ -52,7 +52,7 @@ public sealed record HealthFacts
 /// <summary>Judges what was read. Pure logic, so tests can feed it invented PCs.</summary>
 public static class HealthChecks
 {
-    private const string Security = "Security", Windows = "Windows", Hardware = "Hardware", Own = "RemedyOs";
+    private const string Security = "Security", Windows = "Windows", Hardware = "Hardware", Own = "RemedyOS";
     private const long Gigabyte = 1L << 30;
 
     /// <summary>When the free updates of each Windows 11 version end, for Home and Pro, and for Enterprise and Education. From Microsoft's lifecycle pages, read on 26 December 2026.</summary>
@@ -74,7 +74,7 @@ public static class HealthChecks
             f.SecureBootOn switch
             {
                 true => Fine("secure-boot", Security, "Secure Boot", "On. It keeps harmful software from starting before Windows."),
-                false => new("secure-boot", Security, HealthState.Attention, "Secure Boot", "Off, or not supported. Some games with anti-cheat ask for it. It is switched on in the BIOS, and RemedyOs does not change it."),
+                false => new("secure-boot", Security, HealthState.Attention, "Secure Boot", "Off, or not supported. Some games with anti-cheat ask for it. It is switched on in the BIOS, and RemedyOS does not change it."),
                 _ => Unknown("secure-boot", Security, "Secure Boot"),
             },
             f.HasTpm2 switch
@@ -105,14 +105,14 @@ public static class HealthChecks
         .. BatteryCheck(f),
         f.RestorePointsOn switch
         {
-            true => Fine("restore-points", Own, "Windows restore points", "On. They are a second safety net next to the originals that RemedyOs saves.") with { Page = "Recovery" },
+            true => Fine("restore-points", Own, "Windows restore points", "On. They are a second safety net next to the originals that RemedyOS saves.") with { Page = "Recovery" },
             false => new("restore-points", Own, HealthState.Attention, "Windows restore points", "Off. Turn them on under Control Panel > System > System protection, for the case that Windows does not start one day.") { Page = "Recovery" },
             _ => Unknown("restore-points", Own, "Windows restore points") with { Page = "Recovery" },
         },
-        f.BackupProblems > 0 ? new("originals", Own, HealthState.Problem, "Saved originals", $"{f.BackupProblems} problem{(f.BackupProblems == 1 ? "" : "s")} with what RemedyOs saved.") { Page = "Recovery" }
-            : Fine("originals", Own, "Saved originals", f.SavedOriginals == 0 ? "RemedyOs has not changed this PC." : $"{f.SavedOriginals} can go back.") with { Page = "Recovery" },
-        f.ChangedSince > 0 ? new("drift", Own, HealthState.Attention, "Changes by others", $"{f.ChangedSince} setting{(f.ChangedSince == 1 ? " is" : "s are")} no longer as RemedyOs left {(f.ChangedSince == 1 ? "it" : "them")}.") { Page = "History" }
-            : Fine("drift", Own, "Changes by others", "Everything is as RemedyOs left it.") with { Page = "History" },
+        f.BackupProblems > 0 ? new("originals", Own, HealthState.Problem, "Saved originals", $"{f.BackupProblems} problem{(f.BackupProblems == 1 ? "" : "s")} with what RemedyOS saved.") { Page = "Recovery" }
+            : Fine("originals", Own, "Saved originals", f.SavedOriginals == 0 ? "RemedyOS has not changed this PC." : $"{f.SavedOriginals} can go back.") with { Page = "Recovery" },
+        f.ChangedSince > 0 ? new("drift", Own, HealthState.Attention, "Changes by others", $"{f.ChangedSince} setting{(f.ChangedSince == 1 ? " is" : "s are")} no longer as RemedyOS left {(f.ChangedSince == 1 ? "it" : "them")}.") { Page = "History" }
+            : Fine("drift", Own, "Changes by others", "Everything is as RemedyOS left it.") with { Page = "History" },
     ];
 
     private static HealthCheck Fine(string id, string group, string title, string detail) => new(id, group, HealthState.Fine, title, detail);
@@ -144,7 +144,7 @@ public static class HealthChecks
         // Long-term editions have dates of their own
         if (f.Os.Edition.Contains("EnterpriseS", StringComparison.OrdinalIgnoreCase)) return Fine(id, Windows, title, $"{f.Os.Name}, a long-term edition with its own dates.");
         if (f.Os.Build < 22000) return new(id, Windows, HealthState.Attention, title, "The free updates of Windows 10 ended on 14 October 2025. Without Extended Security Updates, known holes stay open. Windows 11 is the safe choice if this PC can run it.") { Settings = settings };
-        if (Versions.LastOrDefault(v => v.Build == f.Os.Build) is not { Build: > 0 } version) return new(id, Windows, HealthState.Unknown, title, $"Build {f.Os.Build} is not in the list of this RemedyOs.");
+        if (Versions.LastOrDefault(v => v.Build == f.Os.Build) is not { Build: > 0 } version) return new(id, Windows, HealthState.Unknown, title, $"Build {f.Os.Build} is not in the list of this RemedyOS.");
         var end = f.Os.IsEnterprise ? version.Enterprise : version.Home;
         return end < today ? new(id, Windows, HealthState.Attention, title, $"The updates of version {version.Name} ended on {end:d}. Install a newer version in Windows Update.") { Settings = settings }
             : Fine(id, Windows, title, $"Version {version.Name} gets updates until {end:d}.{(f.Os.IsInsider ? " This is a preview from the Windows Insider Program, where things can break." : "")}");
@@ -205,7 +205,8 @@ public static class HealthChecks
     }
 
     /// <summary>The codes of Device Manager that people meet most.</summary>
-    private static string CodeText(int code) => code switch
+    /// <summary>Windows' codes for devices with a problem, in words.</summary>
+    public static string CodeText(int code) => code switch
     {
         1 => "not set up correctly", 10 => "cannot start", 12 => "not enough free resources", 14 => "needs a restart", 18 => "the driver has to be installed again", 28 => "has no driver", 31 => "does not work properly", 32 => "its service is switched off",
         37 or 39 or 40 or 41 => "the driver does not load", 43 => "stopped because it reported problems", 48 => "the driver was blocked, because it is known to cause problems", 52 => "the driver has no valid signature", 56 => "Windows is still setting it up", _ => "has a problem",

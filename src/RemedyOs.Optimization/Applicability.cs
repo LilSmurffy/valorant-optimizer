@@ -9,7 +9,7 @@ public sealed record FitDecision(Fit Fit, string Reason);
 /// <summary>Which tweaks suit a PC. Pure logic, so tests can feed it invented hardware.</summary>
 public static class Applicability
 {
-    public static readonly IReadOnlySet<string> KnownRequirements = new HashSet<string> { "intelHybrid", "multipleGpus", "gpuScheduling", "enterpriseEdition", "notInsider", "battery" };
+    public static readonly IReadOnlySet<string> KnownRequirements = new HashSet<string> { "intelHybrid", "multipleGpus", "gpuScheduling", "enterpriseEdition", "notInsider", "battery", "choicesNotProtected" };
     public static readonly IReadOnlySet<string> KnownKinds = new HashSet<string> { "any", "laptop", "desktop" };
 
     public static FitDecision Decide(TweakDefinition tweak, SystemContext context)
@@ -26,12 +26,15 @@ public static class Applicability
                 "enterpriseEdition" => (pc.Os.IsEnterprise, "Windows only follows this setting in its Enterprise and Education editions"),
                 "notInsider" => (!pc.Os.IsInsider, "Windows Insider PCs need optional diagnostic data to get their updates"),
                 "battery" => (pc.HasBattery, "this PC has no battery"),
+                "choicesNotProtected" => (!context.ProtectsChoices, "Windows only takes this from you: Settings > Personalization > Taskbar"),
                 _ => throw new InvalidOperationException($"Unknown requirement '{need}' in '{tweak.Id}'."),
             };
             if (!ok) return No(reason);
         }
         if (tweak.PerGame && !context.Games.Any(g => g.Executable is not null)) return No("no supported game was found");
-        if (tweak.Scope == SettingScope.User && !context.IsSignedInUser) return No("run RemedyOs from the Windows account you use");
+        if (tweak.Scope == SettingScope.User && !context.IsSignedInUser) return No("run RemedyOS from the Windows account you use");
+
+        if (tweak.IsPolicy && context.IsManaged) return No("a company or school manages this PC and sets such policies itself");
 
         var kind = pc.IsLaptop ? "laptop" : "desktop";
         return tweak.RecommendedFor.Contains("any") || tweak.RecommendedFor.Contains(kind)

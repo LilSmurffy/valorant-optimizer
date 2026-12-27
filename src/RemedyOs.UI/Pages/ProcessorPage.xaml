@@ -39,7 +39,7 @@
       <Border Style="{StaticResource Card}">
         <StackPanel Spacing="8">
           <TextBlock Text="{x:Bind Model.PageFile, Mode=OneWay}" TextWrapping="Wrap" AutomationProperties.AutomationId="PageFileState" />
-          <TextBlock Text="Space on a drive that Windows uses when memory runs short. Leave it to Windows unless a program asks for a certain size. RemedyOs never offers to switch it off, because programs then crash when memory is full." Style="{StaticResource Secondary}" />
+          <TextBlock Text="Space on a drive that Windows uses when memory runs short. Leave it to Windows unless a program asks for a certain size. RemedyOS never offers to switch it off, because programs then crash when memory is full." Style="{StaticResource Secondary}" />
           <StackPanel Orientation="Horizontal" Spacing="8">
             <Button Content="Let Windows decide" Click="OnAutomatic" IsEnabled="{x:Bind Model.CanLetWindowsDecide, Mode=OneWay}" AutomationProperties.AutomationId="PageFileAuto" />
             <Button Content="Set a fixed size" Click="OnFixed" AutomationProperties.AutomationId="PageFileFixed" />
@@ -51,7 +51,7 @@
       <TextBlock Text="Programs that use the most" Style="{StaticResource SectionTitle}" />
       <Border Style="{StaticResource Card}">
         <StackPanel Spacing="8">
-          <TextBlock Text="Processor use over one second, and memory no other program shares. RemedyOs only shows this and never ends a program." Style="{StaticResource Secondary}" />
+          <TextBlock Text="Processor use over one second, and memory no other program shares. RemedyOS only shows this and never ends a program." Style="{StaticResource Secondary}" />
           <ItemsControl ItemsSource="{x:Bind Model.Programs, Mode=OneWay}" IsTabStop="False" AutomationProperties.AutomationId="Programs">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:ProcessRow">

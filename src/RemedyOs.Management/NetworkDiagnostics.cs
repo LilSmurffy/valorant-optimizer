@@ -7,6 +7,7 @@ using System.Net.Sockets;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Xml.Linq;
+using Microsoft.Win32;
 
 namespace RemedyOs.Management;
 
@@ -94,8 +95,48 @@ public sealed record ConnectionEvent(DateTimeOffset Time, bool IsConnected, stri
 /// <summary>What Windows may switch off to save power. Null when the adapter does not have it.</summary>
 public sealed record AdapterPower(bool? MayTurnOff, bool? SelectiveSuspend, bool? SleepsWhenDisconnected, bool? WakesOnMagicPacket);
 
+/// <summary>One setting that the driver of a network adapter offers in the Device Manager.</summary>
+/// <param name="Default">What the maker of the driver chose. Null when the driver does not say.</param>
+public sealed record AdapterSetting(string Keyword, string Name, string Value, string? Default)
+{
+    public bool IsChanged => Default is not null && !Default.Equals(Value, StringComparison.OrdinalIgnoreCase);
+}
+
 public static class NetworkDiagnostics
 {
+    private const string Adapters = @"SYSTEM\CurrentControlSet\Control\Class\{4d36e972-e325-11ce-bfc1-08002be10318}";
+
+    /// <summary>
+    /// What the driver of an adapter lets people set, next to its own default. Reads only: there is no value that is better on every PC,
+    /// so RemedyOs has no preset for offloads and buffers.
+    /// </summary>
+    public static IReadOnlyList<AdapterSetting> DriverSettings(Guid adapterId)
+    {
+        using var all = Registry.LocalMachine.OpenSubKey(Adapters);
+        foreach (var number in all?.GetSubKeyNames() ?? [])
+        {
+            if (number.Length != 4 || !number.All(char.IsAsciiDigit)) continue;   // the others may only be read by administrators
+            using var adapter = all!.OpenSubKey(number);
+            if (!Guid.TryParse(adapter?.GetValue("NetCfgInstanceId") as string, out var id) || id != adapterId) continue;
+            using var offered = adapter!.OpenSubKey(@"Ndi\Params");
+            var list = new List<AdapterSetting>();
+            foreach (var keyword in offered?.GetSubKeyNames() ?? [])
+            {
+                using var setting = offered!.OpenSubKey(keyword);
+                using var choices = setting?.OpenSubKey("enum");
+                if (setting is null || CleanName(setting.GetValue("ParamDesc") as string) is not { } name) continue;
+                string? Show(object? raw) => raw?.ToString() is { Length: > 0 } text ? CleanName(choices?.GetValue(text) as string) ?? text : null;
+                var standard = Show(setting.GetValue("default"));
+                if ((Show(adapter.GetValue(keyword)) ?? standard) is { } value) list.Add(new(keyword, name, value, standard));
+            }
+            return [.. list.OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase)];
+        }
+        return [];
+    }
+
+    /// <summary>Drivers may write "@oem5.inf,%name%;Flow Control", where only the end is meant for people.</summary>
+    internal static string? CleanName(string? text) => text?.StartsWith('@') == true && text.LastIndexOf(';') is >= 0 and var end ? text[(end + 1)..].Trim() is { Length: > 0 } name ? name : null : text?.Trim() is { Length: > 0 } plain && plain[0] != '@' ? plain : null;
+
     private const string Cim = @"root\StandardCimv2";
 
     public static TcpHealth Tcp()

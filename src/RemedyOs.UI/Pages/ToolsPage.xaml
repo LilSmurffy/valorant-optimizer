@@ -1,0 +1,69 @@
+<Page x:Class="RemedyOs.UI.Pages.ToolsPage" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:RemedyOs.UI.ViewModels" xmlns:c="using:RemedyOs.UI.Controls" xmlns:local="using:RemedyOs.UI.Pages">
+  <ScrollViewer Style="{StaticResource PageScroll}">
+    <Grid Padding="32,20,32,32">
+      <StackPanel Spacing="8" MaxWidth="{StaticResource PageMaxWidth}">
+        <TextBlock Text="Windows Tools" Style="{StaticResource PageTitle}" />
+        <TextBlock Text="Windows can check and repair itself, and has a tool for most things. They are only hard to find." Style="{StaticResource Secondary}" />
+
+        <TextBlock Text="Check and repair Windows" Style="{StaticResource SectionTitle}" />
+        <Border Style="{StaticResource Card}">
+          <StackPanel Spacing="4">
+            <TextBlock Text="For crashes, updates that fail and parts of Windows that do not open. It does not make a healthy PC faster. Go from top to bottom, and stop when a check finds nothing." Style="{StaticResource Secondary}" />
+            <ItemsControl ItemsSource="{x:Bind Model.Repairs}" IsTabStop="False">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:RepairRow">
+                  <Grid ColumnSpacing="14" Padding="0,8">
+                    <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                    <StackPanel Spacing="2">
+                      <TextBlock Text="{x:Bind Title}" TextWrapping="Wrap" />
+                      <TextBlock Text="{x:Bind Detail}" Style="{StaticResource Secondary}" />
+                      <Grid ColumnSpacing="8" Margin="0,4,0,0" Visibility="{x:Bind HasResult, Mode=OneWay}"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition /></Grid.ColumnDefinitions>
+                        <FontIcon Glyph="&#xE76C;" FontSize="12" VerticalAlignment="Top" Margin="0,4,0,0" Foreground="{x:Bind local:Ui.HealthBrush(State), Mode=OneWay}" />
+                        <TextBlock Grid.Column="1" Text="{x:Bind Result, Mode=OneWay}" TextWrapping="Wrap" IsTextSelectionEnabled="True" AutomationProperties.LiveSetting="Polite" />
+                      </Grid>
+                    </StackPanel>
+                    <Button Grid.Column="1" Content="{x:Bind ButtonText}" Tag="{x:Bind}" Click="OnRepair" MinWidth="84" VerticalAlignment="Center" AutomationProperties.Name="{x:Bind StartName}" AutomationProperties.AutomationId="{x:Bind Id}" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <StackPanel Spacing="8" Visibility="{x:Bind Model.IsRunning, Mode=OneWay}" Margin="0,8,0,0">
+              <TextBlock Text="{x:Bind Model.RunningText, Mode=OneWay}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="RepairRunning" />
+              <ProgressBar IsIndeterminate="{x:Bind Model.IsWaiting, Mode=OneWay}" Value="{x:Bind Model.Percent, Mode=OneWay}" Maximum="100" AutomationProperties.Name="Progress that Windows reports" AutomationProperties.AutomationId="RepairProgress" />
+              <Button Content="Stop" Click="OnStop" IsEnabled="{x:Bind Model.CanStop, Mode=OneWay}" AutomationProperties.AutomationId="RepairStop" />
+            </StackPanel>
+          </StackPanel>
+        </Border>
+
+        <TextBlock Text="Open a tool of Windows" Style="{StaticResource SectionTitle}" />
+        <StackPanel Orientation="Horizontal" Spacing="12">
+          <TextBox PlaceholderText="Search tools" Width="320" TextChanged="OnSearch" AutomationProperties.Name="Search tools" AutomationProperties.AutomationId="ToolsSearch" />
+          <TextBlock Text="{x:Bind Model.CountText, Mode=OneWay}" Style="{StaticResource Secondary}" VerticalAlignment="Center" AutomationProperties.AutomationId="ToolsCount" />
+        </StackPanel>
+        <ItemsControl ItemsSource="{x:Bind Model.Groups, Mode=OneWay}" IsTabStop="False">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:ToolGroup">
+              <StackPanel Spacing="6" Margin="0,4,0,8">
+                <TextBlock Text="{x:Bind Title}" Style="{StaticResource Secondary}" />
+                <Border Style="{StaticResource Card}" Padding="16,6">
+                  <ItemsControl ItemsSource="{x:Bind Tools}" IsTabStop="False">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:ToolRow">
+                        <Grid ColumnSpacing="14" Padding="0,6">
+                          <Grid.ColumnDefinitions><ColumnDefinition Width="230" /><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                          <TextBlock Text="{x:Bind Title}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="1" Text="{x:Bind Detail}" Style="{StaticResource Secondary}" VerticalAlignment="Center" />
+                          <Button Grid.Column="2" Content="Open" Tag="{x:Bind}" Click="OnOpen" IsEnabled="{x:Bind IsThere}" Style="{StaticResource QuietButton}" AutomationProperties.Name="{x:Bind OpenName}" />
+                        </Grid>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </Border>
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </Grid>
+  </ScrollViewer>
+</Page>

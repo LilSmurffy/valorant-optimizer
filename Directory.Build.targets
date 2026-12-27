@@ -1,0 +1,10 @@
+<Project>
+  <!-- For a faster start, .NET compiles libraries ahead of time. That makes new files without the signature of whoever made
+       the library, and Windows then trusts them less. Only our own libraries are compiled, the others stay as they are -->
+  <Target Name="KeepSignaturesOfOthers" BeforeTargets="_PrepareForReadyToRunCompilation;PrepareReadyToRunFiles" Condition="'$(PublishReadyToRun)' == 'true'">
+    <ItemGroup>
+      <_LibraryOfOthers Include="@(ResolvedFileToPublish)" Condition="'%(Extension)' == '.dll' and !$([System.String]::Copy('%(Filename)').StartsWith('RemedyOs'))" />
+      <PublishReadyToRunExclude Include="@(_LibraryOfOthers->'%(Filename)%(Extension)')" />
+    </ItemGroup>
+  </Target>
+</Project>
