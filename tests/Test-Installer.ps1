@@ -86,6 +86,8 @@ try {
     }
 
     if ($Install) {
+        # The screen of these PCs is so small that RemedyOS folds its menu, and the window tests need it open
+        if ($env:GITHUB_ACTIONS -eq 'true') { & (Join-Path $PSScriptRoot 'vm\Set-Screen.ps1') }
         $target = Join-Path $env:ProgramFiles 'RemedyOs'
         $shortcut = Join-Path ([Environment]::GetFolderPath('CommonPrograms')) 'RemedyOs.lnk'
         function Get-Entry { @(Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*' -ErrorAction SilentlyContinue | Where-Object { $_.PSObject.Properties['DisplayName'] -and $_.DisplayName -eq 'RemedyOs' }) }
