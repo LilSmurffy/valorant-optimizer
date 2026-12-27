@@ -8,7 +8,7 @@
 .PARAMETER Screenshots
   Also saves pictures of the pages to this folder.
 #>
-param([string]$Exe = (Join-Path $PSScriptRoot '..\..\src\RemedyOs.UI\bin\x64\Release\net10.0-windows10.0.26100.0\win-x64\RemedyOs.exe'), [string]$Screenshots, [string[]]$Tests = @('Pages1', 'Pages2', 'Pages3', 'Detector', 'Lab', 'Diagnostics', 'Endurance', 'Endurance2', 'Scale', 'Scale2', 'Registry', 'RegistrySearch', 'Palette', 'Power', 'PowerCompare', 'Measured', 'SessionChoice', 'Services', 'Startup', 'Benchmark', 'Optimize', 'Tweaks', 'Profiles', 'Overview', 'Hardware', 'Sound', 'Displays', 'Devices', 'Apps', 'AppCenter', 'AppLists', 'AppCollections', 'AppMissing', 'AppClosing', 'Games', 'Basics', 'Home', 'Network', 'Recovery', 'Repair', 'Library', 'Files', 'Options'), [int]$AtOnce = 4, [int]$Seconds = 240)
+param([string]$Exe = (Join-Path $PSScriptRoot '..\..\src\RemedyOs.UI\bin\x64\Release\net10.0-windows10.0.26100.0\win-x64\RemedyOs.exe'), [string]$Screenshots, [string[]]$Tests = @('Pages1', 'Pages2', 'Pages3', 'Detector', 'Lab', 'Diagnostics', 'Endurance', 'Endurance2', 'Scale', 'Scale2', 'Registry', 'RegistrySearch', 'Palette', 'Power', 'PowerCompare', 'Measured', 'SessionChoice', 'Services', 'Startup', 'Benchmark', 'Optimize', 'Tweaks', 'Profiles', 'Overview', 'Hardware', 'Sound', 'Displays', 'Devices', 'Tools', 'Apps', 'AppCenter', 'AppLists', 'AppCollections', 'AppMissing', 'AppClosing', 'Games', 'Basics', 'Home', 'Network', 'Recovery', 'Repair', 'Library', 'Files', 'Options'), [int]$AtOnce = 4, [int]$Seconds = 240)
 $ErrorActionPreference = 'Stop'
 Add-Type -TypeDefinition @'
 using System; using System.Runtime.InteropServices; using System.Text;

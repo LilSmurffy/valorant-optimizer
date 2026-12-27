@@ -13,7 +13,7 @@
   The theme to start with.
 #>
 param(
-    [Parameter(Mandatory)][ValidateSet('Pages1', 'Pages2', 'Pages3', 'Basics', 'Home', 'Optimize', 'Benchmark', 'Hardware', 'Sound', 'Displays', 'Devices', 'Network', 'Services', 'Startup', 'Apps', 'AppCenter', 'AppLists', 'AppCollections', 'AppMissing', 'AppClosing', 'Registry', 'Recovery', 'Repair', 'Games', 'Library', 'SessionChoice', 'Measured', 'Files', 'Options', 'Tweaks', 'Detector', 'Lab', 'Diagnostics', 'Profiles', 'Overview', 'Palette', 'RegistrySearch', 'Power', 'PowerCompare', 'Endurance', 'Endurance2', 'Scale', 'Scale2', 'AllBenchmarks')][string]$Part,
+    [Parameter(Mandatory)][ValidateSet('Pages1', 'Pages2', 'Pages3', 'Basics', 'Home', 'Optimize', 'Benchmark', 'Hardware', 'Sound', 'Displays', 'Devices', 'Tools', 'Network', 'Services', 'Startup', 'Apps', 'AppCenter', 'AppLists', 'AppCollections', 'AppMissing', 'AppClosing', 'Registry', 'Recovery', 'Repair', 'Games', 'Library', 'SessionChoice', 'Measured', 'Files', 'Options', 'Tweaks', 'Detector', 'Lab', 'Diagnostics', 'Profiles', 'Overview', 'Palette', 'RegistrySearch', 'Power', 'PowerCompare', 'Endurance', 'Endurance2', 'Scale', 'Scale2', 'AllBenchmarks')][string]$Part,
     [string]$Exe = (Join-Path $PSScriptRoot '..\..\src\RemedyOs.UI\bin\x64\Release\net10.0-windows10.0.26100.0\win-x64\RemedyOs.exe'),
     [string]$Screenshots,
     [ValidateSet('Dark', 'Light', 'System')][string]$Theme = 'Dark'
@@ -841,6 +841,20 @@ try {
         foreach ($title in 'Secure Boot', 'TPM', 'Memory integrity', 'Antivirus', 'Firewall', 'User Account Control', 'Windows Update', 'Windows version', 'Smart App Control') { Wait-Text $title 40 }; Shot 'Firmware'; Move-Page 100; Shot 'Firmware-End'
         Assert (@(Get-All 'CheckBox').Count -eq 0) 'There is a switch on a page that only reads.'
         Move-Page 0; Open-Dialog (Find-Id 'OpenSetupHelp'); Click-Dialog 'CloseButton'
+    }
+    }
+    if ($Part -eq 'Tools') {
+    Step 'Windows Tools: every tool can be found, and those that are missing say so' {
+        Open-Page 'Tools'; Wait-TextOf 'ToolsCount' '* tools'; $all = Get-TextOf 'ToolsCount'; Assert (@(Get-All 'Button' | Where-Object { $_.Cached.Name -like 'Open *' }).Count -ge 25) "Too few: $all"; Shot 'Tools'
+        $manager = Find-Name 'Open Device Manager' 'Button'; Assert ($manager -and $manager.Cached.IsEnabled) 'No Device Manager.'
+        $policy = Find-Name 'Open Local Group Policy Editor' 'Button'; Assert ($policy.Cached.IsEnabled -eq (Test-Path "$env:SystemRoot\System32\gpedit.msc")) 'The policy editor is offered wrongly.'
+        Set-Text (Find-Id 'ToolsSearch') 'crash'; Wait-TextOf 'ToolsCount' '* of *'; [void](Wait-For { Find-Name 'Open Reliability Monitor' 'Button' } 'the tool for crashes'); Set-Text (Find-Id 'ToolsSearch') ''; Wait-TextOf 'ToolsCount' $all; Move-Page 60; Shot 'Tools-List'; Move-Page 0
+    }
+    Step 'Repairs that change something ask first, and the sandbox starts none' {
+        $before = @(Get-Process sfc, Dism, DismHost -ErrorAction SilentlyContinue).Count
+        Open-Dialog (Find-Id 'RepairRepairFiles'); Shot 'Tools-Ask'; Click-Dialog 'CloseButton'; Assert (-not (Find-Name 'Not available in the sandbox*')) 'Cancel started something.'
+        Open-Dialog (Find-Id 'RepairRepairFiles'); Click-Dialog 'PrimaryButton'; Wait-Text 'Not available in the sandbox*'; Invoke-Element (Find-Id 'RepairCheckImage'); [void](Wait-For { @(Get-Texts | Where-Object { $_ -like 'Not available in the sandbox*' }).Count -eq 2 } 'the second answer'); Shot 'Tools-Result'
+        Assert (@(Get-Process sfc, Dism, DismHost -ErrorAction SilentlyContinue).Count -le $before) 'A repair of Windows is running.'
     }
     }
     if ($Part -eq 'AppCenter') {
