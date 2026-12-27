@@ -35,6 +35,8 @@ Changed
 
 Fixed
 
+- The check for updates did not see that a final version is newer than its own preview. **4.0.0-alpha.1 therefore does not tell you about 4.0.0.**
+  Install 4.0.0 over it by hand
 - With `--json`, some commands wrote a sentence instead of an empty list when there was nothing to do
 
 Tested for real for the first time, on virtual PCs of GitHub that are thrown away: applying and restoring the tweaks, ending RemedyOS in the

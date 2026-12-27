@@ -32,10 +32,11 @@ function Get-Scene {
 function Wait-Text([string]$Like, [int]$Seconds = 15) { [void](Wait-For { Get-Texts | Where-Object { $_ -like $Like } } "the text '$Like'" $Seconds) }
 function Assert([bool]$Ok, [string]$Message) { if (-not $Ok) { throw $Message } }
 function Shot([string]$Name) { if ($script:Shots) { Start-Sleep -Milliseconds 400; Save-Shot (Join-Path $script:Shots "$Name.png") } }
-# A press while the previous dialog is still fading out is ignored, so press again, as a person would
+# A press while the previous dialog is still fading out is ignored, so press again, as a person would. Lists are drawn again when RemedyOS has
+# read the PC again, and then the old button is gone. For a button in such a list, hand over how to find it instead of the button
 function Open-Dialog($Button) {
     foreach ($try in 1..5) {
-        Invoke-Element $Button
+        if ($Button -is [scriptblock]) { try { Invoke-Element (Wait-For $Button 'the button') } catch { if ($try -eq 5) { throw }; Start-Sleep -Milliseconds 500; continue } } else { Invoke-Element $Button }
         foreach ($wait in 1..10) { if (Find-Id 'Dialog') { return }; Start-Sleep -Milliseconds 100 }
     }
     throw 'The dialog did not open.'

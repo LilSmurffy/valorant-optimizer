@@ -497,13 +497,12 @@ try {
         Invoke-Element (Find-Id 'CheckUpdates'); [void](Wait-For { (Get-TextOf 'UpdateText') -match 'has not published|newest version|is available|could not be reached' } 'an answer' 25); Shot 'Settings-Modules'
     }
     Step 'Games: session settings, then a whole session with a program that ends by itself' {
-        Open-Page 'Games'; $start = Wait-For { Find-Name "Start a session for $gameName" 'Button' } 'our game'
-        Open-Dialog $start; Shot 'Games-Session'; if (Find-Id 'AcceptRisk') { Approve-Risk } else { Click-Dialog 'PrimaryButton' }
+        Open-Page 'Games'; Open-Dialog { Find-Name "Start a session for $gameName" 'Button' }; Shot 'Games-Session'; if (Find-Id 'AcceptRisk') { Approve-Risk } else { Click-Dialog 'PrimaryButton' }
         Wait-Text 'The settings are on. Start the game now.*'; Start-Process $game -WindowStyle Hidden; Wait-Text 'The game is running.*'; Shot 'Games'; Wait-Text 'The session ended' 25; Wait-Text 'Your own settings are back.'
         Assert ([bool](Select-String -Path (Join-Path $script:Data 'Logs\remedyos.log') -Pattern "Session for $gameName" -SimpleMatch -Quiet)) 'The session is not in the log.'
     }
     Step 'Closing RemedyOS during a session ends the session first' {
-        Open-Dialog (Wait-For { Find-Name "Start a session for $gameName" 'Button' } 'our game'); if (Find-Id 'AcceptRisk') { Approve-Risk } else { Click-Dialog 'PrimaryButton' }
+        Open-Dialog { Find-Name "Start a session for $gameName" 'Button' }; if (Find-Id 'AcceptRisk') { Approve-Risk } else { Click-Dialog 'PrimaryButton' }
         Wait-Text 'The settings are on. Start the game now.*'
         # The next step closes the window and fails if that takes too long or does not end cleanly
     }

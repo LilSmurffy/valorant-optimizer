@@ -4,6 +4,9 @@
 
 Install version 4.0.0 over the older version, or extract the portable ZIP into a new folder. Nothing has to be exported first.
 
+4.0.0-alpha.1 does not notice by itself that 4.0.0 is there, because its check for updates only compares the numbers. Get it from the
+[newest release](https://github.com/LilSmurffy/valorant-optimizer/releases/latest).
+
 | What | What happens |
 | --- | --- |
 | Saved originals | Version 4 reads the records of version 3 as they are. New records also carry a checksum, and version 3 can still read them |
