@@ -23,7 +23,7 @@ What was really run for 4.0.0, and what was not. All on 27 and 28 December 2026.
 | Test | Command | Result |
 | --- | --- | --- |
 | Build with all warnings as errors | `dotnet build RemedyOs.slnx -c Release` | No warning and no error, x64 and ARM64 |
-| Unit tests | `dotnet test --project tests/RemedyOs.Tests -c Release` | 997 tests: 996 passed, none failed, 1 skipped, because Windows refuses its efficiency mode on the laptop |
+| Unit tests | `dotnet test --project tests/RemedyOs.Tests -c Release` | 1,001 tests: 1,000 passed, none failed, 1 skipped, because Windows refuses its efficiency mode on the laptop |
 | Window tests on the laptop, whole suite | `.\tests\ui\Run-Tests.ps1` | 226 of 226 steps in 45 parts, on the packaged release build, 15 minutes |
 | Window tests on the virtual PCs, whole suite | the same, in [real.yml](../.github/workflows/real.yml) | 226 of 226 steps on each of the two PCs, with one exception: in the last round 1 step failed on the ARM64 PC, because the test pressed a button twice before a dialog had opened. The test was corrected |
 | Tests of Valorant Optimizer | `.\legacy\tests\Run-Tests.ps1` | All passed |
@@ -32,7 +32,9 @@ What was really run for 4.0.0, and what was not. All on 27 and 28 December 2026.
 | Links between documents | `.\tests\Test-Docs.ps1` | All fine |
 
 The window tests start the packaged app, press its buttons through the interface that screen readers use, and compare Windows' settings
-before and after. On the laptop every part ended with "Windows is exactly as it was".
+before and after. On the laptop every part ended with "Windows is exactly as it was". One correction came after that run: an installation that is
+interrupted because Windows closes its package manager is no longer started a second time. It has unit tests, and the tests with real apps
+ran again with it.
 
 ## Real changes on throwaway PCs
 

@@ -332,6 +332,26 @@ public sealed class PackageQueueTests
     }
 }
 
+public sealed class InterruptedInstallationTests
+{
+    [Theory]
+    [InlineData(WinGetCodes.ServerGone)]
+    [InlineData(WinGetCodes.CallFailed)]
+    [InlineData(WinGetCodes.Disconnected)]
+    public async Task When_Windows_Package_Manager_closes_in_the_middle_nothing_is_started_again(int code)
+    {
+        var started = 0;
+        var result = await WinGetProvider.OnceAsync(async () => { started++; await Task.Yield(); throw new System.Runtime.InteropServices.COMException("gone", code); });
+        Assert.Equal((1, JobEnd.NotConfirmed, WinGetCodes.Hex(code)), (started, result.End, result.Code));
+        Assert.False(result.IsFine);   // so the user can try again, after having looked
+        Assert.Contains("may still be running", result.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Other_problems_are_explained_where_they_belong() =>
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => WinGetProvider.OnceAsync(() => throw new UnauthorizedAccessException()));
+}
+
 public sealed class AppListFileTests
 {
     private static readonly PackageKey Firefox = new("Mozilla.Firefox", PackageSource.WinGet), Store = new("9NKSQGP7F2NH", PackageSource.Store);

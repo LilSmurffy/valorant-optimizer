@@ -247,6 +247,25 @@ public sealed partial class WinGetProvider : IPackageProvider
         var installed = Installed(package);
         if (action == PackageAction.Install && installed is not null) return new(JobEnd.AlreadyDone, "It is already installed.");
         if (action != PackageAction.Install && installed is null) return new(action == PackageAction.Remove ? JobEnd.AlreadyDone : JobEnd.NotAvailable, "It is not installed.");
+        if (action == PackageAction.Update && !package.IsUpdateAvailable) return new(JobEnd.AlreadyDone, "The newest version for this PC is already installed.");
+        return await OnceAsync(() => ChangeAsync(manager, package, action, progress, stop)).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Reading is asked again when Windows closed its package manager meanwhile. A change is not: its installer may still be at work, and a second one
+    /// next to it could leave half a program behind.
+    /// </summary>
+    internal static async Task<JobResult> OnceAsync(Func<Task<JobResult>> change)
+    {
+        try { return await change().ConfigureAwait(false); }
+        catch (Exception e) when (WinGetCodes.IsLost(e.HResult))
+        {
+            return new(JobEnd.NotConfirmed, "Windows Package Manager was closed in the middle of the work. The installer may still be running: look whether the app is as you want it before you try again.", WinGetCodes.Hex(e.HResult));
+        }
+    }
+
+    private static async Task<JobResult> ChangeAsync(PackageManager manager, CatalogPackage package, PackageAction action, IProgress<JobProgress>? progress, CancellationToken stop)
+    {
         if (action == PackageAction.Remove)
         {
             var remove = Create<UninstallOptions>(new("E1D9A11E-9F85-4D87-9C17-2B93143ADB8D"));
@@ -257,7 +276,6 @@ public sealed partial class WinGetProvider : IPackageProvider
             var end = await removal.AsTask(stop).ConfigureAwait(false);
             return end.Status == UninstallResultStatus.Ok ? Fine(end.RebootRequired, "Removed.") : WinGetCodes.Explain(end.ExtendedErrorCode?.HResult ?? 0, end.UninstallerErrorCode, action);
         }
-        if (action == PackageAction.Update && !package.IsUpdateAvailable) return new(JobEnd.AlreadyDone, "The newest version for this PC is already installed.");
         var options = NewInstall();
         var work = action == PackageAction.Install ? manager.InstallPackageAsync(package, options) : manager.UpgradePackageAsync(package, options);
         work.Progress = (_, p) => progress?.Report(Read(p));
