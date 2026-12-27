@@ -73,10 +73,27 @@ public sealed record HardwareProfile(
     public DisplayInfo? PrimaryDisplay => Displays.FirstOrDefault(d => d.IsPrimary);
 }
 
+/// <summary>How a game is started the normal way.</summary>
+/// <param name="Through">The launcher, in words: "Steam", "the Riot Client".</param>
+/// <param name="Target">An address that the launcher registered in Windows, or a program file.</param>
+/// <param name="Arguments">Only for the launcher, never for the game.</param>
+public sealed record GameLaunch(string Through, string Target, string Arguments = "")
+{
+    /// <summary>The launcher opens, and the user presses Play there.</summary>
+    public bool OpensLauncherOnly { get; init; }
+}
+
+/// <param name="IsPoster">An upright picture. Otherwise the file has a small icon.</param>
+public sealed record GameCover(string File, bool IsPoster);
+
 public sealed record DetectedGame(string Id, string Name, string Source, string? InstallFolder, string? Executable)
 {
     /// <summary>Why per-game settings are not offered, when <see cref="Executable"/> is null.</summary>
     public string? Note { get; init; }
+    /// <summary>Null when RemedyOs knows no sure way to start it.</summary>
+    public GameLaunch? Launch { get; init; }
+    /// <summary>A picture that a launcher or the game itself already keeps on this PC.</summary>
+    public GameCover? Cover { get; init; }
     /// <summary>The program to look for while playing, without ".exe". Known for some games whose file moves with every update.</summary>
     public string? Process { get => field ?? Path.GetFileNameWithoutExtension(Executable); init; }
 }

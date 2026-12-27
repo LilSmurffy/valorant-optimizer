@@ -13,7 +13,7 @@
   The theme to start with.
 #>
 param(
-    [Parameter(Mandatory)][ValidateSet('Pages1', 'Pages2', 'Pages3', 'Basics', 'Home', 'Optimize', 'Benchmark', 'Hardware', 'Sound', 'Displays', 'Devices', 'Tools', 'Network', 'Services', 'Startup', 'Apps', 'AppCenter', 'AppLists', 'AppCollections', 'AppMissing', 'AppClosing', 'Registry', 'Recovery', 'Repair', 'Games', 'Library', 'SessionChoice', 'Measured', 'Files', 'Options', 'Tweaks', 'Detector', 'Lab', 'Diagnostics', 'Profiles', 'Overview', 'Palette', 'RegistrySearch', 'Power', 'PowerCompare', 'Endurance', 'Endurance2', 'Scale', 'Scale2', 'AllBenchmarks')][string]$Part,
+    [Parameter(Mandatory)][ValidateSet('Pages1', 'Pages2', 'Pages3', 'Basics', 'Home', 'Optimize', 'Benchmark', 'Hardware', 'Sound', 'Displays', 'Devices', 'Tools', 'Network', 'Services', 'Startup', 'Apps', 'AppCenter', 'AppLists', 'AppCollections', 'AppMissing', 'AppClosing', 'Registry', 'Recovery', 'Repair', 'Games', 'Library', 'Covers', 'SessionChoice', 'Measured', 'Files', 'Options', 'Tweaks', 'Detector', 'Lab', 'Diagnostics', 'Profiles', 'Overview', 'Palette', 'RegistrySearch', 'Power', 'PowerCompare', 'Endurance', 'Endurance2', 'Scale', 'Scale2', 'AllBenchmarks')][string]$Part,
     [string]$Exe = (Join-Path $PSScriptRoot '..\..\src\RemedyOs.UI\bin\x64\Release\net10.0-windows10.0.26100.0\win-x64\RemedyOs.exe'),
     [string]$Screenshots,
     [ValidateSet('Dark', 'Light', 'System')][string]$Theme = 'Dark'
@@ -130,11 +130,11 @@ try {
     Step 'Gaming Center shows real VALORANT FPS, says when there is none yet, and nothing without the game' {
         # The logs come from this test, so the result does not depend on what is installed or was played on this PC
         Open-Page 'Games'; Wait-Text $gameName; Start-Sleep -Milliseconds 1500; $texts = Get-Texts
-        if ($texts -contains 'VALORANT') { Wait-Text 'Your real VALORANT FPS'; Wait-Text 'No finished rounds were found*'; '        VALORANT is on this PC.' }
-        else { Assert ($texts -notcontains 'Your real VALORANT FPS') 'It speaks of a game that is not here.'; '        VALORANT is not on this PC.' }
-        Assert ($texts -notcontains 'Slowest round') 'It shows rounds that are not from this test.'
+        Open-GameTab 'Statistics'; if ($texts -contains 'VALORANT') { Wait-Text 'Your real VALORANT FPS'; Wait-Text 'No finished rounds were found*'; '        VALORANT is on this PC.' }
+        else { Assert (-not (Find-Name 'Your real VALORANT FPS')) 'It speaks of a game that is not here.'; '        VALORANT is not on this PC.' }
+        Assert (-not (Find-Name 'Slowest round')) 'It shows rounds that are not from this test.'
         $logs = New-Item -ItemType Directory -Force (Join-Path $script:Data 'VALORANT'); Copy-Item (Join-Path $PSScriptRoot '..\RemedyOs.Tests\Fixtures\ShooterGame.log') $logs
-        Open-Page 'Settings'; Open-Page 'Games'; Wait-Text 'Slowest round'; Wait-Text '400'; $texts = Get-Texts   # 1000 frames at 4 ms and 3000 at 2 ms
+        Open-Page 'Settings'; Open-Page 'Games'; Open-GameTab 'Statistics'; Wait-Text 'Slowest round'; Wait-Text '400'; $texts = Get-Texts   # 1000 frames at 4 ms and 3000 at 2 ms
         Assert ($texts -contains 'Your real VALORANT FPS' -and -not ($texts -like 'No finished rounds*')) 'The table and the message do not fit together.'
     }
     Step 'Menu button closes and opens the menu' {
@@ -502,9 +502,10 @@ try {
         Invoke-Element (Find-Id 'EndLeftover'); Wait-Text 'Restored 1 change'; [void](Wait-For { -not (Find-Id 'EndLeftover') } 'the message to go away')
     }
     Step 'Fast graphics for one game is set and taken back' {
-        $use = Find-Name "Use the fast graphics card for $gameName" 'Button'; if (-not $use) { return }   # only on PCs with two graphics chips
-        Open-Dialog $use; Click-Dialog 'PrimaryButton'; Wait-Text '*set by RemedyOs*'; Assert (-not (Find-Name "Use the fast graphics card for $gameName" 'Button')) 'It is still offered.'
-        Open-Dialog (Open-Menu "Restore the graphics preference of $gameName"); Click-Dialog 'PrimaryButton'; Wait-Text 'Restored 1 change'; [void](Wait-For { Find-Name "Use the fast graphics card for $gameName" 'Button' } 'the button to come back')
+        Invoke-Element (Wait-For { Find-Name $gameName 'Button' } 'the More button'); [void](Wait-For { Find-Name "Choose session settings for $gameName" 'MenuItem' } 'the menu'); $use = Find-Name "Use the fast graphics card for $gameName" 'MenuItem'
+        if (-not $use) { Invoke-Element (Find-Name $gameName 'Button'); return }   # only on PCs with two graphics chips
+        Open-Dialog $use; Click-Dialog 'PrimaryButton'; Wait-Text '*set by RemedyOs*'
+        Open-Dialog (Open-Menu "Restore the graphics preference of $gameName"); Click-Dialog 'PrimaryButton'; Wait-Text 'Restored 1 change'; Wait-Text '*Windows decides which graphics card it uses*'
     }
     Step 'Measuring frames says when the game is not running, and when it shows none' {
         Invoke-Element (Open-Menu "Measure the frames of $gameName"); Wait-Text '*is not running. Start the game first.*'
@@ -517,6 +518,18 @@ try {
         Invoke-Element (Find-Id 'ReloadGames'); Start-Sleep 2; Wait-Text "Second$PID"; Assert ((Get-Setting 'Games').Count -eq 2) 'It was not saved.'
         Invoke-Element (Wait-For { Find-Name "Second$PID" 'Button' } 'the More button'); Invoke-Element (Wait-For { Find-Name "Remove Second$PID from this list" 'MenuItem' } 'Remove'); [void](Wait-For { -not (Find-Name "Second$PID" 'Text') } 'the game to go away')
         Assert (Test-Path $second) 'Removing it from the list deleted the program.'
+    }
+    }
+    if ($Part -eq 'Covers') {
+    Step 'The library shows every game with a cover, and finds one by its name' {
+        Open-Page 'Games'; Wait-Text $gameName; Start-Sleep 3; $all = Get-TextOf 'GameCount'; Assert ($all -like '* game*') "It says '$all'."; Shot 'Covers'
+        Set-Text (Find-Id 'GameSearch') $gameName; Wait-Text $gameName; [void](Wait-For { $all -eq '1 game' -or (Get-TextOf 'GameCount') -like '1 of *' } 'one game'); Assert (@(Get-All 'Button' | Where-Object { $_.Cached.Name -like 'About *' }).Count -eq 1) 'Other games are still shown.'
+        Set-Text (Find-Id 'GameSearch') 'no such game'; [void](Wait-For { -not (Find-Name $gameName 'Button') } 'the game to go away'); Set-Text (Find-Id 'GameSearch') ''; Wait-TextOf 'GameCount' $all
+    }
+    Step 'Play says how it would start the game, and the sandbox starts none' {
+        Invoke-Element (Wait-For { Find-Name "Play $gameName through its own program" 'Button' } 'Play'); Wait-Text "$gameName was not started"; Wait-Text 'The sandbox starts no games*'
+        Assert (-not (Get-Process ([IO.Path]::GetFileNameWithoutExtension($game)) -ErrorAction SilentlyContinue)) 'The game is running.'
+        Open-Dialog (Find-Name "About $gameName" 'Button'); Wait-Text 'Through its own program. RemedyOS adds no options of its own'; Click-Dialog 'CloseButton'
     }
     }
     if ($Part -eq 'SessionChoice') {
@@ -532,19 +545,30 @@ try {
     if ($Part -eq 'Measured') {
     function Open-Menu([string]$Item, [string]$Of = $gameName) { Invoke-Element (Wait-For { Find-Name $Of 'Button' } 'the More button'); Wait-For { Find-Name $Item 'MenuItem' } "'$Item' in the menu" }
     Step 'Earlier measurements are listed, drawn and explained' {
-        Open-Page 'Games'; $list = Wait-For { Find-Id 'Runs' } 'the measurements'; $rows = Wait-For { $r = @(Get-All 'ListItem' $list); if ($r.Count -ge 6) { , $r } } 'six measurements'
+        Open-Page 'Games'; Open-GameTab 'Recordings'; $list = Wait-For { Find-Id 'Runs' } 'the measurements'; $rows = Wait-For { $r = @(Get-All 'ListItem' $list); if ($r.Count -ge 6) { , $r } } 'six measurements'
         Assert ($rows[0].Current.Name -like '*average 148 FPS*') "The newest is not first: $($rows[0].Current.Name)"
-        Assert ((Find-Id 'TrendChart').Current.Name -like '*Average: lowest 118 FPS, highest 148 FPS*') 'The chart says something else.'
-        foreach ($at in 45, 75, 100) { Move-Page $at; Shot "Games-Measured-$at" }
-        Assert ([bool]((Get-Texts) -like '*more than two rounds of the same game usually differ*')) 'There is no comparison.'
-        Select-Element $rows[5]; Wait-TextOf 'ReportTitle' '*21,240 frames*'; Wait-Text 'There is no earlier measurement*'
+        Shot 'Games-Recordings'; Select-Element $rows[5]; Invoke-Element (Find-Id 'AnalyseRun'); Wait-TextOf 'ReportTitle' '*21,240 frames*'; Wait-Text 'There is no earlier measurement*'
+        Open-GameTab 'Recordings'; Select-Element @(Get-All 'ListItem' (Find-Id 'Runs'))[0]; Open-GameTab 'Analysis'; Wait-TextOf 'ReportTitle' '*26,640 frames*'; Wait-Text '*more than two rounds of the same game usually differ*'
+        Move-Page 0; Shot 'Games-Analysis'; Move-Page 100; Shot 'Games-Compare'
+        Open-GameTab 'Statistics'; Wait-Text '*FPS in the middle, from 118 to 148'; Assert ((Find-Id 'TrendChart').Current.Name -like '*Average: lowest 118 FPS, highest 148 FPS*') 'The chart says something else.'; Shot 'Games-Statistics'
+    }
+    Step 'Two measurements are compared, before and after' {
+        Open-GameTab 'Analysis'; Wait-TextOf 'PairVerdict' 'No clear difference*'   # 142 and 148 FPS
+        $box = Find-Id 'OtherRun'; Expand-Element $box; $first = Wait-For { $r = @(Get-All 'ListItem' $box); if ($r.Count -ge 6) { $r[-1] } } 'the choices'; Select-Element $first; Collapse-Element $box
+        Wait-TextOf 'PairVerdict' 'The second one ran better*'; Wait-TextOf 'PairChanged' '*Turn on Game Mode*'; Wait-Text '+25.4 %*better'; Assert (-not (Find-Id 'PairDoubts')) 'It doubts equal conditions.'
+    }
+    Step 'Measurements are saved as CSV' {
+        Invoke-Element (Find-Id 'ExportRuns'); Wait-Text 'Recordings written as CSV'; $files = @(Get-ChildItem (Join-Path $script:Data 'Files') -Filter 'frames-*.csv'); Assert ($files.Count -eq 2) "$($files.Count) files."
+        $table = Import-Csv ($files | Where-Object Name -NotLike '*timeline*').FullName; Assert ($table.Count -eq 6 -and $table[0].average_fps -eq '118' -and $table[5].enough_samples -eq 'yes') 'The table is wrong.'
+        Assert (@(Import-Csv ($files | Where-Object Name -Like '*timeline*').FullName).Count -eq 300) 'The timeline is wrong.'; Open-GameTab 'Library'
     }
     Step 'Details explain a game with what was measured' {
         Open-Dialog (Find-Name "About $gameName" 'Button'); Wait-Text 'Processor and graphics card are in balance'; Wait-Text 'What suits it on this PC'; Shot 'Games-About'; Click-Dialog 'CloseButton'
     }
     Step 'A session with a power plan of its own shows that, and goes back' {
         Open-Dialog (Open-Menu "Choose session settings for $gameName"); $box = Find-Id 'SessionPlan'; Expand-Element $box; Start-Sleep -Milliseconds 400
-        $plans = @(Get-All 'ListItem' $box); Assert ($plans.Count -ge 2) 'There is no power plan.'; $other = $plans | Select-Object -Skip 1 | Select-Object -Last 1; $name = $other.Current.Name; Select-Element $other; Start-Sleep -Milliseconds 300
+        $plans = @(Get-All 'ListItem' $box); Assert ($plans.Count -ge 2) 'There is no power plan.'; $active = "$(powercfg /getactivescheme)" -replace '^.*\(' -replace '\).*$'   # with the plan that is in use already there is nothing to switch
+        $other = $plans | Select-Object -Skip 1 | Where-Object { $_.Current.Name -ne $active } | Select-Object -Last 1; Assert ([bool]$other) 'There is only one power plan.'; $name = $other.Current.Name; Select-Element $other; Start-Sleep -Milliseconds 300
         $quiet = @(Get-All 'CheckBox' (Find-Id 'Dialog')) | Where-Object { $_.Cached.Name -notlike '* *' } | Select-Object -First 1; if ($quiet) { Switch-Element $quiet }
         Shot 'Games-Settings'; Click-Dialog 'PrimaryButton'; [void](Wait-For { (Get-Setting 'GameSessions').'added-0123456789'.Plan } 'the plan to be saved' 5)
         Open-Dialog (Find-Name "Start a session for $gameName" 'Button'); $texts = Get-Texts; Shot 'Games-Session-Plan'
@@ -559,7 +583,7 @@ try {
         Click-Dialog 'PrimaryButton'; [void](Wait-For { @((Get-Setting 'GamePrograms').PSObject.Properties).Count -gt 0 } 'the choice to be saved')
     }
     Step 'Measurements can be forgotten' {
-        Open-Dialog (Wait-For { Find-Id 'ForgetRuns' } 'the button'); Click-Dialog 'PrimaryButton'; Wait-Text 'Nothing is measured yet.*'; Assert (-not (Find-Id 'Runs')) 'The list is still there.'
+        Open-GameTab 'Recordings'; Open-Dialog (Wait-For { Find-Id 'ForgetRuns' } 'the button'); Click-Dialog 'PrimaryButton'; Wait-Text 'Nothing is measured yet.*'; Assert (-not (Find-Id 'Runs')) 'The list is still there.'
     }
     }
     if ($Part -eq 'Files') {

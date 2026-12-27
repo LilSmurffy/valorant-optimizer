@@ -145,6 +145,30 @@ public static class BenchmarkExport
         return text.ToString();
     }
 
+    private static readonly string[] RunColumns = ["game", "time", "seconds", "frames", "enough_samples", "average_fps", "one_percent_low_fps", "point_one_percent_low_fps", "median_ms", "p95_ms", "p99_ms", "slowest_ms", "hitches", "hitches_per_minute", "cpu_average_percent",
+        "gpu_average_percent", "gpu_highest_celsius", "power_plan", "on_battery", "screen", "graphics", "windows", "session", "source"];
+
+    /// <summary>One line for every recording of a game.</summary>
+    public static string RunsToCsv(IEnumerable<GameRun> runs) => Table(RunColumns, runs.Select(r => new object?[]
+    {
+        r.Game, r.Time, r.Frames.Seconds, r.Frames.Frames, r.Frames.HasEnough, r.Frames.AverageFps, r.Frames.OnePercentLow, r.Frames.HasPointOnePercentLow ? r.Frames.PointOnePercentLow : null, r.Frames.MedianMs, r.Frames.NinetyFivePercentMs, r.Frames.NinetyNinePercentMs, r.Frames.SlowestMs,
+        r.Frames.Stutters.Count, r.Frames.StuttersPerMinute, r.Usage?.CpuAverage, r.Usage?.GpuAverage, r.Usage?.TemperatureHighest, r.PowerPlan, r.OnBattery, r.Screen, r.Graphics, r.Windows, r.Session, r.Frames.Source,
+    }));
+
+    /// <summary>One recording over time, in as many parts as RemedyOs keeps of it.</summary>
+    public static string TimelineToCsv(GameRun run)
+    {
+        var part = run.Frames.Seconds / Math.Max(1, run.Frames.Series.Count);
+        return Table(["from_second", "slowest_frame_ms", "average_fps"], run.Frames.Series.Select((ms, i) => new object?[] { i * part, ms, i < run.Frames.FpsSeries.Count ? run.Frames.FpsSeries[i] : null }));
+    }
+
+    private static string Table(string[] columns, IEnumerable<object?[]> rows)
+    {
+        var text = new StringBuilder().AppendJoin(',', columns).Append("\r\n");
+        foreach (var row in rows) text.AppendJoin(',', row.Select(Cell)).Append("\r\n");
+        return text.ToString();
+    }
+
     /// <summary>A name such as "=1+1" would be a formula in a spreadsheet, so it gets a sign in front that makes it text.</summary>
     internal static string Cell(object? value)
     {

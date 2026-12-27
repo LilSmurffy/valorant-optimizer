@@ -21,6 +21,13 @@ public sealed record LauncherFolders(string? Steam, string ProgramData, string L
     /// <summary>Program files that Windows itself already took for a game, because Game Mode or the Game Bar was active in them.</summary>
     public IReadOnlyList<string> Seen { get; init; } = [];
 
+    /// <summary>Path of Exile without Steam: its name, and the folder it wrote down itself.</summary>
+    public IReadOnlyList<(string Name, string Folder)> GrindingGear { get; init; } = [];
+    /// <summary>The program of the Minecraft Launcher that did not come from the Store.</summary>
+    public string? MinecraftLauncher { get; init; }
+    /// <summary>Whether a program registered itself for addresses such as steam://. Without one, Windows would only offer to search the Store.</summary>
+    public Func<string, bool> HasAddress { get; init; } = _ => true;
+
     public static LauncherFolders Real()
     {
         using var steam = Registry.CurrentUser.OpenSubKey(@"Software\Valve\Steam");
@@ -35,6 +42,9 @@ public sealed record LauncherFolders(string? Steam, string ProgramData, string L
             Ubisoft = [.. Read(Registry.LocalMachine, @"SOFTWARE\WOW6432Node\Ubisoft\Launcher\Installs", (id, key) => key.GetValue("InstallDir") is string { Length: > 3 } folder ? Tuple.Create(id, folder.Replace('/', '\\').TrimEnd('\\')) : null).Select(t => (t.Item1, t.Item2))],
             Drives = [.. DriveInfo.GetDrives().Where(d => d.DriveType == DriveType.Fixed && d.IsReady).Select(d => d.RootDirectory.FullName)],
             Seen = Read(Registry.CurrentUser, @"System\GameConfigStore\Children", (_, key) => key.GetValue("MatchedExeFullPath") as string),
+            GrindingGear = [.. Read(Registry.CurrentUser, @"Software\GrindingGearGames", (name, key) => key.GetValue("InstallLocation") is string { Length: > 3 } folder ? Tuple.Create(name, folder.TrimEnd('\\')) : null).Select(t => (t.Item1, t.Item2))],
+            MinecraftLauncher = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), @"Minecraft Launcher\MinecraftLauncher.exe"),
+            HasAddress = name => { if (name == "shell") return true; using var key = Registry.ClassesRoot.OpenSubKey(name); return key?.GetValue("URL Protocol") is not null; },
         };
     }
 
@@ -60,6 +70,8 @@ public static partial class GameDetector
         ["730"] = [@"game\bin\win64\cs2.exe"],
         ["1172470"] = ["r5apex_dx12.exe", "r5apex.exe"],
         ["2357570"] = ["Overwatch.exe"],
+        ["238960"] = ["PathOfExileSteam.exe", "PathOfExile_x64Steam.exe"],
+        ["2694490"] = ["PathOfExileSteam.exe"],   // Path of Exile 2
     };
     private static readonly HashSet<string> SteamTools = ["228980", "431960"];   // Steamworks Common Redistributables, Wallpaper Engine
     private const string ByUser = "Added by you";
@@ -72,14 +84,14 @@ public static partial class GameDetector
         var games = new List<DetectedGame>();
         foreach (var game in added ?? [])
             games.Add(new(game.Id, game.Name, ByUser, Path.GetDirectoryName(game.Executable), File.Exists(game.Executable) ? game.Executable : null) { Note = File.Exists(game.Executable) ? null : "The program file is gone.", Process = Path.GetFileNameWithoutExtension(game.Executable) });
-        foreach (var find in new Func<LauncherFolders, IEnumerable<DetectedGame>>[] { Riot, League, Steam, Epic, BattleNet, Blizzard, ElectronicArts, Ubisoft, Xbox, Minecraft, Roblox })
+        foreach (var find in new Func<LauncherFolders, IEnumerable<DetectedGame>>[] { Riot, League, Steam, Epic, BattleNet, Blizzard, ElectronicArts, Ubisoft, Xbox, Minecraft, Roblox, PathOfExile })
         {
             // One launcher with damaged files must not hide the games of the others
             try { games.AddRange(find(folders).Select(g => WithProgram(g, folders, chosen))); }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or System.Xml.XmlException) { }
         }
         // The same game can be known to its shop and to its publisher
-        return [.. games.DistinctBy(g => g.Id).DistinctBy(g => g.InstallFolder is { } f && g.Source != ByUser ? f.ToUpperInvariant() : g.Id).OrderBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase)];
+        return [.. games.Select(g => g with { Launch = g.Launch ?? GameLaunchers.Find(g, folders), Cover = g.Cover ?? GameLaunchers.Cover(g, folders) }).DistinctBy(g => g.Id).DistinctBy(g => g.InstallFolder is { } f && g.Source != ByUser ? f.ToUpperInvariant() : g.Id).OrderBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase)];
     }
 
     /// <summary>Settles which program is the game: what was chosen before, or what Windows itself took for a game in that folder.</summary>
@@ -144,9 +156,20 @@ public static partial class GameDetector
             // Fortnite starts through a launcher that hands over to the real game
             if (id == "Fortnite") program = Path.Combine(folder, @"FortniteGame\Binaries\Win64\FortniteClient-Win64-Shipping.exe");
             if (!File.Exists(program)) program = null;
-            yield return new($"epic-{SafeId().Replace(id.ToLowerInvariant(), "-")}", Text("DisplayName") ?? id, "Epic Games", folder, program) { Note = program is null ? UnknownProgram : null };
+            yield return new($"epic-{SafeId().Replace(id.ToLowerInvariant(), "-")}", Text("DisplayName") ?? id, "Epic Games", folder, program)
+            {
+                Note = program is null ? UnknownProgram : null,
+                Launch = folders.HasAddress("com.epicgames.launcher") && Text("CatalogNamespace") is { Length: > 0 } space && Text("CatalogItemId") is { Length: > 0 } item ? new("the Epic Games Launcher", GameLaunchers.EpicAddress(space, item, id)) : null,
+            };
         }
     }
+
+    /// <summary>The program of Grinding Gear Games is launcher and game in one: it updates itself, then it starts.</summary>
+    private static IEnumerable<DetectedGame> PathOfExile(LauncherFolders folders) =>
+        from g in folders.GrindingGear
+        let program = new[] { "PathOfExile.exe", "PathOfExile_x64.exe" }.Select(p => Path.Combine(g.Folder, p)).FirstOrDefault(File.Exists)
+        where program is not null
+        select new DetectedGame($"ggg-{Slug(g.Name)}", g.Name, "Grinding Gear Games", g.Folder, program);
 
     private static IEnumerable<DetectedGame> BattleNet(LauncherFolders folders)
     {
@@ -196,8 +219,14 @@ public static partial class GameDetector
                     var root = System.Xml.Linq.XDocument.Load(file).Root!;
                     string? Of(string element, string attribute) => root.Descendants().FirstOrDefault(e => e.Name.LocalName == element)?.Attribute(attribute)?.Value;
                     var name = Of("ShellVisuals", "DefaultDisplayName") is { Length: > 0 } shown && !shown.StartsWith("ms-resource", StringComparison.OrdinalIgnoreCase) ? shown : Path.GetFileName(folder);
-                    var program = root.Descendants().Where(e => e.Name.LocalName == "Executable").Select(e => e.Attribute("Name")?.Value).FirstOrDefault(e => e is not null && !GamePrograms.IsHelper(e));
-                    game = new($"xbox-{Slug(Of("Identity", "Name") ?? name)}", name, "Xbox app", folder, null) { Process = program is null ? null : Path.GetFileNameWithoutExtension(program), Note = "From the Xbox app. Choose its graphics card in Settings > System > Display > Graphics." };
+                    var executables = root.Descendants().Where(e => e.Name.LocalName == "Executable").Select(e => (Name: e.Attribute("Name")?.Value, Id: e.Attribute("Id")?.Value)).ToList();
+                    var program = executables.Select(e => e.Name).FirstOrDefault(e => e is not null && !GamePrograms.IsHelper(e));
+                    var content = Path.GetDirectoryName(file)!;
+                    var picture = new[] { "Square480x480Logo", "Square150x150Logo", "StoreLogo" }.Select(a => Of("ShellVisuals", a)).OfType<string>().Select(p => Path.Combine(content, p)).FirstOrDefault(p => GamePrograms.IsInside(p, content) && File.Exists(p));
+                    game = new($"xbox-{Slug(Of("Identity", "Name") ?? name)}", name, "Xbox app", folder, null) { Process = program is null ? null : Path.GetFileNameWithoutExtension(program), Note = "From the Xbox app. Choose its graphics card in Settings > System > Display > Graphics.",
+                        Launch = GameLaunchers.StoreAddress(Of("Identity", "Name"), Of("Identity", "Publisher"), executables.Select(e => e.Id).FirstOrDefault(id => id is not null)) is { } address ? new("Windows", address) : null,
+                        Cover = picture is null ? null : new(picture, false),
+                    };
                 }
                 catch (Exception e) when (e is System.Xml.XmlException or UnauthorizedAccessException) { }
                 if (game is not null) yield return game;

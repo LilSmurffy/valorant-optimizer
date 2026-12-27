@@ -24,6 +24,8 @@ public sealed class GameSession
     public Guid? Plan { get; set; }
     /// <summary>Programs that run in efficiency mode meanwhile, without ".exe".</summary>
     public string[] Quiet { get; set; } = [];
+    /// <summary>Start the game through its launcher as soon as the settings are on.</summary>
+    public bool Play { get; set; } = true;
     /// <summary>Also measure the frames.</summary>
     public bool Measure { get; set; }
 }

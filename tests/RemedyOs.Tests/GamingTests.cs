@@ -37,6 +37,64 @@ public sealed class LauncherTests : IDisposable
         Assert.All(games, g => Assert.Null(g.Executable));   // a graphics setting for the file would not work for these
     }
 
+    [Fact]
+    public void Every_launcher_starts_its_own_games()
+    {
+        var client = Put(@"Riot Client\RiotClientServices.exe");
+        Put(@"PD\Riot Games\RiotClientInstalls.json", System.Text.Json.JsonSerializer.Serialize(new { rc_default = @"C:\gone\RiotClientServices.exe", rc_live = client.Replace('\\', '/') }));
+        Put(@"Riot\ShooterGame\Binaries\Win64\VALORANT-Win64-Shipping.exe"); var icon = Put(@"PD\Riot Games\Metadata\valorant.live\valorant.live.ico");
+        Put(@"PD\Riot Games\Metadata\valorant.live\valorant.live.product_settings.yaml", $"product_install_full_path: \"{Path.Combine(_root, "Riot").Replace('\\', '/')}\"");
+        Put(@"Steam\steamapps\appmanifest_238960.acf", "\"appid\" \"238960\" \"name\" \"Path of Exile\" \"installdir\" \"PoE\""); var exile = Put(@"Steam\steamapps\common\PoE\PathOfExileSteam.exe");
+        var poster = Put(@"Steam\appcache\librarycache\238960\0123abcd\library_capsule.jpg"); Put(@"Steam\appcache\librarycache\238960\0123abcd\library_hero.jpg");
+        Put(@"PD\Epic\EpicGamesLauncher\Data\Manifests\a.item", System.Text.Json.JsonSerializer.Serialize(new { AppName = "Sugar", DisplayName = "Rocket", CatalogNamespace = "9773", CatalogItemId = "5302&x", InstallLocation = Path.Combine(_root, "Riot") }));
+        var alone = Put(@"GGG\PathOfExile.exe");
+        Put(@"LA\Froststrap\Versions\version-1\RobloxPlayerBeta.exe"); Directory.CreateDirectory(Path.Combine(_root, @"Ubi\Heist"));
+        var folders = Folders with { Steam = Path.Combine(_root, "Steam"), GrindingGear = [("Path of Exile 2", Path.Combine(_root, "GGG"))], Ubisoft = [("410", Path.Combine(_root, @"Ubi\Heist"))] };
+        var games = GameDetector.Detect(folders).ToDictionary(g => g.Id);
+
+        Assert.Equal(new GameLaunch("the Riot Client", client, "--launch-product=valorant --launch-patchline=live"), games["valorant"].Launch);
+        Assert.Equal(new GameLaunch("Steam", "steam://rungameid/238960"), games["steam-238960"].Launch);
+        Assert.Equal(new GameLaunch("Ubisoft Connect", "uplay://launch/410/0"), games["ubisoft-410"].Launch);
+        Assert.Equal(new GameLaunch("its own program", alone), games["ggg-path-of-exile-2"].Launch);
+        Assert.Equal(new GameLaunch("Froststrap", "roblox://"), games["roblox"].Launch);
+        Assert.Equal((exile, "PathOfExileSteam"), (games["steam-238960"].Executable, games["steam-238960"].Process));
+        Assert.Equal((new GameCover(icon, false), new GameCover(poster, true)), (games["valorant"].Cover, games["steam-238960"].Cover));
+        Assert.All(games.Values, g => Assert.True(GameLaunchers.IsAllowed(g.Launch!), g.Id));
+
+        // Nothing is offered when the launcher is gone
+        var bare = GameDetector.Detect(folders with { HasAddress = _ => false }).ToDictionary(g => g.Id);
+        Assert.All(new[] { "steam-238960", "ubisoft-410", "roblox" }, id => Assert.Null(bare[id].Launch));
+        File.Delete(client);
+        Assert.Null(GameDetector.Detect(folders).Single(g => g.Id == "valorant").Launch);
+    }
+
+    [Fact]
+    public void Epic_games_start_through_their_launcher()
+    {
+        Put(@"Kart\Kart.exe");
+        Put(@"PD\Epic\EpicGamesLauncher\Data\Manifests\a.item", System.Text.Json.JsonSerializer.Serialize(new { AppName = "Sugar", DisplayName = "Kart", CatalogNamespace = "9773", CatalogItemId = "5302&x", InstallLocation = Path.Combine(_root, "Kart"), LaunchExecutable = "Kart.exe" }));
+        Assert.Equal("com.epicgames.launcher://apps/9773%3A5302%26x%3ASugar?action=launch&silent=true", Assert.Single(GameDetector.Detect(Folders)).Launch!.Target);
+    }
+
+    [Fact]
+    public void Store_apps_have_the_address_that_Windows_gives_them()
+    {
+        const string microsoft = "CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US";
+        Assert.Equal(@"shell:AppsFolder\Microsoft.MinecraftUWP_8wekyb3d8bbwe!App", GameLaunchers.StoreAddress("Microsoft.MinecraftUWP", microsoft, "App"));
+        Assert.Null(GameLaunchers.StoreAddress("Microsoft.MinecraftUWP", microsoft, @"App\..\x"));
+        Assert.Null(GameLaunchers.StoreAddress("not a name", microsoft, "App"));
+        Assert.Null(GameLaunchers.StoreAddress(null, microsoft, "App"));
+    }
+
+    [Theory]
+    [InlineData("https://example.com")] [InlineData("file:///C:/x.exe")] [InlineData("ms-settings:display")] [InlineData(@"shell:startup")] [InlineData(@"\\server\share\game.exe")] [InlineData(@"C:\Windows\System32\drivers\etc\hosts")] [InlineData("game.exe")] [InlineData("")] [InlineData(":")]
+    public void Only_known_launchers_and_programs_are_started(string target)
+    {
+        Assert.False(GameLaunchers.IsAllowed(new("x", target)));
+        Assert.False(GameLaunchers.IsAllowed(new("x", "steam://rungameid/1", "-extra")));
+        Assert.Throws<InvalidOperationException>(() => GameLaunchers.Start(new("x", target)));
+    }
+
     [Theory]
     [InlineData("52474258010000002E002E005C0058000000")]   // leaves the drive
     [InlineData("5247425801000000430022003A000000")]
@@ -296,5 +354,68 @@ public sealed class GameRunTests
         var slow = World.Laptop with { OnBattery = true, Hardware = World.Laptop.Hardware with { Displays = [new("Card", 1920, 1080, 60, 144, true)] } };
         Assert.Equal(["game-refresh", "game-battery"], For(97, slow).Where(a => a.Level == AdviceLevel.Important).Select(a => a.Id));
         Assert.All(For(97, slow), a => Assert.True(a.Because.Length > 0 && a.Detail.EndsWith('.')));
+    }
+}
+
+public sealed class RecordingTests
+{
+    private static GameRun Run(double fps, int day, double seconds = 120, string game = "g", bool battery = false, string? screen = "1920 × 1080, 165 Hz") =>
+        new(new DateTimeOffset(2026, 12, day, 20, 0, 0, TimeSpan.Zero), game, "=Game", FrameReport.From("test", [.. Enumerable.Repeat(1000 / fps, (int)(fps * seconds))]), null, "Balanced", battery) { Screen = screen, Session = day > 1 ? "Turn on Game Mode" : null };
+
+    [Fact]
+    public void Two_recordings_are_compared_with_what_makes_that_hard()
+    {
+        var same = RunPair.Of(Run(100, 1), Run(104, 2));
+        Assert.StartsWith("No clear difference", same.Verdict, StringComparison.Ordinal);
+        Assert.Empty(same.Doubts);
+        Assert.Contains("Turn on Game Mode", same.Changed, StringComparison.Ordinal);
+        var better = RunPair.Of(Run(100, 1), Run(130, 2, battery: true, screen: "1280 × 720, 60 Hz"));
+        Assert.StartsWith("The second one ran better", better.Verdict, StringComparison.Ordinal);
+        Assert.All(better.Values, v => Assert.True(v.IsBetter));   // a shorter frame time is better, a higher rate too
+        Assert.Equal(2, better.Doubts.Count);
+        Assert.StartsWith("The second one ran worse", RunPair.Of(Run(130, 1), Run(100, 2)).Verdict, StringComparison.Ordinal);
+        Assert.Equal("These two cannot be compared.", RunPair.Of(Run(100, 1), Run(130, 2, game: "other")).Verdict);
+        var tooShort = RunPair.Of(Run(100, 1), Run(130, 2, seconds: 5));
+        Assert.Equal("These two cannot be compared.", tooShort.Verdict);
+        Assert.Contains("too short", Assert.Single(tooShort.Doubts), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Few_frames_are_not_enough_to_judge()
+    {
+        Assert.False(Run(100, 1, seconds: 19).Frames.HasEnough);
+        Assert.False(Run(20, 1, seconds: 30).Frames.HasEnough);   // 600 frames: the slowest hundredth is six of them
+        Assert.True(Run(60, 1, seconds: 30).Frames.HasEnough);
+    }
+
+    [Fact]
+    public void The_low_is_the_99th_percentile_of_the_frame_times()
+    {
+        var report = FrameReport.From("test", [.. Enumerable.Repeat(10.0, 990), .. Enumerable.Repeat(40.0, 10)]);
+        Assert.Equal((40.0, 25.0), (report.NinetyNinePercentMs, report.OnePercentLow));
+        Assert.Equal(1000 * 1000 / (990 * 10 + 10 * 40.0), report.AverageFps, 6);
+    }
+
+    [Fact]
+    public void Statistics_leave_out_what_is_too_short()
+    {
+        var all = RunStatistics.Of([Run(100, 1), Run(110, 2), Run(150, 3), Run(900, 4, seconds: 2)]);
+        Assert.Equal((4, 3), (all.Recordings, all.Usable));
+        Assert.Equal((110, 100, 150), (Math.Round(all.Average!.Middle), Math.Round(all.Average.Lowest), Math.Round(all.Average.Highest)));
+        Assert.Null(RunStatistics.Of([Run(900, 4, seconds: 2)]).Average);
+        Assert.Equal(0, RunStatistics.Of([]).Recordings);
+    }
+
+    [Fact]
+    public void Recordings_are_written_as_CSV()
+    {
+        var lines = BenchmarkExport.RunsToCsv([Run(100, 1), Run(130, 2, seconds: 5)]).TrimEnd().Split("\r\n");
+        Assert.Equal(3, lines.Length);
+        Assert.StartsWith("'=Game,2026-12-01T20:00:00", lines[1], StringComparison.Ordinal);   // no formula in a spreadsheet
+        Assert.Equal(["yes", "no"], lines.Skip(1).Select(l => l.Split(',')[4]));
+        Assert.All(lines, l => Assert.True(l.Split(',').Length >= lines[0].Split(',').Length));
+        var time = BenchmarkExport.TimelineToCsv(Run(100, 1)).TrimEnd().Split("\r\n");
+        Assert.Equal((301, "0,10,100"), (time.Length, time[1]));
+        Assert.StartsWith("119.6,", time[^1], StringComparison.Ordinal);
     }
 }

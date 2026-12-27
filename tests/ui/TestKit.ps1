@@ -56,6 +56,7 @@ function Get-Value($Element) { $Element.GetCurrentPattern([Windows.Automation.Va
 function Get-TextOf([string]$Id) { (Wait-For { Find-Id $Id } $Id).Current.Name }
 function Wait-TextOf([string]$Id, [string]$Like, [int]$Seconds = 15) { [void](Wait-For { ($e = Find-Id $Id) -and $e.Current.Name -like $Like } "'$Id' to say '$Like'" $Seconds) }
 # Ticks the box that risky changes need, then approves
+function Open-GameTab([string]$Name) { Select-Element (Wait-For { Find-Id "Tab$Name" } "the tab $Name"); Start-Sleep -Milliseconds 300 }
 function Approve-Risk { Switch-Element (Wait-For { Find-Id 'AcceptRisk' } 'the box to accept the risk' 6); Click-Dialog 'PrimaryButton' }
 
 function Get-State { foreach ($k in 'HKLM:\SOFTWARE\RemedyOs', 'HKCU:\Software\RemedyOs') { if (Test-Path $k) { "$k = $((Get-ItemProperty $k).State)" } else { "no $k" } }
