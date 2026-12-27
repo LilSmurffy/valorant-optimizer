@@ -40,10 +40,13 @@ function Open-Dialog($Button) {
     }
     throw 'The dialog did not open.'
 }
+function Get-DialogNumber { if ($d = Find-Id 'Dialog') { try { $d.GetRuntimeId() -join '.' } catch { 'closing' } } else { 'none' } }
 # Looks inside the dialog only: "Restore" is also a button of the window, and the notice bar has a CloseButton too
 function Click-Dialog([ValidateSet('PrimaryButton', 'CloseButton')][string]$Id) {
-    Invoke-Element (Wait-For { if ($d = Find-Id 'Dialog') { Find-Id $Id $d } } "the dialog's $Id" 6)
-    [void](Wait-For { -not (Find-Id 'Dialog') } 'the dialog to close' 6)
+    $button = Wait-For { if ($d = Find-Id 'Dialog') { Find-Id $Id $d } } "the dialog's $Id" 6
+    $this = Get-DialogNumber; Invoke-Element $button
+    # The next dialog can be there before anybody saw that the first one closed
+    [void](Wait-For { (Get-DialogNumber) -ne $this } 'the dialog to close' 6)
 }
 # Scrolls the page itself, not a list in it
 function Move-Page([double]$Percent) {

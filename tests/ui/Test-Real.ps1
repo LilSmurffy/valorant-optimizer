@@ -87,10 +87,10 @@ try {
         "        $($script:Answer)"
     }
     Test-Change 'Registry: a new key and value' { Read-Value 'HKCU:\Software\RemedyOsTest' 'Test'; "key: $(Test-Path HKCU:\Software\RemedyOsTest)"; "service: $(Read-Outside 'Software\RemedyOsTest' 'Test')" } 'Hello; key: True; service: Hello' {
-        function Go([string]$Path) { Set-Text (Find-Id 'RegPath') $Path; Invoke-Element (Find-Id 'RegGo'); [void](Wait-For { (Get-Value (Find-Id 'RegPath')) -eq $Path -and (Get-TextOf 'RegNote') -match 'key|value' } "the key $Path") }
+        function Go([string]$Path) { Set-Text (Wait-For { Find-Id 'RegPath' } 'RegPath') $Path; Invoke-Element (Find-Id 'RegGo'); [void](Wait-For { (Get-Value (Find-Id 'RegPath')) -eq $Path -and (Get-TextOf 'RegNote') -match 'key|value' } "the key $Path") }
         Open-Page 'Registry'; [void](Wait-For { Find-Id 'RegPath' } 'the page'); Go 'HKCU\Software'
-        Open-Dialog (Find-Id 'RegNewKey'); Set-Text (Find-Id 'RegKeyName') 'RemedyOsTest'; Click-Dialog 'PrimaryButton'; [void](Wait-For { Find-Name 'Make this key?' } 'the review'); Click-Dialog 'PrimaryButton'; Wait-Text 'Made 1 change'
-        Go 'HKCU\Software\RemedyOsTest'; Open-Dialog (Find-Id 'RegNewValue'); Set-Text (Find-Id 'RegValueName') 'Test'; Set-Text (Find-Id 'RegValueText') 'Hello'; Click-Dialog 'PrimaryButton'
+        Open-Dialog (Find-Id 'RegNewKey'); Set-Text (Wait-For { Find-Id 'RegKeyName' } 'RegKeyName') 'RemedyOsTest'; Click-Dialog 'PrimaryButton'; [void](Wait-For { Find-Name 'Make this key?' } 'the review'); Click-Dialog 'PrimaryButton'; Wait-Text 'Made 1 change'
+        Go 'HKCU\Software\RemedyOsTest'; Open-Dialog (Find-Id 'RegNewValue'); Set-Text (Wait-For { Find-Id 'RegValueName' } 'RegValueName') 'Test'; Set-Text (Wait-For { Find-Id 'RegValueText' } 'RegValueText') 'Hello'; Click-Dialog 'PrimaryButton'
         [void](Wait-For { Find-Name 'Make this value?' } 'the review'); Click-Dialog 'PrimaryButton'; [void](Wait-For { (Get-Texts) -contains 'Hello' } 'the value')
     } {
         Open-Page 'Recovery'

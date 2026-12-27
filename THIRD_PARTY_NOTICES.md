@@ -8,6 +8,8 @@ texts are in the `licenses` folder of each release.
 | .NET runtime, System.Management, System.CodeDom, System.CommandLine, Microsoft.Extensions.DependencyInjection | 10.0 (System.CommandLine 2.0) | MIT |
 | CommunityToolkit.Mvvm | 8.4.2 | MIT |
 | Windows App SDK (WinUI 3, Base, Foundation, InteractiveExperiences) | 2.7.2 | Microsoft Software License Terms. Its files may be distributed with an application |
+| Windows Package Manager interface (Microsoft.WindowsPackageManager.ComInterop) | 1.29.380 | MIT |
+| Simple Icons: outlines of app logos in the App Center | 16.42.0 | CC0 1.0. The logos themselves belong to their owners |
 | WebView2 SDK (comes with WinUI 3, RemedyOS does not use it) | 1.0.3719.77 | Microsoft, BSD style |
 
 Used for building and testing only, not part of a release: xunit.v3 (Apache-2.0), Windows SDK Build Tools (Microsoft).

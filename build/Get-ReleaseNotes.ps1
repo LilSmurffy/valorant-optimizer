@@ -33,7 +33,7 @@ $text
 | --- | --- |
 | ``RemedyOs-$version-win-x64-setup.msi`` | Most PCs. Installs for all users, in Program Files |
 | ``RemedyOs-$version-win-x64-portable.zip`` | Runs from any folder, without installing |
-| ``...-arm64-...`` | Windows on ARM. Only tried on a virtual PC |
+| ``...-arm64-...`` | Windows on ARM. Only tried on virtual PCs |
 
 $trust
 

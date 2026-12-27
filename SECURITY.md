@@ -26,9 +26,12 @@ the newest version gets fixes.
 - **Files from outside** are treated as untrusted: recovery files, snapshots, profiles, `.reg` files and old backups. Only
   settings that RemedyOS can change itself are taken, each is checked against the protected areas, and you see the list
   first. The commands in exported files contain only plain names, so an edited name cannot become a command.
-- **Almost no network.** There is no telemetry and no download code. RemedyOS connects only for a delay test or a
+- **Little network, and none in secret.** There is no telemetry. RemedyOS connects for a delay test or a
   comparison of DNS servers that you start, and for the update check, which asks GitHub for the newest version number. The check at the start is off unless
-  you switch it on. Links open in your browser.
+  you switch it on. In the App Center, Windows Package Manager by Microsoft does the searching and downloading, after you asked for it. RemedyOS has no
+  download code of its own. Links open in your browser. [Every case in one table](docs/GUIDE.md#what-goes-online).
+- **Apps** are installed by id from a named source. RemedyOS never passes options to an installer, never skips the check of its hash, and never gives
+  a package to its own helper with administrator rights. Lists of apps from outside can only tick something, not start it.
 - **Releases** have SHA-256 checksums and a signed statement of where they were built. The installer only copies files and
   adds a Start menu entry. It runs no code of its own.
 
@@ -42,5 +45,8 @@ the newest version gets fixes.
 - The portable version lies in a folder that your other programs can change. Someone who already runs code on your PC
   could replace the helper before you approve the administrator prompt. Use the installer if this matters to you: it puts
   RemedyOS in `Program Files`, where only administrators can write.
-- The programs are not code-signed yet, so Windows SmartScreen may warn about them.
+- The programs are not code-signed yet, so SmartScreen may warn about them, and Smart App Control does not let them start.
+  [What each message means](docs/GUIDE.md#when-windows-blocks-remedyos). Never switch a protection off for RemedyOS.
+- RemedyOS picked the apps in the App Center by their publisher, and looks every week whether the entries still fit. It does not test the programs
+  themselves. Whether you trust a publisher is your decision.
 - When User Account Control is off, every program has full rights, RemedyOS too. The dashboard tells you.

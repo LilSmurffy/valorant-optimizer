@@ -10,6 +10,7 @@ RemedyOs.CLI ─┤                          command line, and the helper with a
               ├─ RemedyOs.Diagnostics    health, recommendations, Bad Tweak Detector, snapshots, crashes
               ├─ RemedyOs.Optimization   the tweak catalog, the engine, profiles, game sessions
               ├─ RemedyOs.Management     services, tasks, startup, apps, features, network, storage
+              ├─ RemedyOs.Packages       App Center: the list of apps, Windows Package Manager, the queue
               ├─ RemedyOs.Benchmark      synthetic tests, frame times, comparisons
               ├─ RemedyOs.Gaming         finding games
               ├─ RemedyOs.Hardware       detection and live readings
@@ -65,8 +66,24 @@ RemedyOS does not use TrustedInstaller, does not take ownership of anything, and
 | Preferences, own profiles, measurements, log | `%LOCALAPPDATA%\LilSmurffy\RemedyOs` |
 | Exports, snapshots, reports | `Documents\RemedyOs` |
 
-There is no service, no driver, no startup entry, no account and no tracking. RemedyOS uses the network only when you test a
-connection, compare DNS servers, or look for a new version.
+There is no service, no driver, no startup entry, no account and no tracking. When RemedyOS goes online is listed in the
+[user guide](GUIDE.md#what-goes-online).
+
+## App Center
+
+`src/RemedyOs.Packages/apps.json` holds what RemedyOS picked: ids of packages, publishers, short descriptions, aliases and processors. It holds no
+download address and no option for an installer. Everything else comes from Windows Package Manager at the moment you look.
+
+| Question | Answer |
+| --- | --- |
+| How does RemedyOS talk to Windows Package Manager? | Through its documented interface (`Microsoft.Management.Deployment`), not by reading the text of `winget`. So it works in every language of Windows |
+| Can a list from outside run something? | No. It holds ids and sources only, is checked, shown, and only ticked. Ids with spaces, options or paths are refused |
+| Who gets administrator rights? | The installer of the app, through Windows' own prompt. Only the engine of RemedyOS can start its helper with administrator rights, and the engine does not know the App Center at all. A unit test makes sure that it stays that way |
+| Can the check of a file be skipped? | No. The option for it is never set, and nothing in the app offers it |
+| How is a success checked? | RemedyOS asks again what is installed, for up to 30 seconds, because some installers go on in the background. For classic programs it also looks into Windows itself, because Windows Package Manager can miss a removal |
+| What if it hangs? | A job without any sign of life for 30 minutes is given up, and the ones after it are not started, because the installer may still be at work |
+
+`remedyos-cli apps validate` compares every entry with the source. GitHub does that every week, on x64 and ARM64.
 
 ## The interface
 

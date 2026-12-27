@@ -1,8 +1,8 @@
 # Migration
 
-## From RemedyOS 3 to 4
+## From RemedyOS 3, or a preview of 4
 
-Install version 4 over version 3, or extract the portable ZIP into a new folder. Nothing has to be exported first.
+Install version 4.0.0 over the older version, or extract the portable ZIP into a new folder. Nothing has to be exported first.
 
 | What | What happens |
 | --- | --- |
@@ -10,14 +10,15 @@ Install version 4 over version 3, or extract the portable ZIP into a new folder.
 | Tweaks | All 20 ids stayed the same. What version 3 applied can be restored by version 4 |
 | Profiles | Balanced, Gaming and Custom stay. **Aggressive is now called Performance.** Old profile files and preferences with the old name still work |
 | Preferences, added games, measurements | Same folder, same files. Version 4 adds files, and leaves the old ones as they are |
-| Pages | "Startup and services" and "Apps" are now one page per topic. The start page you chose stays |
+| Pages | "Startup and services" and "Apps" are now one page per topic. Dashboard is now called Home, and GPU & Graphics is Displays & Graphics. The start page you chose stays |
 | Commands | All commands of version 3 stay |
 
 Going back to version 3 works too. It ignores what it does not know, such as power settings that version 4 changed one by one. So
 restore those first.
 
-Tested: unit tests with records and profiles of version 3, and `check` on a PC with 7 originals that 3.0.0-alpha.1 had really
-saved. **Not tested:** installing version 4 over an installed version 3.
+Tested on throwaway PCs of GitHub with the published installers of 3.0.0-alpha.1 and 4.0.0-alpha.1: the older version changed settings for
+real, version 4.0.0 was installed over it, knew the changes, the originals and the preferences, was removed and installed again, and
+then put everything back. [The script](../tests/vm/Test-Upgrade.ps1)
 
 ## From Valorant Optimizer to RemedyOS
 
@@ -41,10 +42,13 @@ Not done without the owner's approval: merging anything to `main`, renaming the 
 Old instructions run `get.ps1` from `main`, which downloads `Valorant-Optimizer.zip` from the *latest*
 release. Two things follow:
 
-1. Pre-releases change nothing, because GitHub does not count them as the latest release.
-   When RemedyOS 3.0.0 becomes the latest release, copies of the old `get.ps1` would get a 404. Either attach
-   `Valorant-Optimizer.zip` (2.1.0) to the release as well, or accept the error message.
-2. After the merge, `get.ps1` only prints where to download RemedyOS. It downloads and runs nothing.
+1. Since RemedyOS 4.0.0 is the latest release, a **saved copy** of the old `get.ps1` stops with "Problem: … (404) Not Found". It changes nothing.
+   RemedyOS 4.0.0 does not bring the old ZIP along, because then the old line would go on starting code from the internet unseen.
+2. The `get.ps1` in this repository only prints where to download RemedyOS. It downloads and runs nothing.
+
+**What to do instead:** download `RemedyOs-<version>-win-x64-setup.msi` from the
+[newest release](https://github.com/LilSmurffy/valorant-optimizer/releases/latest), compare its checksum, and start it. Whoever wants the old
+version finds it in the [release 2.1.0](https://github.com/LilSmurffy/valorant-optimizer/releases/tag/v2.1.0), which stays as it is.
 
 ### A PC that already uses Valorant Optimizer
 
@@ -64,3 +68,6 @@ values that Valorant Optimizer really used are accepted from it, and its power p
 Valorant Optimizer gave it ("Valorant Optimizer", or "Valorant G6KF" in 1.0.0).
 
 The old tool's Undo keeps working after an import, because its state is untouched.
+
+Tested for real on a throwaway PC with 2.1.0 from its release page: it changed settings, RemedyOS took over the values from before it, and
+Restore brought exactly those back. The same without an import: the first change of RemedyOS takes them over by itself.

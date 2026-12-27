@@ -102,6 +102,14 @@ public sealed class AppCatalogTests
 
 public sealed class PackageQueueTests
 {
+    [Fact]
+    public void ThePartThatAsksForAdministratorRightsDoesNotKnowPackages()
+    {
+        // Only the engine starts the helper. If it cannot name a package, it cannot send one there
+        foreach (var part in new[] { typeof(Optimization.RemedyOsSystem), typeof(Management.ServiceEntry), typeof(Security.Elevation) })
+            Assert.DoesNotContain(part.Assembly.GetReferencedAssemblies(), a => a.Name == typeof(PackageQueue).Assembly.GetName().Name);
+    }
+
     private static readonly PackageKey Firefox = Key("Mozilla.Firefox"), Steam = Key("Valve.Steam"), Discord = Key("Discord.Discord"), Zip = Key("7zip.7zip"), Obs = Key("OBSProject.OBSStudio");
     private static PackageKey Key(string id) => new(id, PackageSource.WinGet);
     private readonly FakeProvider _provider = new(AppCatalog.Default);

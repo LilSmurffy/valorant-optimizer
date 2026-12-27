@@ -1,5 +1,5 @@
 # What the tests of the list pages share: Services, Startup, Tasks and Apps. Dot-source this file after TestKit.ps1.
-function Search-List([string]$Text) { Set-Text (Find-Id 'ListSearch') $Text; Start-Sleep -Milliseconds 500 }
+function Search-List([string]$Text) { Set-Text (Wait-For { Find-Id 'ListSearch' } 'ListSearch') $Text; Start-Sleep -Milliseconds 500 }
 function Wait-List([int]$Seconds = 40) { [void](Wait-For { (($c = Find-Id 'ListCount') -and $c.Current.Name -match '\d') -and -not (Find-Name 'Reading' 'ProgressBar') } 'the list' $Seconds) }
 function Open-Tab([string]$Id) { Select-Element (Find-Id "Tab$Id"); Start-Sleep -Milliseconds 400; Wait-List }
 function Get-Rows { $list = Wait-For { Find-Id 'List' } 'the list'; @($list.FindAll($script:Tree::Children, [Windows.Automation.PropertyCondition]::new($script:Ae::ControlTypeProperty, [Windows.Automation.ControlType]::ListItem))) }

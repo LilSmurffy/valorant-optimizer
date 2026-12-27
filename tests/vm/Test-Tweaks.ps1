@@ -43,6 +43,7 @@ function Get-Status { (Invoke-Cli $Cli @('status')).Tweaks }
 $before = Get-Everything
 $status = @(Get-Status); $open = @($status | Where-Object Condition -EQ 'Available' | ForEach-Object Id | Where-Object { $_ -notlike '*@*' })
 "This PC: $((Get-CimInstance Win32_OperatingSystem).Caption) $([Environment]::OSVersion.Version), $($env:PROCESSOR_ARCHITECTURE). $($status.Count) tweaks: $(($status | Group-Object Condition | ForEach-Object { "$($_.Count) $($_.Name)" }) -join ', ')."
+"  applied here: $(($status | Where-Object Condition -EQ 'Available').Id -join ' ')"
 foreach ($s in $status | Where-Object Condition -EQ 'NotApplicable') { "  not here: $($s.Id): $($s.Reason)" }
 Assert ($open.Count -ge 20) "Only $($open.Count) tweaks can be tried here."
 

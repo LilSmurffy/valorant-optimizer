@@ -38,6 +38,9 @@ if ($Step -in 'All', 'Programs') {
         $texts = Get-ChildItem $packages[$name] -File | Where-Object Name -match '^(licen[sc]e|notice|third-?party-?notices)'
         if ($texts) { $to = New-Item -ItemType Directory -Force (Join-Path $app "licenses\$($name.Split('/')[0])"); $texts | Copy-Item -Destination $to }
     }
+    # Some packages only name their licence. Its text is kept here
+    Copy-Item (Join-Path $PSScriptRoot 'licenses\*') (Join-Path $app 'licenses') -Recurse -Force
+    foreach ($name in $packages.Keys) { if (-not (Get-ChildItem (Join-Path $app "licenses\$($name.Split('/')[0])") -ErrorAction SilentlyContinue)) { Write-Host "No licence text: $name" } }
     if (-not (Test-Path (Join-Path $app 'licenses\Microsoft.NETCore.App.Runtime'))) { throw 'The licence of .NET is missing from the build.' }
 
     foreach ($needed in 'RemedyOs.exe', 'remedyos-cli.exe', 'RemedyOs.pri') { if (-not (Test-Path (Join-Path $app $needed))) { throw "$needed is missing from the build." } }

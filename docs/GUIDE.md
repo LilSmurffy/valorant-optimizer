@@ -18,7 +18,7 @@ There are two versions with the same files.
 The installer is the safer choice. The portable folder can be changed by every program you run, and one of its files
 gets administrator rights when you approve a change.
 
-**Which file?** `x64` for normal PCs. `arm64` is for Windows on ARM. It was only tried on a virtual PC, not on a real one.
+**Which file?** `x64` for normal PCs. `arm64` is for Windows on ARM. It was only tried on virtual PCs, not on a physical one.
 
 **Check the download first.** Compare it with its line in `SHA256SUMS.txt`, which is on the same release page. When the two are
 different, the download is damaged or not ours: delete it.
@@ -42,7 +42,7 @@ Administrators can install without questions with `msiexec /i RemedyOs-<version>
 ## First steps
 
 1. Start RemedyOS normally, not as administrator. It changes nothing by itself.
-2. Look at **System Health** and **Recommendations**. They list things that often bring more than any tweak, such as a
+2. Look at **Home**, **System Health** and **Recommendations**. They list things that often bring more than any tweak, such as a
    screen that runs below its refresh rate.
 3. Open **Smart Optimize** and choose a profile. Only tweaks that fit your PC are selected. The Review button shows each value now
    and afterwards. Nothing changes before you confirm there.
@@ -57,13 +57,72 @@ To look around without any risk, start it with `RemedyOs.exe --sandbox`. Changes
 
 The pictures show the sandbox mode, which changes nothing in Windows.
 
-### Overview
+The menu has five groups that open and close: **This PC**, **Performance**, **Windows**, **Advanced** and **Recovery**. RemedyOS remembers
+which of them you left open. On a narrow window the menu shows symbols only.
 
-- **Dashboard:** live readings, and one line each for health, tweaks and backup. "Not available" means that Windows does not provide
-  the value. The processor temperature is always missing, because reading it needs a kernel driver, and RemedyOS installs none.
-- **System Health:** protection, updates, drives, devices and crashes, one fact at a time. There is no score, because adding up unlike
-  things would say nothing.
-- **Recommendations:** what suits the hardware that was found, and why. Hide what you do not want to see again.
+### Home
+
+What is in this PC, what is pending, the last changes with an Undo button, and live readings. "Not available" means that Windows does not
+provide the value. The processor temperature is always missing, because reading it needs a kernel driver, and RemedyOS installs none.
+
+### App Center
+
+Finds, installs, updates and removes apps with **Windows Package Manager**, the package manager that Microsoft delivers with Windows as "App
+Installer". RemedyOS only tells it which package you chose. It never downloads an installer itself, passes no options to it, and never skips
+the check of its hash.
+
+| Tab | What it is for |
+| --- | --- |
+| Browse | 289 apps in 19 categories that RemedyOS picked, each with its publisher and what it is for. Search, sort out by processor or source, and tick as many as you like. The list works without the internet. Below it you can search everything that Windows Package Manager knows |
+| Installed | What is on this PC, also from elsewhere. "Not known" means that Windows Package Manager has no package for it. Update and remove such a program in Windows Settings |
+| Updates | Newer versions, side by side with yours |
+| Collections | Five small starter sets and your own. Save what is ticked as a collection, export it, or import one from another PC. An import only fills the list |
+| Browsers & Extensions | Extensions that are widely used, with links to the stores of Firefox, Chrome and Edge. The store installs them, not RemedyOS |
+| Official links | Programs that Windows Package Manager does not have, or not in a way that can be trusted. Opens the page of the maker |
+
+**What happens when you install:**
+
+1. RemedyOS asks the source for the current entry of each app and shows a review: name, version, publisher, source, licence terms,
+   and whether an administrator prompt will come. What does not fit this PC or is already there is left out, with the reason.
+2. After your yes, one app after the other is done. Windows allows only one installer at a time.
+3. The administrator prompt comes from Windows for each installer that needs it. RemedyOS itself stays without those rights.
+4. Afterwards RemedyOS looks whether Windows really lists the app. Each app has its own result. **Try again** repeats only what failed.
+
+"Stop after this one" lets a running installer finish, because half an installation is worse than none. If RemedyOS is closed while something
+runs, it asks first.
+
+**The Microsoft Store** is off until you agree to its terms, because it learns the region of your PC. **Compare versions online** happens when
+you press Check now, or each time you open the page if you choose that.
+
+**"Windows Package Manager is not on this PC":** the button opens App Installer in the Microsoft Store. Everything else in RemedyOS works without
+it. On a new Windows account, the first app that another program installs only for you can take two minutes to show up here.
+
+### System Health, Recommendations
+
+Protection, updates, drives, devices and crashes, one fact at a time. There is no score, because adding up unlike things would say nothing.
+Recommendations come from the hardware that was found, say why, and can be hidden.
+
+### Displays & Graphics
+
+Every screen with its resolution, refresh rate, scale, HDR and connection, every graphics chip with its driver and the page of its maker, the
+graphics settings of Windows, shader caches, and a guide to undervolting. A screen that runs below its refresh rate is the most
+common thing to find here. RemedyOS never installs drivers and never changes clocks, voltages, fans or temperature limits.
+
+### Sound
+
+Volume and mute of each device change right away, like in the taskbar. The page also shows which devices Windows uses, their formats and how
+often sound is handed over. Enhancements and formats stay in Windows, and the buttons open the right page there.
+
+### Devices
+
+Processor cores and their kinds, cards, USB and Bluetooth. **Measure for 3 seconds** shows how much time interrupts take on each thread. Much of it
+can make sound crackle and games stutter. RemedyOS moves no interrupts and writes no MSI values: drivers choose those themselves, and
+wrong ones can stop Windows from starting.
+
+### Firmware & Security
+
+Mainboard, BIOS version with a link to its maker, Secure Boot, TPM, Memory Integrity, Smart App Control and the state of Windows Update. The page only
+reads. It explains what each of them does for you, and how to enter the setup of the PC.
 
 ### Smart Optimize
 
@@ -86,19 +145,23 @@ an extra tick. All tweaks are in **Tweak Explorer**, and your own profiles in **
 
 ### Gaming Center
 
+RemedyOS never changes a game's files, memory or anti-cheat. The page has four tabs.
+
+- **Library:** games of Steam, Epic Games, Riot, Battle.net, the EA app, Ubisoft Connect, the Xbox app, Minecraft and Roblox. **Play** opens the
+  launcher of the game, as its own shortcut does. A game is missing, or RemedyOS "does not know which program file is the game"? Press
+  Add a game and choose its program.
 - **Start session:** switches on what you chose for this game, waits for it, and puts your own settings back when it
   ends. It can also use another power plan and slow down background programs that you pick. If the PC was switched off meanwhile, the page
   offers to put things back.
-- **Use fast graphics:** the same choice as in Windows Settings > System > Display > Graphics.
-- **Measure frames** in the menu: average, slowest frames and hitches of a running game, from Windows' own events. Needs
-  administrator rights. It does not touch the game. All measurements stay in a list, so you can compare them.
-- **Your real VALORANT FPS:** from the game's own log files. Compare the same game mode only. You see it when VALORANT is on this PC.
-- A game is missing, or RemedyOS "does not know which program file is the game"? Press Add a game and choose its program.
+- **Recordings and Analysis:** choose Measure frames in the menu of a running game. It shows average, slowest frames and hitches, from Windows' own
+  events. Needs administrator rights. Compare two recordings, and RemedyOS says when the conditions were not the same.
+- **Statistics:** all measurements of a game over time, and your real VALORANT FPS from the game's own log files. Compare the same
+  game mode only.
+- **Use the fast graphics card:** the same choice as in Windows Settings > System > Display > Graphics.
 
-### CPU & Memory, GPU & Graphics
+### CPU & Memory
 
-What the hardware and the power plan are really set to, which programs use the most, the page file, shader caches, and
-a guide to undervolting. RemedyOS never changes clocks, voltages, fans or temperature limits.
+What the processor and the power plan are really set to, which programs use the most, and the page file.
 
 ### Power Management
 
@@ -123,10 +186,15 @@ Recovery. Remove classic programs in Windows Settings.
 
 ![A changed service, next to a protected one](images/services.png)
 
+In Startup Manager, the filter **Worth a look** shows what used much memory or processor time. "Maker" marks services of your PC's maker. Those that
+control fans and temperature are protected.
+
 ### Privacy, Windows AI, Personalization
 
 Settings that Microsoft documents. They make nothing faster. Some are policies, so Windows Settings may then say that
-your organization manages an option. That is normal, and goes away when you restore the setting.
+your organization manages an option. That is normal, and goes away when you restore the setting. If a real policy already decides about something,
+or a company looks after the PC, RemedyOS says so and leaves it alone. The widgets of Windows 11 can only be switched off by you, in Windows
+Settings > Personalization > Taskbar, because current versions refuse that change from every program.
 
 ### Bad Tweak Detector
 
@@ -152,6 +220,12 @@ a real game does. How it works: [BENCHMARKS.md](BENCHMARKS.md). The snapshots in
 What Windows itself wrote down when something went wrong: blue screens, crashes, drive errors, slow starts. **Save a report** writes one text file
 for somebody who helps you, without the names of your account and PC. It is sent nowhere. Read it before you give it away.
 
+### Windows Tools
+
+**Check and repair Windows** runs the four steps that Microsoft describes, with the real progress and what Windows answered. Go from top to
+bottom, and stop when a check finds nothing. They help with crashes, failing updates and parts that do not open. They do not make a healthy PC
+faster. Below that, 30 tools of Windows can be searched and opened, from Device Manager to Reliability Monitor.
+
 ### Backup & Recovery, Change History
 
 Everything that takes you back: saved originals, snapshots, recovery files and restore points. How to use each of them is in
@@ -165,8 +239,23 @@ Hidden until you switch on advanced mode in Settings. Security, update and anti-
 
 ### Settings
 
-Theme, accent color, less movement, refresh time, start page, advanced mode, log and the update check. The check is off until you switch
+Theme, accent color, less movement, refresh time, start page, advanced mode, log and the update check. The check at the start is off until you switch
 it on. It asks GitHub for the newest version number, and downloads nothing.
+
+## What goes online
+
+RemedyOS works without the internet. These are all the times it uses it:
+
+| When | Who is asked | What they learn |
+| --- | --- | --- |
+| You search, compare, install or update in the App Center | Windows Package Manager asks Microsoft's source, and downloads from the address the maker of the app gave | Your address, like for every download, and what you look for or install. RemedyOS names itself as the program that asks |
+| You switched on the Microsoft Store there | The Microsoft Store | The region of the PC too |
+| You press Check now in Settings, or switched on the check at the start | GitHub | Your address. The answer is only a version number |
+| You test the connection or compare DNS servers | The address and the DNS servers you see on the page | Your address and the test name that was looked up |
+| You repair the store of system files | Windows asks Windows Update for good copies | The same as for updates |
+| You click a link | Your browser opens it | |
+
+There is no account and no tracking. The [privacy part of the security page](../SECURITY.md#what-remedyos-protects) says more.
 
 ## Command line
 
@@ -184,6 +273,10 @@ installer version with `cd "$env:ProgramFiles\RemedyOs"`.
 | `scan` | The Bad Tweak Detector. Only looks |
 | `power --compare Balanced` | What your power plan does differently |
 | `lab take --name Before` | Takes a snapshot of measurements. `lab compare` compares the last two |
+| `apps list browser`, `apps search vlc` | Looks for apps in the list of RemedyOS, or in everything Windows Package Manager knows |
+| `apps install Mozilla.Firefox` | Shows what it is, asks, then installs it. Also `update` (with `--all`) and `remove` |
+| `apps export --file my-apps.json` | Writes a list for another PC. `apps preview --file` shows what a list holds, `apps install --file` installs it |
+| `windows --step CheckImage` | Lets Windows check its files. Also `ScanImage`, `RepairImage` and `RepairFiles` |
 | `report` | Writes a report for somebody who helps you |
 | `list Services` | Lists services. Also `Apps`, `Startup`, `Tasks`, `Drives` and more |
 | `bench --test Cpu` | Runs a benchmark |
@@ -202,6 +295,7 @@ Add `--sandbox` to try a command in memory, and `--json` for output that scripts
 | Windows does not start | [What to do without Windows](RECOVERY.md) |
 | RemedyOS does not start, or Windows warns about it | [When Windows blocks RemedyOS](#when-windows-blocks-remedyos). It needs Windows 10 version 2004 or newer |
 | Windows never asks for administrator rights | User Account Control is off. RemedyOS works, but every program then has full rights. Better switch it on |
+| An app was installed, but the App Center says "Not confirmed" | Its installer may still be open or at work. Look for its window, or choose Check now a little later |
 | Valorant or its anti-cheat complains | RemedyOS does not touch Vanguard. Restore everything, restart, and check again |
 
 ### When Windows blocks RemedyOS
