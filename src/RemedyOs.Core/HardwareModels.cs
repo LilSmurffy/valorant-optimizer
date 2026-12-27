@@ -24,6 +24,11 @@ public sealed record GpuInfo(string Name, Vendor Vendor, string DriverVersion, D
     public bool IsArc => Vendor == Vendor.Intel && Name.Contains("Arc", StringComparison.Ordinal);
 }
 
+/// <param name="Modern">The PC stays connected with the screen off, like a phone (Modern Standby, S0). Windows then ignores several settings of power plans.</param>
+/// <param name="Classic">Real sleep, in which only the memory keeps power (S3, or S1 and S2 on old PCs).</param>
+/// <param name="Hibernation">Switched on, so that the file for it is there.</param>
+public sealed record StandbyInfo(bool Modern, bool Classic, bool Hibernation);
+
 /// <param name="Kind">SSD or Hard disk.</param>
 /// <param name="Bus">NVMe, SATA, USB and so on.</param>
 public sealed record DriveSummary(string Name, string Kind, string Bus, long Bytes, bool HasWindows);
@@ -66,6 +71,8 @@ public sealed record HardwareProfile(
     public GraphicsScheduling? Scheduling { get; init; }
     /// <summary>True on laptops, unless Windows said otherwise. A desktop with a UPS over USB also has one.</summary>
     public bool HasBattery { get => field || IsLaptop; init; }
+    /// <summary>Null when Windows does not say.</summary>
+    public StandbyInfo? Standby { get; init; }
     public IReadOnlyList<DriveSummary> Drives { get; init; } = [];
     public VirtualizationInfo Virtualization { get; init; } = new(null, null, false);
     /// <summary>A graphics chip in the processor and a card of its own, which take turns on many laptops.</summary>
@@ -103,6 +110,8 @@ public sealed record SystemContext(HardwareProfile Hardware, IReadOnlyList<Detec
 {
     /// <summary>False when an administrator window runs as a different account than the one signed in.</summary>
     public bool IsSignedInUser { get; init; } = true;
+    /// <summary>A company or school decides about its settings.</summary>
+    public bool IsManaged { get; init; }
     public bool OnBattery { get; init; }
     /// <summary>Null when Windows does not say.</summary>
     public bool? AntivirusOn { get; init; }

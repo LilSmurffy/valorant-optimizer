@@ -210,6 +210,7 @@ Stops Xbox Game Bar from recording all the time so that you can save what just h
 - **Downside:** "Record what happened" no longer has anything to save.
 - **Evidence:** C, depends on the PC. Microsoft documents the recording feature. Its cost was not measured here.
 - **Risk:** Low · **Profiles:** Gaming, Competitive, Performance, Minimal · tested in the sandbox and simulated
+- **Not offered when** a policy decides it already: `HKLM\SOFTWARE\Policies\Microsoft\Windows\GameDVR\AllowGameDVR`
 - **Source:** [learn.microsoft.com](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-applicationmanagement)
 - **Id:** `no-background-recording`
 
@@ -374,6 +375,7 @@ Turns off AutoPlay for all drives and devices. You open them yourself in File Ex
 - **Downside:** No window opens when you plug in a camera or a USB drive.
 - **Evidence:** A, documented. Microsoft lists this exact value.
 - **Risk:** Low · **Profiles:** none, choose it yourself · tested in the sandbox and simulated
+- **Not offered when** a policy decides it already: `HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer\NoDriveTypeAutoRun`
 - **Source:** [learn.microsoft.com](https://learn.microsoft.com/en-us/windows/apps/develop/settings/settings-common)
 - **Id:** `no-autoplay`
 
@@ -388,6 +390,7 @@ Stops apps from using your advertising ID to follow what you do across apps. Sam
 - **Downside:** Advertisements stay, they are only less personal.
 - **Evidence:** A, documented. Writes the same per-user value as the Settings switch. Microsoft's guide documents that switch.
 - **Risk:** Low · **Profiles:** Balanced, Gaming, Competitive, Performance, Privacy, Minimal · tested in the sandbox and simulated
+- **Not offered when** a policy decides it already: `HKLM\SOFTWARE\Policies\Microsoft\Windows\AdvertisingInfo\DisabledByGroupPolicy`
 - **Source:** [learn.microsoft.com](https://learn.microsoft.com/en-us/windows/privacy/manage-connections-from-windows-operating-system-components-to-microsoft-services)
 - **Id:** `no-advertising-id`
 
@@ -400,6 +403,7 @@ Stops Windows from using your diagnostic data to show personal tips, advertiseme
 - **Downside:** None known.
 - **Evidence:** A, documented. Writes the same value as the switch in Windows Settings. Microsoft documents the switch, not the value.
 - **Risk:** Low · **Profiles:** Privacy · tested in the sandbox and simulated
+- **Not offered when** a policy decides it already: `HKCU\Software\Policies\Microsoft\Windows\CloudContent\DisableTailoredExperiencesWithDiagnosticData`
 - **Source:** [support.microsoft.com](https://support.microsoft.com/en-us/windows/general-privacy-settings-in-windows-7c7f6a09-cebd-5589-c376-7f505e5bf65a)
 - **Id:** `no-tailored-experiences`
 
@@ -424,6 +428,7 @@ Windows no longer uses the apps you start to sort Start and search. The Run dial
 - **Downside:** Start and search no longer put the apps you use most first, and the Run dialog forgets its list.
 - **Evidence:** A, documented. Microsoft's guide lists this exact value.
 - **Risk:** Low · **Profiles:** Privacy · tested in the sandbox and simulated
+- **Not offered when** a policy decides it already: `HKCU\Software\Policies\Microsoft\Windows\EdgeUI\DisableMFUTracking`
 - **Source:** [learn.microsoft.com](https://learn.microsoft.com/en-us/windows/privacy/manage-connections-from-windows-operating-system-components-to-microsoft-services)
 - **Id:** `no-app-launch-tracking`
 
@@ -448,6 +453,7 @@ Your voice is not sent to Microsoft for recognition. Dictation with Windows + H 
 - **Downside:** Dictation with Windows + H and apps that use Microsoft's online speech service stop working.
 - **Evidence:** A, documented. Microsoft's guide lists this exact value.
 - **Risk:** Low · **Profiles:** Privacy · tested in the sandbox and simulated
+- **Not offered when** a policy decides it already: `HKLM\SOFTWARE\Policies\Microsoft\InputPersonalization\AllowInputPersonalization`
 - **Source:** [learn.microsoft.com](https://learn.microsoft.com/en-us/windows/privacy/manage-connections-from-windows-operating-system-components-to-microsoft-services)
 - **Id:** `no-online-speech`
 
@@ -472,6 +478,7 @@ Windows no longer asks for your opinion.
 - **Downside:** None known.
 - **Evidence:** A, documented. Microsoft's guide lists this exact value.
 - **Risk:** Low · **Profiles:** Privacy, Minimal · tested on a real PC, in the sandbox and simulated
+- **Not offered when** a policy decides it already: `HKLM\SOFTWARE\Policies\Microsoft\Windows\DataCollection\DoNotShowFeedbackNotifications`
 - **Source:** [learn.microsoft.com](https://learn.microsoft.com/en-us/windows/privacy/manage-connections-from-windows-operating-system-components-to-microsoft-services)
 - **Id:** `no-feedback-requests`
 
@@ -546,6 +553,7 @@ Removes fun facts, tips and tricks from the lock screen. The picture stays.
 - **Downside:** None known.
 - **Evidence:** A, documented. Writes the same value as the switch in Windows Settings. Microsoft documents the switch, not the value.
 - **Risk:** Low · **Profiles:** Privacy, Minimal · tested in the sandbox and simulated
+- **Not offered when** a policy decides it already: `HKCU\Software\Policies\Microsoft\Windows\CloudContent\DisableWindowsSpotlightFeatures`
 - **Source:** [support.microsoft.com](https://support.microsoft.com/en-us/windows/general-privacy-settings-in-windows-7c7f6a09-cebd-5589-c376-7f505e5bf65a)
 - **Id:** `no-lock-screen-tips`
 
@@ -654,6 +662,7 @@ Nobody can be invited to see or control this PC with the old Windows Remote Assi
 - **Downside:** Help over msra.exe is not possible.
 - **Evidence:** A, documented. Microsoft documents the setting.
 - **Risk:** Low · **Profiles:** Privacy · needs administrator rights · tested in the sandbox and simulated
+- **Not offered when** a policy decides it already: `HKLM\SOFTWARE\Policies\Microsoft\Windows NT\Terminal Services\fAllowToGetHelp`
 - **Source:** [learn.microsoft.com](https://learn.microsoft.com/en-us/windows-hardware/customize/desktop/unattend/microsoft-windows-remoteassistance-exe-fallowtogethelp)
 - **Id:** `no-remote-assistance`
 
@@ -769,6 +778,7 @@ Start, the lists behind taskbar buttons and File Explorer no longer show which f
 - **Downside:** You have to open recent files from their folder or program. Windows also forgets the lists it has.
 - **Evidence:** A, documented. Microsoft's guide lists this exact value.
 - **Risk:** Low · **Profiles:** Privacy · tested in the sandbox and simulated
+- **Not offered when** a policy decides it already: `HKCU\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer\NoRecentDocsHistory`
 - **Source:** [learn.microsoft.com](https://learn.microsoft.com/en-us/windows/privacy/manage-connections-from-windows-operating-system-components-to-microsoft-services)
 - **Id:** `no-recent-files`
 
@@ -793,6 +803,7 @@ Windows + Tab still opens it.
 - **Downside:** Task View needs the keyboard.
 - **Evidence:** A, documented. Microsoft lists this setting.
 - **Risk:** Low · **Profiles:** Minimal · tested in the sandbox and simulated
+- **Not offered when** a policy decides it already: `HKLM\SOFTWARE\Policies\Microsoft\Windows\Explorer\HideTaskViewButton`
 - **Source:** [learn.microsoft.com](https://learn.microsoft.com/en-us/windows/apps/develop/settings/settings-windows-11)
 - **Id:** `no-task-view-button`
 

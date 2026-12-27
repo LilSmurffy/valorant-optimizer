@@ -46,6 +46,16 @@ public static class ProtectedSettings
         ["AntiCheatExpert Service"] = "Anti-Cheat Expert", ["AntiCheatExpert Protection"] = "Anti-Cheat Expert", ["PnkBstrA"] = "PunkBuster", ["PnkBstrB"] = "PunkBuster",
     };
 
+    private const string Heat = "the cooling and power limits of this PC's maker";
+
+    // Services that steer fans and heat. Without them a laptop can run hot or slow
+    private static readonly HashSet<string> CoolingServices = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "esifsvc", "ipfsvc", "dptftcs",   // Intel Dynamic Tuning and its successor
+        "LITSSVC",                         // Lenovo Intelligent Thermal Solution
+        "AsusFanControlService", "ASUSOptimization", "AWCCService", "PSSvc",   // ASUS, Alienware, Acer Predator
+    };
+
     // Single values in keys that also hold harmless settings
     private static readonly Dictionary<string, string> Values = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -80,7 +90,7 @@ public static class ProtectedSettings
     public static string? FindService(string name)
     {
         var plain = name.Split('_') is [var first, { Length: >= 4 } tail] && tail.All(char.IsAsciiHexDigit) ? first : name;
-        return Services.GetValueOrDefault(plain) ?? Services.GetValueOrDefault(name) ?? (CoreServices.Contains(plain) || CoreServices.Contains(name) ? "a core part of Windows" : null);
+        return Services.GetValueOrDefault(plain) ?? Services.GetValueOrDefault(name) ?? (CoolingServices.Contains(plain) ? Heat : null) ?? (CoreServices.Contains(plain) || CoreServices.Contains(name) ? "a core part of Windows" : null);
     }
 
     /// <summary>Why a startup entry may not be switched on or off, or null when it may.</summary>

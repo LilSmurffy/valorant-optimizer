@@ -53,12 +53,12 @@ public sealed class ListModels(AppState state)
                     return new ItemRow(s.Target, s.Name, string.Join("  ·  ", new[] { s.File.Publisher, s.Source, use }.OfType<string>()), s.IsEnabled ? Switch.On : Switch.Off,
                         ListParts.Lines(s.Command, ListParts.Where(s.File), ListParts.By(s.File), $"Kept in: {s.Source}", ListParts.Before(changed, id)))
                     {
-                        Item = id, IsChanged = changed.ContainsKey(id), IsOn = s.IsEnabled, CanChange = s.Protected is null, IsHint = s.File.IsMissing,
-                        Note = ListParts.Note(s.Protected, s.File.IsMissing ? $"Its program is no longer on this PC{(s.IsEnabled ? ", so Windows looks for it in vain at every sign-in" : "")}." : null),
+                        Source = s, Item = id, IsChanged = changed.ContainsKey(id), IsOn = s.IsEnabled, CanChange = s.Protected is null, IsHint = s.File.IsMissing,
+                        Note = ListParts.Note(s.Protected, s.File.IsMissing ? $"Its program is no longer on this PC{(s.IsEnabled ? ", so Windows looks for it in vain at every sign-in" : "")}." : s.WorthALook is { } look ? $"{look}. Do you need it right after signing in?" : null),
                     };
                 })];
             },
-            [ListParts.All, ListParts.On, new("Program is missing", r => r.IsHint), ListParts.Changed],
+            [ListParts.All, ListParts.On, new("Worth a look", r => r.Source is StartupEntry { WorthALook: not null }), new("Program is missing", r => r.IsHint), ListParts.Changed],
             [
                 ListParts.Set(state, "ListOff", "Switch off", "\uE711", Switch.Off, r => $"Stop {ListParts.Count(r, "program", "programs")} from starting by itself?"),
                 ListParts.Set(state, "ListOn", "Switch on", "\uE73E", Switch.On, r => $"Let {ListParts.Count(r, "program", "programs")} start when you sign in?"),
@@ -134,7 +134,7 @@ public sealed class ListModels(AppState state)
                             s.Needs.Count > 0 ? $"Needs: {string.Join(", ", s.Needs)}" : null, s.NeededBy.Count > 0 ? $"Needed by: {string.Join(", ", s.NeededBy)}" : "No other service needs it.", ListParts.Before(changed, new(ItemKind.Service, s.Name))))
                     {
                         Source = s, Item = new(ItemKind.Service, s.Name), CanChange = s.Protected is null, IsFromWindows = s.IsPartOfWindows, IsOn = s.IsRunning, IsChanged = changed.ContainsKey(new(ItemKind.Service, s.Name)),
-                        Note = ListParts.Note(s.Protected, s.Guidance ?? (s.NeededBy.Count > 0 ? $"{s.NeededBy.Count} other{(s.NeededBy.Count == 1 ? " needs" : "s need")} it" : null)),
+                        Note = ListParts.Note(s.Protected, s.Guidance ?? (s.IsMaker ? why : s.NeededBy.Count > 0 ? $"{s.NeededBy.Count} other{(s.NeededBy.Count == 1 ? " needs" : "s need")} it" : null)),
                     };
                 })];
             },

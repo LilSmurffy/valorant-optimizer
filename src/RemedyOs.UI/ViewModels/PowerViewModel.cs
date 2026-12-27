@@ -89,6 +89,7 @@ public sealed partial class PowerViewModel : ObservableObject
         var isManaged = managed?.ManagedPlan == plan.Id;
         PlanNote = isManaged ? $"The tweaks of RemedyOS keep their values in this copy. Your own plan is \"{Plans.NameOf(managed!.SourcePlan)}\". Restoring the tweaks brings it back."
             : Plans.IsOurs(plan.Id) ? "RemedyOS made this copy, so you can try things here without touching your own plan." : "Tip: make a copy first, and try things there. Every change can be put back either way.";
+        if (PowerWorkspace.StandbyNote(_state.Context?.Hardware) is { } standby) PlanNote += $" {standby}";
         (CanUse, CanRename, CanRemove) = (!plan.IsActive, Plans.IsOurs(plan.Id) && !isManaged, PowerWorkspace.CanRemove(Plans, plan.Id, managed?.ManagedPlan));
         IsLoading = false;
         Filter();

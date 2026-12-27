@@ -18,9 +18,14 @@ public sealed record ServiceEntry(string Name, string DisplayName, string Descri
     /// <summary>The file with the service itself, not the host program that many services share.</summary>
     public ProgramFile File { get; init; } = ProgramFile.Unknown;
 
+    /// <summary>From the control program of a PC maker, going by its names and its file.</summary>
+    public bool IsMaker => !IsPartOfWindows && ServiceHandler.IsMakerControl($"{Name}|{DisplayName}|{File.Path}");
+
     /// <summary>What disabling it can break, worked out from what is known here. Not a judgement about speed.</summary>
     public (ServiceRisk Risk, string Why) Risk =>
         Protected is not null ? (ServiceRisk.Protected, $"It belongs to {Protected}, so RemedyOS does not change it.")
+        : IsMaker ? (ServiceRisk.High, "It belongs to the control program of a PC maker, which can hold the fan curve and the temperature limits.")
+        : ServiceHandler.Daily.Contains(Name) ? (ServiceRisk.High, "Bluetooth or printing stops working without it.")
         : NeededBy.Count > 0 ? (ServiceRisk.High, $"{(NeededBy.Count == 1 ? "Another service cannot" : $"{NeededBy.Count} other services cannot")} start without it.")
         : IsPartOfWindows ? (ServiceRisk.Medium, "It is part of Windows. A feature that uses it stops working until you put it back.")
         : (ServiceRisk.Low, "Only the program it came with uses it. That program can lose updates or things it does in the background.");
@@ -82,6 +87,13 @@ public sealed partial class ServiceHandler : IItemHandler
         ["W32Time"] = "Keeps the clock right. A wrong clock breaks sign-ins and secure websites.",
         ["Themes"] = "Needed for themes and some visual styles.",
     };
+
+    /// <summary>Things people use every day and miss at once, but may switch off for good reasons, such as a PC without a printer.</summary>
+    internal static readonly IReadOnlySet<string> Daily = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "bthserv", "BTAGService", "BthAvctpSvc", "DeviceAssociationService", "Spooler", "PrintNotify" };
+
+    /// <summary>Programs with which PC makers steer fans, performance modes and keyboard lights.</summary>
+    internal static bool IsMakerControl(string text) => MakerControl().IsMatch(text);
+    [GeneratedRegex(@"\\ControlCenter\\|Control ?Center|Armou?ry ?Crate|MSI[ _]?Center|MSI_Central|Dragon ?Center|Mystic ?Light|Lenovo ?Vantage|ImController|Legion|Alienware|Command Center|\bOMEN\b|HPOmen|Predator|Nitro ?Sense|GIGABYTE|AORUS|\bGCC|Fan ?Control", RegexOptions.IgnoreCase)] private static partial Regex MakerControl();
 
     public SettingScope ScopeOf(string target) => SettingScope.Machine;
 

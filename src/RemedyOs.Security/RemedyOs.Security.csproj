@@ -2,5 +2,6 @@
   <ItemGroup>
     <ProjectReference Include="..\RemedyOs.Core\RemedyOs.Core.csproj" />
     <PackageReference Include="System.Management" />
+    <InternalsVisibleTo Include="RemedyOs.Tests" />
   </ItemGroup>
 </Project>

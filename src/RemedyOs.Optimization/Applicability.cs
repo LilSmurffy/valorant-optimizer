@@ -33,6 +33,8 @@ public static class Applicability
         if (tweak.PerGame && !context.Games.Any(g => g.Executable is not null)) return No("no supported game was found");
         if (tweak.Scope == SettingScope.User && !context.IsSignedInUser) return No("run RemedyOS from the Windows account you use");
 
+        if (tweak.IsPolicy && context.IsManaged) return No("a company or school manages this PC and sets such policies itself");
+
         var kind = pc.IsLaptop ? "laptop" : "desktop";
         return tweak.RecommendedFor.Contains("any") || tweak.RecommendedFor.Contains(kind)
             ? new(Fit.Recommended, "")

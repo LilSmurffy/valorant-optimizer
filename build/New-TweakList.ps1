@@ -27,6 +27,7 @@ foreach ($name in $tweaks.category | Select-Object -Unique) {
         if ($t.PSObject.Properties['requires']) {
             $text += "- **Only for:** $(($t.requires | ForEach-Object { if (-not $needs[$_]) { throw "Explain the requirement $_ in this script." }; $needs[$_] }) -join ', ')"
         }
+        if ($t.PSObject.Properties['policies']) { $rules = @($t.policies | ForEach-Object { '`' + $_.path + '\' + $_.name + '`' }) -join ', '; $text += "- **Not offered when** a policy decides it already: $rules" }
         $i = 0; $links = foreach ($link in $t.references) { $i++; "[$(([uri]$link).Host -replace '^www\.')$(if ($t.references.Count -gt 1) { " ($i)" })]($link)" }
         $text += "- **Source:** $($links -join ', ')", "- **Id:** ``$($t.id)``"
     }

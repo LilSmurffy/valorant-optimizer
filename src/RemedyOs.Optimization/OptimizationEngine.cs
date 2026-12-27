@@ -58,6 +58,8 @@ public sealed class OptimizationEngine(
     private TweakStatus Inspect(TweakInstance tweak, StateDocument state, Guid plan)
     {
         if (tweak.Fit.Fit == Fit.NotApplicable) return new(tweak, TweakCondition.NotApplicable, tweak.Fit.Reason, []);
+        // What RemedyOs has set stays in view, so that it can go back
+        if (state.FindApplied(tweak.Id) is null && tweak.Definition.Policies.Any(p => p.Decides(registry.Read(p.Address)))) return new(tweak, TweakCondition.NotApplicable, "a policy on this PC already decides this for everybody, so your own setting would do nothing", []);
         var settings = ReadSettings(tweak, plan, state);
         if (settings.Count == 0) return new(tweak, TweakCondition.NotApplicable, "this Windows version does not have the setting", []);
         var ok = settings.All(s => s.Ok);

@@ -189,9 +189,10 @@ public sealed class RemedyOsSystem
         var games = Task.Run(() => GameDetector.Detect(LauncherFolders.Real(), added, programs));
         var signedIn = Task.Run(Elevation.IsSignedInUser);
         var antivirus = Task.Run(AntivirusStatus.IsOn);
+        var managed = Task.Run(ManagedPc.IsManaged);
         return new SystemContext(await hardware, await games)
         {
-            IsSignedInUser = await signedIn, AntivirusOn = await antivirus, UserAccountControlOn = Elevation.IsPromptOn, OnBattery = SystemMonitor.ReadBattery() is { PluggedIn: false },
+            IsSignedInUser = await signedIn, IsManaged = await managed, AntivirusOn = await antivirus, UserAccountControlOn = Elevation.IsPromptOn, OnBattery = SystemMonitor.ReadBattery() is { PluggedIn: false },
         };
     }
 }

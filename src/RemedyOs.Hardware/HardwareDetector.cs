@@ -28,7 +28,7 @@ public static class HardwareDetector
         return new HardwareProfile(model.Length == 0 ? "Unknown PC" : model, laptop, cpu.Result.Cpu, gpus.Result, memory.Result, ReadDisplays(), ReadOs()) 
         {
             Drives = drives.Result, Virtualization = new(system.Result?["HypervisorPresent"] is true ? true : cpu.Result.Virtualization, integrity.Result, IsVirtualMachine(model)),
-            Scheduling = GraphicsKernel.ReadScheduling(), HasBattery = SystemMonitor.ReadBattery() is not null };
+            Scheduling = GraphicsKernel.ReadScheduling(), HasBattery = SystemMonitor.ReadBattery() is not null, Standby = ReadStandby() };
     }
 
     /// <summary>The names the common virtual machines give themselves.</summary>
@@ -137,4 +137,17 @@ public static class HardwareDetector
     }
 
     private static long Number(object? value) => value is null ? 0 : Convert.ToInt64(value, CultureInfo.InvariantCulture);
+
+    // ---------- Sleep ----------
+
+    [DllImport("powrprof.dll")] [return: MarshalAs(UnmanagedType.U1)] private static extern bool GetPwrCapabilities([Out] byte[] capabilities);
+
+    private static StandbyInfo? ReadStandby() { var bytes = new byte[128]; return GetPwrCapabilities(bytes) ? ParseStandby(bytes) : null; }
+
+    /// <summary>SYSTEM_POWER_CAPABILITIES: one byte for each answer.</summary>
+    internal static StandbyInfo ParseStandby(ReadOnlySpan<byte> bytes)
+    {
+        const int s1 = 3, s2 = 4, s3 = 5, hibernationFile = 8, alwaysOnAlwaysConnected = 20;
+        return new(bytes[alwaysOnAlwaysConnected] != 0, bytes[s1] != 0 || bytes[s2] != 0 || bytes[s3] != 0, bytes[hibernationFile] != 0);
+    }
 }

@@ -308,6 +308,9 @@
       "evidence": "Unmeasured",
       "evidenceNote": "Microsoft documents the recording feature. Its cost was not measured here.",
       "requiresAdministrator": false,
+      "policies": [
+        { "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\GameDVR", "name": "AllowGameDVR", "when": 0 }
+      ],
       "registry": [
         { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\GameDVR", "name": "HistoricalCaptureEnabled", "kind": "DWord", "value": "0", "missingIsOk": true }
       ]
@@ -558,6 +561,9 @@
       "evidence": "Documented",
       "evidenceNote": "Microsoft lists this exact value.",
       "requiresAdministrator": false,
+      "policies": [
+        { "path": "HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\Explorer", "name": "NoDriveTypeAutoRun", "when": 255 }
+      ],
       "registry": [
         { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\AutoplayHandlers", "name": "DisableAutoplay", "kind": "DWord", "value": "1" }
       ]
@@ -577,6 +583,9 @@
       "evidence": "Documented",
       "evidenceNote": "Writes the same per-user value as the Settings switch. Microsoft's guide documents that switch.",
       "requiresAdministrator": false,
+      "policies": [
+        { "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\AdvertisingInfo", "name": "DisabledByGroupPolicy", "when": 1 }
+      ],
       "registry": [
         { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\AdvertisingInfo", "name": "Enabled", "kind": "DWord", "value": "0" }
       ]
@@ -595,6 +604,9 @@
       "evidence": "Documented",
       "evidenceNote": "Writes the same value as the switch in Windows Settings. Microsoft documents the switch, not the value.",
       "requiresAdministrator": false,
+      "policies": [
+        { "path": "HKCU\\Software\\Policies\\Microsoft\\Windows\\CloudContent", "name": "DisableTailoredExperiencesWithDiagnosticData", "when": 1 }
+      ],
       "registry": [
         { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Privacy", "name": "TailoredExperiencesWithDiagnosticDataEnabled", "kind": "DWord", "value": "0" }
       ]
@@ -640,6 +652,9 @@
       "evidence": "Documented",
       "evidenceNote": "Microsoft's guide lists this exact value.",
       "requiresAdministrator": false,
+      "policies": [
+        { "path": "HKCU\\Software\\Policies\\Microsoft\\Windows\\EdgeUI", "name": "DisableMFUTracking", "when": 1 }
+      ],
       "registry": [
         { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "Start_TrackProgs", "kind": "DWord", "value": "0" }
       ]
@@ -676,6 +691,9 @@
       "evidence": "Documented",
       "evidenceNote": "Microsoft's guide lists this exact value.",
       "requiresAdministrator": false,
+      "policies": [
+        { "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\InputPersonalization", "name": "AllowInputPersonalization", "when": 0 }
+      ],
       "registry": [
         { "path": "HKCU\\Software\\Microsoft\\Speech_OneCore\\Settings\\OnlineSpeechPrivacy", "name": "HasAccepted", "kind": "DWord", "value": "0" }
       ]
@@ -714,6 +732,9 @@
       "evidenceNote": "Microsoft's guide lists this exact value.",
       "tested": "RealPc",
       "requiresAdministrator": false,
+      "policies": [
+        { "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\DataCollection", "name": "DoNotShowFeedbackNotifications", "when": 1 }
+      ],
       "registry": [
         { "path": "HKCU\\Software\\Microsoft\\Siuf\\Rules", "name": "NumberOfSIUFInPeriod", "kind": "DWord", "value": "0" },
         { "path": "HKCU\\Software\\Microsoft\\Siuf\\Rules", "name": "PeriodInNanoSeconds", "kind": "DWord", "value": "0" }
@@ -827,6 +848,9 @@
       "evidence": "Documented",
       "evidenceNote": "Writes the same value as the switch in Windows Settings. Microsoft documents the switch, not the value.",
       "requiresAdministrator": false,
+      "policies": [
+        { "path": "HKCU\\Software\\Policies\\Microsoft\\Windows\\CloudContent", "name": "DisableWindowsSpotlightFeatures", "when": 1 }
+      ],
       "registry": [
         { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", "name": "RotatingLockScreenOverlayEnabled", "kind": "DWord", "value": "0" },
         { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", "name": "SubscribedContent-338387Enabled", "kind": "DWord", "value": "0" }
@@ -994,6 +1018,9 @@
       "evidence": "Documented",
       "evidenceNote": "Microsoft documents the setting.",
       "requiresAdministrator": true,
+      "policies": [
+        { "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\Terminal Services", "name": "fAllowToGetHelp" }
+      ],
       "registry": [
         { "path": "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Remote Assistance", "name": "fAllowToGetHelp", "kind": "DWord", "value": "0" }
       ]
@@ -1170,6 +1197,9 @@
       "evidence": "Documented",
       "evidenceNote": "Microsoft's guide lists this exact value.",
       "requiresAdministrator": false,
+      "policies": [
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Policies\\Explorer", "name": "NoRecentDocsHistory", "when": 1 }
+      ],
       "registry": [
         { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "Start_TrackDocs", "kind": "DWord", "value": "0" }
       ]
@@ -1207,6 +1237,9 @@
       "evidence": "Documented",
       "evidenceNote": "Microsoft lists this setting.",
       "requiresAdministrator": false,
+      "policies": [
+        { "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\Explorer", "name": "HideTaskViewButton", "when": 1 }
+      ],
       "registry": [
         { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "ShowTaskViewButton", "kind": "DWord", "value": "0" }
       ]

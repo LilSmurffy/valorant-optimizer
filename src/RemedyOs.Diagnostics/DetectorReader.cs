@@ -22,7 +22,7 @@ public static class DetectorReader
         var startup = Task.Run(() => Try(system.Manage.Startup.List), cancel);
         var devices = Task.Run(() => Try(ReadDisabledDevices), cancel);
         var tuning = Task.Run(() => NetworkDiagnostics.Tcp().AutoTuning, cancel);
-        var managed = Task.Run(IsManaged, cancel);
+        var managed = Task.Run(Security.ManagedPc.IsManaged, cancel);
         await Task.WhenAll(services, tasks, startup, devices, tuning, managed);
         return new()
         {
@@ -70,28 +70,4 @@ public static class DetectorReader
         using var key = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces");
         return [.. key?.GetSubKeyNames() ?? []];
     }
-
-    /// <summary>
-    /// Joined to the domain of a company, or looked after by its device management. Windows has entries of its own at the
-    /// same place on every private PC ("Local Authority", "Cloud Authority" and so on), which mean nothing.
-    /// </summary>
-    private static bool IsManaged()
-    {
-        const int enrolled = 1;
-        try
-        {
-            using var search = new ManagementObjectSearcher("SELECT PartOfDomain FROM Win32_ComputerSystem");
-            foreach (var s in search.Get()) using (s) if (s["PartOfDomain"] is true) return true;
-        }
-        catch (Exception e) when (e is ManagementException or COMException) { /* then the second way has to do */ }
-        using var all = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Enrollments");
-        foreach (var id in all?.GetSubKeyNames() ?? [])
-        {
-            using var key = all!.OpenSubKey(id);
-            if (key?.GetValue("EnrollmentState") is enrolled && IsManager(key.GetValue("ProviderID") as string)) return true;
-        }
-        return false;
-    }
-
-    internal static bool IsManager(string? provider) => !string.IsNullOrWhiteSpace(provider) && !provider.EndsWith(" Authority", StringComparison.OrdinalIgnoreCase) && !provider.Equals("WMI_Bridge_Server", StringComparison.OrdinalIgnoreCase);
 }

@@ -108,12 +108,20 @@ public static class PowerWorkspace
         return new(bytes);
     }
 
+    private static readonly Guid HybridSleep = new("94ac6d29-73ce-41a6-809f-6363ba21b47e"), ClassicSleep = new("abfc2519-3608-4c2a-94ea-171b0ed546ab");
+    /// <summary>What to know about plans on a PC with Modern Standby, or null.</summary>
+    public static string? StandbyNote(HardwareProfile? pc) => pc?.Standby is { Modern: true } ? "This PC uses Modern Standby. Windows then shows only the Balanced plan itself, and the power mode in Windows Settings decides more than a plan does." : null;
+
     private static string? FindNoEffect(PowerSettingId id, int coreKind, HardwareProfile pc)
     {
         if (coreKind > 0 && pc.Cpu.EfficiencyCores == 0) return "This processor has one kind of core, so this does nothing.";
         if (id.Setting == new Guid("93b8b6dc-0698-4d1c-9ee4-0644e900c85d") || id.Setting == new Guid("bae08b81-2d5e-4688-ad6a-13243356654b")) return pc.Cpu.EfficiencyCores == 0 ? "This processor has one kind of core, so this does nothing." : null;
         if (id.Setting == new Guid("6738e2c4-e8a5-4a42-b16a-e040e769756e") && pc.Drives.Count > 0 && pc.Drives.All(d => d.Kind == "SSD")) return "This PC has only SSDs, so this does nothing.";
         if (id.Setting == new Guid("5ca83367-6e45-459f-a27b-476b1d01c936") && !pc.IsLaptop) return "This PC has no lid.";
+        if (pc.Standby is not { } standby) return null;
+        if (id.Setting == HybridSleep || id.Setting == ClassicSleep) return standby.Modern ? "This PC uses Modern Standby, which takes the place of this." : !standby.Classic ? "This PC cannot sleep in the classic way at the moment." : null;
+        if (id.Setting == new Guid("29f6c1db-86da-48c5-9fdb-f2b67b1f44da") && !standby.Modern && !standby.Classic) return "Windows says that this PC cannot sleep at the moment. \"powercfg /a\" in a terminal shows why.";
+        if (id.Setting == new Guid("9d7815a6-7ee4-497e-8888-515a05f02364") && !standby.Hibernation) return "Hibernation is switched off on this PC, so this does nothing.";
         return null;
     }
 

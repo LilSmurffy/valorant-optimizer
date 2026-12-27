@@ -133,7 +133,7 @@ public sealed class DetectorTests
 
     [Theory]
     [InlineData("MS DM Server", true)] [InlineData("AirWatch", true)] [InlineData("Local Authority", false)] [InlineData("Cloud Authority", false)] [InlineData("Deploy Authority", false)] [InlineData("WMI_Bridge_Server", false)] [InlineData("", false)] [InlineData(null, false)]
-    public void Entries_of_Windows_itself_are_no_company(string? provider, bool expected) => Assert.Equal(expected, DetectorReader.IsManager(provider));
+    public void Entries_of_Windows_itself_are_no_company(string? provider, bool expected) => Assert.Equal(expected, Security.ManagedPc.IsManager(provider));
 
     [Fact]
     public void Boot_options_go_away_but_not_on_a_virtual_machine()

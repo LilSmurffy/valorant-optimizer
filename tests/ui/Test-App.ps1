@@ -325,8 +325,11 @@ try {
     }
     }
     if ($Part -eq 'Startup') {
+    $noTasks = (Get-CimInstance Win32_Service -Filter "Name='Schedule'").StartMode -eq 'Disabled'
     Step 'Startup apps: anti-cheat and Windows Security cannot be switched' {
-        Open-Page 'Startup'; Wait-List; foreach ($tab in 'SignInTasks', 'OwnServices', 'Startup') { Open-Tab $tab; Assert (@(Get-Rows).Count -gt 0 -or $tab -eq 'OwnServices') "$tab is empty."; Shot "Startup-$tab" }
+        Open-Page 'Startup'; Wait-List
+        if ($noTasks) { Select-Element (Find-Id 'TabSignInTasks'); Wait-Text '*Task Scheduler of Windows is disabled*'; '        Task Scheduler is disabled on this PC, so the lists of tasks were not tested.' }
+        foreach ($tab in @(if (-not $noTasks) { 'SignInTasks' }) + 'OwnServices', 'Startup') { Open-Tab $tab; Assert (@(Get-Rows).Count -gt 0 -or $tab -eq 'OwnServices') "$tab is empty."; Shot "Startup-$tab" }
         foreach ($name in 'Riot Vanguard', 'SecurityHealth') {
             Search-List $name; Start-Sleep -Milliseconds 300; if (-not @(Get-Rows)) { continue }   # not on every PC
             Select-Row '*'; foreach ($b in 'ListOff', 'ListOn') { Assert (-not (Test-Button $b)) "$b is possible for $name." }
@@ -343,7 +346,7 @@ try {
         }
     }
     Step 'Startup apps and tasks: switch one off and restore it' {
-        foreach ($tab in 'Startup', 'Tasks') {
+        foreach ($tab in @('Startup') + @(if (-not $noTasks) { 'Tasks' })) {
             Open-Page $tab; Wait-List; Search-List ''
             $row = @(Get-Rows | Where-Object { $_.Current.Name -match ', (On|Enabled)$' })[0]
             if (-not $row) { continue }
