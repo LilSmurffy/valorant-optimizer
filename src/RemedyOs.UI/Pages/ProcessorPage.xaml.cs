@@ -34,7 +34,7 @@ public sealed partial class ProcessorPage : Page
         var drive = Path.GetPathRoot(Environment.SystemDirectory)![0];
         var megabytes = (int)size.Value;
         var free = new DriveInfo(drive.ToString()).AvailableFreeSpace >> 20;
-        if (free < megabytes + 10240L) { Model.State.Notify(NoticeKind.Warning, "Not enough free space", $"Drive {drive}: has {free:N0} MB free. RemedyOs leaves at least 10 GB for Windows."); return; }
+        if (free < megabytes + 10240L) { Model.State.Notify(NoticeKind.Warning, "Not enough free space", $"Drive {drive}: has {free:N0} MB free. RemedyOS leaves at least 10 GB for Windows."); return; }
         await ChangeAsync(PageFileHandler.Fixed(drive, megabytes), "Programs can crash if this is too small for them. I accept that.");
     });
 }

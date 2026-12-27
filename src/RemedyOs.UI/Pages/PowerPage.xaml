@@ -46,7 +46,7 @@
         <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
         <TextBox Text="{x:Bind Model.Search, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Search all power settings" AutomationProperties.Name="Search all power settings" AutomationProperties.AutomationId="PowerSearch" />
         <ComboBox Grid.Column="1" ItemsSource="{x:Bind Model.Others, Mode=OneWay}" SelectedItem="{x:Bind Model.Other, Mode=TwoWay}" MinWidth="180" MaxWidth="260" AutomationProperties.Name="Compare with another plan" AutomationProperties.AutomationId="PowerCompare" />
-        <ToggleButton Grid.Column="2" Content="Hidden settings" IsChecked="{x:Bind Model.ShowAll, Mode=TwoWay}" ToolTipService.ToolTip="Also show the settings that Windows hides and RemedyOs has no explanation for" AutomationProperties.AutomationId="PowerAll" />
+        <ToggleButton Grid.Column="2" Content="Hidden settings" IsChecked="{x:Bind Model.ShowAll, Mode=TwoWay}" ToolTipService.ToolTip="Also show the settings that Windows hides and RemedyOS has no explanation for" AutomationProperties.AutomationId="PowerAll" />
       </Grid>
       <Grid Grid.Row="3" ColumnSpacing="16" Padding="4,4,20,0">
         <Grid.ColumnDefinitions><ColumnDefinition Width="5*" /><ColumnDefinition Width="2*" /><ColumnDefinition Width="2*" /></Grid.ColumnDefinitions>

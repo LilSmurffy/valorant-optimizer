@@ -41,7 +41,7 @@ public sealed partial class ProcessorViewModel : ObservableObject
             new("Cores", cpu.EfficiencyCores > 0 ? $"{cpu.PerformanceCores} fast (P) and {cpu.EfficiencyCores} efficient (E), {cpu.Threads} threads" : $"{cpu.Cores}, {cpu.Threads} threads"),
             new("Base speed", $"{cpu.BaseMhz / 1000.0:0.0} GHz"),
             new("Kind", cpu.IsIntelHybrid ? "Intel with two kinds of cores" : cpu.IsX3D ? "AMD Ryzen with 3D V-Cache" : cpu.Vendor switch { Vendor.Intel => "Intel with one kind of core", Vendor.Amd => "AMD", _ => "Other" }),
-            new("Temperature", "Not available. Windows has no reliable reading, and RemedyOs installs no driver to get one."),
+            new("Temperature", "Not available. Windows has no reliable reading, and RemedyOS installs no driver to get one."),
         ];
         Memory =
         [
@@ -50,7 +50,7 @@ public sealed partial class ProcessorViewModel : ObservableObject
         ];
         Advice = [.. Optimization.Advice.ForProcessor(_state.Context).Select(a => new AdviceItemViewModel(a))];
         var plans = _state.System.Power;
-        PlanText = $"{plans.NameOf(plans.GetActive())}. RemedyOs only ever changes the values for the charger, so battery life stays as it is.";
+        PlanText = $"{plans.NameOf(plans.GetActive())}. RemedyOS only ever changes the values for the charger, so battery life stays as it is.";
         Power = PowerOverview.Read(plans);
         var items = _state.System.Manage.Items;
         var id = new ItemId(ItemKind.PageFile, PageFileHandler.Target);

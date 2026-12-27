@@ -2,7 +2,7 @@
 
 Made from the catalog in the app by `build\New-TweakList.ps1`. Do not edit it by hand.
 
-There are 68. None of them makes a promise. Class **A** means that the maker documents what the setting does, which is no
+There are 71. None of them makes a promise. Class **A** means that the maker documents what the setting does, which is no
 proof of more speed. Class **B** means that a benefit was measured and can be repeated. Class **C** means that it depends
 on the PC, or that nobody has shown one. What was looked at and left out is in [TWEAK-CATALOG.md](TWEAK-CATALOG.md).
 
@@ -657,6 +657,18 @@ Nobody can be invited to see or control this PC with the old Windows Remote Assi
 - **Source:** [learn.microsoft.com](https://learn.microsoft.com/en-us/windows-hardware/customize/desktop/unattend/microsoft-windows-remoteassistance-exe-fallowtogethelp)
 - **Id:** `no-remote-assistance`
 
+### No messages from OneDrive in File Explorer
+
+File Explorer shows no banners of sync providers. Microsoft has used them to offer more OneDrive storage.
+
+- **How:** ShowSyncProviderNotifications = 0 for your account. The same as the box Show sync provider notifications in the folder options.
+- **Expect:** No offers inside of File Explorer.
+- **Downside:** Useful messages of OneDrive or another sync provider do not appear there either. Their own icon still shows them.
+- **Evidence:** A, documented. The switch is in the folder options of Windows. Microsoft does not describe the value it writes.
+- **Risk:** Low · **Profiles:** Privacy · tested in the sandbox and simulated
+- **Source:** [support.microsoft.com](https://support.microsoft.com/en-us/windows/file-explorer-in-windows-ef370130-1cca-9dc5-e0df-2f7416fe1cb1)
+- **Id:** `no-explorer-ads`
+
 ## Windows AI
 
 ### Recall may not save pictures of the screen
@@ -676,7 +688,7 @@ Recall takes pictures of your screen so that you can search them later. With thi
 
 Windows takes the Recall component away. Restoring the original allows it again, and Windows downloads it when you turn it on.
 
-- **How:** The policy AllowRecallEnablement = 0. Windows itself removes the files at the next restart; RemedyOs deletes nothing.
+- **How:** The policy AllowRecallEnablement = 0. Windows itself removes the files at the next restart; RemedyOS deletes nothing.
 - **Expect:** Privacy only. Does not change performance.
 - **Downside:** Recall is gone until you restore this and turn it on again.
 - **Evidence:** A, documented. Microsoft documents this policy for Windows 11 24H2 and newer.
@@ -857,3 +869,27 @@ File Explorer shows "invoice.pdf.exe" instead of "invoice.pdf". Programs that pr
 - **Risk:** Low · **Profiles:** none, choose it yourself · tested in the sandbox and simulated
 - **Source:** [support.microsoft.com](https://support.microsoft.com/en-us/windows/common-file-name-extensions-in-windows-da4a4430-8e76-89c5-59f7-1cdbbc75cb01)
 - **Id:** `show-file-endings`
+
+### Show hidden files
+
+File Explorer also shows files and folders that programs and Windows mark as hidden, such as AppData. Protected system files stay hidden.
+
+- **How:** Hidden = 1 for your account.
+- **Expect:** Settings and saved games of programs are easier to find.
+- **Downside:** More things on the screen that are better left alone. Hidden files can be deleted like any other file.
+- **Evidence:** A, documented. Microsoft documents the switch, not the value it writes.
+- **Risk:** Low · **Profiles:** none, choose it yourself · tested in the sandbox and simulated
+- **Source:** [support.microsoft.com](https://support.microsoft.com/en-us/windows/view-hidden-files-and-folders-in-windows-97fbc472-c603-9d90-91d0-1166d1d9f4b5)
+- **Id:** `show-hidden-files`
+
+### Open File Explorer at This PC
+
+A new File Explorer window starts with your drives instead of Home with its recently used files.
+
+- **How:** LaunchTo = 1 for your account.
+- **Expect:** Drives at once, and nobody next to you sees your recent files.
+- **Downside:** Pinned folders and recent files are one click further away.
+- **Evidence:** A, documented. Microsoft documents the switch, not the value it writes.
+- **Risk:** Low · **Profiles:** none, choose it yourself · tested in the sandbox and simulated
+- **Source:** [support.microsoft.com](https://support.microsoft.com/en-us/windows/file-explorer-in-windows-ef370130-1cca-9dc5-e0df-2f7416fe1cb1)
+- **Id:** `explorer-this-pc`

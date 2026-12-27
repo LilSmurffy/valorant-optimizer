@@ -33,7 +33,7 @@ public static partial class Program
     public static RootCommand Build()
     {
         var ids = new Option<string[]>("--id") { Description = "A tweak id. Repeat it, or separate ids with commas.", AllowMultipleArgumentsPerToken = true };
-        var profile = new Option<string?>("--profile") { Description = "Everything a profile selects on this PC: one of RemedyOs, or one of your own." };
+        var profile = new Option<string?>("--profile") { Description = "Everything a profile selects on this PC: one of RemedyOS, or one of your own." };
         var yes = new Option<bool>("--yes", "-y") { Description = "Do not ask for confirmation." };
         var all = new Option<bool>("--all") { Description = "Restore everything." };
         var folder = new Option<DirectoryInfo?>("--folder") { Description = "Where to write the files. Default: Documents\\RemedyOs." };
@@ -44,11 +44,11 @@ public static partial class Program
         var since = new Option<DateTime?>("--since") { Description = "Only rounds from this date on." };
         var seconds = new Option<int>("--seconds") { Description = "Length of each run.", DefaultValueFactory = _ => 7 };
         seconds.Validators.Add(r => { if (r.GetValueOrDefault<int>() is < 3 or > 60) r.AddError("--seconds must be from 3 to 60."); });
-        var compare = new Option<bool>("--compare") { Description = "Compare your original power plan with the RemedyOs one. Switches plans during the test, then switches back." };
+        var compare = new Option<bool>("--compare") { Description = "Compare your original power plan with the RemedyOS one. Switches plans during the test, then switches back." };
 
         var test = new Option<SyntheticTest?>("--test") { Description = "Run another test instead of the frame-pacing one." };
 
-        var root = new RootCommand($"{ProductInfo.Name} {ProductInfo.Version} by {ProductInfo.Developer}. {ProductInfo.Tagline}") { Sandbox, AsJson };
+        var root = new RootCommand($"{ProductInfo.DisplayName} {ProductInfo.Version} by {ProductInfo.Developer}. {ProductInfo.Tagline}") { Sandbox, AsJson };
         root.Add(Command("info", "Show this PC.", InfoAsync));
         root.Add(Command("status", "Show what Windows is really set to, and advice. Changes nothing.", StatusAsync));
         root.Add(Command("plan", "Dry run: show what would change.", (p, s) => PlanAsync(p, s, p.GetValue(ids), p.GetValue(profile)), ids, profile));
@@ -57,15 +57,15 @@ public static partial class Program
         var pair = new Option<string[]>("--compare") { Description = "Two names, to see what one selects and the other does not.", AllowMultipleArgumentsPerToken = true };
         var powerPlan = new Option<string?>("--plan") { Description = "The plan to show, by name or id. Default: the one in use." };
         var otherPlan = new Option<string?>("--compare") { Description = "Show only what is different from this plan." };
-        var everything = new Option<bool>("--all") { Description = "Also the settings that Windows hides and RemedyOs has no explanation for." };
+        var everything = new Option<bool>("--all") { Description = "Also the settings that Windows hides and RemedyOS has no explanation for." };
         root.Add(Command("power", "Show the power plans and what they say. Changes nothing.", (p, s) => PowerAsync(p, s, p.GetValue(powerPlan), p.GetValue(otherPlan), p.GetValue(everything)), powerPlan, otherPlan, everything));
         root.Add(Command("health", "Look at protection, updates, drives and crashes. Changes nothing.", HealthAsync));
         root.Add(Command("scan", "Look for settings that do harm or nothing, such as leftovers of tweaking tools. Changes nothing.", ScanAsync));
         root.Add(Command("advice", "Show what suits this PC, and why. Changes nothing.", AdviceAsync));
         root.Add(Command("profiles", "Show the profiles and what they select on this PC.", (p, s) => ProfilesAsync(p, s, p.GetValue(pair)), pair));
-        root.Add(Command("drift", "Show what something else changed after RemedyOs did. Changes nothing.", DriftAsync));
-        root.Add(Command("history", "Show what RemedyOs did on this PC.", HistoryAsync));
-        root.Add(Command("export", "Write recovery files that work without RemedyOs.", (p, s) => ExportAsync(p, s, p.GetValue(folder)), folder));
+        root.Add(Command("drift", "Show what something else changed after RemedyOS did. Changes nothing.", DriftAsync));
+        root.Add(Command("history", "Show what RemedyOS did on this PC.", HistoryAsync));
+        root.Add(Command("export", "Write recovery files that work without RemedyOS.", (p, s) => ExportAsync(p, s, p.GetValue(folder)), folder));
         root.Add(Command("import-legacy", "Take over the originals saved by Valorant Optimizer.", (p, s) => ImportAsync(s, p.GetValue(file), p.GetValue(yes)), file, yes));
         root.Add(Command("games", "Show the games that were found.", GamesAsync));
         root.Add(Command("fps", "Show real Valorant FPS from the game's own logs.", (p, _) => FpsAsync(p, p.GetValue(since)), since));
@@ -253,8 +253,8 @@ public static partial class Program
     {
         var found = system.FindDrift(system.Engine.Audit(await DetectAsync(system)));
         if (parsed.GetValue(AsJson)) { PrintJson(found); return Ok; }
-        if (found.Count == 0) Console.WriteLine("  Everything is still as RemedyOs left it.");
-        foreach (var d in found) Console.WriteLine($"  {d.Name}{(d.Setting.Length > 0 ? $", {d.Setting}" : "")}: RemedyOs set {d.Wrote}, now {d.Now}");
+        if (found.Count == 0) Console.WriteLine("  Everything is still as RemedyOS left it.");
+        foreach (var d in found) Console.WriteLine($"  {d.Name}{(d.Setting.Length > 0 ? $", {d.Setting}" : "")}: RemedyOS set {d.Wrote}, now {d.Now}");
         return Ok;
     }
 
@@ -316,7 +316,7 @@ public static partial class Program
         WarnAboutRecords(system);
         var history = new[] { SettingScope.Machine, SettingScope.User }.SelectMany(s => system.Engine.LoadState(s).History).OrderBy(h => h.Time).ToList();
         if (parsed.GetValue(AsJson)) return Task.FromResult(PrintJson(history));
-        if (history.Count == 0 && system.Engine.CheckRecords().All(r => r.Condition == RecordCondition.Fine)) Console.WriteLine("RemedyOs has not changed anything on this PC.");
+        if (history.Count == 0 && system.Engine.CheckRecords().All(r => r.Condition == RecordCondition.Fine)) Console.WriteLine("RemedyOS has not changed anything on this PC.");
         foreach (var h in history) Console.WriteLine($"  {h.Time.ToLocalTime():yyyy-MM-dd HH:mm}  {(h.Success ? "ok" : "FAILED"),-7} {h.Action,-8} {h.Target,-26} {h.Detail}");
         return Task.FromResult(Ok);
     }
@@ -370,7 +370,7 @@ public static partial class Program
         {
             if (system.IsSandbox) throw new InvalidOperationException("The sandbox does not really switch power plans, so there is nothing to compare.");
             if (system.Engine.LoadState(SettingScope.Machine).Power is not { } power || !system.Power.Exists(power.ManagedPlan) || !system.Power.Exists(power.SourcePlan))
-                throw new InvalidOperationException("Apply a power tweak first. This test compares your own plan with the RemedyOs one.");
+                throw new InvalidOperationException("Apply a power tweak first. This test compares your own plan with the RemedyOS one.");
             var results = await new PowerPlanComparison(system.Power).RunAsync(power.SourcePlan, power.ManagedPlan, TimeSpan.FromSeconds(seconds), json ? null : new Progress<string>(Console.WriteLine));
             if (json) return PrintJson(results);
             foreach (var r in results) Console.WriteLine($"  {r.Plan.Name,-24} average {r.AverageFps:0} ({string.Join(" / ", r.Runs.Select(x => $"{x.AverageFps:0}"))}), 1% low {r.OnePercentLow:0}");

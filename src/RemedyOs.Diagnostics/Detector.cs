@@ -113,7 +113,7 @@ public static class Detector
             "A setting for places with secret data. Every shutdown takes longer, and nothing else changes. Leave it if you set it for that reason.", "Shutting down gets faster. What was in the page file stays on the drive until it is overwritten.", Correct: 0),
         new("prefetcher", FindingArea.Memory, Confidence.Likely, Memory + @"\PrefetchParameters", "EnablePrefetcher", d => Number(d) is < 3, "Windows no longer prepares the start of programs", "It remembers what a program reads when it starts. Without that, programs and Windows start slower, also from an SSD.", Correct: 3),
         new("spectre", FindingArea.Protection, Confidence.Certain, Memory, "FeatureSettingsOverride", d => Is(d, 3), "Protection against Spectre and Meltdown is switched off",
-            "Other programs, and in the worst case websites, may then read memory that is not theirs. Tweaking tools set this to gain a few percent.", AfterRestart + " Some workloads get a little slower. RemedyOs has not measured how much.", "https://support.microsoft.com/help/4073119"),
+            "Other programs, and in the worst case websites, may then read memory that is not theirs. Tweaking tools set this to gain a few percent.", AfterRestart + " Some workloads get a little slower. RemedyOS has not measured how much.", "https://support.microsoft.com/help/4073119"),
         new("overlay-planes", FindingArea.Compatibility, Confidence.WorthALook, @"SOFTWARE\Microsoft\Windows\Dwm", "OverlayTestMode", d => Is(d, 5), "Multiplane overlays are switched off",
             "This was advice against flicker with some graphics drivers. It takes away a way of showing pictures that saves power and delay in windowed games. Try without it when your driver is newer than that advice.", AfterRestart + " If the picture flickers afterwards, put it back."),
         new("tdr-level", FindingArea.Compatibility, Confidence.Certain, Drivers, "TdrLevel", d => Is(d, 0), "Windows no longer restarts a graphics driver that hangs",
@@ -193,7 +193,7 @@ public static class Detector
         return off < many ? null : new("mitigations", FindingArea.Protection, Confidence.Certain, "Windows' protection against attacks is switched off for every program", $"MitigationOptions switches {off} protections off",
             "These keep a mistake in a program from being used to take over the PC. Some tools switch all of them off and call it a tweak. Anti-cheat programs can refuse to start.",
             "Open Windows Security > App & browser control > Exploit protection settings, and set every line to \"Use default\".", "Works after a restart. Very old programs can have trouble with single protections.")
-        { NoRepair = "RemedyOs never writes there: it belongs to Windows' protection against attacks.", Source = Docs + "defender-endpoint/customize-exploit-protection" };
+        { NoRepair = "RemedyOS never writes there: it belongs to Windows' protection against attacks.", Source = Docs + "defender-endpoint/customize-exploit-protection" };
     }
 
     // ---------- Boot and processor ----------
@@ -213,14 +213,14 @@ public static class Detector
             yield return new($"limit-{name.ToLowerInvariant()}", FindingArea.Boot, Confidence.Certain, name is "NUMPROC" or "ONECPU" ? "Windows was told how many cores to use" : "Windows was told to use less memory", $"Windows started with {part.TrimStart('/')}",
                 "People set this in msconfig because it sounds like more. Windows already uses everything. The setting can only take cores or memory away.",
                 "Press Windows+R, type msconfig, open Boot > Advanced options, and take away both ticks. Then restart.", "None. Windows uses the whole PC again.")
-            { Source = Docs + "windows-hardware/drivers/devtest/bcdedit--set", NoRepair = "RemedyOs only touches the timer options of the boot loader." };
+            { Source = Docs + "windows-hardware/drivers/devtest/bcdedit--set", NoRepair = "RemedyOS only touches the timer options of the boot loader." };
         }
     }
 
     private static Finding? Clock(ScanFacts f) => !f.DisabledDevices!.Any(d => d.Contains("PNP0103", StringComparison.OrdinalIgnoreCase)) ? null
         : new("hpet-device", FindingArea.Boot, Confidence.Likely, "The high precision event timer is switched off in Device Manager", "Device ACPI\\PNP0103 is switched off",
             "This is said to give more frames. Windows uses the clock of the processor anyway, so there is nothing to win, and programs that need this timer can fail.", "Open Device Manager > System devices > High precision event timer, and choose Enable device.", "None.")
-        { NoRepair = "RemedyOs does not switch devices on or off." };
+        { NoRepair = "RemedyOS does not switch devices on or off." };
 
     private static IEnumerable<Finding?> Priorities(ScanFacts f)
     {
@@ -231,7 +231,7 @@ public static class Detector
             yield return new($"priority-{p.Program.ToLowerInvariant()}", FindingArea.Processor, system || p.Cpu == realtime ? Confidence.Likely : Confidence.WorthALook, $"{p.Program} always runs with {(p.Cpu == high ? "high" : "realtime")} priority",
                 $"PerfOptions of {p.Program}: CpuPriorityClass {p.Cpu}", system ? "This part of Windows already runs at a high level. The value is said to help input, and Microsoft documents it nowhere." : "The program can then push sound, input and even its own helpers aside. Microsoft advises to use high priority with care, and realtime almost never.",
                 $"Open the Registry Editor, go to HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\{p.Program}, and delete the key PerfOptions there.", "Works the next time the program starts.")
-            { NoRepair = "RemedyOs never writes there: values at this place can keep programs from starting.", Source = Docs + "windows/win32/procthread/scheduling-priorities" };
+            { NoRepair = "RemedyOS never writes there: values at this place can keep programs from starting.", Source = Docs + "windows/win32/procthread/scheduling-priorities" };
         }
     }
 
@@ -266,8 +266,8 @@ public static class Detector
         const int many = 9;
         if (f.Power.List() is { Count: >= many } plans)
             yield return new("many-plans", FindingArea.Power, Confidence.WorthALook, $"There are {plans.Count} power plans", string.Join(", ", plans.Select(p => p.Name).Take(12)),
-                "Every tweaking tool brings its own. Only one counts at a time, so the others only make it hard to see which one is right.", "Look at the plans on the Power Management page, and remove those you do not know in the Control Panel > Power Options.", "None. RemedyOs cannot bring back a plan that it did not make.")
-            { NoRepair = "RemedyOs only removes plans that it made.", Page = "Power" };
+                "Every tweaking tool brings its own. Only one counts at a time, so the others only make it hard to see which one is right.", "Look at the plans on the Power Management page, and remove those you do not know in the Control Panel > Power Options.", "None. RemedyOS cannot bring back a plan that it did not make.")
+            { NoRepair = "RemedyOS only removes plans that it made.", Page = "Power" };
     }
 
     // ---------- Memory ----------
@@ -306,7 +306,7 @@ public static class Detector
     private static Finding? Tuning(ScanFacts f) => f.AutoTuning is "normal" ? null
         : new("auto-tuning", FindingArea.Network, Confidence.Likely, "Windows may not tune the speed of downloads", $"Receive window auto-tuning is {f.AutoTuning}",
             "It is said to lower ping. It limits how much can be under way at once, which makes downloads from far away slow. Microsoft's advice is to leave it on \"normal\".", "Open a terminal as administrator and run: netsh interface tcp set global autotuninglevel=normal", "Works at once for new connections.")
-        { Source = Docs + "troubleshoot/windows-server/networking/receive-window-auto-tuning-for-http", NoRepair = "RemedyOs changes no TCP settings, because it could not save their original.", Page = "Network" };
+        { Source = Docs + "troubleshoot/windows-server/networking/receive-window-auto-tuning-for-http", NoRepair = "RemedyOS changes no TCP settings, because it could not save their original.", Page = "Network" };
 
     // ---------- Registry values nobody explains ----------
 
@@ -316,7 +316,7 @@ public static class Detector
             .Select(a => (Address: a, Data: f.Read(a))).Where(x => x.Data is not null).ToList();
         return there.Count == 0 ? null : new("undocumented", FindingArea.Myths, Confidence.WorthALook, "Values are set that Microsoft's documentation does not explain", string.Join(", ", there.Select(x => $"{x.Address.ValueName} = {Show(x.Data!)}")),
             "Nobody outside Microsoft can say for sure what they do in your version of Windows. If you did not set them, a tweaking tool most likely did.", "If the PC is unstable or stutters, take them away first. The tool that set them may have a way back.", "Not known.")
-        { NoRepair = "RemedyOs cannot say what is right here, so it only shows them." };
+        { NoRepair = "RemedyOS cannot say what is right here, so it only shows them." };
     }
 
     // ---------- Services ----------
@@ -337,7 +337,7 @@ public static class Detector
                 isSafety ? $"{part.Key} cannot do its work without {(part.Count() == 1 ? "it" : "them")}. This makes nothing faster, and leaves the PC open. If another product protects this PC, some of this can be on purpose."
                     : isWindows ? "Windows counts on them. Without them something fails, often without a message. This makes nothing faster." : "Games that need this do not start.",
                 isWindows ? "Bring them back with the tool that disabled them. If nothing else helps, Settings > System > Recovery can install this version of Windows again and keep your files." : "Repair the game or its anti-cheat program with its own launcher, if you still play it.", "None.")
-            { NoRepair = $"RemedyOs does not change these services: they belong to {part.Key}.", Source = isWindows ? ServiceGuide : null };
+            { NoRepair = $"RemedyOS does not change these services: they belong to {part.Key}.", Source = isWindows ? ServiceGuide : null };
         }
         foreach (var one in off.Where(s => s.Protected is null))
         {
@@ -427,8 +427,8 @@ public static class Detector
     // ---------- Conflicts ----------
 
     private static Finding? Drift(ScanFacts f) => f.Drift.Count == 0 ? null
-        : new("drift", FindingArea.Conflicts, Confidence.WorthALook, "Something else changes the same settings as RemedyOs", string.Join(", ", f.Drift.Distinct().Take(12)),
-            "These are no longer as RemedyOs left them. Two tools that change the same things undo each other's work, and in the end nobody knows what is set.", "Decide which tool looks after these settings. The Change History page shows each one and can put the original back.", "None.")
+        : new("drift", FindingArea.Conflicts, Confidence.WorthALook, "Something else changes the same settings as RemedyOS", string.Join(", ", f.Drift.Distinct().Take(12)),
+            "These are no longer as RemedyOS left them. Two tools that change the same things undo each other's work, and in the end nobody knows what is set.", "Decide which tool looks after these settings. The Change History page shows each one and can put the original back.", "None.")
         { NoRepair = "Only you can say which one is right.", Page = "History" };
 }
 
@@ -449,7 +449,7 @@ public static class FindingText
         yield return ("Why it matters", f.Why);
         yield return ("Advice", f.Advice);
         yield return ("Side effects", f.SideEffects);
-        yield return f.CanRepair ? ("Way back", "RemedyOs saves the original first. You can put it back on the Backup & Recovery page.") : ("By hand", f.NoRepair ?? "RemedyOs cannot correct this.");
+        yield return f.CanRepair ? ("Way back", "RemedyOS saves the original first. You can put it back on the Backup & Recovery page.") : ("By hand", f.NoRepair ?? "RemedyOS cannot correct this.");
         yield return ("Applies to", f.Versions);
         yield return ("Evidence", f.Source ?? "No page of Microsoft about this value was found.");
     }

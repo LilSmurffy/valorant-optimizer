@@ -140,7 +140,7 @@ public sealed partial class RecoveryViewModel : ObservableObject
     public IReadOnlyList<RecordHealth> Damaged() => [.. _state.System.Engine.CheckRecords().Where(r => r.Condition == RecordCondition.Damaged)];
 
     public Task RepairAsync(bool startOver) => _state.RunAsync("Could not repair the saved originals", async () =>
-        await _state.ReportAsync("Repaired", "RemedyOs can change and restore settings again. No setting of Windows was changed.", await _state.Changes.RepairAsync(startOver), "record"));
+        await _state.ReportAsync("Repaired", "RemedyOS can change and restore settings again. No setting of Windows was changed.", await _state.Changes.RepairAsync(startOver), "record"));
 
     /// <summary>What a recovery file would add, or null after an error, which is then already shown.</summary>
     public async Task<(byte[] Bytes, RecoveryPreview Preview)?> PreviewAsync(string path)

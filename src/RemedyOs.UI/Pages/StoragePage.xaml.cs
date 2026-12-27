@@ -23,7 +23,7 @@ public sealed partial class StoragePage : Page
 
     private void OnEmptyBin(object sender, RoutedEventArgs e) => Ui.Run(async () =>
     {
-        if (!Model.State.IsBusy && await Ui.ReviewAsync(this, "Empty the Recycle Bin?", [new("On all drives", Model.BinText)], "RemedyOs cannot bring these files back.", "Empty", "I have checked that I need nothing in it.")) await Model.EmptyBinAsync();
+        if (!Model.State.IsBusy && await Ui.ReviewAsync(this, "Empty the Recycle Bin?", [new("On all drives", Model.BinText)], "RemedyOS cannot bring these files back.", "Empty", "I have checked that I need nothing in it.")) await Model.EmptyBinAsync();
     });
 
     private void OnOpenBin(object sender, RoutedEventArgs e) => Ui.Run(() => { Ui.Open("shell:RecycleBinFolder"); return Task.CompletedTask; });

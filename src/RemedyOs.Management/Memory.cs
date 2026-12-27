@@ -90,5 +90,5 @@ public sealed partial class PageFileHandler(IRegistry registry) : IItemHandler
         return WriteResult.Done;
     }
 
-    [GeneratedRegex(@"^([A-Za-z?]:)\\pagefile\.sys(?: (\d{1,7}) (\d{1,7}))?$", RegexOptions.IgnoreCase)] private static partial Regex Entry();
+    [GeneratedRegex(@"^([A-Za-z?]:)\\pagefile\.sys(?: (\d{1,7}) (\d{1,7}))?\z", RegexOptions.IgnoreCase)] private static partial Regex Entry();
 }

@@ -50,11 +50,11 @@ public sealed class GameViewModel(DetectedGame game, TweakStatus? gpu, bool isAd
     public bool HasMenu => HasProcess || CanRestore || IsAdded || CanChooseProgram;
     public string Detail => game.Note ?? gpu?.Condition switch
     {
-        TweakCondition.Applied => "Runs on the fast graphics card (set by RemedyOs)",
+        TweakCondition.Applied => "Runs on the fast graphics card (set by RemedyOS)",
         TweakCondition.AlreadySet => "Runs on the fast graphics card",
-        TweakCondition.ChangedSince or TweakCondition.Interrupted => "The graphics preference was changed since RemedyOs set it",
+        TweakCondition.ChangedSince or TweakCondition.Interrupted => "The graphics preference was changed since RemedyOS set it",
         TweakCondition.Available => "Windows decides which graphics card it uses",
-        _ => game.Executable is null ? "RemedyOs does not know where its program is" : "This PC has one graphics chip, so there is nothing to choose",
+        _ => game.Executable is null ? "RemedyOS does not know where its program is" : "This PC has one graphics chip, so there is nothing to choose",
     };
     public string ApplyLabel => $"Use the fast graphics card for {Name}";
     public string RestoreLabel => $"Restore the graphics preference of {Name}";
@@ -305,7 +305,7 @@ public sealed partial class GamesViewModel : ObservableObject
             var progress = new Progress<GamePhase>(p =>
             {
                 if (p == GamePhase.Playing && session.Measure && !IsMeasuring) _measuring = MeasureInSessionAsync(game);
-                SessionText = p switch { GamePhase.WaitingForGame => "The settings are on. Start the game now. RemedyOs waits up to 10 minutes.", GamePhase.Playing => "The game is running. Everything goes back when it ends.", _ => "Putting everything back" };
+                SessionText = p switch { GamePhase.WaitingForGame => "The settings are on. Start the game now. RemedyOS waits up to 10 minutes.", GamePhase.Playing => "The game is running. Everything goes back when it ends.", _ => "Putting everything back" };
                 if (p == GamePhase.WaitingForGame) _ = _state.RefreshAsync();
             });
             outcomes = await _state.Changes.RunSessionAsync(game, SessionIds(game), _state.Context!, new GameWatch(), progress, stop.Token, ExtrasOf(game));
@@ -359,7 +359,7 @@ public sealed partial class GamesViewModel : ObservableObject
 
     private void Keep(DetectedGame game, FrameReport? report, Usage? usage)
     {
-        if (report is null) { _state.Notify(NoticeKind.Warning, "No frames were seen", $"{game.Name} did not show enough new pictures while RemedyOs was listening. It has to be on screen, not minimized."); return; }
+        if (report is null) { _state.Notify(NoticeKind.Warning, "No frames were seen", $"{game.Name} did not show enough new pictures while RemedyOS was listening. It has to be on screen, not minimized."); return; }
         var run = new GameRun(DateTimeOffset.Now, game.Id, game.Name, report, usage, _state.System.RealPlanName, Hardware.SystemMonitor.ReadBattery() is { PluggedIn: false }) { Session = _sessionText };
         _runs.Add(run);
         _history.Add(new(run.Time, $"Frames: {game.Name}", run.PowerPlan, run.OnBattery, [new("fps", "Average", report.AverageFps, "FPS", 0), new("low1", "1% low", report.OnePercentLow, "FPS", 0), new("even", "Even frames", report.EvenPercent, "%", 0)]));

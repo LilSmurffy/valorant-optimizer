@@ -21,7 +21,7 @@ public sealed record ProfileFile(int Schema, string Name, string[] Tweaks, Dicti
     /// <summary>Ids this version does not know are dropped and counted.</summary>
     public static (ProfileFile Profile, int Unknown) Load(string file, Catalog catalog)
     {
-        const string wrong = "This is not a RemedyOs profile.";
+        const string wrong = "This is not a RemedyOS profile.";
         if (new FileInfo(file).Length > MaxBytes) throw new InvalidDataException(wrong);
         ProfileFile? read;
         try { read = JsonSerializer.Deserialize<ProfileFile>(File.ReadAllText(file), Json); } catch (JsonException) { throw new InvalidDataException(wrong); }

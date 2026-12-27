@@ -13,7 +13,7 @@
           <Button Grid.Column="1" Content="Save a report" Click="OnReport" VerticalAlignment="Center" ToolTipService.ToolTip="One text file for somebody who helps you. Nothing is sent." AutomationProperties.AutomationId="SaveReport" />
           <Button Grid.Column="2" Content="Look again" Click="OnReload" VerticalAlignment="Center" AutomationProperties.AutomationId="DiagnosticsReload" />
         </Grid>
-        <TextBlock Text="What Windows wrote down itself when something went wrong. RemedyOs only reads it, and sends nothing anywhere." Style="{StaticResource Secondary}" />
+        <TextBlock Text="What Windows wrote down itself when something went wrong. RemedyOS only reads it, and sends nothing anywhere." Style="{StaticResource Secondary}" />
         <TextBlock Text="{x:Bind Model.Summary, Mode=OneWay}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="DiagnosticsSummary" />
         <ProgressBar IsIndeterminate="{x:Bind Model.IsLoading, Mode=OneWay}" Visibility="{x:Bind Model.IsLoading, Mode=OneWay}" AutomationProperties.Name="Reading" />
         <c:Skeleton Rows="4" IsActive="{x:Bind Model.IsFirstLoad, Mode=OneWay}" />

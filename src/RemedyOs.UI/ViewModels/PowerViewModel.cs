@@ -15,7 +15,7 @@ public sealed class PowerItem(PowerSettingRow row, string? other, bool isChanged
 {
     public PowerSettingRow Row => row;
     public string Name => row.Name;
-    public string Text => row.NoEffect is { } none ? none : row.Protected is { } why ? $"RemedyOs does not change {why}." : row.Note?.Text ?? row.Info.Description;
+    public string Text => row.NoEffect is { } none ? none : row.Protected is { } why ? $"RemedyOS does not change {why}." : row.Note?.Text ?? row.Info.Description;
     public string PluggedIn => row.Show(row.Ac);
     public string OnBattery => row.Show(row.Dc);
     public string OtherPluggedIn => other is null ? "" : $"{other}: {row.Show(row.OtherAc)}";
@@ -24,7 +24,7 @@ public sealed class PowerItem(PowerSettingRow row, string? other, bool isChanged
     public bool IsChanged => isChanged;
     public bool CanEdit => row.Protected is null;
     public double Opacity => row.NoEffect is null ? 1 : 0.6;
-    public override string ToString() => $"{Name}, plugged in {PluggedIn}, on battery {OnBattery}{(isChanged ? ", changed by RemedyOs" : "")}";
+    public override string ToString() => $"{Name}, plugged in {PluggedIn}, on battery {OnBattery}{(isChanged ? ", changed by RemedyOS" : "")}";
 }
 
 /// <summary>The power plans of Windows, what they say, and what can be done with them.</summary>
@@ -87,8 +87,8 @@ public sealed partial class PowerViewModel : ObservableObject
         _all = rows;
         var managed = _state.System.Engine.LoadState(SettingScope.Machine).Power;
         var isManaged = managed?.ManagedPlan == plan.Id;
-        PlanNote = isManaged ? $"The tweaks of RemedyOs keep their values in this copy. Your own plan is \"{Plans.NameOf(managed!.SourcePlan)}\". Restoring the tweaks brings it back."
-            : Plans.IsOurs(plan.Id) ? "RemedyOs made this copy, so you can try things here without touching your own plan." : "Tip: make a copy first, and try things there. Every change can be put back either way.";
+        PlanNote = isManaged ? $"The tweaks of RemedyOS keep their values in this copy. Your own plan is \"{Plans.NameOf(managed!.SourcePlan)}\". Restoring the tweaks brings it back."
+            : Plans.IsOurs(plan.Id) ? "RemedyOS made this copy, so you can try things here without touching your own plan." : "Tip: make a copy first, and try things there. Every change can be put back either way.";
         (CanUse, CanRename, CanRemove) = (!plan.IsActive, Plans.IsOurs(plan.Id) && !isManaged, PowerWorkspace.CanRemove(Plans, plan.Id, managed?.ManagedPlan));
         IsLoading = false;
         Filter();

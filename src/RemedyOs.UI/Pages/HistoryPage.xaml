@@ -4,7 +4,7 @@
       <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
       <StackPanel>
         <TextBlock Text="Change History" Style="{StaticResource PageTitle}" />
-        <TextBlock Text="Every change that RemedyOs made or tried, with what each part of it did. It stays on this PC." Style="{StaticResource Secondary}" />
+        <TextBlock Text="Every change that RemedyOS made or tried, with what each part of it did. It stays on this PC." Style="{StaticResource Secondary}" />
       </StackPanel>
 
       <Border Grid.Row="1" Style="{StaticResource Card}" Visibility="{x:Bind Model.HasDrifts, Mode=OneWay}">
@@ -13,7 +13,7 @@
             <FontIcon Glyph="&#xE7BA;" FontSize="16" Foreground="{ThemeResource SystemFillColorCautionBrush}" />
             <TextBlock Grid.Column="1" Text="Changed by something else since" Style="{StaticResource BodyStrongTextBlockStyle}" />
           </Grid>
-          <TextBlock Text="Windows, an update, another program or you gave these another value after RemedyOs had set them. That may well be right. RemedyOs changes them only when you ask." Style="{StaticResource Secondary}" />
+          <TextBlock Text="Windows, an update, another program or you gave these another value after RemedyOS had set them. That may well be right. RemedyOS changes them only when you ask." Style="{StaticResource Secondary}" />
           <ScrollViewer MaxHeight="220">
             <ItemsControl ItemsSource="{x:Bind Model.Drifts, Mode=OneWay}" IsTabStop="False" AutomationProperties.AutomationId="Drifts">
               <ItemsControl.ItemTemplate>
@@ -44,11 +44,15 @@
           <DataTemplate x:DataType="vm:HistoryRow">
             <Expander HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" AutomationProperties.Name="{x:Bind Label}">
               <Expander.Header>
-                <Grid ColumnSpacing="12" Margin="0,8">
-                  <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                <Grid ColumnSpacing="12" Margin="0,8" MinHeight="32">
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                   <FontIcon Glyph="{x:Bind Glyph}" FontSize="14" Foreground="{x:Bind local:Ui.ResultBrush(HasFailed)}" />
-                  <TextBlock Grid.Column="1" Text="{x:Bind Title}" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Grid.Column="1" Text="{x:Bind Title}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                   <TextBlock Grid.Column="2" Text="{x:Bind Time}" Style="{StaticResource Secondary}" VerticalAlignment="Center" />
+                  <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="8">
+                    <Button Content="Undo" Tag="{x:Bind}" Click="OnUndo" Visibility="{x:Bind CanUndo}" AutomationProperties.Name="{x:Bind UndoLabel}" />
+                    <Button Content="Do again" Tag="{x:Bind}" Click="OnRedo" Visibility="{x:Bind CanRedo}" AutomationProperties.Name="{x:Bind RedoLabel}" />
+                  </StackPanel>
                 </Grid>
               </Expander.Header>
               <ItemsControl ItemsSource="{x:Bind Steps}" IsTabStop="False">

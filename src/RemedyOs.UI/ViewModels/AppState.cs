@@ -19,6 +19,8 @@ public sealed partial class AppState(RemedyOsSystem system, ChangeCoordinator ch
 
     /// <summary>Raised after every fresh look at Windows.</summary>
     public event Action? Refreshed;
+    /// <summary>Raised when all pages have taken over what <see cref="Refreshed"/> brought.</summary>
+    public event Action? Settled;
     /// <summary>Null takes the last notice away, because it is about something older.</summary>
     public event Action<Notice?>? Noticed;
 
@@ -40,6 +42,7 @@ public sealed partial class AppState(RemedyOsSystem system, ChangeCoordinator ch
         if (Context is not { } context) return;
         Audit = await Task.Run(() => system.Engine.Audit(context));
         Refreshed?.Invoke();
+        Settled?.Invoke();
     }
 
     /// <summary>One operation at a time. Problems are shown and logged, never swallowed.</summary>
@@ -77,6 +80,15 @@ public sealed partial class AppState(RemedyOsSystem system, ChangeCoordinator ch
     });
 
     public Task RestoreItemsAsync(IReadOnlyCollection<ItemId> ids) => RunAsync("Could not restore", async () => await ReportAsync("Restored", "The original states are back.", await changes.RestoreItemsAsync(ids)));
+
+    /// <summary>Puts back what one step of the history changed, as far as it still stands.</summary>
+    public Task UndoAsync(Run run) => RunAsync("Could not undo", async () =>
+    {
+        var outcomes = new List<TweakOutcome>();
+        if (run.Undo.Count > 0) outcomes.AddRange(await changes.RestoreAsync(run.Undo));
+        if (run.UndoItems.Count > 0) outcomes.AddRange(await changes.RestoreItemsAsync(run.UndoItems));
+        await ReportAsync("Undone", "Your original settings are back.", outcomes);
+    });
 
     public Task ImportLegacyAsync() => RunAsync("Could not import", async () =>
     {

@@ -4,7 +4,10 @@ namespace RemedyOs.Core;
 
 public static class ProductInfo
 {
+    /// <summary>Part of file names, folders, the registry key and saved records. It stays as it is, so that older versions and backups keep working.</summary>
     public const string Name = "RemedyOs";
+    /// <summary>What people read.</summary>
+    public const string DisplayName = "RemedyOS";
     public const string Developer = "LilSmurffy";
     public const string Tagline = "Performance. Precision. Control.";
     public const string RepositoryUrl = "https://github.com/LilSmurffy/valorant-optimizer";

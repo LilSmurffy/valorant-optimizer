@@ -28,7 +28,7 @@ public static class RecoveryExport
     public static string ToRegFile(StateDocument state, DateTimeOffset now, Func<ItemOriginal, string>? step = null)
     {
         var text = new StringBuilder("Windows Registry Editor Version 5.00\r\n\r\n");
-        text.Append(CultureInfo.InvariantCulture, $"; Settings as they were before RemedyOs changed them. Written {now:yyyy-MM-dd HH:mm}.\r\n");
+        text.Append(CultureInfo.InvariantCulture, $"; Settings as they were before RemedyOS changed them. Written {now:yyyy-MM-dd HH:mm}.\r\n");
         if (state.Power is { } power)
         {
             text.Append("; A .reg file cannot switch power plans. In an administrator terminal, run:\r\n");

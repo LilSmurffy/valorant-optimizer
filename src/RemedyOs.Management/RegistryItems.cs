@@ -11,7 +11,7 @@ public static class RegistryRules
 {
     private static readonly (string Fragment, string Area)[] Rules =
     [
-        (@"\software\remedyos\", "RemedyOs's own saved originals"), (@"\software\valorantoptimizer\", "the saved originals of Valorant Optimizer"),
+        (@"\software\remedyos\", "RemedyOS's own saved originals"), (@"\software\valorantoptimizer\", "the saved originals of Valorant Optimizer"),
         (@"hklm\sam\", "Windows accounts"), (@"hklm\security\", "Windows accounts"), (@"hklm\bcd00000000\", "the Windows boot settings"),
         (@"hklm\system\setup\", "Windows setup"), (@"\appxallusersstore\", "Windows servicing"), (@"\windows nt\currentversion\winlogon\", "Windows sign-in"),
     ];
@@ -36,9 +36,9 @@ public sealed class RegistryValueHandler(IRegistry registry) : IItemHandler
         {
             var address = RegFile.ParseTarget(target);
             RegFile.DecodeState(value);
-            return RegistryRules.FindProtected(address) is { } area ? $"RemedyOs does not change this: it belongs to {area}." : null;
+            return RegistryRules.FindProtected(address) is { } area ? $"RemedyOS does not change this: it belongs to {area}." : null;
         }
-        catch (Exception e) when (e is FormatException or OverflowException or NotSupportedException or System.Text.Json.JsonException) { return "This is not a registry value RemedyOs can write."; }
+        catch (Exception e) when (e is FormatException or OverflowException or NotSupportedException or System.Text.Json.JsonException) { return "This is not a registry value RemedyOS can write."; }
     }
 
     public WriteResult Write(string target, string? value)
@@ -71,8 +71,8 @@ public sealed class RegistryKeyHandler : IItemHandler
             var address = RegistryAddress.Parse(target, "");
             if (value is not (null or Present)) return "This is not a state of a key.";
             if (address.Key.Contains(@"\\", StringComparison.Ordinal) || address.Key.Split('\\').Any(p => p.Length is 0 or > 255)) return "This is not a valid key name.";
-            if (!address.Key.Contains('\\')) return "RemedyOs does not make or remove keys at the top level.";
-            return RegistryRules.FindProtected(address) is { } area ? $"RemedyOs does not change this: it belongs to {area}." : null;
+            if (!address.Key.Contains('\\')) return "RemedyOS does not make or remove keys at the top level.";
+            return RegistryRules.FindProtected(address) is { } area ? $"RemedyOS does not change this: it belongs to {area}." : null;
         }
         catch (FormatException e) { return e.Message; }
     }

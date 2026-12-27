@@ -36,7 +36,7 @@ public static class DetectorReader
 
     private static T? Try<T>(Func<T> read) where T : class
     {
-        try { return read(); } catch (Exception e) when (e is ManagementException or COMException or UnauthorizedAccessException or IOException or System.Security.SecurityException or System.ComponentModel.Win32Exception) { return null; }
+        try { return read(); } catch (Exception e) when (e is SwitchedOffException or ManagementException or COMException or UnauthorizedAccessException or IOException or System.Security.SecurityException or System.ComponentModel.Win32Exception) { return null; }
     }
 
     private static List<string> ReadDisabledDevices()

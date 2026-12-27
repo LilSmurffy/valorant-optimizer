@@ -45,7 +45,7 @@ public sealed class PowerSettingHandler(IPowerPlans power) : IItemHandler
     {
         if (!TryParse(target, out var plan, out var setting, out _)) return "This is not a power setting.";
         if (!power.Exists(plan)) return "This power plan is not there any more.";
-        if (PowerRules.FindProtected(setting.Setting) is { } area) return $"RemedyOs does not change {area}.";
+        if (PowerRules.FindProtected(setting.Setting) is { } area) return $"RemedyOS does not change {area}.";
         if (power.Settings().FirstOrDefault(s => s.Id == setting) is not { } info) return "This PC does not have this power setting.";
         return !uint.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var number) || !info.Accepts(number)
             ? $"'{value}' is not possible for \"{info.Name}\"{(info.Choices.Count == 0 ? $". It goes from {info.Minimum} to {info.Maximum}" : "")}." : null;
@@ -77,9 +77,9 @@ public sealed partial class PowerPlanHandler(IPowerPlans power) : IItemHandler
     public string? Refuse(string target, string? value)
     {
         if (!TryParse(target, out var copy, out var source)) return "This is not a power plan.";
-        if (value is not null) return !Name().IsMatch(value) ? "This name is not possible." : power.Exists(copy) && !power.IsOurs(copy) ? "RemedyOs only renames plans that it made." : !power.Exists(copy) && !power.Exists(source) ? "The plan to copy is not there." : null;
+        if (value is not null) return !Name().IsMatch(value) ? "This name is not possible." : power.Exists(copy) && !power.IsOurs(copy) ? "RemedyOS only renames plans that it made." : !power.Exists(copy) && !power.Exists(source) ? "The plan to copy is not there." : null;
         if (!power.Exists(copy)) return null;
-        return !power.IsOurs(copy) ? "RemedyOs only removes plans that it made." : power.GetActive() == copy ? "This plan is in use. Choose another one first." : null;
+        return !power.IsOurs(copy) ? "RemedyOS only removes plans that it made." : power.GetActive() == copy ? "This plan is in use. Choose another one first." : null;
     }
 
     public WriteResult Write(string target, string? value)
@@ -91,7 +91,7 @@ public sealed partial class PowerPlanHandler(IPowerPlans power) : IItemHandler
         return WriteResult.Done;
     }
 
-    [GeneratedRegex(@"^[\p{L}\p{N}][\p{L}\p{N} _.()+-]{0,59}$")] public static partial Regex Name();
+    [GeneratedRegex(@"^[\p{L}\p{N}][\p{L}\p{N} _.()+-]{0,59}\z")] public static partial Regex Name();
 }
 
 /// <summary>Which power plan is in use. Windows lets every user choose, so this needs no administrator rights.</summary>

@@ -73,6 +73,6 @@ public sealed partial class ToastHost : UserControl
         Look.Enter(toast, x: 24, y: 0);
         // Screen readers say it without losing their place
         (FrameworkElementAutomationPeer.FromElement(this) ?? FrameworkElementAutomationPeer.CreatePeerForElement(this))?.RaiseNotificationEvent(
-            notice.Kind == NoticeKind.Error ? AutomationNotificationKind.ActionAborted : AutomationNotificationKind.ActionCompleted, AutomationNotificationProcessing.ImportantMostRecent, $"{notice.Title}. {notice.Message}", "RemedyOs");
+            notice.Kind == NoticeKind.Error ? AutomationNotificationKind.ActionAborted : AutomationNotificationKind.ActionCompleted, AutomationNotificationProcessing.ImportantMostRecent, $"{notice.Title}. {notice.Message}", "RemedyOS");
     }
 }

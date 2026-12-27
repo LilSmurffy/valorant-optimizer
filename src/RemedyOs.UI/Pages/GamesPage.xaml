@@ -3,7 +3,7 @@
     <Grid Padding="32,20,32,32">
     <StackPanel Spacing="8" MaxWidth="{StaticResource PageMaxWidth}">
       <TextBlock Text="Gaming Center" Style="{StaticResource PageTitle}" />
-      <TextBlock Text="Sessions, measurements and settings for the games on this PC. RemedyOs never changes a game's files, memory or anti-cheat, and never touches its graphics quality." Style="{StaticResource Secondary}" />
+      <TextBlock Text="Sessions, measurements and settings for the games on this PC. RemedyOS never changes a game's files, memory or anti-cheat, and never touches its graphics quality." Style="{StaticResource Secondary}" />
 
       <Border Style="{StaticResource Card}" Visibility="{x:Bind Model.HasLeftover, Mode=OneWay}">
         <StackPanel Spacing="8">
@@ -69,7 +69,7 @@
         <Button Content="Add a game" Click="OnAdd" AutomationProperties.AutomationId="AddGame" />
         <Button Content="Look again" Click="OnReload" AutomationProperties.AutomationId="ReloadGames" />
       </StackPanel>
-      <TextBlock Text="A session switches on what you chose for the game, waits for it, and puts your own settings back when it ends. After a power failure, RemedyOs offers to do that at the next start." Style="{StaticResource Secondary}" />
+      <TextBlock Text="A session switches on what you chose for the game, waits for it, and puts your own settings back when it ends. After a power failure, RemedyOS offers to do that at the next start." Style="{StaticResource Secondary}" />
 
       <TextBlock Text="Windows settings for games" Style="{StaticResource SectionTitle}" />
       <Border Style="{StaticResource Card}">

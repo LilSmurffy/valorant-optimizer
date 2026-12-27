@@ -14,7 +14,7 @@ Last updated: 26 December 2026. The newest version is 4.0.0-alpha.1, a
 | 1 | Audit of this repository and the reference projects | Done: [docs/REFERENCE-AUDIT.md](docs/REFERENCE-AUDIT.md) |
 | 2 | Architecture and recovery | Done: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Checksums, single power settings, boot options, checks of the helper |
 | 3 | Design and navigation | Done: 28 pages in five groups, command palette, messages, accent colors |
-| 4 | Optimization engine | Done: 68 tweaks out of 134 that were looked at, see [docs/TWEAK-CATALOG.md](docs/TWEAK-CATALOG.md) |
+| 4 | Optimization engine | Done: 71 tweaks out of 138 that were looked at, see [docs/TWEAK-CATALOG.md](docs/TWEAK-CATALOG.md) |
 | 5 | Recommendations from the hardware | Done, tested with made-up PCs for everything except the one real laptop |
 | 6 | Gaming and power | **Done, with the limits below.** No real game was measured |
 | 7 | Services, privacy, apps, network, storage | Done |
@@ -40,7 +40,7 @@ Last updated: 26 December 2026. The newest version is 4.0.0-alpha.1, a
 - [~] Temperatures: graphics card yes, processor no (see Limits)
 
 **Smart Optimize, Tweak Explorer, Profile Manager**
-- [x] 68 tweaks with benefit, disadvantages, risk, evidence, source, conflicts, and where they were tried
+- [x] 71 tweaks with benefit, disadvantages, risk, evidence, source, conflicts, and where they were tried
 - [x] Balanced, Gaming, Competitive, Performance, Battery Saver, Privacy, Minimal, and own profiles: make, copy, edit, compare, import, export
 - [x] Review before every change, restore point on request, read-back afterwards, single restore
 - [x] Notices what something else changed later, and says so before overwriting it

@@ -50,7 +50,7 @@ public partial class App : Application
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
-        Get<FileLog>().Write($"{ProductInfo.Name} {ProductInfo.Version} started{(Get<RemedyOsSystem>().IsSandbox ? " in sandbox mode" : "")}.");
+        Get<FileLog>().Write($"{ProductInfo.DisplayName} {ProductInfo.Version} started{(Get<RemedyOsSystem>().IsSandbox ? " in sandbox mode" : "")}.");
         Look.ApplyAccent(Get<AppSettings>().Accent);
         Window = new MainWindow();
         Window.Activate();

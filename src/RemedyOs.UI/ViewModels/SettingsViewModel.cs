@@ -17,13 +17,13 @@ public sealed record AccentChoice(string Name)
 
 public sealed partial class SettingsViewModel(AppSettings settings, SettingsStore store, FileLog log, AppState state) : ObservableObject
 {
-    public string VersionText { get; } = $"{ProductInfo.Name} {ProductInfo.Version}";
+    public string VersionText { get; } = $"{ProductInfo.DisplayName} {ProductInfo.Version}";
     public string Tagline => ProductInfo.Tagline;
     public string Rights { get; } = !Elevation.IsPromptOn
-        ? "User Account Control is off on this PC, so RemedyOs, like every other program, has administrator rights without asking."
+        ? "User Account Control is off on this PC, so RemedyOS, like every other program, has administrator rights without asking."
         : Elevation.IsAdministrator
-        ? "RemedyOs is running as administrator. It does not need that: start it normally and it asks only when a change requires it."
-        : "RemedyOs runs without administrator rights and asks only when a change requires them.";
+        ? "RemedyOS is running as administrator. It does not need that: start it normally and it asks only when a change requires it."
+        : "RemedyOS runs without administrator rights and asks only when a change requires them.";
     public Uri Repository { get; } = new(ProductInfo.RepositoryUrl);
     public Uri Notices { get; } = new($"{ProductInfo.RepositoryUrl}/blob/main/THIRD_PARTY_NOTICES.md");
     public IReadOnlyList<Fact> Places { get; } =
@@ -96,8 +96,8 @@ public sealed partial class SettingsViewModel(AppSettings settings, SettingsStor
         {
             var release = await Updates.CheckAsync();
             (HasUpdate, UpdatePage) = (release is { IsNewer: true }, release?.Page);
-            UpdateText = release is null ? "The project has not published a release yet." : HasUpdate ? $"Version {release.Version} is available. RemedyOs does not install it by itself: get it from the release page." : $"You have the newest version. The latest release is {release.Version}.";
-            if (HasUpdate && quiet) state.Notify(NoticeKind.Info, $"RemedyOs {release!.Version} is available", "See the Settings page.");
+            UpdateText = release is null ? "The project has not published a release yet." : HasUpdate ? $"Version {release.Version} is available. RemedyOS does not install it by itself: get it from the release page." : $"You have the newest version. The latest release is {release.Version}.";
+            if (HasUpdate && quiet) state.Notify(NoticeKind.Info, $"RemedyOS {release!.Version} is available", "See the Settings page.");
         }
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException or KeyNotFoundException)
         {

@@ -20,7 +20,7 @@ public sealed record ServiceEntry(string Name, string DisplayName, string Descri
 
     /// <summary>What disabling it can break, worked out from what is known here. Not a judgement about speed.</summary>
     public (ServiceRisk Risk, string Why) Risk =>
-        Protected is not null ? (ServiceRisk.Protected, $"It belongs to {Protected}, so RemedyOs does not change it.")
+        Protected is not null ? (ServiceRisk.Protected, $"It belongs to {Protected}, so RemedyOS does not change it.")
         : NeededBy.Count > 0 ? (ServiceRisk.High, $"{(NeededBy.Count == 1 ? "Another service cannot" : $"{NeededBy.Count} other services cannot")} start without it.")
         : IsPartOfWindows ? (ServiceRisk.Medium, "It is part of Windows. A feature that uses it stops working until you put it back.")
         : (ServiceRisk.Low, "Only the program it came with uses it. That program can lose updates or things it does in the background.");
@@ -43,6 +43,9 @@ public sealed record ServiceNode(string Name, string Title, string? Note, IReadO
             .OrderBy(n => n.Title, StringComparer.CurrentCultureIgnoreCase)];
     }
 }
+
+/// <summary>A part of Windows does not answer, because its service is disabled. The message says so in words for people.</summary>
+public sealed class SwitchedOffException(string message) : InvalidOperationException(message);
 
 /// <summary>Services and how they start. Never drivers, and never the ones on the protected list.</summary>
 public sealed partial class ServiceHandler : IItemHandler
@@ -82,6 +85,9 @@ public sealed partial class ServiceHandler : IItemHandler
 
     public SettingScope ScopeOf(string target) => SettingScope.Machine;
 
+    /// <summary>For the parts of Windows that RemedyOs asks. Without their service they answer with an error that tells nobody anything.</summary>
+    public static bool IsSwitchedOff(string service) { using var key = Registry.LocalMachine.OpenSubKey(Root + service); return key?.GetValue("Start") is 4; }
+
     public string? Read(string target)
     {
         using var key = Registry.LocalMachine.OpenSubKey(Root + target);
@@ -97,11 +103,11 @@ public sealed partial class ServiceHandler : IItemHandler
     public string? Refuse(string target, string? value)
     {
         if (!ServiceName().IsMatch(target)) return "This is not a service name.";
-        if (ProtectedSettings.FindService(target) is { } area) return $"RemedyOs does not change this service: it belongs to {area}.";
+        if (ProtectedSettings.FindService(target) is { } area) return $"RemedyOS does not change this service: it belongs to {area}.";
         if (value is null || !StartTypes.Contains(value)) return $"'{value}' is not a start type.";
         using var key = Registry.LocalMachine.OpenSubKey(Root + target);
         const int win32 = 0x30;
-        return key?.GetValue("Type") is not int type ? "There is no service with this name." : (type & win32) == 0 ? "RemedyOs does not change drivers." : null;
+        return key?.GetValue("Type") is not int type ? "There is no service with this name." : (type & win32) == 0 ? "RemedyOS does not change drivers." : null;
     }
 
     public WriteResult Write(string target, string? value)
@@ -161,7 +167,7 @@ public sealed partial class ServiceHandler : IItemHandler
         return [.. result.OrderBy(s => s.DisplayName, StringComparer.CurrentCultureIgnoreCase)];
     }
 
-    [GeneratedRegex(@"^[A-Za-z0-9_.\-$ @{}()]{1,256}$")] private static partial Regex ServiceName();
+    [GeneratedRegex(@"^[A-Za-z0-9_.\-$ @{}()]{1,256}\z")] private static partial Regex ServiceName();
 
     [DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Unicode)] private static extern nint OpenSCManagerW(string? machine, string? database, uint access);
     [DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Unicode)] private static extern nint OpenServiceW(nint manager, string name, uint access);

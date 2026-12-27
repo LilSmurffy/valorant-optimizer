@@ -74,7 +74,7 @@ public static class Advice
         else if (!pc.IsLaptop && pc.Cpu.Cores >= 12 && memory >= 32 && pc.Gpus.Any(g => g.IsIntegrated == false && g.MemoryBytes >= 11 * Gigabyte))
             list.Add(new(AdviceLevel.LeaveAlone, "This PC has room to spare", "Switching off background programs and effects brings nothing you could feel here. The settings of the screen and of each game matter most.") { Id = "high-end", Because = $"{pc.Cpu.Cores} cores and {memory} GB of memory" });
         if (pc.Virtualization.MemoryIntegrity == true)
-            list.Add(new(AdviceLevel.LeaveAlone, "Memory integrity stays on", "It keeps harmful drivers out, and some games ask for it. Other tools switch it off for a few percent. RemedyOs never does.") { Id = "memory-integrity", Because = "Core isolation is on" });
+            list.Add(new(AdviceLevel.LeaveAlone, "Memory integrity stays on", "It keeps harmful drivers out, and some games ask for it. Other tools switch it off for a few percent. RemedyOS never does.") { Id = "memory-integrity", Because = "Core isolation is on" });
         return list;
     }
 
@@ -91,7 +91,7 @@ public static class Advice
         if (!pc.IsLaptop && pc.Gpus.Count >= 2 && pc.PrimaryDisplay is { } main && IsBuiltIn(main.Adapter))
             list.Add(new(AdviceLevel.Important, "Your main screen is plugged into the motherboard", "Plug it into the graphics card instead.") { Id = "screen-on-motherboard", Because = main.Adapter, Page = "Graphics" });
         if (context.OnBattery)
-            list.Add(new(AdviceLevel.Suggestion, "You are on battery", "Plug in the charger before gaming. RemedyOs's power tweaks only work while plugged in.") { Id = "on-battery", Because = "The charger is not connected" });
+            list.Add(new(AdviceLevel.Suggestion, "You are on battery", "Plug in the charger before gaming. RemedyOS's power tweaks only work while plugged in.") { Id = "on-battery", Because = "The charger is not connected" });
         if (pc.Memory.Modules.Count == 1)
             list.Add(new(AdviceLevel.Suggestion, "You have one memory module", "A matching second one gives the CPU twice the memory bandwidth, which usually helps games.") { Id = "one-module", Because = "One of the memory slots is used", Page = "Processor" });
         if (pc.Memory.RunsBelowRatedSpeed)
@@ -111,14 +111,14 @@ public static class Advice
                 ? new(AdviceLevel.Suggestion, "Fast and efficient cores", $"This processor has {cpu.PerformanceCores} fast and {cpu.EfficiencyCores} efficient cores. Windows 11 gets hints from the processor about which work belongs where, so do not tie games to certain cores by hand.") { Id = "hybrid-cores", Because = cpu.Name, Tweaks = ["p-cores-awake"] }
                 : new(AdviceLevel.Suggestion, "Windows 11 suits this processor better", "It has fast and efficient cores. Windows 10 does not use the processor's hints about which work belongs on which core. Windows 11 does.") { Id = "hybrid-windows-11", Because = cpu.Name });
         if (cpu.IsX3D && (cpu.HasMixedCache || cpu.CacheGroups.Count == 0 && cpu.Cores > 8))
-            list.Add(new(AdviceLevel.Suggestion, "Only half of the cores have the large cache", "AMD's driver moves games there with the help of Windows Game Mode, Xbox Game Bar and core parking. Keep all three, and use the Balanced power plan. RemedyOs leaves core parking alone on this processor.") { Id = "x3d-two-chiplets", Because = cpu.Name });
+            list.Add(new(AdviceLevel.Suggestion, "Only half of the cores have the large cache", "AMD's driver moves games there with the help of Windows Game Mode, Xbox Game Bar and core parking. Keep all three, and use the Balanced power plan. RemedyOS leaves core parking alone on this processor.") { Id = "x3d-two-chiplets", Because = cpu.Name });
         else if (cpu.IsX3D)
             list.Add(new(AdviceLevel.LeaveAlone, "Every core has the large cache", "There is nothing to choose for games. These processors have a lower temperature limit, so good cooling helps more than any Windows setting.") { Id = "x3d", Because = cpu.Name });
         else if (cpu.Vendor == Vendor.Amd)
             list.Add(new(AdviceLevel.LeaveAlone, "Core parking stays as it is", "Ryzen processors and Windows manage idle cores together. Forcing all cores awake leaves less power and heat for the busy ones.") { Id = "ryzen-parking", Because = cpu.Name });
         if (cpu.Vendor == Vendor.Unknown || cpu.Vendor == Vendor.Qualcomm)
-            list.Add(new(AdviceLevel.LeaveAlone, "No special advice for this processor", "RemedyOs has only been written with Intel and AMD processors in mind. General settings still apply.") { Id = "other-processor", Because = cpu.Name });
-        list.Add(new(AdviceLevel.LeaveAlone, "What RemedyOs does not do", "It has no memory cleaner and no timer tweak. Forcing programs out of memory makes them load again more slowly, and Windows has handled timers per program since version 2004.") { Id = "no-myths", Because = "Many other tools do" });
+            list.Add(new(AdviceLevel.LeaveAlone, "No special advice for this processor", "RemedyOS has only been written with Intel and AMD processors in mind. General settings still apply.") { Id = "other-processor", Because = cpu.Name });
+        list.Add(new(AdviceLevel.LeaveAlone, "What RemedyOS does not do", "It has no memory cleaner and no timer tweak. Forcing programs out of memory makes them load again more slowly, and Windows has handled timers per program since version 2004.") { Id = "no-myths", Because = "Many other tools do" });
         return list;
     }
 

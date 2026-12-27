@@ -27,6 +27,7 @@ public sealed class TaskHandler : IItemHandler
 
     private static dynamic Connect()
     {
+        if (ServiceHandler.IsSwitchedOff("Schedule")) throw new SwitchedOffException("The Task Scheduler of Windows is disabled on this PC, so its tasks cannot be read or changed, and none of them runs. Windows needs it for updates and maintenance.");
         dynamic service = Activator.CreateInstance(Type.GetTypeFromProgID("Schedule.Service", throwOnError: true)!)!;
         service.Connect();
         return service;
@@ -37,7 +38,7 @@ public sealed class TaskHandler : IItemHandler
         var at = path.LastIndexOf('\\');
         if (at < 0) return null;
         try { return Connect().GetFolder(at == 0 ? @"\" : path[..at]).GetTask(path[(at + 1)..]); }
-        catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException or COMException) { return null; }
+        catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException or COMException or SwitchedOffException) { return null; }
     }
 
     public SettingScope ScopeOf(string target) => SettingScope.Machine;
@@ -45,7 +46,7 @@ public sealed class TaskHandler : IItemHandler
 
     public string? Refuse(string target, string? value) =>
         value is not (Switch.On or Switch.Off) ? $"'{value}' is not a state."
-        : FindProtected(target) is { } area ? $"RemedyOs does not change this task: it belongs to {area}."
+        : FindProtected(target) is { } area ? $"RemedyOS does not change this task: it belongs to {area}."
         : Find(target) is null ? "There is no task with this name, or it needs administrator rights to see." : null;
 
     public WriteResult Write(string target, string? value)

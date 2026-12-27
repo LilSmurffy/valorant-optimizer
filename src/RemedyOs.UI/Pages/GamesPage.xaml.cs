@@ -30,7 +30,7 @@ public sealed partial class GamesPage : Page
     private void OnOpenSettings(object sender, RoutedEventArgs e) => Ui.Run(() => { Ui.Open((string)((Button)sender).Tag); return Task.CompletedTask; });
     private void OnForget(object sender, RoutedEventArgs e) => Ui.Run(async () =>
     {
-        if (await Ui.ConfirmAsync(this, $"Forget the measurements of {Model.MeasuredGame}?", $"{Model.Runs.Count} measurement{(Model.Runs.Count == 1 ? "" : "s")} are deleted from RemedyOs. Nothing in the game changes. This cannot be undone.", "Forget")) Model.ForgetRuns();
+        if (await Ui.ConfirmAsync(this, $"Forget the measurements of {Model.MeasuredGame}?", $"{Model.Runs.Count} measurement{(Model.Runs.Count == 1 ? "" : "s")} are deleted from RemedyOS. Nothing in the game changes. This cannot be undone.", "Forget")) Model.ForgetRuns();
     });
 
     private void OnAbout(object sender, RoutedEventArgs e) => Ui.Run(() =>
@@ -55,7 +55,7 @@ public sealed partial class GamesPage : Page
         var game = Of(sender).Game;
         const int shown = 8;
         var programs = await Task.Run(() => Gaming.GamePrograms.Find(game.InstallFolder!, game.Name));
-        var choice = new RadioButtons { Header = "RemedyOs only needs its name and place, for the graphics setting and to see when the game runs. The most likely one comes first." };
+        var choice = new RadioButtons { Header = "RemedyOS only needs its name and place, for the graphics setting and to see when the game runs. The most likely one comes first." };
         foreach (var program in programs.Take(shown)) choice.Items.Add($"{Path.GetRelativePath(game.InstallFolder!, program.File)}, {program.Bytes / 1048576.0:0.#} MB");
         choice.Items.Add("Another file");
         choice.SelectedIndex = 0;
@@ -82,7 +82,7 @@ public sealed partial class GamesPage : Page
         var changes = Model.SessionChanges(game);
         var more = Model.SessionExtrasOf(game).Select(x => new ReviewLine(x.Name, x.Detail)).ToList();
         if (changes.Count + more.Count == 0) { Model.State.Notify(NoticeKind.Info, "Nothing to switch on", $"Every setting chosen for {game.Name} is already in use, so a session would change nothing."); return; }
-        if (await Ui.ReviewTweaksAsync(this, changes, [], $"Start a session for {game.Name}?", "Only until the game ends. Then your own settings go back, also when RemedyOs is closed.", "Start", more: more)) await Model.StartSessionAsync(game);
+        if (await Ui.ReviewTweaksAsync(this, changes, [], $"Start a session for {game.Name}?", "Only until the game ends. Then your own settings go back, also when RemedyOS is closed.", "Start", more: more)) await Model.StartSessionAsync(game);
     });
 
     private void OnProfile(object sender, RoutedEventArgs e) => Ui.Run(async () =>
@@ -114,6 +114,7 @@ public sealed partial class GamesPage : Page
         content.Children.Add(plan);
 
         Title("Hold back programs in the background", "Windows then runs them in its efficiency mode: slower, and on the efficient cores where there are any. They keep running, and are let go when the game ends. Do not choose programs you use while you play, such as voice chat or recording.");
+        if (!Management.EfficiencyMode.IsAvailable) content.Children.Add(new TextBlock { Text = "Windows refuses efficiency mode on this PC right now, so this would have no effect.", TextWrapping = TextWrapping.Wrap });
         const int most = 12;
         var names = session.Quiet.Concat(running.Select(r => r.Name)).Distinct(StringComparer.OrdinalIgnoreCase).Where(n => !Model.IsGame(n)).Take(Math.Max(most, session.Quiet.Length)).ToList();
         var quiet = names.Select(n => Tick(n, session.Quiet.Contains(n, StringComparer.OrdinalIgnoreCase), n)).ToList();

@@ -35,7 +35,7 @@ exceptions are deleted temporary files, and removed apps that Windows no longer 
 - **Privacy, Windows AI, Personalization:** settings that Microsoft documents.
 
 **Advanced**
-- **Tweak Explorer:** all [68 tweaks](docs/TWEAKS.md) with benefit, disadvantages, risk, evidence and source.
+- **Tweak Explorer:** all [71 tweaks](docs/TWEAKS.md) with benefit, disadvantages, risk, evidence and source.
 - **Bad Tweak Detector:** 33 checks for settings that do harm or nothing, such as leftovers of tweaking tools. Only looks, until
   you allow corrections.
 - **Benchmark Lab:** snapshots before and after a change, and an honest answer whether anything really changed.

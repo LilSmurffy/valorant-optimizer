@@ -999,6 +999,24 @@
       ]
     },
     {
+      "id": "no-explorer-ads",
+      "name": "No messages from OneDrive in File Explorer",
+      "description": "File Explorer shows no banners of sync providers. Microsoft has used them to offer more OneDrive storage.",
+      "technical": "ShowSyncProviderNotifications = 0 for your account. The same as the box Show sync provider notifications in the folder options.",
+      "disadvantages": "Useful messages of OneDrive or another sync provider do not appear there either. Their own icon still shows them.",
+      "category": "Privacy",
+      "references": ["https://support.microsoft.com/en-us/windows/file-explorer-in-windows-ef370130-1cca-9dc5-e0df-2f7416fe1cb1"],
+      "profiles": ["Privacy"],
+      "risk": "Low",
+      "expectedBenefit": "No offers inside of File Explorer.",
+      "evidence": "Documented",
+      "evidenceNote": "The switch is in the folder options of Windows. Microsoft does not describe the value it writes.",
+      "requiresAdministrator": false,
+      "registry": [
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "ShowSyncProviderNotifications", "kind": "DWord", "value": "0" }
+      ]
+    },
+    {
       "id": "no-recall-snapshots",
       "name": "Recall may not save pictures of the screen",
       "description": "Recall takes pictures of your screen so that you can search them later. With this it cannot, whatever is chosen in Settings.",
@@ -1022,7 +1040,7 @@
       "id": "no-recall",
       "name": "Remove Recall from this PC",
       "description": "Windows takes the Recall component away. Restoring the original allows it again, and Windows downloads it when you turn it on.",
-      "technical": "The policy AllowRecallEnablement = 0. Windows itself removes the files at the next restart; RemedyOs deletes nothing.",
+      "technical": "The policy AllowRecallEnablement = 0. Windows itself removes the files at the next restart; RemedyOS deletes nothing.",
       "disadvantages": "Recall is gone until you restore this and turn it on again.",
       "irreversible": "Pictures that Recall has already saved are deleted by Windows and cannot come back.",
       "category": "Windows AI",
@@ -1303,6 +1321,42 @@
       "requiresAdministrator": false,
       "registry": [
         { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "HideFileExt", "kind": "DWord", "value": "0" }
+      ]
+    },
+    {
+      "id": "show-hidden-files",
+      "name": "Show hidden files",
+      "description": "File Explorer also shows files and folders that programs and Windows mark as hidden, such as AppData. Protected system files stay hidden.",
+      "technical": "Hidden = 1 for your account.",
+      "disadvantages": "More things on the screen that are better left alone. Hidden files can be deleted like any other file.",
+      "category": "Look and feel",
+      "references": ["https://support.microsoft.com/en-us/windows/view-hidden-files-and-folders-in-windows-97fbc472-c603-9d90-91d0-1166d1d9f4b5"],
+      "profiles": [],
+      "risk": "Low",
+      "expectedBenefit": "Settings and saved games of programs are easier to find.",
+      "evidence": "Documented",
+      "evidenceNote": "Microsoft documents the switch, not the value it writes.",
+      "requiresAdministrator": false,
+      "registry": [
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "Hidden", "kind": "DWord", "value": "1" }
+      ]
+    },
+    {
+      "id": "explorer-this-pc",
+      "name": "Open File Explorer at This PC",
+      "description": "A new File Explorer window starts with your drives instead of Home with its recently used files.",
+      "technical": "LaunchTo = 1 for your account.",
+      "disadvantages": "Pinned folders and recent files are one click further away.",
+      "category": "Look and feel",
+      "references": ["https://support.microsoft.com/en-us/windows/file-explorer-in-windows-ef370130-1cca-9dc5-e0df-2f7416fe1cb1"],
+      "profiles": [],
+      "risk": "Low",
+      "expectedBenefit": "Drives at once, and nobody next to you sees your recent files.",
+      "evidence": "Documented",
+      "evidenceNote": "Microsoft documents the switch, not the value it writes.",
+      "requiresAdministrator": false,
+      "registry": [
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "LaunchTo", "kind": "DWord", "value": "1" }
       ]
     }
   ]

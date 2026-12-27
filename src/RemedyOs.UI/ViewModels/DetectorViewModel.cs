@@ -68,7 +68,7 @@ public sealed partial class DetectorViewModel : ObservableObject
     public async Task ScanAsync()
     {
         if (IsScanning) return;
-        if (_state.Context is not { } context) { _state.Notify(NoticeKind.Info, "One moment", "RemedyOs is still looking at this PC."); return; }
+        if (_state.Context is not { } context) { _state.Notify(NoticeKind.Info, "One moment", "RemedyOS is still looking at this PC."); return; }
         using var cancel = _cancel = new();
         (IsScanning, Summary) = (true, "Looking…");
         try

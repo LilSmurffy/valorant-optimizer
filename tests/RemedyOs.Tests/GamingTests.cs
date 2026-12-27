@@ -198,6 +198,7 @@ public sealed class SessionExtrasTests
     [Fact]
     public void Efficiency_mode_is_set_and_taken_back()
     {
+        Assert.SkipUnless(EfficiencyMode.IsAvailable, "Windows refuses efficiency mode on this PC right now.");
         // A copy of ping under a name of its own, so that no other program is touched
         var folder = Directory.CreateTempSubdirectory("RemedyOs-tests-").FullName;
         var name = $"RemedyOsQuiet{Environment.ProcessId}";

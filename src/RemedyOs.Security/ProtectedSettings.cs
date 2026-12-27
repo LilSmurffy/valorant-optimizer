@@ -104,7 +104,7 @@ public static class ProtectedSettings
 }
 
 public sealed class ProtectedSettingException(RegistryAddress address, string area)
-    : InvalidOperationException($"RemedyOs does not change {area} ({address}).");
+    : InvalidOperationException($"RemedyOS does not change {area} ({address}).");
 
 /// <summary>Last line of defence: checks every write, not only what the catalog declares.</summary>
 public sealed class GuardedRegistry(IRegistry inner) : IRegistry

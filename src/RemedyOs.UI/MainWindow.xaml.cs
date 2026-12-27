@@ -124,15 +124,33 @@ public sealed partial class MainWindow : Window
 
     private void FillMenu()
     {
-        string? group = null;
-        foreach (var page in PageMap.All)
+        foreach (var page in PageMap.All.Where(p => p.Group == PageMap.Top)) Navigation.MenuItems.Add(ItemOf(page));
+        foreach (var group in PageMap.Groups)
         {
-            if (page.Group != group) Navigation.MenuItems.Add(new NavigationViewItemHeader { Content = group = page.Group });
+            var parent = new NavigationViewItem { Content = group.Title, Tag = group.Id, Icon = new FontIcon { Glyph = group.Glyph }, SelectsOnInvoked = false, IsExpanded = !_settings.ClosedGroups.Contains(group.Id) };
+            AutomationProperties.SetAutomationId(parent, $"Group{group.Id}");
+            foreach (var page in PageMap.All.Where(p => p.Group == group.Title)) parent.MenuItems.Add(ItemOf(page));
+            Navigation.MenuItems.Add(parent);
+        }
+        foreach (var page in PageMap.All.Where(p => p.Group == PageMap.Bottom)) Navigation.FooterMenuItems.Add(ItemOf(page));
+        Navigation.Expanding += (_, e) => Remember(e.ExpandingItemContainer, isClosed: false);
+        Navigation.Collapsed += (_, e) => Remember(e.CollapsedItemContainer, isClosed: true);
+
+        NavigationViewItem ItemOf(PageInfo page)
+        {
             var item = new NavigationViewItem { Content = page.Title, Tag = page.Id, Icon = new FontIcon { Glyph = page.Glyph } };
             AutomationProperties.SetAutomationId(item, $"Nav{page.Id}");
             ToolTipService.SetToolTip(item, null);
-            Navigation.MenuItems.Add(_items[page.Id] = item);
+            return _items[page.Id] = item;
         }
+    }
+
+    /// <summary>The groups that the user closed are closed again next time. In the narrow menu a group only opens as a flyout, which is no choice.</summary>
+    private void Remember(NavigationViewItemBase? group, bool isClosed)
+    {
+        if (!_isReady || !Navigation.IsPaneOpen || group is not NavigationViewItem { Tag: string id } || _settings.ClosedGroups.Contains(id) == isClosed) return;
+        if (isClosed) _settings.ClosedGroups.Add(id); else _settings.ClosedGroups.Remove(id);
+        App.Get<SettingsStore>().Save(_settings);
     }
 
     public void ShowAdvanced(bool shown) => _items[PageMap.Advanced].Visibility = shown ? Visibility.Visible : Visibility.Collapsed;

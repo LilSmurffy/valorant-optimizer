@@ -42,7 +42,7 @@ public sealed partial class FeatureHandler : IItemHandler
     public string? Refuse(string target, string? value) =>
         value is not (Switch.On or Switch.Off) ? $"'{value}' is not a state."
         : !FeatureName().IsMatch(target) ? "This is not a feature name."
-        : FindProtected(target) is { } area ? $"RemedyOs does not change this feature: it belongs to {area}."
+        : FindProtected(target) is { } area ? $"RemedyOS does not change this feature: it belongs to {area}."
         : Read(target) is null ? "Windows has no feature with this name." : null;
 
     public WriteResult Write(string target, string? value)
@@ -69,5 +69,5 @@ public sealed partial class FeatureHandler : IItemHandler
         return [.. list.OrderBy(f => f.Title, StringComparer.CurrentCultureIgnoreCase)];
     }
 
-    [GeneratedRegex(@"^[A-Za-z0-9_.\-]{1,200}$")] private static partial Regex FeatureName();
+    [GeneratedRegex(@"^[A-Za-z0-9_.\-]{1,200}\z")] private static partial Regex FeatureName();
 }

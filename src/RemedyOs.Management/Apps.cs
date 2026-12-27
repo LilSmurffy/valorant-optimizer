@@ -191,7 +191,7 @@ public sealed class AppManager(IAppPackages packages, StateStore state, IChangeL
         {
             var app = installed.FirstOrDefault(a => string.Equals(a.FamilyName, family, StringComparison.OrdinalIgnoreCase));
             var users = app?.NeededBy.Where(n => installed.Any(i => i.Name == n && !familyNames.Contains(i.FamilyName, StringComparer.OrdinalIgnoreCase))).ToList() ?? [];
-            var refusal = app is null ? "It is not installed for you." : app.Protected is { } area ? $"RemedyOs does not remove it: it belongs to {area}." : users.Count > 0 ? $"Other apps need it: {string.Join(", ", users)}." : null;
+            var refusal = app is null ? "It is not installed for you." : app.Protected is { } area ? $"RemedyOS does not remove it: it belongs to {area}." : users.Count > 0 ? $"Other apps need it: {string.Join(", ", users)}." : null;
             var detail = "Removed for you.";
             if (refusal is null)
                 try
@@ -255,7 +255,7 @@ public sealed class ProvisionedHandler : IItemHandler
     {
         if (value is not (Switch.On or Switch.Off)) return $"'{value}' is not a state.";
         var name = target.Split('_')[0];
-        return target.Split('_') is not [_, { Length: 13 } id] || !id.All(char.IsAsciiLetterOrDigit) ? "This is not an app." : AppRules.FindProtected(name, false, false) is { } area ? $"RemedyOs does not change it: it belongs to {area}." : null;
+        return target.Split('_') is not [_, { Length: 13 } id] || !id.All(char.IsAsciiLetterOrDigit) ? "This is not an app." : AppRules.FindProtected(name, false, false) is { } area ? $"RemedyOS does not change it: it belongs to {area}." : null;
     }
 
     public WriteResult Write(string target, string? value)

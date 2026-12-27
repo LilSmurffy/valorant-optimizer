@@ -360,12 +360,13 @@ public sealed class SandboxTests
     {
         var system = Create(out _);
         var service = ServiceHandler.List().First(s => s.Protected is null && s.StartType != ServiceHandler.Disabled);
-        var task = TaskHandler.List().First(t => t.Protected is null && t.IsEnabled);
-        var outcomes = system.Items.Apply([new(ItemKind.Service, service.Name, ServiceHandler.Disabled, "s"), new(ItemKind.Task, task.Path, Switch.Off, "t")], SettingScope.Machine);
+        // On a PC whose Task Scheduler is disabled there are no tasks to try it with
+        var task = ServiceHandler.IsSwitchedOff("Schedule") ? null : TaskHandler.List().First(t => t.Protected is null && t.IsEnabled);
+        var outcomes = system.Items.Apply([new(ItemKind.Service, service.Name, ServiceHandler.Disabled, "s"), .. task is null ? [] : new[] { new ItemChange(ItemKind.Task, task.Path, Switch.Off, "t") }], SettingScope.Machine);
         Assert.All(outcomes, o => Assert.Equal(OutcomeKind.Changed, o.Kind));
         Assert.Equal(ServiceHandler.Disabled, system.Items.Read(new(ItemKind.Service, service.Name)));
         Assert.Equal(service.StartType, new ServiceHandler().Read(service.Name));
-        Assert.Equal(Switch.On, new TaskHandler().Read(task.Path));
+        if (task is not null) Assert.Equal(Switch.On, new TaskHandler().Read(task.Path)); else Assert.Throws<SwitchedOffException>(TaskHandler.List);
         Assert.All(system.Items.Restore(null, SettingScope.Machine), o => Assert.Equal(OutcomeKind.Changed, o.Kind));
         Assert.Equal(service.StartType, system.Items.Read(new(ItemKind.Service, service.Name)));
     }

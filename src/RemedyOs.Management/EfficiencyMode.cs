@@ -41,6 +41,9 @@ public sealed partial class EfficiencyMode : IEfficiencyMode
         finally { foreach (var p in all) p.Dispose(); }
     }
 
+    /// <summary>False where Windows itself refuses, for example after a tool has taken the power throttling of processors away.</summary>
+    public static bool IsAvailable { get { using var me = Process.GetCurrentProcess(); return Read(me.Handle) is not null; } }
+
     private readonly Dictionary<int, long> _changed = [];   // process id and start time, because ids are used again
 
     public int Begin(IReadOnlyCollection<string> programs)

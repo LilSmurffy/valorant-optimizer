@@ -74,7 +74,7 @@ public sealed class StartupHandler(IRegistry registry) : IItemHandler
 
     public string? Refuse(string target, string? value) =>
         value is not (Switch.On or Switch.Off) ? $"'{value}' is not a state." : Address(target) is null || Command(target) is not { } command ? "This startup entry is not there any more."
-        : ProtectedSettings.FindStartup(Split(target).Name, command) is { } area ? $"RemedyOs does not change this startup entry: it belongs to {area}." : null;
+        : ProtectedSettings.FindStartup(Split(target).Name, command) is { } area ? $"RemedyOS does not change this startup entry: it belongs to {area}." : null;
 
     public WriteResult Write(string target, string? value)
     {

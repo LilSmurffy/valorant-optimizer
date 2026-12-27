@@ -5,9 +5,9 @@ What was looked at for RemedyOs 4, and what became of it. The settings that are 
 
 | | Count |
 |---|---|
-| Looked at | 134 |
-| In the app as a tweak | 68 |
-| Left out | 66 |
+| Looked at | 138 |
+| In the app as a tweak | 71 |
+| Left out | 67 |
 
 ## How the evidence is sorted
 
@@ -103,6 +103,7 @@ setting does nothing. It means that RemedyOs could not explain honestly what it 
 | Cloud notifications off | quiet | Breaks chat, mail and two-factor messages. | left out |
 | Clipboard history off | privacy | It stays on the PC. RemedyOs switches off the part that goes to the cloud. | left out |
 | Find my device off | privacy | Helps when a laptop is stolen. "No location" says that it stops too. | left out |
+| More text on a blue screen (`DisplayParameters`) | easier diagnosis | Microsoft does not document the value. System Diagnostics already shows the same parameters from the Windows log. | left out |
 | Error reporting off | quiet | Takes away the reports that explain crashes. System Diagnostics uses them. | D, detector |
 | Automatic archiving of apps off | apps stay | Only concerns apps that have not been used for a long time. | left out |
 | Account information for apps off | privacy | Breaks signing in to some Store apps. Windows has a switch for each app. | left out |

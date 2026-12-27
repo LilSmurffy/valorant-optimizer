@@ -14,7 +14,7 @@ public static partial class Program
     {
         root.Add(Command("check", "Check that every saved original can really go back. Changes nothing.", (p, s) => Task.FromResult(CheckBackups(p, s))));
 
-        var startOver = new Option<bool>("--start-over") { Description = "If there is no earlier copy either, begin with an empty record. RemedyOs then no longer knows the originals it saved." };
+        var startOver = new Option<bool>("--start-over") { Description = "If there is no earlier copy either, begin with an empty record. RemedyOS then no longer knows the originals it saved." };
         root.Add(Command("repair", "Make a damaged record of saved originals usable again. Changes no setting.", (p, s) => RepairAsync(p, s, p.GetValue(startOver), p.GetValue(yes)), startOver, yes));
 
         var recovery = new Option<FileInfo>("--file") { Description = "A RemedyOs-recovery-….json file, or a backup of Valorant Optimizer.", Required = true };
@@ -88,7 +88,7 @@ public static partial class Program
     private static async Task<int> RestoreItemAsync(ParseResult parsed, RemedyOsSystem system, ItemKind? kind, string target, bool yes)
     {
         var item = system.Manage.Items.Changed().FirstOrDefault(c => c.Id.Kind == kind && string.Equals(c.Id.Target, target, StringComparison.OrdinalIgnoreCase))
-            ?? throw new InvalidOperationException("RemedyOs has no original for this. 'remedyos-cli list Changed' shows what it has.");
+            ?? throw new InvalidOperationException("RemedyOS has no original for this. 'remedyos-cli list Changed' shows what it has.");
         if (!Confirm($"{item.Label}: {ItemEngine.Show(item.Current)} → {ItemEngine.Show(item.Original)}. Continue?", yes)) { Console.WriteLine("Nothing was changed."); return Ok; }
         return Report(parsed, await Coordinator(system).RestoreItemsAsync([item.Id]));
     }
@@ -97,7 +97,7 @@ public static partial class Program
     {
         var (differences, missing) = Snapshot.Load(file.FullName).Compare(system.Manage);
         foreach (var (change, now) in differences) Console.WriteLine($"  {change.Kind,-13} {change.Label}: {ItemEngine.Show(now)} → {ItemEngine.Show(change.Value)}");
-        if (missing > 0) Console.WriteLine($"  {missing} left out, because they no longer exist or RemedyOs may not change them.");
+        if (missing > 0) Console.WriteLine($"  {missing} left out, because they no longer exist or RemedyOS may not change them.");
         if (differences.Count == 0) { Console.WriteLine("  Nothing changed since this snapshot."); return Ok; }
         if (!Confirm("Go back to the snapshot? This also takes back what Windows or other programs changed since then.", yes)) { Console.WriteLine("Nothing was changed."); return Ok; }
         if (pointFirst) await RequireRestorePointAsync(system);

@@ -63,7 +63,7 @@ public static partial class GameDetector
     };
     private static readonly HashSet<string> SteamTools = ["228980", "431960"];   // Steamworks Common Redistributables, Wallpaper Engine
     private const string ByUser = "Added by you";
-    private const string UnknownProgram = "RemedyOs does not know which program file is the game yet.";
+    private const string UnknownProgram = "RemedyOS does not know which program file is the game yet.";
 
     /// <param name="added">Games the user pointed to.</param>
     /// <param name="chosen">The program of a game, when the user or an earlier look settled it. By game id.</param>

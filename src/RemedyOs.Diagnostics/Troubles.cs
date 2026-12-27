@@ -103,13 +103,13 @@ public static class Troubles
     {
         var text = new StringBuilder();
         void Title(string t) => text.Append(CultureInfo.InvariantCulture, $"\r\n{t}\r\n{new string('-', t.Length)}\r\n");
-        text.Append(CultureInfo.InvariantCulture, $"RemedyOs {appVersion}, report of {DateTimeOffset.Now:yyyy-MM-dd HH:mm}\r\nMade on this PC and sent nowhere. Read it before you give it to anybody.\r\n");
+        text.Append(CultureInfo.InvariantCulture, $"RemedyOS {appVersion}, report of {DateTimeOffset.Now:yyyy-MM-dd HH:mm}\r\nMade on this PC and sent nowhere. Read it before you give it to anybody.\r\n");
         Title("This PC");
         foreach (var (label, value) in SpecSheet.Of(context, plan)) text.Append(CultureInfo.InvariantCulture, $"{label}: {value.ReplaceLineEndings("; ")}\r\n");
         Title("System Health");
         foreach (var c in health.OrderBy(c => c.State)) text.Append(CultureInfo.InvariantCulture, $"{c.State}: {c.Title}: {c.Detail.ReplaceLineEndings("; ")}\r\n");
         Title($"Problems of the last {EventLogs.Days} days");
-        if (troubles.Problems is null) text.Append("Windows did not let RemedyOs read them.\r\n");
+        if (troubles.Problems is null) text.Append("Windows did not let RemedyOS read them.\r\n");
         else if (troubles.Problems.Count == 0) text.Append("None.\r\n");
         else foreach (var p in troubles.Problems) text.Append(CultureInfo.InvariantCulture, $"{p.Time.ToLocalTime():yyyy-MM-dd HH:mm}  {Of(p.Kind)}{(p.Subject.Length > 0 ? $": {p.Subject}" : "")}. {p.Detail}\r\n");
         if (scan is not null)
@@ -118,7 +118,7 @@ public static class Troubles
             if (scan.Findings.Count == 0) text.Append("Nothing found.\r\n");
             foreach (var f in scan.Findings) text.Append(CultureInfo.InvariantCulture, $"{FindingText.Of(f.Confidence)}: {f.Title}. {f.Found}\r\n");
         }
-        Title("Set by RemedyOs");
+        Title("Set by RemedyOS");
         var set = audit.Where(t => t.Condition is TweakCondition.Applied or TweakCondition.ChangedSince).ToList();
         if (set.Count == 0) text.Append("Nothing.\r\n");
         foreach (var t in set) text.Append(CultureInfo.InvariantCulture, $"{t.Tweak.Name}{(t.Condition == TweakCondition.ChangedSince ? " (changed by something else since)" : "")}\r\n");

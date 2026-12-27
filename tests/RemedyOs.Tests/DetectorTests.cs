@@ -238,8 +238,9 @@ public sealed class DetectorTests
         var system = new RemedyOsSystem(sandbox: true);
         var context = await system.DetectAsync();
         var facts = await DetectorReader.ReadAsync(system, context, system.Engine.Audit(context), TestContext.Current.CancellationToken);
-        Assert.NotNull(facts.Services); Assert.NotNull(facts.Startup); Assert.NotNull(facts.Tasks); Assert.NotNull(facts.PageFile); Assert.NotNull(facts.BootOptions);
-        Assert.Contains(facts.Tasks!, t => t.Command.Length > 0);
+        Assert.NotNull(facts.Services); Assert.NotNull(facts.Startup); Assert.NotNull(facts.PageFile); Assert.NotNull(facts.BootOptions);
+        // A PC whose Task Scheduler is disabled has no list of tasks, and the scan still works
+        if (ServiceHandler.IsSwitchedOff("Schedule")) Assert.Null(facts.Tasks); else Assert.Contains(facts.Tasks!, t => t.Command.Length > 0);
         Assert.NotNull(Scan(facts));
     }
 }

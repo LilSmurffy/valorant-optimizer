@@ -36,6 +36,8 @@ public sealed class AppSettings
     /// <summary>No movement in the window, even when Windows allows it.</summary>
     public bool ReduceMotion { get; set; }
     public bool IsMenuOpen { get; set; } = true;
+    /// <summary>The parts of the menu that the user closed.</summary>
+    public List<string> ClosedGroups { get; set; } = [];
     public int RefreshSeconds { get; set; } = 2;
     public bool LoggingEnabled { get; set; } = true;
     /// <summary>Shows the registry page.</summary>
@@ -89,6 +91,7 @@ public sealed class SettingsStore(string folder)
         foreach (var session in settings.GameSessions.Values.Where(s => s is not null)) session.Quiet ??= [];
         foreach (var id in settings.GameSessions.Where(s => s.Value is null).Select(s => s.Key).ToList()) settings.GameSessions.Remove(id);
         settings.HiddenAdvice ??= [];
+        settings.ClosedGroups ??= [];
         return settings;
     }
 

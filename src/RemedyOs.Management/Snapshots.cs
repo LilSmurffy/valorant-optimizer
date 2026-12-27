@@ -16,7 +16,7 @@ public sealed record Snapshot(int Schema, string Version, DateTimeOffset Taken, 
     {
         var items = new List<ItemChange>();
         // Whole lists at the same time, because asking Windows for hundreds of things one by one takes minutes
-        var (services, tasks, features) = (Task.Run(ServiceHandler.List), Task.Run(TaskHandler.List), Task.Run(FeatureHandler.List));
+        var (services, tasks, features) = (Task.Run(ServiceHandler.List), Task.Run(Tasks), Task.Run(FeatureHandler.List));
         items.AddRange(services.GetAwaiter().GetResult().Where(s => s.Protected is null).Select(s => new ItemChange(ItemKind.Service, s.Name, s.StartType, s.DisplayName)));
         items.AddRange(tasks.GetAwaiter().GetResult().Where(t => t.Protected is null).Select(t => new ItemChange(ItemKind.Task, t.Path, t.IsEnabled ? Switch.On : Switch.Off, t.Name)));
         items.AddRange(system.Startup.List().Select(s => new ItemChange(ItemKind.Startup, s.Target, s.IsEnabled ? Switch.On : Switch.Off, s.Name)));
@@ -28,6 +28,9 @@ public sealed record Snapshot(int Schema, string Version, DateTimeOffset Taken, 
         return new(CurrentSchema, ProductInfo.Version, DateTimeOffset.Now,
             [.. items.Select(i => i with { Value = i.Value is null ? system.Items.Read(i.Id) : system.Items.Current(i.Kind, i.Target, i.Value) }).Where(i => i.Value is not null || i.Kind == ItemKind.RegistryValue)]);   // a registry value that does not exist is a state too
     }
+
+    /// <summary>A snapshot without tasks is better than none, on a PC whose Task Scheduler is switched off.</summary>
+    private static IReadOnlyList<TaskEntry> Tasks() { try { return TaskHandler.List(); } catch (SwitchedOffException) { return []; } }
 
     public string Save(string folder)
     {
@@ -42,9 +45,9 @@ public sealed record Snapshot(int Schema, string Version, DateTimeOffset Taken, 
         if (new FileInfo(file).Length > MaxBytes) throw new InvalidDataException("This file is too large to be a snapshot.");
         try
         {
-            return JsonSerializer.Deserialize<Snapshot>(File.ReadAllText(file), Json) is { Schema: CurrentSchema, Items: not null } snapshot && !snapshot.Items.Contains(null!) ? snapshot : throw new InvalidDataException("This is not a RemedyOs snapshot.");
+            return JsonSerializer.Deserialize<Snapshot>(File.ReadAllText(file), Json) is { Schema: CurrentSchema, Items: not null } snapshot && !snapshot.Items.Contains(null!) ? snapshot : throw new InvalidDataException("This is not a RemedyOS snapshot.");
         }
-        catch (JsonException) { throw new InvalidDataException("This is not a RemedyOs snapshot."); }
+        catch (JsonException) { throw new InvalidDataException("This is not a RemedyOS snapshot."); }
     }
 
     /// <summary>What has to change to get back to the snapshot. Things that no longer exist, or that are protected, are left out and counted.</summary>

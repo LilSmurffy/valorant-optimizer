@@ -48,6 +48,8 @@ public sealed partial class ItemListViewModel : ObservableObject
     [ObservableProperty] public partial bool IsLoading { get; private set; }
     /// <summary>Nothing was read before, so there is nothing to look at meanwhile.</summary>
     [ObservableProperty] public partial bool IsFirstLoad { get; private set; }
+    /// <summary>What stands in place of an empty list.</summary>
+    [ObservableProperty] public partial string EmptyText { get; private set; } = "Nothing to show.";
     [ObservableProperty] public partial string Summary { get; private set; } = "";
     public string Search { get; set { field = value; Filter(); } } = "";
     public int FilterIndex { get; set { field = Math.Max(0, value); Filter(); } }
@@ -68,7 +70,8 @@ public sealed partial class ItemListViewModel : ObservableObject
         (IsLoading, IsFirstLoad) = (true, !_all.ContainsKey(source.Id));
         var turn = _reads[source.Id] = _reads.GetValueOrDefault(source.Id) + 1;
         bool IsNewest() => _reads[source.Id] == turn;   // an older reading may end last, and would show how things were before a change
-        try { var read = await Task.Run(source.Read); if (!IsNewest()) return; _all[source.Id] = read; }
+        try { var read = await Task.Run(source.Read); if (!IsNewest()) return; _all[source.Id] = read; if (source == Current) EmptyText = "Nothing to show."; }
+        catch (SwitchedOffException e) { if (!IsNewest()) return; _all[source.Id] = []; if (source == Current) EmptyText = e.Message; }
         finally { if (source == Current && IsNewest()) (IsLoading, IsFirstLoad) = (false, false); }
         if (source == Current) Filter();
         if (source.Later is not { } later) return;

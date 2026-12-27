@@ -42,7 +42,7 @@ public sealed class RemedyOsSystem
     /// <summary>Everything written into the history until the next call belongs together. The elevated helper gets the same mark.</summary>
     public string BeginGroup(string? mark = null)
     {
-        if (mark is not null && !IsMark(mark)) throw new ArgumentException("This is not a mark of RemedyOs.", nameof(mark));
+        if (mark is not null && !IsMark(mark)) throw new ArgumentException("This is not a mark of RemedyOS.", nameof(mark));
         return _machine.Group = _user.Group = mark ?? Guid.NewGuid().ToString("N")[..12];
     }
 
@@ -160,15 +160,15 @@ public sealed class RemedyOsSystem
         var problems = new List<BackupProblem>();
         var records = Engine.CheckRecords();
         foreach (var r in records.Where(r => r.Condition != RecordCondition.Fine))
-            problems.Add(new(r.Condition == RecordCondition.Newer ? "A newer RemedyOs saved the originals" : "Saved originals are damaged",
+            problems.Add(new(r.Condition == RecordCondition.Newer ? "A newer RemedyOS saved the originals" : "Saved originals are damaged",
                 r.Condition == RecordCondition.Newer ? $"{StateStore.Place(r.Scope)}: {r.Problem} Use the newer version to change or restore settings."
-                : $"{StateStore.Place(r.Scope)}: {r.Problem} {(r.HasEarlierCopy ? "There is a copy from just before the last change." : "There is no earlier copy. If you have a recovery file, import it.")} Until this is repaired, RemedyOs changes nothing there."));
+                : $"{StateStore.Place(r.Scope)}: {r.Problem} {(r.HasEarlierCopy ? "There is a copy from just before the last change." : "There is no earlier copy. If you have a recovery file, import it.")} Until this is repaired, RemedyOS changes nothing there."));
         var count = 0;
         foreach (var scope in new[] { SettingScope.Machine, SettingScope.User })
         {
             var state = Engine.LoadState(scope);
             count += state.Baseline.Count + state.Items.Count + (state.Power is null ? 0 : 1);
-            foreach (var b in state.Baseline) if (ProtectedSettings.Find(b.Address) is { } area) problems.Add(new($"{b.Address} cannot go back by itself", $"It belongs to {area}, which RemedyOs does not touch. It was: {b.Original?.ToString() ?? "not there"}."));
+            foreach (var b in state.Baseline) if (ProtectedSettings.Find(b.Address) is { } area) problems.Add(new($"{b.Address} cannot go back by itself", $"It belongs to {area}, which RemedyOS does not touch. It was: {b.Original?.ToString() ?? "not there"}."));
             foreach (var a in state.Applied.Where(a => a.State == TweakState.Pending)) problems.Add(new($"A change was interrupted: {a.Id}", "Restore it, or apply it again, on the page Smart Optimize."));
             if (state.Power is { } power && !Power.Exists(power.SourcePlan))
                 problems.Add(new("Your own power plan was deleted", $"Restoring will use {(Power.Exists(power.OriginalPlan) ? $"\"{Power.NameOf(power.OriginalPlan)}\"" : "Balanced")} instead. If you saved it as a file, import it."));
@@ -357,7 +357,7 @@ public sealed class ChangeCoordinator(RemedyOsSystem system, string helperPath)
     public async Task<IReadOnlyList<TweakOutcome>> RunSessionAsync(DetectedGame game, IReadOnlyCollection<string> ids, SystemContext context, IGameWatch watch, IProgress<GamePhase>? progress, CancellationToken stop, SessionExtras? extras = null)
     {
         _group = system.BeginGroup();
-        if (game.Process is not { Length: > 0 } process) throw new InvalidOperationException("RemedyOs does not know which program this game runs as.");
+        if (game.Process is not { Length: > 0 } process) throw new InvalidOperationException("RemedyOS does not know which program this game runs as.");
         if (OpenSessions().FirstOrDefault() is { } open) throw new InvalidOperationException($"A session for {open.GameName} was cut off earlier. End it first.");
         var chosen = SessionChanges(ids, context, extras);
         ids = [.. chosen.Select(c => c.Id)];
@@ -408,7 +408,7 @@ public sealed class ChangeCoordinator(RemedyOsSystem system, string helperPath)
     public static async Task RunSessionHelperAsync(RemedyOsSystem system, DetectedGame game, string process, Guid stopId, IReadOnlyCollection<string> ids, IGameWatch watch)
     {
         using var stopped = new CancellationTokenSource();
-        using var signal = EventWaitHandle.TryOpenExisting(StopName(stopId), out var found) ? found : throw new InvalidOperationException("RemedyOs is not waiting for this session.");
+        using var signal = EventWaitHandle.TryOpenExisting(StopName(stopId), out var found) ? found : throw new InvalidOperationException("RemedyOS is not waiting for this session.");
         var wait = ThreadPool.RegisterWaitForSingleObject(signal, (_, _) => stopped.Cancel(), null, Timeout.Infinite, executeOnlyOnce: true);
         try
         {
@@ -458,7 +458,7 @@ public sealed class ChangeCoordinator(RemedyOsSystem system, string helperPath)
         }
         var values = (user?.Values ?? 0) + (machine?.Values ?? 0);
         return values == 0 && machine is not { PowerPlan: true }
-            ? "Nothing new to import: RemedyOs already has these originals."
+            ? "Nothing new to import: RemedyOS already has these originals."
             : $"Imported {values} original value(s){(machine is { PowerPlan: true } ? " and your original power plan" : "")}. No Windows setting was changed.";
     }
 

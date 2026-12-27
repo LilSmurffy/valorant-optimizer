@@ -3,7 +3,7 @@
     <Grid Padding="32,20,32,32">
     <StackPanel Spacing="8" MaxWidth="{StaticResource PageMaxWidth}">
       <TextBlock Text="Network" Style="{StaticResource PageTitle}" />
-      <TextBlock Text="RemedyOs changes no hidden TCP settings, and nothing here promises a lower ping. The way to the game server decides most of it." Style="{StaticResource Secondary}" />
+      <TextBlock Text="RemedyOS changes no hidden TCP settings, and nothing here promises a lower ping. The way to the game server decides most of it." Style="{StaticResource Secondary}" />
       <c:MetricCard Metric="{x:Bind Model.Live.Network}" Height="170" />
       <c:AdviceList Advice="{x:Bind Model.Advice, Mode=OneWay}" />
 

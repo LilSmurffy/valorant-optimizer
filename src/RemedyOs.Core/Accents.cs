@@ -47,14 +47,14 @@ public sealed record AccentRamp(Rgb Base, Rgb Light1, Rgb Light2, Rgb Light3, Rg
 
 public static class Accents
 {
-    public const string Default = "Indigo";
+    public const string Default = "Teal";
     /// <summary>The user's own accent color from Windows Settings.</summary>
     public const string Windows = "Windows";
 
     /// <summary>All of these are readable as text and as a button on both themes. A unit test measures it.</summary>
     public static IReadOnlyDictionary<string, Rgb> Presets { get; } = new Dictionary<string, Rgb>
     {
-        [Default] = Rgb.Parse("#7C8CFF"), ["Teal"] = Rgb.Parse("#38D9C5"), ["Blue"] = Rgb.Parse("#5AA9FF"), ["Violet"] = Rgb.Parse("#B08CFF"),
+        [Default] = Rgb.Parse("#3CC6B4"), ["Indigo"] = Rgb.Parse("#7C8CFF"), ["Blue"] = Rgb.Parse("#5AA9FF"), ["Violet"] = Rgb.Parse("#B08CFF"),
         ["Rose"] = Rgb.Parse("#FF8FB1"), ["Amber"] = Rgb.Parse("#F5B942"), ["Mint"] = Rgb.Parse("#36D399"),
     };
 

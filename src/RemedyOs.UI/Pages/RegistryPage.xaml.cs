@@ -103,7 +103,7 @@ public sealed partial class RegistryPage : Page
     private void OnDeleteKey(object sender, RoutedEventArgs e) => Ui.Run(async () =>
     {
         if (Model.State.IsBusy) return;
-        if (Model.Keys.Count + Model.Values.Count > 0 || Model.Filter.Length > 0) { Model.State.Notify(NoticeKind.Info, "This key is not empty", "RemedyOs removes only empty keys, because it could not put back everything inside a full one."); return; }
+        if (Model.Keys.Count + Model.Values.Count > 0 || Model.Filter.Length > 0) { Model.State.Notify(NoticeKind.Info, "This key is not empty", "RemedyOS removes only empty keys, because it could not put back everything inside a full one."); return; }
         var path = Model.Path;
         await Model.ChangeAsync([new(ItemKind.RegistryKey, path, null, path)], async changes => { if (!await Ask("Delete this empty key?")(changes)) return false; await Model.UpAsync(); return true; });
     });
@@ -113,7 +113,7 @@ public sealed partial class RegistryPage : Page
         if (Model.State.IsBusy || await Ui.PickFileAsync(".reg") is not { } file) return;
         var content = await RegistryViewModel.ReadFileAsync(file);
         if (content.Values.Count == 0) { Model.State.Notify(NoticeKind.Warning, "Nothing to import", content.Problems.FirstOrDefault() ?? "The file has no values."); return; }
-        if (content.Values.Count > ItemEngine.MaxBatch) { Model.State.Notify(NoticeKind.Warning, "This file is too large", $"It has {content.Values.Count:N0} values. RemedyOs saves the original of each one, and takes at most {ItemEngine.MaxBatch} at a time."); return; }
+        if (content.Values.Count > ItemEngine.MaxBatch) { Model.State.Notify(NoticeKind.Warning, "This file is too large", $"It has {content.Values.Count:N0} values. RemedyOS saves the original of each one, and takes at most {ItemEngine.MaxBatch} at a time."); return; }
         if (content.Problems.Count > 0 && !await Ui.ReviewAsync(this, "Parts of this file will be left out", content.Problems.Select(p => new ReviewLine(p)), "The rest can still be imported.", "Continue")) return;
         await Model.ChangeAsync([.. content.Values.Select(v => new ItemChange(ItemKind.RegistryValue, RegFile.Target(v.Address), RegFile.EncodeState(v.Data), $@"{v.Address.Path}\{(v.Address.ValueName.Length == 0 ? "(Default)" : v.Address.ValueName)}"))], Ask($"Import {Path.GetFileName(file)}?"));
     });

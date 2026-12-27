@@ -17,6 +17,9 @@ public static class EventLogs
     private const int Most = 200;
     private static readonly XNamespace Ns = "http://schemas.microsoft.com/win/2004/08/events/event";
 
+    /// <summary>Why there is nothing to read.</summary>
+    public static string WhyNot => ServiceHandler.IsSwitchedOff("EventLog") ? "The event log of Windows is disabled on this PC, so Windows does not write down crashes and errors." : "Windows does not let this account read its log.";
+
     private static string Recent(string filter) => $"*[System[{filter} and TimeCreated[timediff(@SystemTime) <= {Days * 24L * 60 * 60 * 1000}]]]";
     private static readonly string SystemQuery = Recent("(Provider[@Name='Microsoft-Windows-WER-SystemErrorReporting' or @Name='Microsoft-Windows-Kernel-Power' or @Name='Microsoft-Windows-WHEA-Logger' or @Name='Display' or @Name='disk' or @Name='Ntfs' or @Name='Microsoft-Windows-Ntfs' or @Name='stornvme' or @Name='storahci']) and (Level=1 or Level=2 or Level=3)");
     private static readonly string ProgramQuery = Recent("Provider[@Name='Application Error' or @Name='Application Hang']");

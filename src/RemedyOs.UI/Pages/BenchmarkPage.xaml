@@ -113,7 +113,7 @@
         </Border>
         <Border Style="{StaticResource Card}">
           <StackPanel Spacing="8">
-            <TextBlock Text="Compare your plan with the RemedyOs plan" />
+            <TextBlock Text="Compare your plan with the RemedyOS plan" />
             <TextBlock Text="{x:Bind Model.CompareHint, Mode=OneWay}" Style="{StaticResource Secondary}" />
             <Button Content="Compare" Click="OnCompare" IsEnabled="{x:Bind Model.CanCompare, Mode=OneWay}" AutomationProperties.AutomationId="BenchCompare" />
           </StackPanel>
