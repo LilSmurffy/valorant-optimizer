@@ -47,7 +47,7 @@ Step 'Two apps are installed one after the other in one go' {
     Assert (Test-Path (Join-Path $env:ProgramFiles '7-Zip\7z.exe')) 'The program itself is not there.'
 }
 Step 'They show up as installed, and in an exported list that can be read again' {
-    $here = @(Invoke-Cli $Cli @('apps', 'installed')); foreach ($app in $apps[0..1]) { Assert ($app.Id -in $here.Id) "$($app.Id) is not listed." }
+    $here = @(Invoke-Cli $Cli @('apps', 'installed', '--online')); foreach ($app in $apps[0..1]) { Assert ($app.Id -in $here.Id) "$($app.Id) is not listed." }
     $file = Join-Path $env:RUNNER_TEMP 'my-apps.json'; $text = & $Cli apps export 7zip.7zip Notepad++.Notepad++ --file $file 2>&1; if (-not (Test-Path $file)) { $file = (Get-ChildItem (Split-Path $file), . -Filter '*.json' | Sort-Object LastWriteTime | Select-Object -Last 1).FullName; "        $text" }
     $preview = & $Cli apps preview --file $file 2>&1; Assert ("$preview" -match '7-Zip' -and "$preview" -match 'Notepad') "The list says: $preview"
 }

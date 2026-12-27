@@ -17,7 +17,7 @@ public static partial class Program
         var ids = new Argument<string[]>("id") { Description = "Exact ids such as Mozilla.Firefox. Ids of the Microsoft Store start with msstore:.", Arity = ArgumentArity.ZeroOrMore };
         var words = new Argument<string>("words") { Description = "What to look for." };
         var filter = new Argument<string?>("words") { Description = "Show only what fits.", Arity = ArgumentArity.ZeroOrOne };
-        var online = new Option<bool>("--online") { Description = "Also ask the source for newer versions." };
+        var online = new Option<bool>("--online") { Description = "Also ask the source for package ids and newer versions." };
         var all = new Option<bool>("--all") { Description = "Every app that has a newer version." };
         var file = new Option<FileInfo?>("--file") { Description = "A list of apps that RemedyOS wrote." };
         var collection = new Option<string?>("--collection") { Description = "A collection: essentials, gaming, creator, developer or privacy." };
@@ -56,14 +56,14 @@ public static partial class Program
             Console.WriteLine(found.Count == 0 ? "  Nothing was found." : "  * is in the list of RemedyOS. Everything else was not looked at by RemedyOS.");
             return Ok;
         }, words);
-        Sub("installed", "Show the installed programs. Changes nothing.", async (p, provider, stop) => PrintInstalled(p, await provider.InstalledAsync(p.GetValue(online), stop)), online);
-        Sub("updates", "Show programs that have a newer version. This goes online.", async (p, provider, stop) => PrintInstalled(p, [.. (await provider.InstalledAsync(true, stop)).Where(a => a.Available is not null)]));
+        Sub("installed", "Show the installed programs. Changes nothing.", async (p, provider, stop) => PrintInstalled(p, await provider.InstalledAsync(p.GetValue(online), stop), p.GetValue(online)), online);
+        Sub("updates", "Show programs that have a newer version. This goes online.", async (p, provider, stop) => PrintInstalled(p, [.. (await provider.InstalledAsync(true, stop)).Where(a => a.Available is not null)], true));
 
         Sub("install", "Install apps, after showing what they are.", async (p, provider, stop) => await ChangeAsync(p, provider, PackageAction.Install, await WantedAsync(p.GetValue(ids), p.GetValue(file), p.GetValue(collection), stop), p.GetValue(yes), stop), ids, file, collection, yes);
         Sub("update", "Update installed apps, after showing what they are.", async (p, provider, stop) =>
         {
             var wanted = p.GetValue(all) ? [.. (await provider.InstalledAsync(true, stop)).Where(a => a is { Key: not null, Available: not null }).Select(a => a.Key!)] : await WantedAsync(p.GetValue(ids), null, null, stop);
-            if (wanted.Count == 0) { Console.WriteLine("  Everything that Windows Package Manager knows is up to date."); return Ok; }
+            if (wanted.Count == 0) { if (p.GetValue(AsJson)) return PrintJson(Array.Empty<object>()); Console.WriteLine("  Everything that Windows Package Manager knows is up to date."); return Ok; }
             return await ChangeAsync(p, provider, PackageAction.Update, wanted, p.GetValue(yes), stop);
         }, ids, all, yes);
         Sub("remove", "Remove installed apps, after showing what they are. Their data can be lost.", async (p, provider, stop) => await ChangeAsync(p, provider, PackageAction.Remove, await WantedAsync(p.GetValue(ids), null, null, stop), p.GetValue(yes), stop), ids, yes);
@@ -100,11 +100,11 @@ public static partial class Program
         root.Add(apps);
     }
 
-    private static int PrintInstalled(ParseResult parsed, IReadOnlyList<InstalledApp> apps)
+    private static int PrintInstalled(ParseResult parsed, IReadOnlyList<InstalledApp> apps, bool asked)
     {
         if (parsed.GetValue(AsJson)) return PrintJson(apps.Select(a => new { a.Name, a.Publisher, a.Version, a.Available, a.Key?.Id, Source = a.Key?.SourceName }));
-        foreach (var app in apps) Console.WriteLine($"  {app.Name,-44} {app.Version,-22} {(app.Available is null ? "" : "→ " + app.Available),-22} {app.Key?.Id ?? "unknown to Windows Package Manager"}");
-        Console.WriteLine($"  {apps.Count} programs");
+        foreach (var app in apps) Console.WriteLine($"  {app.Name,-44} {app.Version,-22} {(app.Available is null ? "" : "→ " + app.Available),-22} {app.Key?.Id ?? (asked ? "unknown to Windows Package Manager" : "")}");
+        Console.WriteLine($"  {apps.Count} programs{(asked ? "" : ". With --online, you also see their package ids and newer versions")}");
         return Ok;
     }
 

@@ -46,7 +46,7 @@ jobs:
       fail-fast: false
       matrix:
         # x64 runs on Windows Server 2025, arm64 on Windows 11 Enterprise. GitHub has no x64 PC with Windows 11
-        test: [Tweaks, Apps, Upgrade, Repair, SmartAppControl]
+        test: [Tweaks, Apps, Upgrade, Repair, SmartAppControl, Window]
         architecture: [x64, arm64]
         exclude:
           - { test: Upgrade, architecture: arm64 }          # the older versions for ARM64 were never supported
@@ -74,6 +74,13 @@ jobs:
             'Apps' { ./tests/vm/Install-WinGet.ps1; ./tests/vm/Test-Apps.ps1 -Cli $cli }
             'Upgrade' { ./tests/vm/Test-Upgrade.ps1 -Msi $msi }
             'Repair' { ./tests/vm/Test-Repair.ps1 -Cli $cli }
+            'Window' { ./tests/ui/Run-Tests.ps1 -Exe (Resolve-Path artifacts/app/RemedyOs.exe).Path -AtOnce 2 -Seconds 500 -Screenshots (New-Item -ItemType Directory pictures).FullName }   # in the sandbox, but on a PC that never saw RemedyOS
             'SmartAppControl' { ./tests/vm/Test-SmartAppControl.ps1 -Msi $msi -App artifacts/app }
           }
           exit $LASTEXITCODE
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always() && matrix.test == 'Window'
+        with:
+          name: Pictures-${{ matrix.architecture }}
+          path: pictures
+          retention-days: 7
