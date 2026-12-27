@@ -47,9 +47,10 @@ function Start-App([string]$Exe, [string[]]$Arguments = @('--sandbox')) {
 }
 function Assert-Running { if (-not $script:Stopped -and $script:App.HasExited) { throw 'RemedyOs is no longer running.' } }
 function Wait-For([scriptblock]$Get, [string]$What, [int]$Seconds = 20) {
-    $until = (Get-Date).AddSeconds($Seconds)
-    do { Assert-Running; $r = & $Get; if ($r) { return $r }; Start-Sleep -Milliseconds 100 } while ((Get-Date) -lt $until)
-    throw "Timed out waiting for $What."
+    $until = (Get-Date).AddSeconds($Seconds); $why = ''
+    # While a page is drawn again, asking it can fail for a moment. That means "not yet", and only counts when it stays so
+    do { Assert-Running; try { $why = ''; $r = & $Get } catch { $r = $null; $why = " The last answer was: $($_.Exception.Message)" }; if ($r) { return $r }; Start-Sleep -Milliseconds 100 } while ((Get-Date) -lt $until)
+    throw "Timed out waiting for $What.$why"
 }
 # Asks for the names and types of everything at once. One question for each element would take seconds on a full page
 function Get-All([string]$Type, $Within = $script:Root) {
@@ -61,6 +62,11 @@ function Get-All([string]$Type, $Within = $script:Root) {
 }
 function Find-Id([string]$Id, $Within = $script:Root) { $Within.FindFirst($script:Tree::Descendants, [Windows.Automation.PropertyCondition]::new($script:Ae::AutomationIdProperty, $Id)) }
 function Find-Name([string]$Name, [string]$Type) { foreach ($e in Get-All $Type) { if ($e.Cached.Name -like $Name) { return $e } } }
+# The same for something that has to be there. A slow PC may need a moment to draw it
+function Get-Id([string]$Id, $Within = $script:Root) { Wait-For { Find-Id $Id $Within } "'$Id'" }
+function Get-Named([string]$Name, [string]$Type) { Wait-For { Find-Name $Name $Type } "'$Name'" }
+# For something that not every PC has. It gets a few seconds to appear, and then there is nothing
+function Find-Optional([string]$Name, [string]$Type) { try { Wait-For { Find-Name $Name $Type } "'$Name'" 4 } catch { Assert-Running } }
 function Get-Texts { @(foreach ($e in Get-All 'Text') { $e.Cached.Name }) }
 # On a desktop that is not on the screen, Windows takes two seconds for each of these, because it first tries to bring the window to the front
 function Invoke-Element($Element) { $Element.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke() }

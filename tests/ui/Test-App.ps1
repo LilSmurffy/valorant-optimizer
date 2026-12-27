@@ -117,13 +117,13 @@ try {
         $import = Find-Id 'ImportLegacy'
         if ($import) { Invoke-Element $import; Wait-Text 'Imported * original value*'; Assert (-not (Find-Id 'ImportLegacy')) 'Import is still offered.' }
         Shot 'Recovery'
-        Assert (-not (Find-Id 'Export').Current.IsEnabled) 'Export must be off in the sandbox.'
+        Assert (-not (Get-Id 'Export').Current.IsEnabled) 'Export must be off in the sandbox.'
     }
     Step 'Restore everything asks first, then restores' {
-        $all = Find-Id 'RestoreAll'
+        $all = Get-Id 'RestoreAll'
         if ($all.Current.IsEnabled) {
             Open-Dialog $all; Click-Dialog 'CloseButton'; Assert (Find-Id 'RestoreAll').Current.IsEnabled 'Cancel restored something.'
-            Open-Dialog (Find-Id 'RestoreAll'); Click-Dialog 'PrimaryButton'; Wait-Text 'Restored * change*'
+            Open-Dialog (Get-Id 'RestoreAll'); Click-Dialog 'PrimaryButton'; Wait-Text 'Restored * change*'
         }
         Wait-Text 'None. RemedyOS has nothing to put back.'
     }
@@ -154,31 +154,31 @@ try {
         Invoke-Element $line; [void](Wait-For { if (Test-Button 'Review') { Find-Id 'Review' } } 'the button to review')
     }
     Step 'The last change can be undone and done again from Home' {
-        Open-Dialog (Find-Id 'Review'); Click-Dialog 'PrimaryButton'; Wait-Text 'Applied 1 change'
+        Open-Dialog (Get-Id 'Review'); Click-Dialog 'PrimaryButton'; Wait-Text 'Applied 1 change'
         Open-Page 'Dashboard'; $undo = Wait-For { Find-Name 'Undo: Applied: Turn on Game Mode*' 'Button' } 'Undo'; Wait-TextOf 'SavedText' '1 original setting saved*'; Shot 'Home-Changed'
         Open-Dialog $undo; [void](Wait-For { Find-Name 'Undo 1 change[?]' } 'the question'); Shot 'Home-Undo'; Click-Dialog 'CloseButton'; Assert ([bool](Find-Name 'Undo: Applied: *' 'Button')) 'Cancel undid something.'
-        Open-Dialog (Find-Name 'Undo: Applied: *' 'Button'); Click-Dialog 'PrimaryButton'; Wait-Text 'Undone 1 change'
+        Open-Dialog (Get-Named 'Undo: Applied: *' 'Button'); Click-Dialog 'PrimaryButton'; Wait-Text 'Undone 1 change'
         $again = Wait-For { Find-Name 'Do again: Restored: Turn on Game Mode*' 'Button' } 'Do again'; Assert (-not (Find-Name 'Undo: *' 'Button')) 'What was undone can still be undone.'; Shot 'Home-Undone'
         Open-Dialog $again; Click-Dialog 'PrimaryButton'; Wait-Text 'Applied 1 change'; [void](Wait-For { Find-Name 'Undo: Applied: Turn on Game Mode*' 'Button' } 'Undo')
         Assert (-not (Find-Name 'Do again: *' 'Button')) 'It is in use and still offered.'
         Open-Page 'History'; Open-Dialog (Wait-For { Find-Name 'Undo: Applied: *' 'Button' } 'Undo in the history'); Click-Dialog 'PrimaryButton'; Wait-Text 'Undone 1 change'; Shot 'History-Undone'
     }
     Step 'A part of the menu can be closed, and stays closed' {
-        $group = Find-Id 'GroupSpeed'; Assert ([bool](Find-Id 'NavOptimize')) 'The menu does not show Smart Optimize.'
+        $group = Get-Id 'GroupSpeed'; Assert ([bool](Find-Id 'NavOptimize')) 'The menu does not show Smart Optimize.'
         $group.GetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern).Collapse(); [void](Wait-For { -not (Find-Id 'NavOptimize') } 'the part to close'); [void](Wait-For { (Get-Setting 'ClosedGroups') -contains 'Speed' } 'the setting'); Shot 'Menu-Closed'
         # A page in a closed part is still found
-        Invoke-Element (Find-Id 'OpenPalette'); Set-Text (Wait-For { Find-Id 'PaletteBox' } 'the box to type in') 'smart optimize'; Invoke-Element (Wait-For { Find-Name 'Smart Optimize, *' 'ListItem' } 'the page'); Wait-Text 'Safe everyday settings.*'
-        Expand-Element (Find-Id 'GroupSpeed'); [void](Wait-For { Find-Id 'NavOptimize' } 'the part to open'); [void](Wait-For { (Get-Setting 'ClosedGroups') -notcontains 'Speed' } 'the setting')
+        Invoke-Element (Get-Id 'OpenPalette'); Set-Text (Wait-For { Find-Id 'PaletteBox' } 'the box to type in') 'smart optimize'; Invoke-Element (Wait-For { Find-Name 'Smart Optimize, *' 'ListItem' } 'the page'); Wait-Text 'Safe everyday settings.*'
+        Expand-Element (Get-Id 'GroupSpeed'); [void](Wait-For { Find-Id 'NavOptimize' } 'the part to open'); [void](Wait-For { (Get-Setting 'ClosedGroups') -notcontains 'Speed' } 'the setting')
     }
     }
     if ($Part -eq 'Optimize') {
     Step 'This PC as it was before Valorant Optimizer, so that there is something to change' {
         Open-Page 'Recovery'; Wait-Text 'Saved originals'
         if ($import = Find-Id 'ImportLegacy') { Invoke-Element $import; Wait-Text 'Imported * original value*' }
-        if ((Find-Id 'RestoreAll').Current.IsEnabled) { Open-Dialog (Find-Id 'RestoreAll'); Click-Dialog 'PrimaryButton'; Wait-Text 'Restored * change*' }
+        if ((Find-Id 'RestoreAll').Current.IsEnabled) { Open-Dialog (Get-Id 'RestoreAll'); Click-Dialog 'PrimaryButton'; Wait-Text 'Restored * change*' }
     }
     Step 'Asking for a second dialog while one is open is harmless' {
-        Open-Page 'Optimize'; Select-Element (Find-Id 'ProfileGaming'); Start-Sleep -Milliseconds 300
+        Open-Page 'Optimize'; Select-Element (Get-Id 'ProfileGaming'); Start-Sleep -Milliseconds 300
         $review = Find-Id 'Review'; Invoke-Element $review; Invoke-Element $review; [void](Wait-For { Find-Id 'Dialog' } 'the dialog'); Invoke-Element $review; Start-Sleep -Milliseconds 500
         Click-Dialog 'CloseButton'
         # As fast as possible for a while, to hit every moment of opening and closing
@@ -190,23 +190,23 @@ try {
     Step 'Each profile can be chosen' {
         Open-Page 'Optimize'
         foreach ($p in @{ Gaming = 'Balanced, plus*' }, @{ Competitive = 'Gaming, plus an even mouse*' }, @{ Performance = 'Gaming, plus settings*' }, @{ BatterySaver = 'Longer time on battery*' }, @{ Privacy = 'Sends less*' }, @{ Minimal = 'Fewer things*' }, @{ Balanced = 'Safe everyday*' }, @{ Custom = 'Your own selection.' }, @{ Gaming = 'Balanced, plus*' }) {
-            Select-Element (Find-Id "Profile$($p.Keys)"); Wait-Text "$($p.Values)"
+            Select-Element (Get-Id "Profile$($p.Keys)"); Wait-Text "$($p.Values)"
         }
     }
     Step 'Review shows before and after, and Cancel changes nothing' {
-        $review = Find-Id 'Review'; Assert $review.Current.IsEnabled 'Nothing to review: this PC already has every Gaming setting.'
+        $review = Get-Id 'Review'; Assert $review.Current.IsEnabled 'Nothing to review: this PC already has every Gaming setting.'
         Open-Dialog $review; Wait-Text 'Highest risk: *'; Assert ([bool]((Get-Texts) -match [char]0x2192)) 'No before and after values.'
         Shot 'Review'; Click-Dialog 'CloseButton'; Assert (-not (Find-Name 'Applied by RemedyOS')) 'Cancel applied something.'
     }
     Step 'Apply, then the page shows it as applied' {
-        Open-Dialog (Find-Id 'Review'); Click-Dialog 'PrimaryButton'; Wait-Text 'Applied * change*'; Wait-Text 'Applied by RemedyOS'
-        Assert (-not (Find-Id 'Review').Current.IsEnabled) 'There is still something to apply.'
+        Open-Dialog (Get-Id 'Review'); Click-Dialog 'PrimaryButton'; Wait-Text 'Applied * change*'; Wait-Text 'Applied by RemedyOS'
+        Assert (-not (Get-Id 'Review').Current.IsEnabled) 'There is still something to apply.'
     }
     Step 'One tweak can be restored by itself' {
         # One at a time: two open ones do not fit into the window, and what is outside of it is not there
-        Expand-Element (Find-Name 'Let the CPU rest*' 'Button'); Start-Sleep -Milliseconds 700; Shot 'Optimize'
+        Expand-Element (Get-Named 'Let the CPU rest*' 'Button'); Start-Sleep -Milliseconds 700; Shot 'Optimize'
         # Some PCs have the second one already, and then there is nothing to restore
-        if (-not (Find-Name 'Restore Let*' 'Button')) { (Find-Name 'Let the CPU rest*' 'Button').GetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern).Collapse(); Start-Sleep -Milliseconds 500; Expand-Element (Find-Name 'Turn off power saving*' 'Button'); Start-Sleep -Milliseconds 700 }
+        if (-not (Find-Name 'Restore Let*' 'Button')) { (Get-Named 'Let the CPU rest*' 'Button').GetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern).Collapse(); Start-Sleep -Milliseconds 500; Expand-Element (Get-Named 'Turn off power saving*' 'Button'); Start-Sleep -Milliseconds 700 }
         # On others neither was applied. Then take the first one that was
         if (-not (Find-Name 'Restore *' 'Button')) {
             $header = Get-All 'Text' | Where-Object { $_.Cached.Name -eq 'Applied by RemedyOS' } | Select-Object -First 1; $expand = $null
@@ -218,7 +218,7 @@ try {
         [void](Wait-For { @(Get-Texts | Where-Object { $_ -eq 'Applied by RemedyOS' }).Count -eq $applied - 1 } 'exactly one tweak less that is applied' 6)
     }
     Step 'Changing a checkbox switches to Custom' {
-        Select-Element (Find-Id 'ProfileGaming'); Start-Sleep -Milliseconds 300
+        Select-Element (Get-Id 'ProfileGaming'); Start-Sleep -Milliseconds 300
         Switch-Element (Wait-For { Find-Name 'Select *' 'CheckBox' } 'a checkbox'); Wait-Text 'Your own selection.'
         # The list stays as it was until the user asks for more
         Assert (-not (Find-Name 'Select *dark mode*' 'CheckBox')) 'The list changed by itself.'; $before = @(Get-Texts).Count
@@ -227,24 +227,24 @@ try {
     }
     if ($Part -eq 'Benchmark') {
     Step 'Benchmark can be stopped' {
-        Open-Page 'Benchmark'; Select-Element (Find-Id 'TabTests'); Invoke-Element (Wait-For { Find-Id 'BenchPacing' } 'the single tests'); Invoke-Element (Wait-For { $b = Find-Id 'BenchStop'; if ($b -and $b.Current.IsEnabled) { $b } } 'the Stop button'); Wait-Text 'Cancelled'
+        Open-Page 'Benchmark'; Select-Element (Get-Id 'TabTests'); Invoke-Element (Wait-For { Find-Id 'BenchPacing' } 'the single tests'); Invoke-Element (Wait-For { $b = Find-Id 'BenchStop'; if ($b -and $b.Current.IsEnabled) { $b } } 'the Stop button'); Wait-Text 'Cancelled'
     }
     Step 'Benchmark runs, shows a result, then compares with it' {
         # The sandbox only pretends to switch plans, so the result must name the plan that was really measured
         $real = (powercfg.exe /getactivescheme) -replace '^.*?\((.*)\).*$', '$1'
-        [void](Wait-For { (Find-Id 'BenchAll').Current.IsEnabled } 'the buttons'); Invoke-Element (Find-Id 'BenchPacing'); Wait-Text "*, plan $real, *" 25
-        Assert (-not (Find-Name 'Cancelled')) 'The old notice is still there.'; Assert (-not (Find-Id 'BenchCompare').Current.IsEnabled) 'Compare must be off in the sandbox.'
-        [void](Wait-For { (Find-Id 'BenchAll').Current.IsEnabled } 'the buttons'); Invoke-Element (Find-Id 'BenchNetwork')
+        [void](Wait-For { (Find-Id 'BenchAll').Current.IsEnabled } 'the buttons'); Invoke-Element (Get-Id 'BenchPacing'); Wait-Text "*, plan $real, *" 25
+        Assert (-not (Find-Name 'Cancelled')) 'The old notice is still there.'; Assert (-not (Get-Id 'BenchCompare').Current.IsEnabled) 'Compare must be off in the sandbox.'
+        [void](Wait-For { (Find-Id 'BenchAll').Current.IsEnabled } 'the buttons'); Invoke-Element (Get-Id 'BenchNetwork')
         # Some routers never answer, such as the ones of virtual PCs. Then the app has to say so
         [void](Wait-For { (Get-Texts) -match '^Lost packets$|^The router does not answer' } 'an answer about the router' 25); Shot 'Benchmark'
-        if ((Get-Texts) -match '^The router does not answer') { '        The router of this PC does not answer, and the app says so.'; [void](Wait-For { (Find-Id 'BenchAll').Current.IsEnabled } 'the buttons'); Invoke-Element (Find-Id 'BenchPacing'); Start-Sleep 9 }
-        else { [void](Wait-For { (Find-Id 'BenchAll').Current.IsEnabled } 'the buttons'); Invoke-Element (Find-Id 'BenchNetwork'); Start-Sleep 1 }
+        if ((Get-Texts) -match '^The router does not answer') { '        The router of this PC does not answer, and the app says so.'; [void](Wait-For { (Find-Id 'BenchAll').Current.IsEnabled } 'the buttons'); Invoke-Element (Get-Id 'BenchPacing'); Start-Sleep 9 }
+        else { [void](Wait-For { (Find-Id 'BenchAll').Current.IsEnabled } 'the buttons'); Invoke-Element (Get-Id 'BenchNetwork'); Start-Sleep 1 }
         [void](Wait-For { (Find-Id 'BenchAll').Current.IsEnabled } 'the second result' 25)
         Assert ([bool]((Get-Texts) -match 'last time|No real difference|^Was ')) 'The second result was not compared with the first.'
     }
     Step 'Benchmark: storage works on a PC that never ran it' {
         $folder = Join-Path $env:LOCALAPPDATA 'LilSmurffy\RemedyOs\Benchmark'; $was = Test-Path $folder
-        Invoke-Element (Find-Id 'BenchStorage'); Wait-Text 'Reading small pieces' 60; Assert ((Test-Path $folder) -eq $was) 'The test left its folder behind.'
+        Invoke-Element (Get-Id 'BenchStorage'); Wait-Text 'Reading small pieces' 60; Assert ((Test-Path $folder) -eq $was) 'The test left its folder behind.'
     }
     Step 'Themes, refresh time and log switch work' {
         Open-Page 'Settings'
@@ -252,21 +252,21 @@ try {
             $theme = Find-Id 'Theme'; Expand-Element $theme; Select-Element (Wait-For { Find-Name $name 'ListItem' } $name); Start-Sleep -Milliseconds 500; Shot "Settings-$($name -replace ' ')"
             if ($name -eq 'Light') { Open-Page 'Dashboard'; Start-Sleep 1; Shot 'Dashboard-Light'; Open-Page 'Settings' }
         }
-        $refresh = Find-Id 'Refresh'; $value = $refresh.GetCurrentPattern([Windows.Automation.RangeValuePattern]::Pattern)
+        $refresh = Get-Id 'Refresh'; $value = $refresh.GetCurrentPattern([Windows.Automation.RangeValuePattern]::Pattern)
         $value.SetValue(5); Assert ($value.Current.Value -eq 5) 'The refresh time was not kept.'; $value.SetValue(2)
-        Switch-Element (Find-Id 'Logging'); Switch-Element (Find-Id 'Logging')
+        Switch-Element (Get-Id 'Logging'); Switch-Element (Get-Id 'Logging')
     }
     }
     if ($Part -eq 'Hardware') {
     Step 'Processor page: programs, power plan and page file' {
         Open-Page 'Processor'; Wait-Text 'Slowest processor state'; [void](Wait-For { (Get-Texts) -match '^\d[\d,.]* MB$|GB$' } 'the programs'); Shot 'Processor'
         $before = Get-TextOf 'PageFileState'
-        Open-Dialog (Find-Id 'PageFileFixed'); Click-Dialog 'PrimaryButton'; Approve-Risk; Wait-Text 'Made 1 change'; Wait-TextOf 'PageFileState' '*8*192*'
-        Open-Dialog (Find-Id 'PageFileRestore'); Click-Dialog 'PrimaryButton'; Wait-Text 'Restored 1 change'; Wait-TextOf 'PageFileState' $before
+        Open-Dialog (Get-Id 'PageFileFixed'); Click-Dialog 'PrimaryButton'; Approve-Risk; Wait-Text 'Made 1 change'; Wait-TextOf 'PageFileState' '*8*192*'
+        Open-Dialog (Get-Id 'PageFileRestore'); Click-Dialog 'PrimaryButton'; Wait-Text 'Restored 1 change'; Wait-TextOf 'PageFileState' $before
         Assert ([bool](Find-Id 'TaskManager')) 'No Task Manager button.'
     }
     Step 'Graphics page: cards, screens and the undervolting guide' {
-        Open-Page 'Graphics'; [void](Wait-For { (Get-TextOf 'GameChipText').Length -gt 0 } 'the graphics chips'); Expand-Element (Find-Id 'Undervolting'); Wait-Text '*never changes a voltage*'; Shot 'Graphics'
+        Open-Page 'Graphics'; [void](Wait-For { (Get-TextOf 'GameChipText').Length -gt 0 } 'the graphics chips'); Expand-Element (Get-Id 'Undervolting'); Wait-Text '*never changes a voltage*'; Shot 'Graphics'
     }
     Step 'Storage page: cleaning asks first and deletes nothing in the sandbox' {
         Open-Page 'Storage'; Wait-Text 'TRIM'; [void](Wait-For { -not ((Get-Texts) -eq "Measuring$([char]0x2026)") } 'the sizes' 30)
@@ -275,28 +275,28 @@ try {
         $box = Get-All 'CheckBox' | Where-Object { $_.Cached.IsEnabled } | Select-Object -First 1
         if ($box) {
             Switch-Element $box; Open-Dialog (Wait-For { if (Test-Button 'Clean') { Find-Id 'Clean' } } 'the Clean button')
-            Assert (-not (Find-Id 'PrimaryButton' (Find-Id 'Dialog')).Current.IsEnabled) 'Deleting was possible without the tick.'; Shot 'Storage-Clean'
+            Assert (-not (Get-Id 'PrimaryButton' (Get-Id 'Dialog')).Current.IsEnabled) 'Deleting was possible without the tick.'; Shot 'Storage-Clean'
             Approve-Risk; Wait-Text 'Sandbox: nothing was deleted'
         }
-        if (Test-Button 'EmptyBin') { Open-Dialog (Find-Id 'EmptyBin'); Click-Dialog 'CloseButton' }
+        if (Test-Button 'EmptyBin') { Open-Dialog (Get-Id 'EmptyBin'); Click-Dialog 'CloseButton' }
     }
     Step 'Storage page: measures a folder, goes in and up' {
-        Set-Text (Wait-For { Find-Id 'Folder' } 'Folder') $files; Invoke-Element (Find-Id 'FolderMeasure'); Wait-TextOf 'FolderText' '4.0 MB in total*'
+        Set-Text (Wait-For { Find-Id 'Folder' } 'Folder') $files; Invoke-Element (Get-Id 'FolderMeasure'); Wait-TextOf 'FolderText' '4.0 MB in total*'
         $texts = Get-Texts; Assert (($texts -contains '3.0 MB') -and ($texts -contains '1.0 MB')) 'Wrong sizes.'
         Invoke-Element (Wait-For { Find-Name 'Big' 'Button' } 'the Open button'); Wait-TextOf 'FolderText' '3.0 MB in total*'
-        Invoke-Element (Find-Id 'FolderUp'); Wait-TextOf 'FolderText' '4.0 MB in total*'
-        Invoke-Element (Find-Id 'LargeFiles'); Wait-TextOf 'FolderText' 'The * largest files*'; Assert ((Get-Texts) -contains '3.0 MB') 'The largest file is missing.'; Move-Page 100; Shot 'Storage-Large'
-        Set-Text (Wait-For { Find-Id 'Folder' } 'Folder') 'Z:\nothing here'; Invoke-Element (Find-Id 'FolderMeasure'); Wait-Text 'There is no such folder'
+        Invoke-Element (Get-Id 'FolderUp'); Wait-TextOf 'FolderText' '4.0 MB in total*'
+        Invoke-Element (Get-Id 'LargeFiles'); Wait-TextOf 'FolderText' 'The * largest files*'; Assert ((Get-Texts) -contains '3.0 MB') 'The largest file is missing.'; Move-Page 100; Shot 'Storage-Large'
+        Set-Text (Wait-For { Find-Id 'Folder' } 'Folder') 'Z:\nothing here'; Invoke-Element (Get-Id 'FolderMeasure'); Wait-Text 'There is no such folder'
     }
     }
     if ($Part -eq 'Network') {
     Step 'Network page: delay test' {
-        Open-Page 'Network'; Wait-Text 'Adapters'; Set-Text (Wait-For { Find-Id 'PingTarget' } 'the address') '127.0.0.1'; Invoke-Element (Find-Id 'Ping'); Wait-Text '30 of 30 from 127.0.0.1, 0 % lost' 25; Shot 'Network'
-        Wait-Text '*packets since Windows started*'; Expand-Element (Find-Id 'ConnectionHistory'); Move-Page 45; Shot 'Network-Delay'; Move-Page 100; Shot 'Network-Health'; Move-Page 0
-        Expand-Element (Find-Id 'DriverSettings'); [void](Wait-For { (Get-TextOf 'DriverText') -match '^\d+ settings|offers no settings' } 'the driver settings'); Move-Page 80; Shot 'Network-Driver'; Move-Page 0
+        Open-Page 'Network'; Wait-Text 'Adapters'; Set-Text (Wait-For { Find-Id 'PingTarget' } 'the address') '127.0.0.1'; Invoke-Element (Get-Id 'Ping'); Wait-Text '30 of 30 from 127.0.0.1, 0 % lost' 25; Shot 'Network'
+        Wait-Text '*packets since Windows started*'; Expand-Element (Get-Id 'ConnectionHistory'); Move-Page 45; Shot 'Network-Delay'; Move-Page 100; Shot 'Network-Health'; Move-Page 0
+        Expand-Element (Get-Id 'DriverSettings'); [void](Wait-For { (Get-TextOf 'DriverText') -match '^\d+ settings|offers no settings' } 'the driver settings'); Move-Page 80; Shot 'Network-Driver'; Move-Page 0
         # Contacts the DNS providers, so only when it is asked for
-        if ($env:REMEDYOS_TEST_ONLINE) { Invoke-Element (Find-Id 'DnsCompare'); [void](Wait-For { (Get-TextOf 'DnsText').Length -gt 20 } 'the comparison' 60); Move-Page 60; Shot 'Network-DnsCompare'; Move-Page 0 }
-        Set-Text (Wait-For { Find-Id 'PingTarget' } 'PingTarget') 'not a name!'; Invoke-Element (Find-Id 'Ping'); Wait-Text 'This is not a name or an address'
+        if ($env:REMEDYOS_TEST_ONLINE) { Invoke-Element (Get-Id 'DnsCompare'); [void](Wait-For { (Get-TextOf 'DnsText').Length -gt 20 } 'the comparison' 60); Move-Page 60; Shot 'Network-DnsCompare'; Move-Page 0 }
+        Set-Text (Wait-For { Find-Id 'PingTarget' } 'PingTarget') 'not a name!'; Invoke-Element (Get-Id 'Ping'); Wait-Text 'This is not a name or an address'
     }
     Step 'Network page: DNS can be changed and restored' {
         $was = @(Get-Texts | Where-Object { $_ -like 'IPv4: *. IPv6: *' })
@@ -306,7 +306,7 @@ try {
         Open-Dialog (Wait-For { Find-Name 'Restore the DNS servers of*' 'Button' } 'the restore button'); Click-Dialog 'PrimaryButton'; Wait-Text 'Restored 2 changes'
         [void](Wait-For { -not (Compare-Object $was @(Get-Texts | Where-Object { $_ -like 'IPv4: *. IPv6: *' })) } 'the old DNS servers')
         # Own servers are checked
-        Open-Dialog (Find-Name 'Change the DNS servers of*' 'Button'); Select-Element (Wait-For { Find-Name 'Other servers' 'RadioButton' } 'Other servers'); Set-Text (Wait-For { Find-Id 'DnsV4' } 'the address box') '1.2.3.4.5'
+        Open-Dialog (Get-Named 'Change the DNS servers of*' 'Button'); Select-Element (Wait-For { Find-Name 'Other servers' 'RadioButton' } 'Other servers'); Set-Text (Wait-For { Find-Id 'DnsV4' } 'the address box') '1.2.3.4.5'
         Click-Dialog 'PrimaryButton'; Wait-Text 'These addresses do not work'
     }
     }
@@ -314,8 +314,8 @@ try {
     Step 'Services: change one, see it, restore it' {
         Open-Page 'Services'; Wait-List; Search-List 'Spooler'; Select-Row '*pooler*'
         $more = Get-TextOf 'ListMore'; foreach ($part in 'Service name: Spooler', 'Risk of disabling it: ', 'spoolsv.exe', 'Needs: RPCSS') { Assert ($more -like "*$part*") "The details miss '$part'." }
-        Invoke-Element (Find-Id 'ListTree'); Wait-Text 'Needs these'; Wait-Text 'Remote Procedure Call (RPC) (running)'; Shot 'Services-Tree'; Click-Dialog 'CloseButton'
-        Open-Dialog (Find-Id 'ListManual'); Click-Dialog 'PrimaryButton'; Wait-Text 'Made 1 change'; Wait-Text 'Changed by RemedyOS'
+        Invoke-Element (Get-Id 'ListTree'); Wait-Text 'Needs these'; Wait-Text 'Remote Procedure Call (RPC) (running)'; Shot 'Services-Tree'; Click-Dialog 'CloseButton'
+        Open-Dialog (Get-Id 'ListManual'); Click-Dialog 'PrimaryButton'; Wait-Text 'Made 1 change'; Wait-Text 'Changed by RemedyOS'
         Select-Row '*pooler*'; Assert ((Get-TextOf 'ListMore') -like '*Before RemedyOS changed it: *') 'The original is not shown.'; Shot 'Services'
         Select-Row '*pooler*'; Open-Dialog (Wait-For { if (Test-Button 'ListRestore') { Find-Id 'ListRestore' } } 'Restore original'); Click-Dialog 'PrimaryButton'; Wait-Text 'Restored 1 change'
         [void](Wait-For { -not ((Get-Texts) -eq 'Changed by RemedyOS') } 'the mark to go away')
@@ -323,9 +323,9 @@ try {
     Step 'Services: disabling a part of Windows needs an extra tick' {
         # Parts of Windows with a note about what stops working. The first that is not disabled on this PC anyway
         $part = @('Spooler', 'lfsvc', 'WSearch', 'SysMain', 'Themes') | Where-Object { $s = Get-CimInstance Win32_Service -Filter "Name='$_'"; $s -and $s.StartMode -ne 'Disabled' } | Select-Object -First 1; Assert ([bool]$part) 'No service to try it with.'
-        $row = "*$((Get-CimInstance Win32_Service -Filter "Name='$part'").DisplayName)*"; Search-List $part; Select-Row $row; Open-Dialog (Find-Id 'ListOff'); [void](Wait-For { Find-Id 'AcceptRisk' } 'the extra tick' 6)
+        $row = "*$((Get-CimInstance Win32_Service -Filter "Name='$part'").DisplayName)*"; Search-List $part; Select-Row $row; Open-Dialog (Get-Id 'ListOff'); [void](Wait-For { Find-Id 'AcceptRisk' } 'the extra tick' 6)
         # Offered and already ticked, unless Windows makes no restore points on this PC
-        $on = (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore' -ErrorAction SilentlyContinue).RPSessionInterval -ne 0; $box = Find-Id 'RestorePointFirst'
+        $on = (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore' -ErrorAction SilentlyContinue).RPSessionInterval -ne 0; $box = if ($on) { Get-Id 'RestorePointFirst' } else { Find-Id 'RestorePointFirst' }
         Assert ([bool]$box -eq $on) 'The restore point is offered wrongly.'
         if ($box) { Assert ($box.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Current.ToggleState -eq 'On') 'The restore point is not ticked.' }
         Shot 'Services-Risk'; Approve-Risk; Wait-Text 'Made 1 change'
@@ -340,7 +340,7 @@ try {
     $noTasks = (Get-CimInstance Win32_Service -Filter "Name='Schedule'").StartMode -eq 'Disabled'
     Step 'Startup apps: anti-cheat and Windows Security cannot be switched' {
         Open-Page 'Startup'; Wait-List
-        if ($noTasks) { Select-Element (Find-Id 'TabSignInTasks'); Wait-Text '*Task Scheduler of Windows is disabled*'; '        Task Scheduler is disabled on this PC, so the lists of tasks were not tested.' }
+        if ($noTasks) { Select-Element (Get-Id 'TabSignInTasks'); Wait-Text '*Task Scheduler of Windows is disabled*'; '        Task Scheduler is disabled on this PC, so the lists of tasks were not tested.' }
         foreach ($tab in @(if (-not $noTasks) { 'SignInTasks' }) + 'OwnServices', 'Startup') { Open-Tab $tab; Assert (@(Get-Rows).Count -gt 0 -or $tab -eq 'OwnServices') "$tab is empty."; Shot "Startup-$tab" }
         foreach ($name in 'Riot Vanguard', 'SecurityHealth') {
             Search-List $name; Start-Sleep -Milliseconds 300; if (-not @(Get-Rows)) { continue }   # not on every PC
@@ -364,7 +364,7 @@ try {
             $row = @(Get-Rows | Where-Object { $_.Current.Name -match ', (On|Enabled)$' })[0]
             if (-not $row) { continue }
             $name = $row.Current.Name -replace ', (On|Enabled)$'
-            Select-Row ((Escape $name) + ', *'); Open-Dialog (Find-Id 'ListOff'); if (Find-Id 'AcceptRisk') { Approve-Risk } else { Click-Dialog 'PrimaryButton' }; Wait-Text 'Made 1 change'
+            Select-Row ((Escape $name) + ', *'); Open-Dialog (Get-Id 'ListOff'); if (Find-Id 'AcceptRisk') { Approve-Risk } else { Click-Dialog 'PrimaryButton' }; Wait-Text 'Made 1 change'
             [void](Get-Row ((Escape $name) + ', *Disabled*')); Shot "Services-$tab"
             Select-Row ((Escape $name) + ', *'); Open-Dialog (Wait-For { if (Test-Button 'ListRestore') { Find-Id 'ListRestore' } } 'Restore original'); Click-Dialog 'PrimaryButton'; Wait-Text 'Restored 1 change'
         }
@@ -379,30 +379,30 @@ try {
     Step 'Windows features are listed with their state' { Open-Page 'Features'; Wait-List; Assert (@(Get-Rows).Count -gt 0) 'No features.'; Shot 'Features' }
     Step 'Apps: remove one, then install it again on the Recovery page' {
         Open-Page 'Apps'; Wait-List; Open-Tab 'Apps'; Start-Sleep -Milliseconds 500; Select-Row '*'; $count = Get-TextOf 'ListCount'; $name = ((Get-TextOf 'ListMore') -split "`r?`n")[0]
-        Open-Dialog (Find-Id 'ListRemove'); Approve-Risk; Wait-Text 'Removed 1 app'; [void](Wait-For { (Get-TextOf 'ListCount') -ne $count } 'the list to get shorter')
+        Open-Dialog (Get-Id 'ListRemove'); Approve-Risk; Wait-Text 'Removed 1 app'; [void](Wait-For { (Get-TextOf 'ListCount') -ne $count } 'the list to get shorter')
         Open-Page 'Recovery'; Invoke-Element (Wait-For { Find-Name "Install $name again" 'Button' } 'the Install button'); Wait-Text "$name is installed again"
     }
     }
     if ($Part -eq 'Registry') {
     Step 'Registry: hidden until advanced mode is on' {
-        Assert (-not (Find-Id 'NavRegistry')) 'It is already there.'; Open-Page 'Settings'; Switch-Element (Find-Id 'Advanced'); Open-Page 'Registry'; Wait-TextOf 'RegNote' 'Choose a key.'
+        Assert (-not (Find-Id 'NavRegistry')) 'It is already there.'; Open-Page 'Settings'; Switch-Element (Get-Id 'Advanced'); Open-Page 'Registry'; Wait-TextOf 'RegNote' 'Choose a key.'
     }
     Step 'Registry: new key and value, edit, undo and redo' {
-        function Go([string]$Path) { Set-Text (Wait-For { Find-Id 'RegPath' } 'RegPath') $Path; Invoke-Element (Find-Id 'RegGo'); [void](Wait-For { (Get-Value (Find-Id 'RegPath')) -eq $Path -and (Get-TextOf 'RegNote') -match 'key|value' } "the key $Path") }
+        function Go([string]$Path) { Set-Text (Wait-For { Find-Id 'RegPath' } 'RegPath') $Path; Invoke-Element (Get-Id 'RegGo'); [void](Wait-For { (Get-Value (Get-Id 'RegPath')) -eq $Path -and (Get-TextOf 'RegNote') -match 'key|value' } "the key $Path") }
         function Wait-Value([string]$Text) { [void](Wait-For { (Get-Texts) -contains $Text } "the value $Text") }
-        Go 'HKCU\Software'; Open-Dialog (Find-Id 'RegNewKey'); Set-Text (Wait-For { Find-Id 'RegKeyName' } 'RegKeyName') 'RemedyOsUiTest'; Click-Dialog 'PrimaryButton'; [void](Wait-For { Find-Name 'Make this key?' } 'the review'); Click-Dialog 'PrimaryButton'; Wait-Text 'Made 1 change'
+        Go 'HKCU\Software'; Open-Dialog (Get-Id 'RegNewKey'); Set-Text (Wait-For { Find-Id 'RegKeyName' } 'RegKeyName') 'RemedyOsUiTest'; Click-Dialog 'PrimaryButton'; [void](Wait-For { Find-Name 'Make this key?' } 'the review'); Click-Dialog 'PrimaryButton'; Wait-Text 'Made 1 change'
         Go 'HKCU\Software\RemedyOsUiTest'
-        Open-Dialog (Find-Id 'RegNewValue'); Set-Text (Wait-For { Find-Id 'RegValueName' } 'RegValueName') 'Test'; Set-Text (Wait-For { Find-Id 'RegValueText' } 'RegValueText') 'one'; Click-Dialog 'PrimaryButton'; [void](Wait-For { Find-Name 'Make this value?' } 'the review'); Click-Dialog 'PrimaryButton'; Wait-Value 'one'
+        Open-Dialog (Get-Id 'RegNewValue'); Set-Text (Wait-For { Find-Id 'RegValueName' } 'RegValueName') 'Test'; Set-Text (Wait-For { Find-Id 'RegValueText' } 'RegValueText') 'one'; Click-Dialog 'PrimaryButton'; [void](Wait-For { Find-Name 'Make this value?' } 'the review'); Click-Dialog 'PrimaryButton'; Wait-Value 'one'
         Select-Element (Wait-For { Find-Name 'Test, *' 'ListItem' } 'the value'); Open-Dialog (Wait-For { if (Test-Button 'RegEdit') { Find-Id 'RegEdit' } } 'Edit'); Set-Text (Wait-For { Find-Id 'RegValueText' } 'RegValueText') 'two'; Click-Dialog 'PrimaryButton'
         [void](Wait-For { Find-Name 'Change this value?' } 'the review'); Shot 'Registry-Review'; Click-Dialog 'PrimaryButton'; Wait-Value 'two'
-        Open-Dialog (Find-Id 'RegUndo'); Click-Dialog 'PrimaryButton'; Wait-Value 'one'; Open-Dialog (Wait-For { if (Test-Button 'RegRedo') { Find-Id 'RegRedo' } } 'Redo'); Click-Dialog 'PrimaryButton'; Wait-Value 'two'; Shot 'Registry'
+        Open-Dialog (Get-Id 'RegUndo'); Click-Dialog 'PrimaryButton'; Wait-Value 'one'; Open-Dialog (Wait-For { if (Test-Button 'RegRedo') { Find-Id 'RegRedo' } } 'Redo'); Click-Dialog 'PrimaryButton'; Wait-Value 'two'; Shot 'Registry'
         Select-Element (Wait-For { Find-Name 'Test, *' 'ListItem' } 'the value'); Open-Dialog (Wait-For { if (Test-Button 'RegDelete') { Find-Id 'RegDelete' } } 'Delete value'); Click-Dialog 'PrimaryButton'; [void](Wait-For { -not (Find-Name 'Test, *' 'ListItem') } 'the value to go away')
     }
     }
     if ($Part -in 'Power', 'PowerCompare') {
-    function Select-Option([string]$Box, [string]$Name) { Expand-Element (Find-Id $Box); Select-Element (Wait-For { Find-Name $Name 'ListItem' } $Name); Start-Sleep -Milliseconds 500 }
-    function Open-More([string]$Id) { Invoke-Element (Find-Id 'PowerMore'); Open-Dialog (Wait-For { Find-Id $Id } $Id) }
-    function New-Copy { Open-Dialog (Find-Id 'PowerCopy'); Set-Text (Wait-For { Find-Id 'PowerName' } 'PowerName') 'Quiet evening'; Click-Dialog 'PrimaryButton'; [void](Wait-For { Find-Name 'Make this power plan?' } 'the review'); Click-Dialog 'PrimaryButton'; Wait-Text 'RemedyOS made this copy*' }
+    function Select-Option([string]$Box, [string]$Name) { Expand-Element (Get-Id $Box); Select-Element (Wait-For { Find-Name $Name 'ListItem' } $Name); Start-Sleep -Milliseconds 500 }
+    function Open-More([string]$Id) { Invoke-Element (Get-Id 'PowerMore'); Open-Dialog (Wait-For { Find-Id $Id } $Id) }
+    function New-Copy { Open-Dialog (Get-Id 'PowerCopy'); Set-Text (Wait-For { Find-Id 'PowerName' } 'PowerName') 'Quiet evening'; Click-Dialog 'PrimaryButton'; [void](Wait-For { Find-Name 'Make this power plan?' } 'the review'); Click-Dialog 'PrimaryButton'; Wait-Text 'RemedyOS made this copy*' }
     }
     if ($Part -eq 'Power') {
     Step 'Power Management shows the plan in use, and searches the hidden settings' {
@@ -412,7 +412,7 @@ try {
     Step 'A copy is made with a name, and a value in it is changed and put back' {
         New-Copy
         Open-Dialog (Wait-For { Find-Name 'Slowest processor state*' 'ListItem' } 'the setting'); Set-Text (Wait-For { Get-All 'Edit' (Find-Id 'PowerAc') | Select-Object -First 1 } 'the box for the value') '95'; Shot 'Power-Edit'; Click-Dialog 'PrimaryButton'
-        [void](Wait-For { Find-Name 'Change the plan "Quiet evening"?' } 'the review'); Assert (-not (Test-Button 'PrimaryButton')) 'A risky value has no extra tick.'; Shot 'Power-Review'; Switch-Element (Find-Id 'AcceptRisk'); Click-Dialog 'PrimaryButton'
+        [void](Wait-For { Find-Name 'Change the plan "Quiet evening"?' } 'the review'); Assert (-not (Test-Button 'PrimaryButton')) 'A risky value has no extra tick.'; Shot 'Power-Review'; Switch-Element (Get-Id 'AcceptRisk'); Click-Dialog 'PrimaryButton'
         [void](Wait-For { Find-Name 'Slowest processor state*plugged in 95 %*changed by RemedyOS' 'ListItem' } 'the new value')
         Open-More 'PowerRestore'; Click-Dialog 'PrimaryButton'; [void](Wait-For { -not (Find-Name '*changed by RemedyOS' 'ListItem') } 'the original')
     }
@@ -421,26 +421,26 @@ try {
     Step 'Compare shows only what is different, and the copy can be used, left and removed' {
         Open-Page 'Power'; Wait-TextOf 'PowerSummary' '* settings, *'; New-Copy
         Select-Option 'PowerCompare' 'Balanced*'; Wait-TextOf 'PowerSummary' '* different setting*'; Shot 'Power-Compare'; Select-Option 'PowerCompare' 'Compare with*'
-        Open-Dialog (Find-Id 'PowerUse'); Click-Dialog 'PrimaryButton'; [void](Wait-For { -not (Test-Button 'PowerUse') } 'the copy to be in use')
+        Open-Dialog (Get-Id 'PowerUse'); Click-Dialog 'PrimaryButton'; [void](Wait-For { -not (Test-Button 'PowerUse') } 'the copy to be in use')
         Open-Page 'Recovery'; Open-Page 'Power'; Select-Option 'PowerPlanChoice' 'Balanced*'; Open-Dialog (Wait-For { if (Test-Button 'PowerUse') { Find-Id 'PowerUse' } } 'Use this plan'); Click-Dialog 'PrimaryButton'; [void](Wait-For { -not (Test-Button 'PowerUse') } 'Balanced to be in use')
-        Select-Option 'PowerPlanChoice' 'Quiet evening*'; Wait-Text 'RemedyOS made this copy*'; Open-More 'PowerRemove'; Switch-Element (Find-Id 'AcceptRisk'); Click-Dialog 'PrimaryButton'; [void](Wait-For { (Get-Texts) -notcontains 'RemedyOS made this copy, so you can try things here without touching your own plan.' } 'the copy to go away')
+        Select-Option 'PowerPlanChoice' 'Quiet evening*'; Wait-Text 'RemedyOS made this copy*'; Open-More 'PowerRemove'; Switch-Element (Get-Id 'AcceptRisk'); Click-Dialog 'PrimaryButton'; [void](Wait-For { (Get-Texts) -notcontains 'RemedyOS made this copy, so you can try things here without touching your own plan.' } 'the copy to go away')
     }
     }
     if ($Part -eq 'RegistrySearch') {
     Step 'Registry: hidden until advanced mode is on' {
-        Assert (-not (Find-Id 'NavRegistry')) 'It is already there.'; Open-Page 'Settings'; Switch-Element (Find-Id 'Advanced'); Open-Page 'Registry'; Wait-TextOf 'RegNote' 'Choose a key.'
+        Assert (-not (Find-Id 'NavRegistry')) 'It is already there.'; Open-Page 'Settings'; Switch-Element (Get-Id 'Advanced'); Open-Page 'Registry'; Wait-TextOf 'RegNote' 'Choose a key.'
     }
     Step 'Registry: search, filter, and keys that cannot be changed' {
         function Open-More([string]$Id) { $more = Find-Id 'MoreButton'; Invoke-Element $more; $item = Wait-For { Find-Id $Id } $Id; Open-Dialog $item }
-        Set-Text (Wait-For { Find-Id 'RegPath' } 'RegPath') 'HKCU\Control Panel\Desktop'; Invoke-Element (Find-Id 'RegGo'); [void](Wait-For { Find-Name 'WallPaper, *' 'ListItem' } 'the values')
+        Set-Text (Wait-For { Find-Id 'RegPath' } 'RegPath') 'HKCU\Control Panel\Desktop'; Invoke-Element (Get-Id 'RegGo'); [void](Wait-For { Find-Name 'WallPaper, *' 'ListItem' } 'the values')
         Set-Text (Wait-For { Find-Id 'RegFilter' } 'RegFilter') 'WallpaperStyle'; [void](Wait-For { -not (Find-Name 'CursorBlinkRate, *' 'ListItem') } 'the filter'); Assert ([bool](Find-Name 'WallpaperStyle, *' 'ListItem')) 'The filter hides too much.'
-        Open-More 'RegSearch'; Set-Text (Wait-For { Find-Id 'RegSearchBox' } 'RegSearchBox') 'CursorBlinkRate'; Click-Dialog 'PrimaryButton'; Wait-TextOf 'RegSearchText' '1 result* for "CursorBlinkRate"*'; Shot 'Registry-Search'; Invoke-Element (Find-Id 'RegSearchClose')
-        Set-Text (Wait-For { Find-Id 'RegPath' } 'RegPath') 'HKLM\SOFTWARE\Microsoft\Windows Defender'; Invoke-Element (Find-Id 'RegGo'); Wait-TextOf 'RegNote' '*does not change it*'; Assert (-not (Test-Button 'RegNewValue')) 'Defender could be changed.'
-        Set-Text (Wait-For { Find-Id 'RegPath' } 'RegPath') 'HKLM\No\Such\Key'; Invoke-Element (Find-Id 'RegGo'); Wait-Text 'There is no such key'
+        Open-More 'RegSearch'; Set-Text (Wait-For { Find-Id 'RegSearchBox' } 'RegSearchBox') 'CursorBlinkRate'; Click-Dialog 'PrimaryButton'; Wait-TextOf 'RegSearchText' '1 result* for "CursorBlinkRate"*'; Shot 'Registry-Search'; Invoke-Element (Get-Id 'RegSearchClose')
+        Set-Text (Wait-For { Find-Id 'RegPath' } 'RegPath') 'HKLM\SOFTWARE\Microsoft\Windows Defender'; Invoke-Element (Get-Id 'RegGo'); Wait-TextOf 'RegNote' '*does not change it*'; Assert (-not (Test-Button 'RegNewValue')) 'Defender could be changed.'
+        Set-Text (Wait-For { Find-Id 'RegPath' } 'RegPath') 'HKLM\No\Such\Key'; Invoke-Element (Get-Id 'RegGo'); Wait-Text 'There is no such key'
     }
     }
     if ($Part -eq 'Palette') {
-    function Open-Palette([string]$Text) { Invoke-Element (Find-Id 'OpenPalette'); Set-Text (Wait-For { Find-Id 'PaletteBox' } 'the box to type in') $Text; Start-Sleep -Milliseconds 300 }
+    function Open-Palette([string]$Text) { Invoke-Element (Get-Id 'OpenPalette'); Set-Text (Wait-For { Find-Id 'PaletteBox' } 'the box to type in') $Text; Start-Sleep -Milliseconds 300 }
     Step 'Command palette finds a tweak and opens it' {
         Open-Page 'Settings'; Open-Palette 'game mode'; Shot 'Palette'
         Invoke-Element (Wait-For { Find-Name '*Game Mode*, Tweak' 'ListItem' } 'the tweak'); Wait-Text 'Turns on Windows Game Mode*'; Assert (-not (Find-Id 'PaletteBox')) 'The palette stayed open.'
@@ -452,49 +452,49 @@ try {
     }
     Step 'Another accent color is taken over at once and kept' {
         Open-Page 'Settings'; Select-Element (Wait-For { Find-Name 'Indigo' 'ListItem' } 'Indigo'); [void](Wait-For { (Get-Setting 'Accent') -eq 'Indigo' } 'the color to be saved'); Start-Sleep -Milliseconds 400; Shot 'Settings-Indigo'
-        Switch-Element (Find-Id 'ReduceMotion'); [void](Wait-For { Get-Setting 'ReduceMotion' } 'the switch to be saved'); Switch-Element (Find-Id 'ReduceMotion')
+        Switch-Element (Get-Id 'ReduceMotion'); [void](Wait-For { Get-Setting 'ReduceMotion' } 'the switch to be saved'); Switch-Element (Get-Id 'ReduceMotion')
     }
     }
     if ($Part -eq 'Recovery') {
     Step 'Recovery: snapshot, compare, restore points, power plan file' {
-        Open-Page 'Recovery'; Wait-Text 'Windows restore points'; Invoke-Element (Find-Id 'TakeSnapshot'); Wait-Text 'Snapshot of * states saved' 40
+        Open-Page 'Recovery'; Wait-Text 'Windows restore points'; Invoke-Element (Get-Id 'TakeSnapshot'); Wait-Text 'Snapshot of * states saved' 40
         $box = Wait-For { Find-Id 'Snapshots' } 'the list of snapshots'; Expand-Element $box; Select-Element (Wait-For { Find-Name 'RemedyOs-snapshot-*' 'ListItem' } 'the snapshot'); Start-Sleep -Milliseconds 400
-        Invoke-Element (Find-Id 'CompareSnapshot'); Wait-Text 'Nothing changed since the snapshot' 40; Shot 'Recovery-Modules'
-        Invoke-Element (Find-Id 'MakeRestorePoint'); Wait-Text 'Not available in the sandbox*'
-        Invoke-Element (Find-Id 'ExportPlan'); Wait-Text 'Power plan saved'; Assert (@(Get-ChildItem (Join-Path $script:Data 'Files') -Filter *.pow).Count -eq 1) 'No power plan file.'
+        Invoke-Element (Get-Id 'CompareSnapshot'); Wait-Text 'Nothing changed since the snapshot' 40; Shot 'Recovery-Modules'
+        Invoke-Element (Get-Id 'MakeRestorePoint'); Wait-Text 'Not available in the sandbox*'
+        Invoke-Element (Get-Id 'ExportPlan'); Wait-Text 'Power plan saved'; Assert (@(Get-ChildItem (Join-Path $script:Data 'Files') -Filter *.pow).Count -eq 1) 'No power plan file.'
     }
     }
     if ($Part -eq 'Repair') {
     Step 'A damaged record is shown on the dashboard and explained on the Recovery page' {
-        Wait-Text 'The saved originals cannot be read'; Invoke-Element (Find-Id 'OpenRecovery'); Wait-Text 'Saved originals are damaged'; Wait-TextOf 'CheckText' '1 problem with the saved originals'
-        Assert (-not (Find-Id 'RestoreAll').Current.IsEnabled) 'There is nothing readable to restore.'; Assert (-not (Find-Name 'None. RemedyOS has nothing to put back.' 'Text')) 'It claims that nothing was saved.'; Shot 'Recovery-Damaged'
+        Wait-Text 'The saved originals cannot be read'; Invoke-Element (Get-Id 'OpenRecovery'); Wait-Text 'Saved originals are damaged'; Wait-TextOf 'CheckText' '1 problem with the saved originals'
+        Assert (-not (Get-Id 'RestoreAll').Current.IsEnabled) 'There is nothing readable to restore.'; Assert (-not (Find-Name 'None. RemedyOS has nothing to put back.' 'Text')) 'It claims that nothing was saved.'; Shot 'Recovery-Damaged'
     }
     Step 'Repair goes back to the copy, and then the original can be restored' {
-        Open-Dialog (Find-Id 'Repair'); Shot 'Recovery-Repair'; Click-Dialog 'PrimaryButton'; Wait-Text 'Repaired 1 record'; Wait-TextOf 'CheckText' 'Checked: the saved original can go back.'
+        Open-Dialog (Get-Id 'Repair'); Shot 'Recovery-Repair'; Click-Dialog 'PrimaryButton'; Wait-Text 'Repaired 1 record'; Wait-TextOf 'CheckText' 'Checked: the saved original can go back.'
         Assert (-not (Find-Id 'Repair')) 'Repair is still offered.'; Shot 'Recovery-Repaired'
-        Open-Dialog (Find-Id 'RestoreAll'); Click-Dialog 'PrimaryButton'; Wait-Text 'Restored 1 change'; Wait-Text 'None. RemedyOS has nothing to put back.'
+        Open-Dialog (Get-Id 'RestoreAll'); Click-Dialog 'PrimaryButton'; Wait-Text 'Restored 1 change'; Wait-Text 'None. RemedyOS has nothing to put back.'
     }
     Step 'A recovery file is chosen, reviewed, taken over and restored' {
-        Invoke-Element (Find-Id 'ImportRecovery'); Select-File $recovery
+        Invoke-Element (Get-Id 'ImportRecovery'); Select-File $recovery
         [void](Wait-For { Find-Name 'Take over 1 saved original?' } 'the review'); Shot 'Recovery-Import'; Click-Dialog 'PrimaryButton'; Wait-Text '1 original taken over'
-        Open-Dialog (Find-Id 'RestoreAll'); Click-Dialog 'PrimaryButton'; Wait-Text 'Restored 1 change'
+        Open-Dialog (Get-Id 'RestoreAll'); Click-Dialog 'PrimaryButton'; Wait-Text 'Restored 1 change'
     }
     Step 'Other files are refused, and a power plan is not really added in the sandbox' {
-        Invoke-Element (Find-Id 'ImportRecovery'); Select-File (Join-Path $script:Data 'settings.json'); Wait-Text 'Could not read this file'; Wait-Text 'This is not a recovery file*'
-        Invoke-Element (Find-Id 'ExportPlan'); Wait-Text 'Power plan saved'; $plan = (Get-ChildItem (Join-Path $script:Data 'Files') -Filter *.pow | Select-Object -First 1).FullName
-        Invoke-Element (Find-Id 'ImportPlan'); Select-File $plan; [void](Wait-For { Find-Name 'Add this power plan to Windows?' } 'the question'); Click-Dialog 'PrimaryButton'; Wait-Text 'Not available in the sandbox*'
+        Invoke-Element (Get-Id 'ImportRecovery'); Select-File (Join-Path $script:Data 'settings.json'); Wait-Text 'Could not read this file'; Wait-Text 'This is not a recovery file*'
+        Invoke-Element (Get-Id 'ExportPlan'); Wait-Text 'Power plan saved'; $plan = (Get-ChildItem (Join-Path $script:Data 'Files') -Filter *.pow | Select-Object -First 1).FullName
+        Invoke-Element (Get-Id 'ImportPlan'); Select-File $plan; [void](Wait-For { Find-Name 'Add this power plan to Windows?' } 'the question'); Click-Dialog 'PrimaryButton'; Wait-Text 'Not available in the sandbox*'
     }
     }
     if ($Part -eq 'Games') {
     Step 'This PC as it was before Valorant Optimizer, so that there is something to change' {
         Open-Page 'Recovery'; Wait-Text 'Saved originals'
         if ($import = Find-Id 'ImportLegacy') { Invoke-Element $import; Wait-Text 'Imported * original value*' }
-        if ((Find-Id 'RestoreAll').Current.IsEnabled) { Open-Dialog (Find-Id 'RestoreAll'); Click-Dialog 'PrimaryButton'; Wait-Text 'Restored * change*' }
+        if ((Find-Id 'RestoreAll').Current.IsEnabled) { Open-Dialog (Get-Id 'RestoreAll'); Click-Dialog 'PrimaryButton'; Wait-Text 'Restored * change*' }
     }
     Step 'Settings: check for updates' {
         Open-Page 'Settings'
         # With or without a connection there has to be an answer
-        Invoke-Element (Find-Id 'CheckUpdates'); [void](Wait-For { (Get-TextOf 'UpdateText') -match 'has not published|newest version|is available|could not be reached' } 'an answer' 25); Shot 'Settings-Modules'
+        Invoke-Element (Get-Id 'CheckUpdates'); [void](Wait-For { (Get-TextOf 'UpdateText') -match 'has not published|newest version|is available|could not be reached' } 'an answer' 25); Shot 'Settings-Modules'
     }
     Step 'Games: session settings, then a whole session with a program that ends by itself' {
         Open-Page 'Games'; Open-Dialog { Find-Name "Start a session for $gameName" 'Button' }; Shot 'Games-Session'; if (Find-Id 'AcceptRisk') { Approve-Risk } else { Click-Dialog 'PrimaryButton' }
@@ -514,11 +514,11 @@ try {
         # A game whose program is unknown can be told which one it is
         $texts = Get-Texts; for ($i = 1; $i -lt $texts.Count; $i++) { if ($texts[$i] -like '*does not know which program file*') { Assert ([bool](Find-Name $texts[$i - 1] 'Button')) "$($texts[$i - 1]) has no menu." } }
         Invoke-Element (Wait-For { Find-Name "Start a session for $gameName" 'Button' } 'our game'); Wait-Text 'End the earlier session first'
-        Invoke-Element (Find-Id 'EndLeftover'); Wait-Text 'Restored 1 change'; [void](Wait-For { -not (Find-Id 'EndLeftover') } 'the message to go away')
+        Invoke-Element (Get-Id 'EndLeftover'); Wait-Text 'Restored 1 change'; [void](Wait-For { -not (Find-Id 'EndLeftover') } 'the message to go away')
     }
     Step 'Fast graphics for one game is set and taken back' {
         Invoke-Element (Wait-For { Find-Name $gameName 'Button' } 'the More button'); [void](Wait-For { Find-Name "Choose session settings for $gameName" 'MenuItem' } 'the menu'); $use = Find-Name "Use the fast graphics card for $gameName" 'MenuItem'
-        if (-not $use) { Invoke-Element (Find-Name $gameName 'Button'); return }   # only on PCs with two graphics chips
+        if (-not $use) { Invoke-Element (Get-Named $gameName 'Button'); return }   # only on PCs with two graphics chips
         Open-Dialog $use; Click-Dialog 'PrimaryButton'; Wait-Text '*set by RemedyOs*'
         Open-Dialog (Open-Menu "Restore the graphics preference of $gameName"); Click-Dialog 'PrimaryButton'; Wait-Text 'Restored 1 change'; Wait-Text '*Windows decides which graphics card it uses*'
     }
@@ -529,8 +529,8 @@ try {
     }
     Step 'A game is added from a file, stays after looking again, and is removed' {
         $second = Join-Path $script:Data "Second$PID.exe"; Copy-Item $game $second
-        Invoke-Element (Find-Id 'AddGame'); Select-File $second; Wait-Text "Second$PID"; Invoke-Element (Find-Id 'AddGame'); Select-File $second; Wait-Text 'Already in the list'
-        Invoke-Element (Find-Id 'ReloadGames'); Start-Sleep 2; Wait-Text "Second$PID"; Assert ((Get-Setting 'Games').Count -eq 2) 'It was not saved.'
+        Invoke-Element (Get-Id 'AddGame'); Select-File $second; Wait-Text "Second$PID"; Invoke-Element (Get-Id 'AddGame'); Select-File $second; Wait-Text 'Already in the list'
+        Invoke-Element (Get-Id 'ReloadGames'); Start-Sleep 2; Wait-Text "Second$PID"; Assert ((Get-Setting 'Games').Count -eq 2) 'It was not saved.'
         Invoke-Element (Wait-For { Find-Name "Second$PID" 'Button' } 'the More button'); Invoke-Element (Wait-For { Find-Name "Remove Second$PID from this list" 'MenuItem' } 'Remove'); [void](Wait-For { -not (Find-Name "Second$PID" 'Text') } 'the game to go away')
         Assert (Test-Path $second) 'Removing it from the list deleted the program.'
     }
@@ -544,7 +544,7 @@ try {
     Step 'Play says how it would start the game, and the sandbox starts none' {
         Invoke-Element (Wait-For { Find-Name "Play $gameName through its own program" 'Button' } 'Play'); Wait-Text "$gameName was not started"; Wait-Text 'The sandbox starts no games*'
         Assert (-not (Get-Process ([IO.Path]::GetFileNameWithoutExtension($game)) -ErrorAction SilentlyContinue)) 'The game is running.'
-        Open-Dialog (Find-Name "About $gameName" 'Button'); Wait-Text 'Through its own program. RemedyOS adds no options of its own'; Click-Dialog 'CloseButton'
+        Open-Dialog (Get-Named "About $gameName" 'Button'); Wait-Text 'Through its own program. RemedyOS adds no options of its own'; Click-Dialog 'CloseButton'
     }
     }
     if ($Part -eq 'SessionChoice') {
@@ -554,7 +554,7 @@ try {
         Open-Page 'Games'; Start-Sleep 4; Open-Dialog (Open-Menu "Choose session settings for $gameName"); $boxes = @(Get-All 'CheckBox' (Find-Id 'Dialog')); Assert ($boxes.Count -gt 1) 'There is nothing to choose.'
         foreach ($b in $boxes) { $on = $b.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Current.ToggleState -eq 'On'; if ($on -ne ($b.Cached.Name -eq 'Turn on Game Mode')) { Switch-Element $b } }
         Shot 'Games-Settings'; Click-Dialog 'PrimaryButton'; [void](Wait-For { "$((Get-Setting 'GameProfiles').'added-0123456789')" -eq 'game-mode' } 'the choice to be saved' 5)
-        Open-Dialog (Find-Name "Start a session for $gameName" 'Button'); Click-Dialog 'PrimaryButton'; Wait-Text 'The settings are on. Start the game now.*'; Invoke-Element (Find-Id 'EndSession'); Wait-Text 'The session ended'; Wait-Text 'Your own settings are back.'
+        Open-Dialog (Get-Named "Start a session for $gameName" 'Button'); Click-Dialog 'PrimaryButton'; Wait-Text 'The settings are on. Start the game now.*'; Invoke-Element (Get-Id 'EndSession'); Wait-Text 'The session ended'; Wait-Text 'Your own settings are back.'
     }
     }
     if ($Part -eq 'Measured') {
@@ -562,10 +562,10 @@ try {
     Step 'Earlier measurements are listed, drawn and explained' {
         Open-Page 'Games'; Open-GameTab 'Recordings'; $list = Wait-For { Find-Id 'Runs' } 'the measurements'; $rows = Wait-For { $r = @(Get-All 'ListItem' $list); if ($r.Count -ge 6) { , $r } } 'six measurements'
         Assert ($rows[0].Current.Name -like '*average 148 FPS*') "The newest is not first: $($rows[0].Current.Name)"
-        Shot 'Games-Recordings'; Select-Element $rows[5]; Invoke-Element (Find-Id 'AnalyseRun'); Wait-TextOf 'ReportTitle' '*21,240 frames*'; Wait-Text 'There is no earlier measurement*'
+        Shot 'Games-Recordings'; Select-Element $rows[5]; Invoke-Element (Get-Id 'AnalyseRun'); Wait-TextOf 'ReportTitle' '*21,240 frames*'; Wait-Text 'There is no earlier measurement*'
         Open-GameTab 'Recordings'; Select-Element @(Get-All 'ListItem' (Find-Id 'Runs'))[0]; Open-GameTab 'Analysis'; Wait-TextOf 'ReportTitle' '*26,640 frames*'; Wait-Text '*more than two rounds of the same game usually differ*'
         Move-Page 0; Shot 'Games-Analysis'; Move-Page 100; Shot 'Games-Compare'
-        Open-GameTab 'Statistics'; Wait-Text '*FPS in the middle, from 118 to 148'; Assert ((Find-Id 'TrendChart').Current.Name -like '*Average: lowest 118 FPS, highest 148 FPS*') 'The chart says something else.'; Shot 'Games-Statistics'
+        Open-GameTab 'Statistics'; Wait-Text '*FPS in the middle, from 118 to 148'; Assert ((Get-Id 'TrendChart').Current.Name -like '*Average: lowest 118 FPS, highest 148 FPS*') 'The chart says something else.'; Shot 'Games-Statistics'
     }
     Step 'Two measurements are compared, before and after' {
         Open-GameTab 'Analysis'; Wait-TextOf 'PairVerdict' 'No clear difference*'   # 142 and 148 FPS
@@ -573,23 +573,23 @@ try {
         Wait-TextOf 'PairVerdict' 'The second one ran better*'; Wait-TextOf 'PairChanged' '*Turn on Game Mode*'; Wait-Text '+25.4 %*better'; Assert (-not (Find-Id 'PairDoubts')) 'It doubts equal conditions.'
     }
     Step 'Measurements are saved as CSV' {
-        Invoke-Element (Find-Id 'ExportRuns'); Wait-Text 'Recordings written as CSV'; $files = @(Get-ChildItem (Join-Path $script:Data 'Files') -Filter 'frames-*.csv'); Assert ($files.Count -eq 2) "$($files.Count) files."
+        Invoke-Element (Get-Id 'ExportRuns'); Wait-Text 'Recordings written as CSV'; $files = @(Get-ChildItem (Join-Path $script:Data 'Files') -Filter 'frames-*.csv'); Assert ($files.Count -eq 2) "$($files.Count) files."
         $table = Import-Csv ($files | Where-Object Name -NotLike '*timeline*').FullName; Assert ($table.Count -eq 6 -and $table[0].average_fps -eq '118' -and $table[5].enough_samples -eq 'yes') 'The table is wrong.'
         Assert (@(Import-Csv ($files | Where-Object Name -Like '*timeline*').FullName).Count -eq 300) 'The timeline is wrong.'; Open-GameTab 'Library'
     }
     Step 'Details explain a game with what was measured' {
-        Open-Dialog (Find-Name "About $gameName" 'Button'); Wait-Text 'Processor and graphics card are in balance'; Wait-Text 'What suits it on this PC'; Shot 'Games-About'; Click-Dialog 'CloseButton'
+        Open-Dialog (Get-Named "About $gameName" 'Button'); Wait-Text 'Processor and graphics card are in balance'; Wait-Text 'What suits it on this PC'; Shot 'Games-About'; Click-Dialog 'CloseButton'
     }
     Step 'A session with a power plan of its own shows that, and goes back' {
-        Open-Dialog (Open-Menu "Choose session settings for $gameName"); $box = Find-Id 'SessionPlan'; Expand-Element $box; Start-Sleep -Milliseconds 400
+        Open-Dialog (Open-Menu "Choose session settings for $gameName"); $box = Get-Id 'SessionPlan'; Expand-Element $box; Start-Sleep -Milliseconds 400
         $plans = @(Get-All 'ListItem' $box); Assert ($plans.Count -ge 2) 'There is no power plan.'; $active = "$(powercfg /getactivescheme)" -replace '^.*\(' -replace '\).*$'   # with the plan that is in use already there is nothing to switch
         $other = $plans | Select-Object -Skip 1 | Where-Object { $_.Current.Name -ne $active } | Select-Object -Last 1; Assert ([bool]$other) 'There is only one power plan.'; $name = $other.Current.Name; Select-Element $other; Start-Sleep -Milliseconds 300
         $quiet = @(Get-All 'CheckBox' (Find-Id 'Dialog')) | Where-Object { $_.Cached.Name -notlike '* *' } | Select-Object -First 1; if ($quiet) { Switch-Element $quiet }
         Shot 'Games-Settings'; Click-Dialog 'PrimaryButton'; [void](Wait-For { (Get-Setting 'GameSessions').'added-0123456789'.Plan } 'the plan to be saved' 5)
-        Open-Dialog (Find-Name "Start a session for $gameName" 'Button'); $texts = Get-Texts; Shot 'Games-Session-Plan'
+        Open-Dialog (Get-Named "Start a session for $gameName" 'Button'); $texts = Get-Texts; Shot 'Games-Session-Plan'
         Assert ([bool]($texts -like "*$name")) "The review does not name the plan $name."; if ($quiet) { Assert ($texts -contains 'Efficiency mode for programs in the background') 'The review does not name the held back program.' }
         if (Find-Id 'AcceptRisk') { Approve-Risk } else { Click-Dialog 'PrimaryButton' }
-        Wait-Text 'The settings are on. Start the game now.*'; Invoke-Element (Find-Id 'EndSession'); Wait-Text 'The session ended'; Wait-Text 'Your own settings are back.'
+        Wait-Text 'The settings are on. Start the game now.*'; Invoke-Element (Get-Id 'EndSession'); Wait-Text 'The session ended'; Wait-Text 'Your own settings are back.'
     }
     Step 'The program of a game can be chosen from its folder' {
         # Only on a PC with a game whose program is in doubt
@@ -602,16 +602,16 @@ try {
     }
     }
     if ($Part -eq 'Files') {
-    function Go([string]$Path) { Set-Text (Wait-For { Find-Id 'RegPath' } 'RegPath') $Path; Invoke-Element (Find-Id 'RegGo'); Wait-Path $Path }
-    function Wait-Path([string]$Path) { [void](Wait-For { (Get-Value (Find-Id 'RegPath')) -eq $Path -and (Get-TextOf 'RegNote') -match 'key|value' } "the key $Path") }
-    function Get-More([string]$Id) { Invoke-Element (Find-Id 'MoreButton'); Wait-For { Find-Id $Id } $Id }
-    function New-Key([string]$Name) { Open-Dialog (Find-Id 'RegNewKey'); Set-Text (Wait-For { Find-Id 'RegKeyName' } 'RegKeyName') $Name; Click-Dialog 'PrimaryButton'; [void](Wait-For { Find-Name 'Make this key?' } 'the review'); Click-Dialog 'PrimaryButton'; Wait-Text 'Made 1 change' }
+    function Go([string]$Path) { Set-Text (Wait-For { Find-Id 'RegPath' } 'RegPath') $Path; Invoke-Element (Get-Id 'RegGo'); Wait-Path $Path }
+    function Wait-Path([string]$Path) { [void](Wait-For { (Get-Value (Get-Id 'RegPath')) -eq $Path -and (Get-TextOf 'RegNote') -match 'key|value' } "the key $Path") }
+    function Get-More([string]$Id) { Invoke-Element (Get-Id 'MoreButton'); Wait-For { Find-Id $Id } $Id }
+    function New-Key([string]$Name) { Open-Dialog (Get-Id 'RegNewKey'); Set-Text (Wait-For { Find-Id 'RegKeyName' } 'RegKeyName') $Name; Click-Dialog 'PrimaryButton'; [void](Wait-For { Find-Name 'Make this key?' } 'the review'); Click-Dialog 'PrimaryButton'; Wait-Text 'Made 1 change' }
     $key = "HKCU\Software\RemedyOsFiles$PID"
     Step 'Registry: a bookmark brings the key back, and Up goes one key up' {
-        Open-Page 'Registry'; Go 'HKCU\Control Panel\Desktop'; Expand-Element (Find-Id 'RegBookmarks'); Invoke-Element (Wait-For { Find-Name 'Add this key' 'MenuItem' } 'Add this key')
-        [void](Wait-For { "$(Get-Setting 'RegistryBookmarks')" -eq 'HKCU\Control Panel\Desktop' } 'the bookmark to be saved'); Invoke-Element (Find-Id 'RegUp'); Wait-Path 'HKCU\Control Panel'
-        Expand-Element (Find-Id 'RegBookmarks'); Invoke-Element (Wait-For { Find-Name 'HKCU\Control Panel\Desktop' 'MenuItem' } 'the bookmark'); Wait-Path 'HKCU\Control Panel\Desktop'
-        Expand-Element (Find-Id 'RegBookmarks'); Invoke-Element (Wait-For { Find-Name 'Remove this key' 'MenuItem' } 'Remove this key'); [void](Wait-For { -not (Get-Setting 'RegistryBookmarks') } 'the bookmark to go away')
+        Open-Page 'Registry'; Go 'HKCU\Control Panel\Desktop'; Expand-Element (Get-Id 'RegBookmarks'); Invoke-Element (Wait-For { Find-Name 'Add this key' 'MenuItem' } 'Add this key')
+        [void](Wait-For { "$(Get-Setting 'RegistryBookmarks')" -eq 'HKCU\Control Panel\Desktop' } 'the bookmark to be saved'); Invoke-Element (Get-Id 'RegUp'); Wait-Path 'HKCU\Control Panel'
+        Expand-Element (Get-Id 'RegBookmarks'); Invoke-Element (Wait-For { Find-Name 'HKCU\Control Panel\Desktop' 'MenuItem' } 'the bookmark'); Wait-Path 'HKCU\Control Panel\Desktop'
+        Expand-Element (Get-Id 'RegBookmarks'); Invoke-Element (Wait-For { Find-Name 'Remove this key' 'MenuItem' } 'Remove this key'); [void](Wait-For { -not (Get-Setting 'RegistryBookmarks') } 'the bookmark to go away')
     }
     Step 'Registry: a file is reviewed and imported, and the key exported again' {
         Go 'HKCU\Software'; New-Key "RemedyOsFiles$PID"; Go $key; $file = Join-Path $script:Data 'values.reg'
@@ -624,12 +624,12 @@ try {
     Step 'Registry: files that are broken or touch protected settings are refused' {
         $file = Join-Path $script:Data 'broken.reg'; 'This is no registry file' | Set-Content $file; Invoke-Element (Get-More 'RegImport'); Select-File $file; Wait-Text 'Nothing to import'
         $file = Join-Path $script:Data 'defender.reg'; @('Windows Registry Editor Version 5.00', '', '[HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows Defender]', '"DisableAntiSpyware"=dword:00000001') | Set-Content $file -Encoding Unicode
-        Invoke-Element (Get-More 'RegImport'); Select-File $file; Wait-Text '*Defender*'; if (Find-Id 'Dialog') { Shot 'Registry-Refused'; Assert (-not (Find-Id 'PrimaryButton' (Find-Id 'Dialog')).Current.IsEnabled) 'A Defender setting could be imported.'; Click-Dialog 'CloseButton' }
+        Invoke-Element (Get-More 'RegImport'); Select-File $file; Wait-Text '*Defender*'; if (Find-Id 'Dialog') { Shot 'Registry-Refused'; Assert (-not (Get-Id 'PrimaryButton' (Get-Id 'Dialog')).Current.IsEnabled) 'A Defender setting could be imported.'; Click-Dialog 'CloseButton' }
     }
     Step 'Registry: only empty keys can be deleted, and undoing a new key leaves it' {
         Go $key; Invoke-Element (Get-More 'RegDeleteKey'); Wait-Text 'This key is not empty'; New-Key 'Inner'; Go "$key\Inner"
         Open-Dialog (Get-More 'RegDeleteKey'); Click-Dialog 'PrimaryButton'; Wait-Path $key; Wait-Text 'Made 1 change'; Assert (-not (Find-Name 'Inner' 'ListItem')) 'The key is still listed.'
-        New-Key 'Again'; Go "$key\Again"; Open-Dialog (Find-Id 'RegUndo'); Click-Dialog 'PrimaryButton'; Wait-Path $key; Assert (-not (Find-Name 'There is no such key')) 'It complains about the key that it just removed.'
+        New-Key 'Again'; Go "$key\Again"; Open-Dialog (Get-Id 'RegUndo'); Click-Dialog 'PrimaryButton'; Wait-Path $key; Assert (-not (Find-Name 'There is no such key')) 'It complains about the key that it just removed.'
         Invoke-Element (Get-More 'RegReload'); Start-Sleep -Milliseconds 500; Wait-Path $key
     }
     }
@@ -638,7 +638,7 @@ try {
         Open-Page 'Health'; Wait-TextOf 'HealthSummary' '*Looked at *' 40; Shot 'Health'; $texts = Get-Texts
         foreach ($name in 'Antivirus', 'Windows Update', 'Secure Boot', 'Free space', 'Saved originals') { Assert ($texts -contains $name) "$name is missing." }
         Assert (-not ($texts -match 'score of|/ ?100')) 'There is a score.'
-        Invoke-Element (Find-Id 'HealthReload'); Start-Sleep -Milliseconds 300; Wait-TextOf 'HealthSummary' '*Looked at *' 40
+        Invoke-Element (Get-Id 'HealthReload'); Start-Sleep -Milliseconds 300; Wait-TextOf 'HealthSummary' '*Looked at *' 40
     }
     Step 'The dashboard shows the result and opens the page' {
         Open-Page 'Dashboard'; $card = Wait-For { $c = Find-Id 'PendingHealth'; if ($c -and $c.Current.Name -match 'attention') { $c } } 'the card'; Shot 'Dashboard-Health'; Invoke-Element $card; Wait-Text 'System Health'
@@ -650,8 +650,8 @@ try {
         Invoke-Element (Wait-For { foreach ($type in 'Hyperlink', 'Button') { if ($e = Find-Name "Show again: $title" $type) { return $e } } } 'Show again'); [void](Wait-For { -not (Find-Id 'ShowHidden') } 'the link to go away'); Wait-Text $title
     }
     Step 'A recommendation with tweaks opens the review' {
-        $review = Find-Name 'Review * tweak*' 'Button'
-        if ($review) { Open-Dialog $review; Wait-Text 'Highest risk: *'; Shot 'Recommendations-Review'; Click-Dialog 'CloseButton'; Assert (-not (Find-Name 'Something went wrong')) 'An error was shown.' }
+        $review = Find-Optional 'Review * tweak*' 'Button'
+        if ($review) { Open-Dialog $review; Wait-Text 'Highest risk: *'; Shot 'Recommendations-Review'; Click-Dialog 'CloseButton'; Assert (-not (Find-Name 'Something went wrong')) 'An error was shown.' } else { '        Not tried here: on this PC there was nothing to choose.' }
     }
     }
     if ($Part -eq 'Tweaks') {
@@ -665,45 +665,45 @@ try {
     }
     Step 'Personalization: a tweak shows its disadvantage in the review, is applied and restored' {
         Open-Page 'Personalization'; Find-Tweak 'transparency'; $was = Get-TextOf 'TweakCount'; Shot 'Personalization'
-        $box = Find-Name 'Select *' 'CheckBox'
+        $box = Find-Optional 'Select *' 'CheckBox'
         if ($box) {
             Switch-Element $box; Open-Dialog (Wait-For { if (Test-Button 'Review') { Find-Id 'Review' } } 'the review button'); Wait-Text 'Disadvantage: Windows looks plainer.'; Click-Dialog 'PrimaryButton'; Wait-Text 'Applied 1 change'
-            Expand-Element (Find-Name '*transparency*' 'Button'); Open-Dialog (Wait-For { Find-Name 'Restore *' 'Button' } 'Restore'); Click-Dialog 'PrimaryButton'; Wait-Text 'Restored 1 change'
-        }
+            Expand-Element (Get-Named '*transparency*' 'Button'); Open-Dialog (Wait-For { Find-Name 'Restore *' 'Button' } 'Restore'); Click-Dialog 'PrimaryButton'; Wait-Text 'Restored 1 change'
+        } else { '        Not tried here: on this PC there was nothing to choose.' }
     }
     Step 'Windows AI: every tweak says what it costs, and the other places are reachable' {
-        Open-Page 'WindowsAi'; Wait-Text 'Copilot is an app now*'; Wait-TextOf 'TweakCount' '* tweaks'; Shot 'WindowsAi'; Invoke-Element (Find-Id 'OpenApps'); Wait-List; Assert ([bool](Find-Id 'ListRemove')) 'The page with the apps did not open.'
+        Open-Page 'WindowsAi'; Wait-Text 'Copilot is an app now*'; Wait-TextOf 'TweakCount' '* tweaks'; Shot 'WindowsAi'; Invoke-Element (Get-Id 'OpenApps'); Wait-List; Assert ([bool](Find-Id 'ListRemove')) 'The page with the apps did not open.'
     }
     Step 'What is deleted for good has to be accepted' {
-        Open-Page 'WindowsAi'; $box = Find-Name 'Select *Recall*' 'CheckBox'
-        if ($box) { Switch-Element $box; Open-Dialog (Wait-For { if (Test-Button 'Review') { Find-Id 'Review' } } 'the review button'); Wait-Text 'Cannot be undone: *'; $dialog = Find-Id 'Dialog'; Assert (-not (Find-Id 'PrimaryButton' $dialog).Current.IsEnabled) 'It could be applied without accepting.'; Shot 'WindowsAi-Review'; Click-Dialog 'CloseButton'; Switch-Element (Find-Name 'Select *Recall*' 'CheckBox') }
+        Open-Page 'WindowsAi'; $box = Find-Optional 'Select *Recall*' 'CheckBox'
+        if ($box) { Switch-Element $box; Open-Dialog (Wait-For { if (Test-Button 'Review') { Find-Id 'Review' } } 'the review button'); Wait-Text 'Cannot be undone: *'; $dialog = Find-Id 'Dialog'; Assert (-not (Find-Id 'PrimaryButton' $dialog).Current.IsEnabled) 'It could be applied without accepting.'; Shot 'WindowsAi-Review'; Click-Dialog 'CloseButton'; Switch-Element (Get-Named 'Select *Recall*' 'CheckBox') } else { '        Not tried here: on this PC there was nothing to choose.' }
     }
     Step 'Privacy: choose, review, apply' {
-        Open-Page 'Privacy'; $box = Find-Name 'Select *' 'CheckBox'
-        if ($box) { Switch-Element $box; Open-Dialog (Wait-For { if (Test-Button 'Review') { Find-Id 'Review' } } 'the review button'); if (Find-Id 'AcceptRisk') { Approve-Risk } else { Click-Dialog 'PrimaryButton' }; Wait-Text 'Applied 1 change'; Choose-Filter 'Set by RemedyOs'; Wait-Text 'Applied by RemedyOS' }
+        Open-Page 'Privacy'; $box = Find-Optional 'Select *' 'CheckBox'
+        if ($box) { Switch-Element $box; Open-Dialog (Wait-For { if (Test-Button 'Review') { Find-Id 'Review' } } 'the review button'); if (Find-Id 'AcceptRisk') { Approve-Risk } else { Click-Dialog 'PrimaryButton' }; Wait-Text 'Applied 1 change'; Choose-Filter 'Set by RemedyOs'; Wait-Text 'Applied by RemedyOS' } else { '        Not tried here: on this PC there was nothing to choose.' }
         Shot 'Privacy'; Wait-Text 'App permissions'; Assert ([bool](Find-Name 'Open the settings for Camera' 'Button')) 'No way to the camera settings.'; Move-Page 100; Shot 'Privacy-Permissions'
     }
     }
     if ($Part -eq 'Detector') {
     Step 'A scan finds the bad values that were put into the sandbox' {
         Open-Page 'Detector'; Wait-TextOf 'ScanSummary' 'Not looked yet.'; Assert (-not (Find-Id 'AllowCorrections')) 'Corrections are offered before anything was found.'
-        Invoke-Element (Find-Id 'Scan'); Wait-TextOf 'ScanSummary' '* finding*' 60; Shot 'Detector'
+        Invoke-Element (Get-Id 'Scan'); Wait-TextOf 'ScanSummary' '* finding*' 60; Shot 'Detector'
         foreach ($title in 'SystemResponsiveness is set to a value Windows does not accept', 'TCP values from old Windows versions are set', 'Windows no longer restarts a graphics driver that hangs') { [void](Wait-For { Find-Name $title 'Button' } $title) }
     }
     Step 'Only looking is the default, and a finding explains itself' {
         Assert (-not (Find-Name 'Correct: *' 'CheckBox')) 'There is a box although corrections are not allowed.'; Assert (-not (Find-Id 'ReviewCorrections')) 'There is a review button.'
-        Expand-Element (Find-Name 'SystemResponsiveness is set*' 'Button'); Wait-Text 'Why it matters'; Wait-Text 'Side effects'; Wait-Text 'Way back'; Wait-Text 'SystemResponsiveness is 0*'; [void](Wait-For { Find-Name 'Documentation' 'Hyperlink' } 'the link'); Shot 'Detector-Finding'
+        Expand-Element (Get-Named 'SystemResponsiveness is set*' 'Button'); Wait-Text 'Why it matters'; Wait-Text 'Side effects'; Wait-Text 'Way back'; Wait-Text 'SystemResponsiveness is 0*'; [void](Wait-For { Find-Name 'Documentation' 'Hyperlink' } 'the link'); Shot 'Detector-Finding'
     }
     Step 'Allowed, chosen, reviewed: the finding goes away, and the original is saved' {
-        Switch-Element (Find-Id 'AllowCorrections'); $box = Wait-For { Find-Name 'Correct: SystemResponsiveness*' 'CheckBox' } 'the box'; Assert (-not (Test-Button 'ReviewCorrections')) 'Nothing is chosen, but the button works.'
-        Switch-Element $box; Switch-Element (Find-Name 'Correct: TCP values*' 'CheckBox'); Wait-TextOf 'ReviewCorrections' 'Review 2 corrections'; Shot 'Detector-Allowed'
-        Open-Dialog (Find-Id 'ReviewCorrections'); Wait-Text 'Correct 2 findings?'; Shot 'Detector-Review'; Click-Dialog 'PrimaryButton'
+        Switch-Element (Get-Id 'AllowCorrections'); $box = Wait-For { Find-Name 'Correct: SystemResponsiveness*' 'CheckBox' } 'the box'; Assert (-not (Test-Button 'ReviewCorrections')) 'Nothing is chosen, but the button works.'
+        Switch-Element $box; Switch-Element (Get-Named 'Correct: TCP values*' 'CheckBox'); Wait-TextOf 'ReviewCorrections' 'Review 2 corrections'; Shot 'Detector-Allowed'
+        Open-Dialog (Get-Id 'ReviewCorrections'); Wait-Text 'Correct 2 findings?'; Shot 'Detector-Review'; Click-Dialog 'PrimaryButton'
         [void](Wait-For { -not (Find-Name 'SystemResponsiveness is set*' 'Button') -and -not (Find-Name 'TCP values from old*' 'Button') } 'the corrected findings to go away' 60); [void](Wait-For { Find-Name 'Windows no longer restarts*' 'Button' } 'the finding that was not chosen')
         Open-Page 'Recovery'; Wait-Text 'SystemResponsiveness'; Shot 'Detector-Recovery'
     }
     Step 'Put back, it is found again' {
-        $row = Find-Name 'Restore *SystemResponsiveness*' 'Button'; Open-Dialog $row; Click-Dialog 'PrimaryButton'; Wait-Text 'Restored 1 change'
-        Open-Page 'Detector'; Invoke-Element (Find-Id 'Scan'); [void](Wait-For { Find-Name 'SystemResponsiveness is set*' 'Button' } 'the finding again' 60)
+        $row = Get-Named 'Restore *SystemResponsiveness*' 'Button'; Open-Dialog $row; Click-Dialog 'PrimaryButton'; Wait-Text 'Restored 1 change'
+        Open-Page 'Detector'; Invoke-Element (Get-Id 'Scan'); [void](Wait-For { Find-Name 'SystemResponsiveness is set*' 'Button' } 'the finding again' 60)
     }
     }
     if ($Part -eq 'Lab') {
@@ -712,22 +712,22 @@ try {
         Assert ((Get-All 'ListItem' (Find-Id 'Changes')).Count -eq 4) 'Not every value is listed.'; Move-Page 60; Shot 'Lab-Compare'
     }
     Step 'A value shows how it went in all snapshots' {
-        Select-Element (Find-Name '*1% low*' 'ListItem'); [void](Wait-For { Find-Id 'Trend' } 'the chart'); Wait-Text '*1% low, in all snapshots'; Move-Page 100; Shot 'Lab-Trend'
+        Select-Element (Get-Named '*1% low*' 'ListItem'); [void](Wait-For { Find-Id 'Trend' } 'the chart'); Wait-Text '*1% low, in all snapshots'; Move-Page 100; Shot 'Lab-Trend'
     }
     Step 'The other way round the verdict turns around' {
         foreach ($pair in @('CompareFirst', 'Third*'), @('CompareSecond', 'Middle*')) { $box = Find-Id $pair[0]; Expand-Element $box; Select-Element (Wait-For { Get-All 'ListItem' $box | Where-Object { $_.Cached.Name -like $pair[1] } | Select-Object -First 1 } $pair[1]); Start-Sleep -Milliseconds 400 }
         Wait-Text '16.7 % worse'
     }
     Step 'A new snapshot: name, rounds, stop, and the real thing' {
-        Move-Page 0; foreach ($id in 'Pacing', 'Cpu', 'Memory', 'Gpu', 'Network', 'Idle') { Switch-Element (Find-Id "Include$id") }; $box = Find-Id 'Rounds'; Expand-Element $box; Select-Element (Wait-For { Find-Name '1 round*' 'ListItem' } 'one round')
-        Wait-TextOf 'SnapshotDuration' 'Takes about 10 seconds*'; Open-Dialog (Find-Id 'TakeBenchmark'); Set-Text (Wait-For { Find-Id 'NewName' } 'the name') ''; Wait-Text 'Give it a name.'; Assert (-not (Find-Id 'PrimaryButton' (Find-Id 'Dialog')).Current.IsEnabled) 'An empty name was accepted.'
+        Move-Page 0; foreach ($id in 'Pacing', 'Cpu', 'Memory', 'Gpu', 'Network', 'Idle') { Switch-Element (Get-Id "Include$id") }; $box = Find-Id 'Rounds'; Expand-Element $box; Select-Element (Wait-For { Find-Name '1 round*' 'ListItem' } 'one round')
+        Wait-TextOf 'SnapshotDuration' 'Takes about 10 seconds*'; Open-Dialog (Get-Id 'TakeBenchmark'); Set-Text (Wait-For { Find-Id 'NewName' } 'the name') ''; Wait-Text 'Give it a name.'; Assert (-not (Get-Id 'PrimaryButton' (Get-Id 'Dialog')).Current.IsEnabled) 'An empty name was accepted.'
         Set-Text (Wait-For { Find-Id 'NewName' } 'NewName') 'Real one'; Click-Dialog 'PrimaryButton'; Invoke-Element (Wait-For { Find-Id 'BenchStop' } 'Stop' 15); Wait-Text 'Cancelled'
-        [void](Wait-For { (Find-Id 'TakeBenchmark').Current.IsEnabled } 'the button'); Open-Dialog (Find-Id 'TakeBenchmark'); Set-Text (Wait-For { Find-Id 'NewName' } 'the name') 'Real one'; Click-Dialog 'PrimaryButton'; Wait-Text 'Snapshot "Real one" saved' 60; Shot 'Lab-New'
+        [void](Wait-For { (Find-Id 'TakeBenchmark').Current.IsEnabled } 'the button'); Open-Dialog (Get-Id 'TakeBenchmark'); Set-Text (Wait-For { Find-Id 'NewName' } 'the name') 'Real one'; Click-Dialog 'PrimaryButton'; Wait-Text 'Snapshot "Real one" saved' 60; Shot 'Lab-New'
         $saved = @(Get-Content (Join-Path $script:Data 'snapshots.json') -Raw | ConvertFrom-Json | ForEach-Object { $_ }); Assert ($saved.Count -eq 4 -and $saved[-1].Name -eq 'Real one' -and $saved[-1].Values[0].Id -eq 'start') 'The snapshot was not saved.'
     }
     Step 'Export and delete' {
-        Invoke-Element (Find-Id 'ExportBenchmarks'); Wait-Text 'Measurements written as JSON and CSV'; $csv = @(Get-ChildItem (Join-Path $script:Data 'Files') -Filter 'benchmarks-*.csv'); Assert ($csv.Count -eq 1 -and (Import-Csv $csv[0].FullName).Count -eq 13) 'The CSV file is not right.'
-        Open-Dialog (Find-Id 'RemoveSnapshot'); Wait-Text 'Delete the snapshot "Real one"?'; Click-Dialog 'PrimaryButton'; [void](Wait-For { @(Get-Content (Join-Path $script:Data 'snapshots.json') -Raw | ConvertFrom-Json | ForEach-Object { $_ }).Count -eq 3 } 'the snapshot to go away')
+        Invoke-Element (Get-Id 'ExportBenchmarks'); Wait-Text 'Measurements written as JSON and CSV'; $csv = @(Get-ChildItem (Join-Path $script:Data 'Files') -Filter 'benchmarks-*.csv'); Assert ($csv.Count -eq 1 -and (Import-Csv $csv[0].FullName).Count -eq 13) 'The CSV file is not right.'
+        Open-Dialog (Get-Id 'RemoveSnapshot'); Wait-Text 'Delete the snapshot "Real one"?'; Click-Dialog 'PrimaryButton'; [void](Wait-For { @(Get-Content (Join-Path $script:Data 'snapshots.json') -Raw | ConvertFrom-Json | ForEach-Object { $_ }).Count -eq 3 } 'the snapshot to go away')
     }
     }
     if ($Part -eq 'Diagnostics') {
@@ -742,7 +742,7 @@ try {
             [void](Wait-For { $list = Find-Id 'Problems'; if ($list) { $n = @(Get-All 'ListItem' $list).Count; $n -gt 0 -and $n -le $count } } 'the shorter list'); Shot 'Diagnostics-Filter' }
     }
     Step 'The report is written, and names neither the account nor the PC' {
-        Invoke-Element (Find-Id 'SaveReport'); Wait-Text 'Report written. Nothing was sent' 60; $file = @(Get-ChildItem (Join-Path $script:Data 'Files') -Filter 'report-*.txt'); Assert ($file.Count -eq 1) 'No report.'
+        Invoke-Element (Get-Id 'SaveReport'); Wait-Text 'Report written. Nothing was sent' 60; $file = @(Get-ChildItem (Join-Path $script:Data 'Files') -Filter 'report-*.txt'); Assert ($file.Count -eq 1) 'No report.'
         $text = Get-Content $file[0].FullName -Raw; foreach ($part in 'This PC', 'System Health', 'Problems of the last 30 days', 'Bad Tweak Detector', 'Set by RemedyOS') { Assert ($text.Contains($part)) "The report has no part '$part'." }
         Assert (-not $text.Contains($env:USERPROFILE)) 'The report has the folder of the account.'; Assert ($text -notmatch "\b$([regex]::Escape($env:USERNAME))\b") 'The report has the name of the account.'; Assert ($text -cnotmatch "\b$([regex]::Escape($env:COMPUTERNAME))\b") 'The report has the name of the PC.'
     }
@@ -754,47 +754,47 @@ try {
         Open-Page 'Profiles'; [void](Wait-For { Find-Name 'Balanced' 'ListItem' } 'Balanced'); Pick 'Gaming'; Wait-TextOf 'ProfileName' 'Gaming'; Assert (-not (Find-Id 'DeleteProfile')) 'Gaming could be deleted.'; Shot 'Profiles'
     }
     Step 'Duplicate, with a name that is taken and one that is free' {
-        Open-Dialog (Find-Id 'DuplicateProfile'); Save-Name 'Balanced'; Wait-Text 'RemedyOS has a profile with this name.'; Assert (-not (Find-Id 'PrimaryButton' (Find-Id 'Dialog')).Current.IsEnabled) 'A taken name was accepted.'
+        Open-Dialog (Get-Id 'DuplicateProfile'); Save-Name 'Balanced'; Wait-Text 'RemedyOS has a profile with this name.'; Assert (-not (Get-Id 'PrimaryButton' (Get-Id 'Dialog')).Current.IsEnabled) 'A taken name was accepted.'
         Save-Name 'Evening'; Click-Dialog 'PrimaryButton'; Wait-Text 'Profile "Evening" saved'; Wait-TextOf 'ProfileName' 'Evening'
     }
     Step 'Edit and compare' {
-        Open-Dialog (Find-Id 'EditProfile'); $box = Wait-For { Find-Name 'Dark mode*' 'CheckBox' } 'dark mode'; Switch-Element $box; Shot 'Profiles-Edit'; Click-Dialog 'PrimaryButton'; Wait-Text 'Profile "Evening" saved'
+        Open-Dialog (Get-Id 'EditProfile'); $box = Wait-For { Find-Name 'Dark mode*' 'CheckBox' } 'dark mode'; Switch-Element $box; Shot 'Profiles-Edit'; Click-Dialog 'PrimaryButton'; Wait-Text 'Profile "Evening" saved'
         $other = Find-Id 'CompareWith'; Expand-Element $other; Select-Element (Wait-For { $found = @(Get-All 'ListItem' | Where-Object { $_.Cached.Name -eq 'Gaming' }); if ($found.Count -gt 1) { $found[-1] } } 'Gaming in the box'); Wait-Text 'Only in Evening'; Wait-Text 'Only in Gaming'; Shot 'Profiles-Compare'
     }
     Step 'Export, import, rename, delete' {
-        Invoke-Element (Find-Id 'ExportProfile'); Wait-Text 'Profile with * saved'; $file = @(Get-ChildItem (Join-Path $script:Data 'Files') -Filter *profile*.json); Assert ($file.Count -eq 1) 'No profile file.'
-        Invoke-Element (Find-Id 'ImportProfile'); Select-File $file[0].FullName; Wait-Text 'Profile added. Nothing has changed yet'; Wait-TextOf 'ProfileName' 'Evening 2'
-        Open-Dialog (Find-Id 'RenameProfile'); Save-Name 'Night'; Click-Dialog 'PrimaryButton'; Wait-TextOf 'ProfileName' 'Night'
-        Open-Dialog (Find-Id 'DeleteProfile'); Click-Dialog 'PrimaryButton'; [void](Wait-For { -not (Find-Name 'Night' 'ListItem') } 'the profile to go away')
+        Invoke-Element (Get-Id 'ExportProfile'); Wait-Text 'Profile with * saved'; $file = @(Get-ChildItem (Join-Path $script:Data 'Files') -Filter *profile*.json); Assert ($file.Count -eq 1) 'No profile file.'
+        Invoke-Element (Get-Id 'ImportProfile'); Select-File $file[0].FullName; Wait-Text 'Profile added. Nothing has changed yet'; Wait-TextOf 'ProfileName' 'Evening 2'
+        Open-Dialog (Get-Id 'RenameProfile'); Save-Name 'Night'; Click-Dialog 'PrimaryButton'; Wait-TextOf 'ProfileName' 'Night'
+        Open-Dialog (Get-Id 'DeleteProfile'); Click-Dialog 'PrimaryButton'; [void](Wait-For { -not (Find-Name 'Night' 'ListItem') } 'the profile to go away')
     }
     Step 'A file with unknown tweaks is taken over without them, and other files are refused' {
         $file = Join-Path $script:Data 'my-profile.json'; @{ Schema = 1; Name = 'Mine'; Tweaks = @('game-mode', 'not-a-tweak'); GameProfiles = @{} } | ConvertTo-Json | Set-Content $file
-        Invoke-Element (Find-Id 'ImportProfile'); Select-File $file; Wait-Text '*1 are unknown to this version*'; Wait-TextOf 'ProfileName' 'Mine'
-        'no profile' | Set-Content $file; Invoke-Element (Find-Id 'ImportProfile'); Select-File $file; Wait-Text '*not a*profile*'
+        Invoke-Element (Get-Id 'ImportProfile'); Select-File $file; Wait-Text '*1 are unknown to this version*'; Wait-TextOf 'ProfileName' 'Mine'
+        'no profile' | Set-Content $file; Invoke-Element (Get-Id 'ImportProfile'); Select-File $file; Wait-Text '*not a*profile*'
     }
     Step 'A profile opens on Smart Optimize, where the choice can be saved again' {
-        Pick 'Evening'; Invoke-Element (Find-Id 'OpenProfile'); Wait-Text 'Your profile "Evening".'; Shot 'Optimize-Own'
-        Open-Dialog (Find-Id 'SaveProfile'); Save-Name 'Copy of my evening'; Click-Dialog 'PrimaryButton'; Wait-Text 'Profile "Copy of my evening" saved'; Open-Page 'Profiles'; [void](Wait-For { Find-Name 'Copy of my evening' 'ListItem' } 'the new profile')
+        Pick 'Evening'; Invoke-Element (Get-Id 'OpenProfile'); Wait-Text 'Your profile "Evening".'; Shot 'Optimize-Own'
+        Open-Dialog (Get-Id 'SaveProfile'); Save-Name 'Copy of my evening'; Click-Dialog 'PrimaryButton'; Wait-Text 'Profile "Copy of my evening" saved'; Open-Page 'Profiles'; [void](Wait-For { Find-Name 'Copy of my evening' 'ListItem' } 'the new profile')
     }
     }
     if ($Part -eq 'Options') {
     Step 'Processor page: Windows decides about the page file, and the buttons work' {
-        Open-Page 'Processor'; Wait-Text 'Slowest processor state'; Invoke-Element (Find-Id 'MeasurePrograms')
-        if (-not (Test-Button 'PageFileAuto')) { Open-Dialog (Find-Id 'PageFileFixed'); Click-Dialog 'PrimaryButton'; Approve-Risk; Wait-TextOf 'PageFileState' '*8*192*' }
+        Open-Page 'Processor'; Wait-Text 'Slowest processor state'; Invoke-Element (Get-Id 'MeasurePrograms')
+        if (-not (Test-Button 'PageFileAuto')) { Open-Dialog (Get-Id 'PageFileFixed'); Click-Dialog 'PrimaryButton'; Approve-Risk; Wait-TextOf 'PageFileState' '*8*192*' }
         Open-Dialog (Wait-For { if (Test-Button 'PageFileAuto') { Find-Id 'PageFileAuto' } } 'Let Windows decide'); Click-Dialog 'PrimaryButton'; Wait-Text '* 1 change'; [void](Wait-For { -not (Test-Button 'PageFileAuto') } 'the page to show it')
-        Invoke-Element (Find-Id 'PowerOptimize'); Wait-Text 'Safe everyday settings.*'
+        Invoke-Element (Get-Id 'PowerOptimize'); Wait-Text 'Safe everyday settings.*'
     }
     Step 'Recovery: going back to a snapshot takes back a change made since' {
         Open-Page 'Recovery'; Invoke-Element (Wait-For { Find-Id 'TakeSnapshot' } 'the button'); Wait-Text 'Snapshot of * states saved' 40
-        Open-Page 'Services'; Wait-List; Search-List 'Spooler'; Select-Row '*pooler*'; Open-Dialog (Find-Id 'ListManual'); Click-Dialog 'PrimaryButton'; Wait-Text 'Made 1 change'
-        Invoke-Element (Find-Id 'ListReload'); Wait-List; [void](Get-Row '*pooler*Manual*')
+        Open-Page 'Services'; Wait-List; Search-List 'Spooler'; Select-Row '*pooler*'; Open-Dialog (Get-Id 'ListManual'); Click-Dialog 'PrimaryButton'; Wait-Text 'Made 1 change'
+        Invoke-Element (Get-Id 'ListReload'); Wait-List; [void](Get-Row '*pooler*Manual*')
         Open-Page 'Recovery'; $box = Wait-For { Find-Id 'Snapshots' } 'the list of snapshots'; Expand-Element $box; Select-Element (Wait-For { Find-Name 'RemedyOs-snapshot-*' 'ListItem' } 'the snapshot'); Start-Sleep -Milliseconds 400
-        Invoke-Element (Find-Id 'CompareSnapshot'); [void](Wait-For { Find-Name 'Go back to *1 state differs' } 'the review' 40); Shot 'Recovery-GoBack'
+        Invoke-Element (Get-Id 'CompareSnapshot'); [void](Wait-For { Find-Name 'Go back to *1 state differs' } 'the review' 40); Shot 'Recovery-GoBack'
         if (Find-Id 'AcceptRisk') { Approve-Risk } else { Click-Dialog 'PrimaryButton' }; Wait-Text 'Made 1 change'
-        Invoke-Element (Find-Id 'CompareSnapshot'); Wait-Text 'Nothing changed since the snapshot' 40; Invoke-Element (Find-Id 'CheckBackups'); Wait-TextOf 'CheckText' '*'
+        Invoke-Element (Get-Id 'CompareSnapshot'); Wait-Text 'Nothing changed since the snapshot' 40; Invoke-Element (Get-Id 'CheckBackups'); Wait-TextOf 'CheckText' '*'
     }
     Step 'Settings are kept: RemedyOS starts with the chosen page' {
-        Open-Page 'Settings'; Switch-Element (Find-Id 'CheckAtStart'); [void](Wait-For { Get-Setting 'CheckUpdatesAtStart' } 'the switch to be saved'); Switch-Element (Find-Id 'CheckAtStart'); [void](Wait-For { -not (Get-Setting 'CheckUpdatesAtStart') } 'the switch to be saved')
+        Open-Page 'Settings'; Switch-Element (Get-Id 'CheckAtStart'); [void](Wait-For { Get-Setting 'CheckUpdatesAtStart' } 'the switch to be saved'); Switch-Element (Get-Id 'CheckAtStart'); [void](Wait-For { -not (Get-Setting 'CheckUpdatesAtStart') } 'the switch to be saved')
         $page = Find-Id 'StartPage'; Expand-Element $page; Select-Element (Wait-For { Find-Name 'Storage' 'ListItem' } 'Storage'); [void](Wait-For { (Get-Setting 'StartPage') -eq 'Storage' } 'the page to be saved')
         Stop-App; Start-App (Resolve-Path $Exe).Path; Wait-Text 'TRIM'
     }
@@ -802,7 +802,7 @@ try {
     # Not part of the normal run, because it puts full load on the processor and the graphics chips
     if ($Part -eq 'AllBenchmarks') {
     Step 'All benchmarks run one after the other, and each one has a result' {
-        Open-Page 'Benchmark'; Select-Element (Find-Id 'TabTests'); Invoke-Element (Wait-For { Find-Id 'BenchAll' } 'the button'); Start-Sleep 2; [void](Wait-For { (Find-Id 'BenchAll').Current.IsEnabled } 'the end of all tests' 170); Shot 'Benchmark-All'
+        Open-Page 'Benchmark'; Select-Element (Get-Id 'TabTests'); Invoke-Element (Wait-For { Find-Id 'BenchAll' } 'the button'); Start-Sleep 2; [void](Wait-For { (Find-Id 'BenchAll').Current.IsEnabled } 'the end of all tests' 170); Shot 'Benchmark-All'
         Assert (-not (Find-Name '*did not finish')) "Some tests failed: $((Get-Texts) -match '^(Graphics|Storage|Memory|Processor|Connection|Use while).*: ' -join '; ')"
         $done = @(Get-Content (Join-Path $script:Data 'benchmarks.json') -Raw | ConvertFrom-Json | ForEach-Object { $_ }); Assert ($done.Count -eq 8) "Only $($done.Count) of 8 tests have a result."
         foreach ($t in $done) { "        $($t.Test): $(($t.Results | ForEach-Object { '{0} {1:0.#} {2}' -f $_.Name, $_.Value, $_.Unit }) -join ', ')" }
@@ -831,8 +831,8 @@ try {
     function Test-Ticked($Box) { $Box.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Current.ToggleState -eq 'On' }
     function Select-App([string]$Name) { Search-App $Name; Switch-Element (Get-Tick $Name) }
     function Wait-Selected([int]$Count) { Wait-TextOf 'AppReview' "Review selection ($Count)" }
-    function Select-Item([string]$Box, [string]$Name) { Expand-Element (Find-Id $Box); Select-Element (Wait-For { Find-Name $Name 'ListItem' } $Name); Start-Sleep -Milliseconds 400 }
-    function Open-Menu([string]$Id) { Invoke-Element (Find-Id 'AppMore'); Wait-For { Find-Id $Id } $Id }
+    function Select-Item([string]$Box, [string]$Name) { Expand-Element (Get-Id $Box); Select-Element (Wait-For { Find-Name $Name 'ListItem' } $Name); Start-Sleep -Milliseconds 400 }
+    function Open-Menu([string]$Id) { Invoke-Element (Get-Id 'AppMore'); Wait-For { Find-Id $Id } $Id }
     }
     if ($Part -eq 'Sound') {
     Step 'The sound devices are those of Windows, outputs and inputs apart' {
@@ -841,13 +841,13 @@ try {
         $sliders = @(Get-All 'Slider' | Where-Object { $_.Cached.Name -like 'Volume of *' }); if ($summary -match '^(\d+) outputs? and (\d+) inputs?') { Assert ($sliders.Count -eq [int]$Matches[1] + [int]$Matches[2]) "$($sliders.Count) sliders, but: $summary" }
     }
     Step 'Volume and mute follow the user, and stay in the sandbox' {
-        $slider = Find-Name 'Volume of *' 'Slider'; Open-Page 'Sound'
+        $slider = Find-Optional 'Volume of *' 'Slider'; Open-Page 'Sound'
         if ($slider) {
             $range = $slider.GetCurrentPattern([Windows.Automation.RangeValuePattern]::Pattern); $new = if ($range.Current.Value -eq 33) { 44 } else { 33 }
             $range.SetValue($new); Wait-Text "$new %"; Start-Sleep -Seconds 4; Assert ($range.Current.Value -eq $new) "The slider went back to $($range.Current.Value)."
-            $mute = Find-Name 'Mute *' 'Button'; $was = $mute.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Current.ToggleState
+            $mute = Get-Named 'Mute *' 'Button'; $was = $mute.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Current.ToggleState
             Switch-Element $mute; Start-Sleep -Seconds 4; Assert ($mute.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Current.ToggleState -ne $was) 'Mute went back.'; Shot 'Sound-Changed'; Switch-Element $mute
-        }
+        } else { '        Not tried here: on this PC there was nothing to choose.' }
         Move-Page 100; Shot 'Sound-End'; Move-Page 0; Open-Page 'Dashboard'; Open-Page 'Sound'; if ($slider) { Wait-Text "$new %" }
     }
     }
@@ -868,7 +868,7 @@ try {
         Assert ($text -like "$cores cores run $threads threads*") "It says: $text"; Shot 'Devices'
     }
     Step 'Devices: interrupts are measured when the user asks' {
-        Assert ((Get-TextOf 'InterruptsText') -eq 'Not measured yet.') 'It measured by itself.'; Invoke-Element (Find-Id 'MeasureInterrupts'); Wait-TextOf 'InterruptsText' '*interrupts a second*' 20
+        Assert ((Get-TextOf 'InterruptsText') -eq 'Not measured yet.') 'It measured by itself.'; Invoke-Element (Get-Id 'MeasureInterrupts'); Wait-TextOf 'InterruptsText' '*interrupts a second*' 20
         Move-Page 25; $rows = @(Get-Texts | Where-Object { $_ -match '^Thread \d+$' }); Assert ($rows.Count -gt 0) 'No rows.'; Shot 'Devices-Interrupts'
     }
     Step 'Devices: cards, USB and Bluetooth can be searched' {
@@ -879,20 +879,20 @@ try {
         Open-Page 'Firmware'; $version = (Get-ItemProperty 'HKLM:\HARDWARE\DESCRIPTION\System\BIOS').BIOSVersion; if ($version) { Wait-Text "$version*" }
         foreach ($title in 'Secure Boot', 'TPM', 'Memory integrity', 'Antivirus', 'Firewall', 'User Account Control', 'Windows Update', 'Windows version', 'Smart App Control') { Wait-Text $title 40 }; Shot 'Firmware'; Move-Page 100; Shot 'Firmware-End'
         Assert (@(Get-All 'CheckBox').Count -eq 0) 'There is a switch on a page that only reads.'
-        Move-Page 0; Open-Dialog (Find-Id 'OpenSetupHelp'); Click-Dialog 'CloseButton'
+        Move-Page 0; Open-Dialog (Get-Id 'OpenSetupHelp'); Click-Dialog 'CloseButton'
     }
     }
     if ($Part -eq 'Tools') {
     Step 'Windows Tools: every tool can be found, and those that are missing say so' {
         Open-Page 'Tools'; Wait-TextOf 'ToolsCount' '* tools'; $all = Get-TextOf 'ToolsCount'; Assert (@(Get-All 'Button' | Where-Object { $_.Cached.Name -like 'Open *' }).Count -ge 25) "Too few: $all"; Shot 'Tools'
-        $manager = Find-Name 'Open Device Manager' 'Button'; Assert ($manager -and $manager.Cached.IsEnabled) 'No Device Manager.'
-        $policy = Find-Name 'Open Local Group Policy Editor' 'Button'; Assert ($policy.Cached.IsEnabled -eq (Test-Path "$env:SystemRoot\System32\gpedit.msc")) 'The policy editor is offered wrongly.'
+        $manager = Get-Named 'Open Device Manager' 'Button'; Assert ($manager -and $manager.Cached.IsEnabled) 'No Device Manager.'
+        $policy = Get-Named 'Open Local Group Policy Editor' 'Button'; Assert ($policy.Cached.IsEnabled -eq (Test-Path "$env:SystemRoot\System32\gpedit.msc")) 'The policy editor is offered wrongly.'
         Set-Text (Wait-For { Find-Id 'ToolsSearch' } 'ToolsSearch') 'crash'; Wait-TextOf 'ToolsCount' '* of *'; [void](Wait-For { Find-Name 'Open Reliability Monitor' 'Button' } 'the tool for crashes'); Set-Text (Wait-For { Find-Id 'ToolsSearch' } 'ToolsSearch') ''; Wait-TextOf 'ToolsCount' $all; Move-Page 60; Shot 'Tools-List'; Move-Page 0
     }
     Step 'Repairs that change something ask first, and the sandbox starts none' {
         $before = @(Get-Process sfc, Dism, DismHost -ErrorAction SilentlyContinue).Count
-        Open-Dialog (Find-Id 'RepairRepairFiles'); Shot 'Tools-Ask'; Click-Dialog 'CloseButton'; Assert (-not (Find-Name 'Not available in the sandbox*')) 'Cancel started something.'
-        Open-Dialog (Find-Id 'RepairRepairFiles'); Click-Dialog 'PrimaryButton'; Wait-Text 'Not available in the sandbox*'; Invoke-Element (Find-Id 'RepairCheckImage'); [void](Wait-For { @(Get-Texts | Where-Object { $_ -like 'Not available in the sandbox*' }).Count -eq 2 } 'the second answer'); Shot 'Tools-Result'
+        Open-Dialog (Get-Id 'RepairRepairFiles'); Shot 'Tools-Ask'; Click-Dialog 'CloseButton'; Assert (-not (Find-Name 'Not available in the sandbox*')) 'Cancel started something.'
+        Open-Dialog (Get-Id 'RepairRepairFiles'); Click-Dialog 'PrimaryButton'; Wait-Text 'Not available in the sandbox*'; Invoke-Element (Get-Id 'RepairCheckImage'); [void](Wait-For { @(Get-Texts | Where-Object { $_ -like 'Not available in the sandbox*' }).Count -eq 2 } 'the second answer'); Shot 'Tools-Result'
         Assert (@(Get-Process sfc, Dism, DismHost -ErrorAction SilentlyContinue).Count -le $before) 'A repair of Windows is running.'
     }
     }
@@ -900,40 +900,40 @@ try {
     $five = 'Firefox', 'Steam', 'Discord', '7-Zip', 'OBS Studio'
     Step 'App Center: the catalogue is there at once, and it asks before it goes online' {
         Open-Page 'AppCenter'; Wait-TextOf 'AppStatus' 'Sandbox:*not compared yet*'; Assert ([int](Get-TextOf 'AppCount') -ge 150) "Only $(Get-TextOf 'AppCount') apps."
-        Shot 'AppCenter-Ask'; Invoke-Element (Find-Id 'AppAllow'); Wait-TextOf 'AppStatus' '*Versions compared today*'; Assert (-not (Find-Id 'AppAllow')) 'It still asks.'
+        Shot 'AppCenter-Ask'; Invoke-Element (Get-Id 'AppAllow'); Wait-TextOf 'AppStatus' '*Versions compared today*'; Assert (-not (Find-Id 'AppAllow')) 'It still asks.'
         $saved = Get-Content (Join-Path $script:Data 'app-center.json') -Raw | ConvertFrom-Json; Assert ($saved.CheckOnOpen -eq $true) 'The answer was not saved.'
     }
     Step 'App Center: five apps are found one after the other, and stay selected during searches and in other views' {
         foreach ($n in 0..4) { Select-App $five[$n]; Wait-Selected ($n + 1) }
-        Search-App ''; Shot 'AppCenter-Tiles'; Switch-Element (Find-Id 'AppAsList'); [void](Wait-For { Find-Id 'AppLines' } 'the list'); Shot 'AppCenter-List'; Wait-Selected 5
+        Search-App ''; Shot 'AppCenter-Tiles'; Switch-Element (Get-Id 'AppAsList'); [void](Wait-For { Find-Id 'AppLines' } 'the list'); Shot 'AppCenter-List'; Wait-Selected 5
         Open-Page 'Dashboard'; Open-Page 'AppCenter'; Wait-Selected 5; $names = Get-TextOf 'AppSelected'; foreach ($name in $five) { Assert ($names -like "*$name*") "$name is missing in: $names" }
         Assert ([bool](Find-Id 'AppLines')) 'The kind of view was forgotten.'; Search-App 'Steam'; Assert (Test-Ticked (Get-Tick 'Steam')) 'The tick is gone.'; Search-App ''
     }
     Step 'App Center: the review shows all five, with one update, and nothing runs before the approval' {
-        Open-Dialog (Find-Id 'AppReview'); $dialog = Find-Id 'Dialog'; $boxes = @(Get-All 'CheckBox' $dialog | ForEach-Object { $_.Cached.Name }); Shot 'AppCenter-Review'
+        Open-Dialog (Get-Id 'AppReview'); $dialog = Get-Id 'Dialog'; $boxes = @(Get-All 'CheckBox' $dialog | ForEach-Object { $_.Cached.Name }); Shot 'AppCenter-Review'
         foreach ($name in $five) { Assert ($boxes -contains $name) "$name is missing in the review: $($boxes -join ', ')" }
         Assert ((Find-Id 'PrimaryButton' $dialog).Current.Name -eq 'Install 4 and update 1') "The button says $((Find-Id 'PrimaryButton' $dialog).Current.Name)"
         Click-Dialog 'CloseButton'; Open-Tab 'Queue'; Wait-Text 'Nothing is waiting*'; Assert (-not (Get-TextOf 'AppQueueText')) 'Something runs without approval.'
     }
     Step 'App Center: the queue runs, the failed one is tried again, and then everything is there' {
-        Open-Dialog (Find-Id 'AppReview'); Click-Dialog 'PrimaryButton'; Wait-Text 'Downloading*' 10; Shot 'AppCenter-Queue'
+        Open-Dialog (Get-Id 'AppReview'); Click-Dialog 'PrimaryButton'; Wait-Text 'Downloading*' 10; Shot 'AppCenter-Queue'
         Wait-TextOf 'AppQueueText' '4 of 5 worked' 40; Wait-Text '*download was interrupted*0x80072EFD*'; Shot 'AppCenter-Failed'
-        Assert ((Get-TextOf 'AppRetry') -eq 'Try the failed one again') "The button says $(Get-TextOf 'AppRetry')"; Invoke-Element (Find-Id 'AppRetry'); Wait-TextOf 'AppQueueText' '5 of 5 worked' 20
+        Assert ((Get-TextOf 'AppRetry') -eq 'Try the failed one again') "The button says $(Get-TextOf 'AppRetry')"; Invoke-Element (Get-Id 'AppRetry'); Wait-TextOf 'AppQueueText' '5 of 5 worked' 20
         Wait-TextOf 'AppStatus' '*Versions compared*'; Invoke-Element (Wait-For { Find-Id 'AppReview' } 'the review'); Wait-Text 'Everything you selected is there'
         $log = (Get-ChildItem $script:Data -Recurse -Filter *.log | ForEach-Object { Get-Content $_.FullName -Raw }) -join ''; Assert ($log -like '*Discord.Discord: Offline*' -and $log -like '*Discord.Discord: Done*') 'The log does not tell what happened.'
     }
     Step 'App Center: the selection is exported, and imported again after a preview' {
-        Invoke-Element (Find-Id 'AppExport'); Wait-Text '5 apps exported'; $file = (Get-ChildItem (Join-Path $script:Data 'Files') -Filter '*.remedyos-apps.json' | Select-Object -First 1).FullName
+        Invoke-Element (Get-Id 'AppExport'); Wait-Text '5 apps exported'; $file = (Get-ChildItem (Join-Path $script:Data 'Files') -Filter '*.remedyos-apps.json' | Select-Object -First 1).FullName
         $list = Get-Content $file -Raw | ConvertFrom-Json; Assert ($list.apps.Count -eq 5 -and $list.version -eq 1) 'The file is wrong.'; Assert ((Get-Content $file -Raw) -notlike "*$env:COMPUTERNAME*") 'The file names this PC.'
-        Invoke-Element (Find-Id 'AppClear'); Wait-Selected 0; Invoke-Element (Open-Menu 'AppImport'); Select-File $file; [void](Wait-For { Find-Id 'Dialog' } 'the preview'); Shot 'AppCenter-Import'; Click-Dialog 'CloseButton'; Wait-Selected 0
+        Invoke-Element (Get-Id 'AppClear'); Wait-Selected 0; Invoke-Element (Open-Menu 'AppImport'); Select-File $file; [void](Wait-For { Find-Id 'Dialog' } 'the preview'); Shot 'AppCenter-Import'; Click-Dialog 'CloseButton'; Wait-Selected 0
         Invoke-Element (Open-Menu 'AppImport'); Select-File $file; [void](Wait-For { Find-Id 'Dialog' } 'the preview'); Click-Dialog 'PrimaryButton'; Wait-Selected 5
         $bad = Join-Path $script:Data 'bad.json'; '{"format":"remedyos-apps","version":1,"name":"x","apps":[{"id":"a b; calc","source":"winget"}]}' | Set-Content $bad
         Invoke-Element (Open-Menu 'AppImport'); Select-File $bad; Wait-Text 'This list was not taken over'; Wait-Selected 5
     }
     Step 'App Center: installed programs are listed, and removing one needs a clear yes' {
         Open-Tab 'Installed'; [void](Wait-For { Find-Name 'Example printer software*' 'ListItem' } 'the program that only Windows knows'); Assert (-not (Find-Name 'Mark Example printer software for removal' 'CheckBox')) 'It could be marked.'; Shot 'AppCenter-Installed'
-        Switch-Element (Find-Name 'Mark VLC* for removal' 'CheckBox'); Wait-TextOf 'AppReviewRemoval' 'Review removal (1)'; Open-Dialog (Find-Id 'AppReviewRemoval')
-        Assert (-not (Find-Id 'PrimaryButton' (Find-Id 'Dialog')).Current.IsEnabled) 'It can be approved without the tick.'; Shot 'AppCenter-Removal'; Approve-Risk; Wait-TextOf 'AppQueueText' '6 of 6 worked' 20
+        Switch-Element (Get-Named 'Mark VLC* for removal' 'CheckBox'); Wait-TextOf 'AppReviewRemoval' 'Review removal (1)'; Open-Dialog (Get-Id 'AppReviewRemoval')
+        Assert (-not (Get-Id 'PrimaryButton' (Get-Id 'Dialog')).Current.IsEnabled) 'It can be approved without the tick.'; Shot 'AppCenter-Removal'; Approve-Risk; Wait-TextOf 'AppQueueText' '6 of 6 worked' 20
         Open-Tab 'Installed'; [void](Wait-For { -not (Find-Name 'VLC*' 'ListItem') } 'VLC to go away')
     }
     }
@@ -943,7 +943,7 @@ try {
         Select-Item 'AppCategory' 'Browsers'; Wait-TextOf 'AppCount' "* of $all"; $few = [int]((Get-TextOf 'AppCount') -split ' ')[0]; Assert ($few -ge 5 -and $few -lt 60) "$few browsers."
         Search-App 'firefox'; Invoke-Element (Wait-For { Find-Name 'Add Firefox to the favorites' 'Button' } 'the star'); Search-App ''; Select-Item 'AppCategory' 'All categories'; Select-Item 'AppCondition' 'Favorites'; Wait-TextOf 'AppCount' "1 of $all"
         Select-Item 'AppCondition' 'Installed or not'; Search-App 'example tool'; Invoke-Element (Wait-For { Find-Id 'AppSearchMore' } 'the button to search more'); [void](Get-Tick 'Example Tool'); Wait-Text '*found by search*'; Shot 'AppCenter-Search'
-        Switch-Element (Get-Tick 'Example Tool'); Wait-Selected 1; Search-App ''; Select-Item 'AppCondition' 'Selected'; [void](Get-Tick 'Example Tool'); Invoke-Element (Find-Id 'AppClear'); Wait-Selected 0; Select-Item 'AppCondition' 'Installed or not'
+        Switch-Element (Get-Tick 'Example Tool'); Wait-Selected 1; Search-App ''; Select-Item 'AppCondition' 'Selected'; [void](Get-Tick 'Example Tool'); Invoke-Element (Get-Id 'AppClear'); Wait-Selected 0; Select-Item 'AppCondition' 'Installed or not'
     }
     Step 'App Center: the details of an app name its source, and work without a selection' {
         Search-App 'OBS Studio'; Open-Dialog (Wait-For { Find-Name 'Details of OBS Studio' 'Button' } 'the details'); [void](Wait-For { Find-Name '*OBSProject.OBSStudio*' } 'the package'); Shot 'AppCenter-Details'; Click-Dialog 'CloseButton'; Search-App ''
@@ -953,11 +953,11 @@ try {
     Open-Page 'AppCenter'
     Step 'App Center: a collection is selected, changed and put back, and an own one saved and deleted' {
         Open-Tab 'Collections'; [void](Wait-For { Find-Name 'Select all of Competitive Gaming' 'Button' } 'the collections'); foreach ($name in 'Essentials', 'Competitive Gaming', 'Creator', 'Developer', 'Privacy') { Assert ([bool](Find-Name "Select all of $name" 'Button')) "$name is missing." }
-        Shot 'AppCenter-Collections'; Invoke-Element (Find-Name 'Select all of Essentials' 'Button'); [void](Wait-For { (Get-TextOf 'AppReview') -match '\(([1-9]\d*)\)' } 'the selection'); $count = [int]([regex]::Match((Get-TextOf 'AppReview'), '\d+').Value)
-        Open-Dialog (Find-Id 'AppSaveCollection'); Set-Text (Wait-For { Find-Id 'CollectionName' } 'the name') 'My PC'; Click-Dialog 'PrimaryButton'; [void](Wait-For { Find-Name 'Select all of My PC' 'Button' } 'the new collection')
-        Invoke-Element (Find-Name 'More for Essentials' 'Button'); Open-Dialog (Wait-For { Find-Id 'CollectionEdit' } 'Edit'); Switch-Element @(Get-All 'CheckBox' (Find-Id 'Dialog'))[0]; Shot 'AppCenter-Edit'; Click-Dialog 'PrimaryButton'; Wait-Text "$($count - 1) apps"; Wait-Text 'Changed by you'
-        Invoke-Element (Find-Name 'More for Essentials' 'Button'); Invoke-Element (Wait-For { Find-Id 'CollectionReset' } 'the way back'); [void](Wait-For { -not (Find-Name 'Changed by you' 'Text') } 'the original')
-        Invoke-Element (Find-Name 'More for My PC' 'Button'); Open-Dialog (Wait-For { Find-Id 'CollectionDelete' } 'Delete'); Click-Dialog 'PrimaryButton'; [void](Wait-For { -not (Find-Name 'Select all of My PC' 'Button') } 'the collection to go away'); Wait-Selected $count
+        Shot 'AppCenter-Collections'; Invoke-Element (Get-Named 'Select all of Essentials' 'Button'); [void](Wait-For { (Get-TextOf 'AppReview') -match '\(([1-9]\d*)\)' } 'the selection'); $count = [int]([regex]::Match((Get-TextOf 'AppReview'), '\d+').Value)
+        Open-Dialog (Get-Id 'AppSaveCollection'); Set-Text (Wait-For { Find-Id 'CollectionName' } 'the name') 'My PC'; Click-Dialog 'PrimaryButton'; [void](Wait-For { Find-Name 'Select all of My PC' 'Button' } 'the new collection')
+        Invoke-Element (Get-Named 'More for Essentials' 'Button'); Open-Dialog (Wait-For { Find-Id 'CollectionEdit' } 'Edit'); Switch-Element @(Get-All 'CheckBox' (Find-Id 'Dialog'))[0]; Shot 'AppCenter-Edit'; Click-Dialog 'PrimaryButton'; Wait-Text "$($count - 1) apps"; Wait-Text 'Changed by you'
+        Invoke-Element (Get-Named 'More for Essentials' 'Button'); Invoke-Element (Wait-For { Find-Id 'CollectionReset' } 'the way back'); [void](Wait-For { -not (Find-Name 'Changed by you' 'Text') } 'the original')
+        Invoke-Element (Get-Named 'More for My PC' 'Button'); Open-Dialog (Wait-For { Find-Id 'CollectionDelete' } 'Delete'); Click-Dialog 'PrimaryButton'; [void](Wait-For { -not (Find-Name 'Select all of My PC' 'Button') } 'the collection to go away'); Wait-Selected $count
     }
     Step 'App Center: extensions and official links lead to the right websites' {
         Open-Tab 'Browsers'; Search-App ''; [void](Wait-For { Find-Name 'Select Firefox' 'CheckBox' } 'the browsers'); Shot 'AppCenter-Browsers'; Search-App 'opera gx'; [void](Wait-For { Find-Name 'uBlock Origin* for Firefox' 'Hyperlink' } 'the extensions'); Shot 'AppCenter-Extensions'; Search-App ''
@@ -967,16 +967,16 @@ try {
     if ($Part -eq 'AppMissing') {
     Step 'App Center: without Windows Package Manager the list still works, and it says how to get it' {
         Open-Page 'AppCenter'; [void](Wait-For { Find-Id 'AppGetInstaller' } 'the help'); Wait-TextOf 'AppStatus' '*nothing can be installed*'; Shot 'AppCenter-Missing'
-        Select-App 'Steam'; Wait-Selected 1; Invoke-Element (Find-Id 'AppReview'); Wait-Text 'Windows Package Manager is not ready'; Assert (-not (Find-Id 'Dialog')) 'A review opened.'
-        Open-Tab 'Collections'; Invoke-Element (Wait-For { Find-Name 'Select all of Privacy' 'Button' } 'the collections'); Invoke-Element (Find-Id 'AppExport'); Wait-Text '* apps exported'; Invoke-Element (Find-Id 'AppLookAgain'); Start-Sleep 1; Assert ([bool](Find-Id 'AppGetInstaller')) 'The help is gone.'
+        Select-App 'Steam'; Wait-Selected 1; Invoke-Element (Get-Id 'AppReview'); Wait-Text 'Windows Package Manager is not ready'; Assert (-not (Find-Id 'Dialog')) 'A review opened.'
+        Open-Tab 'Collections'; Invoke-Element (Wait-For { Find-Name 'Select all of Privacy' 'Button' } 'the collections'); Invoke-Element (Get-Id 'AppExport'); Wait-Text '* apps exported'; Invoke-Element (Get-Id 'AppLookAgain'); Start-Sleep 1; Assert ([bool](Find-Id 'AppGetInstaller')) 'The help is gone.'
         Open-Page 'Processor'; Open-Page 'Dashboard'
     }
     }
     if ($Part -eq 'AppClosing') {
     Step 'App Center: closing during an installation asks first, and then finishes only the running one' {
-        Open-Page 'AppCenter'; Open-Tab 'Collections'; foreach ($name in 'Developer', 'Creator') { Invoke-Element (Wait-For { Find-Name "Select all of $name" 'Button' } $name) }; Open-Dialog (Find-Id 'AppReview'); Click-Dialog 'PrimaryButton'
+        Open-Page 'AppCenter'; Open-Tab 'Collections'; foreach ($name in 'Developer', 'Creator') { Invoke-Element (Wait-For { Find-Name "Select all of $name" 'Button' } $name) }; Open-Dialog (Get-Id 'AppReview'); Click-Dialog 'PrimaryButton'
         Wait-TextOf 'AppQueueText' '* finished'; [void]$script:App.CloseMainWindow(); [void](Wait-For { Find-Id 'Dialog' } 'the question'); Shot 'AppCenter-Closing'; Click-Dialog 'CloseButton'; Assert-Running
-        $dialog = Wait-For { [void]$script:App.CloseMainWindow(); Start-Sleep -Milliseconds 400; Find-Id 'Dialog' } 'the question again'; $script:Stopped = $true; Invoke-Element (Find-Id 'PrimaryButton' $dialog); Assert ($script:App.WaitForExit(8000)) 'It did not close.'
+        $dialog = Wait-For { [void]$script:App.CloseMainWindow(); Start-Sleep -Milliseconds 400; Find-Id 'Dialog' } 'the question again'; $script:Stopped = $true; Invoke-Element (Get-Id 'PrimaryButton' $dialog); Assert ($script:App.WaitForExit(8000)) 'It did not close.'
         Assert ($script:App.ExitCode -eq 0) "Exit code $($script:App.ExitCode)"; $log = Get-Content (Get-ChildItem $script:Data -Recurse -Filter *.log | Select-Object -First 1).FullName -Raw
         $done = [regex]::Matches($log, ': Done').Count; Assert ($done -ge 1 -and $done -lt 14) "$done were installed."
     }
