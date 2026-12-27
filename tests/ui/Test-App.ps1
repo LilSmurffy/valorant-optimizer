@@ -13,7 +13,7 @@
   The theme to start with.
 #>
 param(
-    [Parameter(Mandatory)][ValidateSet('Pages1', 'Pages2', 'Pages3', 'Basics', 'Home', 'Optimize', 'Benchmark', 'Hardware', 'Network', 'Services', 'Startup', 'Apps', 'AppCenter', 'AppLists', 'AppCollections', 'AppMissing', 'AppClosing', 'Registry', 'Recovery', 'Repair', 'Games', 'Library', 'SessionChoice', 'Measured', 'Files', 'Options', 'Tweaks', 'Detector', 'Lab', 'Diagnostics', 'Profiles', 'Overview', 'Palette', 'RegistrySearch', 'Power', 'PowerCompare', 'Endurance', 'Endurance2', 'Scale', 'Scale2', 'AllBenchmarks')][string]$Part,
+    [Parameter(Mandatory)][ValidateSet('Pages1', 'Pages2', 'Pages3', 'Basics', 'Home', 'Optimize', 'Benchmark', 'Hardware', 'Sound', 'Displays', 'Devices', 'Network', 'Services', 'Startup', 'Apps', 'AppCenter', 'AppLists', 'AppCollections', 'AppMissing', 'AppClosing', 'Registry', 'Recovery', 'Repair', 'Games', 'Library', 'SessionChoice', 'Measured', 'Files', 'Options', 'Tweaks', 'Detector', 'Lab', 'Diagnostics', 'Profiles', 'Overview', 'Palette', 'RegistrySearch', 'Power', 'PowerCompare', 'Endurance', 'Endurance2', 'Scale', 'Scale2', 'AllBenchmarks')][string]$Part,
     [string]$Exe = (Join-Path $PSScriptRoot '..\..\src\RemedyOs.UI\bin\x64\Release\net10.0-windows10.0.26100.0\win-x64\RemedyOs.exe'),
     [string]$Screenshots,
     [ValidateSet('Dark', 'Light', 'System')][string]$Theme = 'Dark'
@@ -203,10 +203,12 @@ try {
         Assert (-not (Find-Id 'Review').Current.IsEnabled) 'There is still something to apply.'
     }
     Step 'One tweak can be restored by itself' {
-        Expand-Element (Find-Name 'Let the CPU rest*' 'Button'); Expand-Element (Find-Name 'Turn off power saving*' 'Button')
-        Start-Sleep -Milliseconds 700; Shot 'Optimize'
+        # One at a time: two open ones do not fit into the window, and what is outside of it is not there
+        Expand-Element (Find-Name 'Let the CPU rest*' 'Button'); Start-Sleep -Milliseconds 700; Shot 'Optimize'
+        # Some PCs have the second one already, and then there is nothing to restore
+        if (-not (Find-Name 'Restore Let*' 'Button')) { (Find-Name 'Let the CPU rest*' 'Button').GetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern).Collapse(); Start-Sleep -Milliseconds 500; Expand-Element (Find-Name 'Turn off power saving*' 'Button'); Start-Sleep -Milliseconds 700 }
         $applied = @(Get-Texts | Where-Object { $_ -eq 'Applied by RemedyOS' }).Count
-        Open-Dialog (Wait-For { Find-Name 'Restore Turn off*' 'Button' } 'a Restore button'); Click-Dialog 'PrimaryButton'; Wait-Text 'Restored 1 change'
+        Open-Dialog (Wait-For { Find-Name 'Restore *' 'Button' } 'a Restore button'); Click-Dialog 'PrimaryButton'; Wait-Text 'Restored 1 change'
         [void](Wait-For { @(Get-Texts | Where-Object { $_ -eq 'Applied by RemedyOS' }).Count -eq $applied - 1 } 'exactly one tweak less that is applied' 6)
     }
     Step 'Changing a checkbox switches to Custom' {
@@ -279,6 +281,7 @@ try {
     Step 'Network page: delay test' {
         Open-Page 'Network'; Wait-Text 'Adapters'; Set-Text (Wait-For { Find-Id 'PingTarget' } 'the address') '127.0.0.1'; Invoke-Element (Find-Id 'Ping'); Wait-Text '30 of 30 from 127.0.0.1, 0 % lost' 25; Shot 'Network'
         Wait-Text '*packets since Windows started*'; Expand-Element (Find-Id 'ConnectionHistory'); Move-Page 45; Shot 'Network-Delay'; Move-Page 100; Shot 'Network-Health'; Move-Page 0
+        Expand-Element (Find-Id 'DriverSettings'); [void](Wait-For { (Get-TextOf 'DriverText') -match '^\d+ settings|offers no settings' } 'the driver settings'); Move-Page 80; Shot 'Network-Driver'; Move-Page 0
         # Contacts the DNS providers, so only when it is asked for
         if ($env:REMEDYOS_TEST_ONLINE) { Invoke-Element (Find-Id 'DnsCompare'); [void](Wait-For { (Get-TextOf 'DnsText').Length -gt 20 } 'the comparison' 60); Move-Page 60; Shot 'Network-DnsCompare'; Move-Page 0 }
         Set-Text (Find-Id 'PingTarget') 'not a name!'; Invoke-Element (Find-Id 'Ping'); Wait-Text 'This is not a name or an address'
@@ -306,13 +309,15 @@ try {
         [void](Wait-For { -not ((Get-Texts) -eq 'Changed by RemedyOS') } 'the mark to go away')
     }
     Step 'Services: disabling a part of Windows needs an extra tick' {
-        Select-Row '*pooler*'; Open-Dialog (Find-Id 'ListOff'); Assert ([bool](Find-Id 'AcceptRisk')) 'No extra tick.'
+        # Parts of Windows with a note about what stops working. The first that is not disabled on this PC anyway
+        $part = @('Spooler', 'lfsvc', 'WSearch', 'SysMain', 'Themes') | Where-Object { $s = Get-CimInstance Win32_Service -Filter "Name='$_'"; $s -and $s.StartMode -ne 'Disabled' } | Select-Object -First 1; Assert ([bool]$part) 'No service to try it with.'
+        $row = "*$((Get-CimInstance Win32_Service -Filter "Name='$part'").DisplayName)*"; Search-List $part; Select-Row $row; Open-Dialog (Find-Id 'ListOff'); Assert ([bool](Find-Id 'AcceptRisk')) 'No extra tick.'
         # Offered and already ticked, unless Windows makes no restore points on this PC
         $on = (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore' -ErrorAction SilentlyContinue).RPSessionInterval -ne 0; $box = Find-Id 'RestorePointFirst'
         Assert ([bool]$box -eq $on) 'The restore point is offered wrongly.'
         if ($box) { Assert ($box.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Current.ToggleState -eq 'On') 'The restore point is not ticked.' }
         Shot 'Services-Risk'; Approve-Risk; Wait-Text 'Made 1 change'
-        Select-Row '*pooler*'; Open-Dialog (Wait-For { if (Test-Button 'ListRestore') { Find-Id 'ListRestore' } } 'Restore original'); Click-Dialog 'PrimaryButton'; Wait-Text 'Restored 1 change'
+        Select-Row $row; Open-Dialog (Wait-For { if (Test-Button 'ListRestore') { Find-Id 'ListRestore' } } 'Restore original'); Click-Dialog 'PrimaryButton'; Wait-Text 'Restored 1 change'
     }
     Step 'Services: security services cannot be changed' {
         Search-List 'MpsSvc'; Select-Row '*irewall*'; foreach ($b in 'ListManual', 'ListOff', 'ListOn') { Assert (-not (Test-Button $b)) "$b is possible for the firewall." }
@@ -689,7 +694,7 @@ try {
     if ($Part -eq 'Diagnostics') {
     Step 'What Windows recorded is read, and nothing is invented' {
         Open-Page 'Diagnostics'; Wait-For { (Get-TextOf 'DiagnosticsSummary') -notlike 'Reading*' } 'the log' 40 | Out-Null; [void](Wait-For { -not (Find-Name 'Reading' 'ProgressBar') } 'the end of reading' 40)
-        Assert ((Get-TextOf 'DiagnosticsSummary') -match 'last 30 days|does not let') "The summary says: $(Get-TextOf 'DiagnosticsSummary')"; Assert ((Get-TextOf 'StartTimesText') -match 'desktop after|has not recorded|administrator') 'No start times.'
+        Assert ((Get-TextOf 'DiagnosticsSummary') -match 'last 30 days|does not let|is disabled on this PC') "The summary says: $(Get-TextOf 'DiagnosticsSummary')"; Assert ((Get-TextOf 'StartTimesText') -match 'desktop after|has not recorded|administrator') 'No start times.'
         foreach ($id in 'SlowText', 'HeldUpText', 'CrashFilesText') { Assert ((Get-TextOf $id).Length -gt 0) "$id is empty." }; Shot 'Diagnostics'; Move-Page 100; Shot 'Diagnostics-End'; Move-Page 0
     }
     Step 'The list can be filtered' {
@@ -789,6 +794,54 @@ try {
     function Wait-Selected([int]$Count) { Wait-TextOf 'AppReview' "Review selection ($Count)" }
     function Select-Item([string]$Box, [string]$Name) { Expand-Element (Find-Id $Box); Select-Element (Wait-For { Find-Name $Name 'ListItem' } $Name); Start-Sleep -Milliseconds 400 }
     function Open-Menu([string]$Id) { Invoke-Element (Find-Id 'AppMore'); Wait-For { Find-Id $Id } $Id }
+    }
+    if ($Part -eq 'Sound') {
+    Step 'The sound devices are those of Windows, outputs and inputs apart' {
+        Open-Page 'Sound'; [void](Wait-For { (Get-TextOf 'SoundSummary') -notlike 'Reading*' } 'the devices'); $summary = Get-TextOf 'SoundSummary'; Shot 'Sound'
+        Assert ($summary -match '^\d+ outputs? and \d+ inputs? in use|knows no sound device|does not list') "It says: $summary"
+        $sliders = @(Get-All 'Slider' | Where-Object { $_.Cached.Name -like 'Volume of *' }); if ($summary -match '^(\d+) outputs? and (\d+) inputs?') { Assert ($sliders.Count -eq [int]$Matches[1] + [int]$Matches[2]) "$($sliders.Count) sliders, but: $summary" }
+    }
+    Step 'Volume and mute follow the user, and stay in the sandbox' {
+        $slider = Find-Name 'Volume of *' 'Slider'; Open-Page 'Sound'
+        if ($slider) {
+            $range = $slider.GetCurrentPattern([Windows.Automation.RangeValuePattern]::Pattern); $new = if ($range.Current.Value -eq 33) { 44 } else { 33 }
+            $range.SetValue($new); Wait-Text "$new %"; Start-Sleep -Seconds 4; Assert ($range.Current.Value -eq $new) "The slider went back to $($range.Current.Value)."
+            $mute = Find-Name 'Mute *' 'Button'; $was = $mute.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Current.ToggleState
+            Switch-Element $mute; Start-Sleep -Seconds 4; Assert ($mute.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Current.ToggleState -ne $was) 'Mute went back.'; Shot 'Sound-Changed'; Switch-Element $mute
+        }
+        Move-Page 100; Shot 'Sound-End'; Move-Page 0; Open-Page 'Dashboard'; Open-Page 'Sound'; if ($slider) { Wait-Text "$new %" }
+    }
+    }
+    if ($Part -eq 'Displays') {
+    Step 'Every screen shows its resolution, refresh rate, scale and HDR' {
+        Open-Page 'Graphics'; [void](Wait-For { (Get-TextOf 'ScreensText').Length -gt 0 } 'the screens'); Shot 'Displays'; $texts = Get-Texts
+        $screens = @($texts | Where-Object { $_ -eq 'Refresh rate' }).Count; foreach ($what in 'Resolution', 'Scale', 'HDR', 'Color', 'Connected') { Assert (@($texts | Where-Object { $_ -eq $what }).Count -eq $screens) "$what is missing." }
+        if ((Get-TextOf 'ScreensText') -notlike 'Windows reports no screen*') { Assert ([bool]($texts -match '^\d+ . \d+$')) 'No resolution.'; Assert ([bool]($texts -match '^\d+([.,]\d+)? Hz')) 'No refresh rate.' }
+    }
+    Step 'Every graphics chip has its driver and the page of its maker' {
+        $texts = Get-Texts; foreach ($gpu in Get-CimInstance Win32_VideoController | Where-Object { $_.PNPDeviceID -match '^PCI.VEN_(10DE|1002|8086)' }) { Assert ([bool]($texts -like "$($gpu.DriverVersion)*")) "The driver $($gpu.DriverVersion) is missing."; Assert ([bool](Find-Name 'Drivers from *' 'Button')) 'No page of the maker.' }
+        Assert ((Get-TextOf 'GameChipText').Length -gt 30) 'Nothing about the chip for games.'; Move-Page 30; Shot 'Displays-Chips'
+    }
+    }
+    if ($Part -eq 'Devices') {
+    Step 'Devices: every core and every thread is there' {
+        Open-Page 'Devices'; [void](Wait-For { (Find-Id 'CoresText') -and (Get-TextOf 'CoresText') } 'the cores'); $text = Get-TextOf 'CoresText'; $cpu = @(Get-CimInstance Win32_Processor); $cores = ($cpu | Measure-Object NumberOfCores -Sum).Sum; $threads = ($cpu | Measure-Object NumberOfLogicalProcessors -Sum).Sum
+        Assert ($text -like "$cores cores run $threads threads*") "It says: $text"; Shot 'Devices'
+    }
+    Step 'Devices: interrupts are measured when the user asks' {
+        Assert ((Get-TextOf 'InterruptsText') -eq 'Not measured yet.') 'It measured by itself.'; Invoke-Element (Find-Id 'MeasureInterrupts'); Wait-TextOf 'InterruptsText' '*interrupts a second*' 20
+        Move-Page 25; $rows = @(Get-Texts | Where-Object { $_ -match '^Thread \d+$' }); Assert ($rows.Count -gt 0) 'No rows.'; Shot 'Devices-Interrupts'
+    }
+    Step 'Devices: cards, USB and Bluetooth can be searched' {
+        Assert ((Get-TextOf 'PciText') -match '^(\d+) connected$') "Cards: $(Get-TextOf 'PciText')"; $all = $Matches[1]; Assert ((Get-TextOf 'UsbText') -match 'connected|none') 'USB says nothing.'; Assert ((Get-TextOf 'BluetoothText').Length -gt 10) 'Bluetooth says nothing.'
+        Move-Page 70; Shot 'Devices-List'; Set-Text (Find-Id 'DevicesSearch') 'xyznothing'; Wait-TextOf 'PciText' "0 of $all"; Set-Text (Find-Id 'DevicesSearch') ''; Wait-TextOf 'PciText' "$all connected"; Move-Page 100; Shot 'Devices-End'
+    }
+    Step 'Firmware and Security: what Windows says, and nothing to switch off' {
+        Open-Page 'Firmware'; $version = (Get-ItemProperty 'HKLM:\HARDWARE\DESCRIPTION\System\BIOS').BIOSVersion; if ($version) { Wait-Text "$version*" }
+        foreach ($title in 'Secure Boot', 'TPM', 'Memory integrity', 'Antivirus', 'Firewall', 'User Account Control', 'Windows Update', 'Windows version', 'Smart App Control') { Wait-Text $title 40 }; Shot 'Firmware'; Move-Page 100; Shot 'Firmware-End'
+        Assert (@(Get-All 'CheckBox').Count -eq 0) 'There is a switch on a page that only reads.'
+        Move-Page 0; Open-Dialog (Find-Id 'OpenSetupHelp'); Click-Dialog 'CloseButton'
+    }
     }
     if ($Part -eq 'AppCenter') {
     $five = 'Firefox', 'Steam', 'Discord', '7-Zip', 'OBS Studio'

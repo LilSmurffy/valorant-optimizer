@@ -39,7 +39,11 @@ public sealed record MemoryInfo(long TotalBytes, IReadOnlyList<MemoryModule> Mod
     public bool RunsBelowRatedSpeed => Modules.Any(m => m.RatedSpeed > 0 && m.ConfiguredSpeed > 0 && m.ConfiguredSpeed < m.RatedSpeed);
 }
 
-public sealed record DisplayInfo(string Adapter, int Width, int Height, int RefreshHz, int MaxRefreshHz, bool IsPrimary);
+public sealed record DisplayInfo(string Adapter, int Width, int Height, int RefreshHz, int MaxRefreshHz, bool IsPrimary)
+{
+    /// <summary>Windows' name of the output, such as \\.\DISPLAY1.</summary>
+    public string Device { get; init; } = "";
+}
 
 public sealed record OsInfo(string Name, int Build, int Revision, string Architecture)
 {

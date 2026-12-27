@@ -17,7 +17,8 @@ function Step([string]$Name, [scriptblock]$Do, [switch]$Always) {
         $script:Failed++; "  FAIL  $Name`n        $($_.Exception.Message)`n        $(Get-Scene)"
         if ($script:App.HasExited -and -not $script:Stopped) { $script:Crashed = $true; "        RemedyOs crashed, so the other steps were skipped. Exit code 0x{0:X8}." -f $script:App.ExitCode; Get-ChildItem $script:Data -Recurse -Filter *.log | ForEach-Object { Get-Content $_.FullName -Tail 25 } | ForEach-Object { "        $_" } }
         if (Test-Path $script:Dump) { "        RemedyOs crashed. Memory dump: $script:Dump, $((Get-Item $script:Dump).Length) bytes, written $((Get-Item $script:Dump).LastWriteTime.ToString('HH:mm:ss'))" }
-        elseif ($script:Shots -and -not $script:Stopped) { try { Save-Shot (Join-Path $script:Shots "Failed-$PID-$($script:Failed).png") } catch { } }
+        if (-not $script:App.HasExited) { Get-ChildItem $script:Data -Recurse -Filter *.log | ForEach-Object { Get-Content $_.FullName -Tail 60 } | Where-Object { $_ -match 'rror|xception' } | Select-Object -Last 4 | ForEach-Object { "        Log: $_" } }
+        if ((Test-Path $script:Dump) -eq $false -and $script:Shots -and -not $script:Stopped) { try { Save-Shot (Join-Path $script:Shots "Failed-$PID-$($script:Failed).png") } catch { } }
     }
 }
 # What the window showed when a step failed, in one line. On the PCs of GitHub nobody can look at it

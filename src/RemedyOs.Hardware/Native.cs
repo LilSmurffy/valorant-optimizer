@@ -14,24 +14,29 @@ internal static class Native
     public static SortedDictionary<byte, int> CoresByClass()
     {
         var classes = new SortedDictionary<byte, int>();
+        foreach (var core in LogicalProcessors().DistinctBy(p => (p.Group, p.Core))) classes[(byte)core.Class] = classes.GetValueOrDefault((byte)core.Class) + 1;
+        return classes;
+    }
+
+    public static List<LogicalProcessor> LogicalProcessors()
+    {
+        var list = new List<LogicalProcessor>();
         GetSystemCpuSetInformation(0, 0, out var length, 0, 0);
-        if (length == 0) return classes;
+        if (length == 0) return list;
         var buffer = Marshal.AllocHGlobal((int)length);
         try
         {
-            if (!GetSystemCpuSetInformation(buffer, length, out length, 0, 0)) return classes;
-            var seen = new HashSet<(ushort Group, byte Core)>();
+            if (!GetSystemCpuSetInformation(buffer, length, out length, 0, 0)) return list;
             for (var at = 0; at < length;)
             {
                 var size = Marshal.ReadInt32(buffer, at);
                 if (size <= 0) break;
-                // SYSTEM_CPU_SET_INFORMATION: Group at 12, CoreIndex at 15, EfficiencyClass at 18
-                var core = ((ushort)Marshal.ReadInt16(buffer, at + 12), Marshal.ReadByte(buffer, at + 15));
-                var efficiency = Marshal.ReadByte(buffer, at + 18);
-                if (seen.Add(core)) classes[efficiency] = classes.GetValueOrDefault(efficiency) + 1;
+                // SYSTEM_CPU_SET_INFORMATION: Group at 12, LogicalProcessorIndex at 14, CoreIndex at 15, LastLevelCacheIndex at 16, EfficiencyClass at 18, flags at 19 with "parked" first
+                byte Read(int offset) => Marshal.ReadByte(buffer, at + offset);
+                list.Add(new((ushort)Marshal.ReadInt16(buffer, at + 12), Read(14), Read(15), Read(18), Read(16), (Read(19) & 1) != 0));
                 at += size;
             }
-            return classes;
+            return list;
         }
         finally { Marshal.FreeHGlobal(buffer); }
     }

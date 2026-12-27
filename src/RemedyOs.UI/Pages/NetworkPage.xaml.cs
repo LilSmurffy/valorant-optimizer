@@ -17,6 +17,9 @@ public sealed partial class NetworkPage : Page
     private void OnCompareDns(object sender, RoutedEventArgs e) => Ui.Run(Model.CompareDnsAsync);
     internal static Visibility Shown(object? value) => value is null ? Visibility.Collapsed : Visibility.Visible;
     internal static Visibility HasText(string value) => value.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+    internal static bool? Checked(bool value) => value;
+    private void OnOnlyChanged(object sender, RoutedEventArgs e) => Model.OnlyChanged = ((CheckBox)sender).IsChecked == true;
+    private void OnDriverAdapter(object sender, SelectionChangedEventArgs e) { if (((ComboBox)sender).SelectedItem is AdapterViewModel chosen) Model.DriverAdapter = chosen; }
     private void OnStop(object sender, RoutedEventArgs e) => Model.Stop();
     private void OnRestore(object sender, RoutedEventArgs e) => Ui.Run(async () => { if (await Ui.RestoreItemsAsync(this, Model.State, ((AdapterViewModel)((Button)sender).Tag).DnsItems)) await Model.LoadAsync(); });
 

@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using RemedyOs.Benchmark;
 using RemedyOs.Core;
+using RemedyOs.Hardware;
 using RemedyOs.Optimization;
 using RemedyOs.Packages;
 using RemedyOs.UI.ViewModels;
@@ -36,6 +37,7 @@ public partial class App : Application
             .AddSingleton(s => new PackageQueue(s.GetRequiredService<IPackageProvider>())).AddSingleton<AppCenterViewModel>()
             .AddSingleton<AppState>().AddSingleton<MonitorService>().AddSingleton<LiveViewModel>()
             .AddSingleton<PowerViewModel>().AddSingleton<HealthViewModel>().AddSingleton<DetectorViewModel>().AddSingleton<RecommendationsViewModel>().AddSingleton<DashboardViewModel>().AddSingleton<OptimizeViewModel>().AddSingleton<GamesViewModel>().AddSingleton<ProcessorViewModel>().AddSingleton<GraphicsViewModel>()
+            .AddSingleton<ISoundDevices>(sandbox ? new PretendSound(new SoundDevices()) : new SoundDevices()).AddSingleton<SoundViewModel>().AddSingleton<DevicesViewModel>().AddSingleton<FirmwareViewModel>()
             .AddSingleton<ListModels>().AddSingleton<StorageViewModel>().AddSingleton<TweakModels>().AddSingleton<ProfileManagerViewModel>().AddSingleton<NetworkViewModel>().AddSingleton<RegistryViewModel>()
             .AddSingleton<BenchmarkViewModel>().AddSingleton<SnapshotsViewModel>().AddSingleton<DiagnosticsViewModel>().AddSingleton<RecoveryViewModel>().AddSingleton<ChangeHistoryViewModel>().AddSingleton<SettingsViewModel>()
             .BuildServiceProvider();

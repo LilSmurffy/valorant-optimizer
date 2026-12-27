@@ -205,7 +205,8 @@ public static class HealthChecks
     }
 
     /// <summary>The codes of Device Manager that people meet most.</summary>
-    private static string CodeText(int code) => code switch
+    /// <summary>Windows' codes for devices with a problem, in words.</summary>
+    public static string CodeText(int code) => code switch
     {
         1 => "not set up correctly", 10 => "cannot start", 12 => "not enough free resources", 14 => "needs a restart", 18 => "the driver has to be installed again", 28 => "has no driver", 31 => "does not work properly", 32 => "its service is switched off",
         37 or 39 or 40 or 41 => "the driver does not load", 43 => "stopped because it reported problems", 48 => "the driver was blocked, because it is known to cause problems", 52 => "the driver has no valid signature", 56 => "Windows is still setting it up", _ => "has a problem",

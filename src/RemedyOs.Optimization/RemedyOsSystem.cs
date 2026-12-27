@@ -76,6 +76,9 @@ public sealed class RemedyOsSystem
         return new(ChangeCoordinator.RestorePoint, made ? OutcomeKind.Changed : detail == RestorePoints.Recent ? OutcomeKind.AlreadyFine : OutcomeKind.Failed, detail);
     }
 
+    /// <summary>So that the result can still be read when the window was closed meanwhile.</summary>
+    internal void LogRepair(RepairResult result) => Log(ChangeCoordinator.ActionRepair, WindowsRepair.Info(result.Step).Title, $"{result.Text} (code 0x{result.Code:X}, {TimeSpan.FromSeconds(result.Seconds):h\\:mm\\:ss})", SettingScope.Machine, result.Outcome is not (RepairOutcome.Failed or RepairOutcome.NotRepairable));
+
     // ---------- Recovery files ----------
 
     /// <summary>Writes files with every saved original, for a time when RemedyOs or its record is gone.</summary>
@@ -215,7 +218,7 @@ public sealed record BackupReport(int Originals, IReadOnlyList<BackupProblem> Pr
 /// </summary>
 public sealed class ChangeCoordinator(RemedyOsSystem system, string helperPath)
 {
-    public const string RestorePoint = "Restore point", ActionImport = "Import", ActionPlan = "Power plan";
+    public const string RestorePoint = "Restore point", ActionImport = "Import", ActionPlan = "Power plan", ActionRepair = "Windows repair";
     public const string Declined = "Administrator rights were declined. Nothing machine-wide was changed.";
 
     public bool CanChangeMachine => system.IsSandbox || Elevation.IsAdministrator;
@@ -310,6 +313,39 @@ public sealed class ChangeCoordinator(RemedyOsSystem system, string helperPath)
         var outcome = (await RunHelperAsync(["worker", "restore-point"], [RestorePoint], [RestorePoint]))[0];
         return outcome.Detail == RestorePoints.Recent ? outcome with { Kind = OutcomeKind.AlreadyFine } : outcome;   // the history only knows good or bad
     }
+
+    private sealed record RepairMessage(double? Percent, RepairResult? Result);
+
+    /// <summary>
+    /// Runs one of Windows' own checks. Always in the helper, also when this window has administrator rights: the check then ends well when the window is closed or crashes.
+    /// </summary>
+    public async Task<RepairResult> RepairWindowsAsync(RepairStep step, IProgress<double>? progress, CancellationToken stop)
+    {
+        if (system.IsSandbox) return new(step, RepairOutcome.Stopped, 0, 0, "Not available in the sandbox: Windows' own tools would work on the real Windows. Nothing was started.", "");
+        RepairResult? result = null;
+        var isAllowed = await HelperChannel.ListenAsync<RepairMessage>(helperPath, channel => ["worker", "repair-windows", "--step", step.ToString(), "--channel", channel], message =>
+        {
+            if (message.Percent is { } percent) progress?.Report(percent);
+            result = message.Result ?? result;
+        }, stop);
+        return !isAllowed ? new(step, RepairOutcome.Stopped, 0, 0, "Administrator rights were declined. Nothing was started.", "")
+            : result ?? new(step, RepairOutcome.Failed, 0, 0, "The administrator helper ended before Windows was finished. The history and the log of Windows (CBS.log) may say more.", "");
+    }
+
+    /// <summary>The helper's side. The step comes from a fixed list, and nothing else can be passed on.</summary>
+    public static Task RunRepairHelperAsync(RemedyOsSystem system, RepairStep step, string channel) => HelperChannel.SendAsync<RepairMessage>(channel, async (send, stop) =>
+    {
+        var last = -1.0;
+        // Only whole steps, because Windows reports some of them hundreds of times
+        var progress = new Direct(percent => { if (Math.Abs(percent - last) >= 0.5) send(new(last = percent, null)); });
+        RepairResult result;
+        try { result = await WindowsRepair.RunAsync(step, progress, WindowsRepair.Info(step).CanStop ? stop : CancellationToken.None); }
+        catch (Exception e) when (e is System.ComponentModel.Win32Exception or DllNotFoundException or EntryPointNotFoundException or IOException or InvalidOperationException) { result = new(step, RepairOutcome.Failed, e.HResult, 0, $"Windows could not start this. {e.Message}", ""); }
+        system.LogRepair(result);
+        send(new(null, result));
+    });
+
+    private sealed class Direct(Action<double> report) : IProgress<double> { public void Report(double value) => report(value); }
 
     /// <summary>Makes sure there is a recent restore point. Returns why there is none, or null.</summary>
     public async Task<string?> EnsureRestorePointAsync() =>

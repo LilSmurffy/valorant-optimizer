@@ -18,6 +18,8 @@ public sealed record DnsRow(string Name, string Server, string Time, string Deta
 
 public sealed record ConnectionRow(string When, string What);
 
+public sealed record DriverRow(string Name, string Value, string Default, bool IsChanged, string Tip);
+
 public sealed partial class NetworkViewModel(AppState state, LiveViewModel live) : ObservableObject
 {
     private CancellationTokenSource? _stop;
@@ -37,6 +39,12 @@ public sealed partial class NetworkViewModel(AppState state, LiveViewModel live)
     [ObservableProperty] public partial IReadOnlyList<Fact> Tcp { get; private set; } = [];
     [ObservableProperty] public partial IReadOnlyList<ConnectionRow> History { get; private set; } = [];
     [ObservableProperty] public partial string HistoryText { get; private set; } = "";
+    /// <summary>What the driver of the chosen adapter offers.</summary>
+    [ObservableProperty] public partial IReadOnlyList<DriverRow> DriverRows { get; private set; } = [];
+    [ObservableProperty] public partial string DriverText { get; private set; } = "";
+    [ObservableProperty] public partial AdapterViewModel? DriverAdapter { get; set; }
+    [ObservableProperty] public partial bool OnlyChanged { get; set; }
+    private IReadOnlyList<AdapterSetting> _driver = [];
     private IReadOnlyList<AdapterInfo> _adapters = [];
     private int _loads;
 
@@ -71,6 +79,8 @@ public sealed partial class NetworkViewModel(AppState state, LiveViewModel live)
             var row = new AdapterViewModel(a, facts, false);
             return row with { CanRestore = row.DnsItems.Any(changed.Contains) };
         })];
+        var chosen = DriverAdapter?.Adapter.Id;
+        DriverAdapter = Adapters.FirstOrDefault(a => a.Adapter.Id == chosen) ?? Adapters.FirstOrDefault();
         Advice = [.. NetworkTools.Advice(adapters).Select(a => new AdviceItemViewModel(new(Optimization.AdviceLevel.Suggestion, a.Title, a.Detail)))];
         await more;
         if (Target.Length == 0) Target = adapters.FirstOrDefault(a => a is { IsUp: true, Gateway: not null })?.Gateway ?? "";
@@ -81,6 +91,24 @@ public sealed partial class NetworkViewModel(AppState state, LiveViewModel live)
             p.SelectiveSuspend == true ? "It may sleep between two transfers." : null, p.SleepsWhenDisconnected == true ? "It sleeps while no network is connected." : null, p.WakesOnMagicPacket == true ? "Another PC can wake this one through it." : null,
         }.OfType<string>());
         static string Name(string? value) => value is null ? "unknown" : value == DnsHandler.Automatic ? "automatic" : DnsHandler.Choices.FirstOrDefault(c => c.V4 == value || c.V6 == value)?.Name ?? value;
+    }
+
+    partial void OnOnlyChangedChanged(bool value) => ShowDriver();
+    partial void OnDriverAdapterChanged(AdapterViewModel? value) => _ = LoadDriverAsync(value?.Adapter.Id);
+
+    private async Task LoadDriverAsync(Guid? id)
+    {
+        var found = id is { } known ? await Task.Run(() => NetworkDiagnostics.DriverSettings(known)) : [];
+        if (DriverAdapter?.Adapter.Id != id) return;   // another one was chosen meanwhile
+        _driver = found;
+        ShowDriver();
+    }
+
+    private void ShowDriver()
+    {
+        var changed = _driver.Count(s => s.IsChanged);
+        DriverText = DriverAdapter is null ? "" : _driver.Count == 0 ? "The driver of this adapter offers no settings." : $"{_driver.Count} settings, {(changed == 0 ? "all as the driver sets them" : $"{changed} not as the driver sets {(changed == 1 ? "it" : "them")}")}.";
+        DriverRows = [.. _driver.Where(s => !OnlyChanged || s.IsChanged).Select(s => new DriverRow(s.Name, s.Value, s.Default ?? "not known", s.IsChanged, s.Keyword))];
     }
 
     private async Task LoadHistoryAsync()

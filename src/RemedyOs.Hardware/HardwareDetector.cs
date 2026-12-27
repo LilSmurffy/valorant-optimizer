@@ -90,7 +90,7 @@ public static class HardwareDetector
         return Query("SELECT SecurityServicesRunning FROM Win32_DeviceGuard", @"root\Microsoft\Windows\DeviceGuard").FirstOrDefault()?["SecurityServicesRunning"] is uint[] running ? running.Contains(hypervisorEnforcedCodeIntegrity) : null;
     }
 
-    private static List<DisplayInfo> ReadDisplays()
+    public static IReadOnlyList<DisplayInfo> ReadDisplays()
     {
         const int attached = 1, primary = 4, current = -1;
         var list = new List<DisplayInfo>();
@@ -105,7 +105,7 @@ public static class HardwareDetector
             var mode = new Native.DisplayMode { Size = now.Size };
             for (var k = 0; Native.EnumDisplaySettingsW(device.Name, k, ref mode); k++)
                 if (mode.Width == now.Width && mode.Height == now.Height) best = Math.Max(best, mode.Hz);
-            list.Add(new DisplayInfo(device.Text, (int)now.Width, (int)now.Height, (int)now.Hz, (int)best, (device.Flags & primary) != 0));
+            list.Add(new DisplayInfo(device.Text, (int)now.Width, (int)now.Height, (int)now.Hz, (int)best, (device.Flags & primary) != 0) { Device = device.Name });
         }
     }
 

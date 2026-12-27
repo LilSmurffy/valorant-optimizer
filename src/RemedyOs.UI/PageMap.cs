@@ -22,7 +22,7 @@ public static class PageMap
 
     public static IReadOnlyList<PageGroup> Groups { get; } =
     [
-        new("Pc", Pc, "\uE7F8"), new("Speed", Speed, "\uEC4A"), new("Windows", Windows, "\uE770"), new("Expert", Expert, "\uEC7A"), new("Care", Care, "\uEA18"),
+        new("Pc", Pc, "\uE7F8"), new("Speed", Speed, "\uEC4A"), new("Windows", Windows, "\uE770"), new("Expert", Expert, "\uEC7A"), new("Care", Care, "\uE7A7"),
     ];
 
     public static IReadOnlyList<PageInfo> All { get; } =
@@ -32,9 +32,12 @@ public static class PageMap
 
         new("Health", "System Health", "\uE95E", typeof(HealthPage), Pc, "Antivirus, updates and Secure Boot", "Drives, battery and crashes"),
         new("Recommendations", "Recommendations", "\uE82F", typeof(RecommendationsPage), Pc, "Advice for this PC"),
-        new("Graphics", "Displays & Graphics", "\uE7F4", typeof(GraphicsPage), Pc, "Screens and refresh rate", "GPU", "Undervolting", "Shader cache"),
+        new("Graphics", "Displays & Graphics", "\uE7F4", typeof(GraphicsPage), Pc, "Screens and refresh rate", "GPU", "HDR and scale", "Graphics drivers", "Undervolting", "Shader cache"),
+        new("Sound", "Sound", "\uE767", typeof(SoundPage), Pc, "Volume and mute", "Microphone and speakers", "Sound formats"),
+        new("Devices", "Devices", "\uE772", typeof(DevicesPage), Pc, "Processor cores", "Interrupts and DPCs", "USB devices", "Bluetooth"),
         new("Network", "Network", "\uE968", typeof(NetworkPage), Pc, "DNS servers", "Ping, jitter and packet loss"),
         new("Storage", "Storage", "\uEDA2", typeof(StoragePage), Pc, "Clean up temporary files", "Recycle Bin", "Drive health", "Large folders"),
+        new("Firmware", "Firmware & Security", "\uEA18", typeof(FirmwarePage), Pc, "BIOS version", "TPM and Secure Boot", "Smart App Control"),
 
         new("Optimize", "Smart Optimize", "\uE945", typeof(OptimizePage), Speed, "Balanced, Gaming and other presets"),
         new("Games", "Gaming Center", "\uE7FC", typeof(GamesPage), Speed, "Measure the frames of a game", "Game sessions", "VALORANT FPS"),

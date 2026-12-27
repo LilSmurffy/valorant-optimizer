@@ -1,0 +1,78 @@
+<Page x:Class="RemedyOs.UI.Pages.SoundPage" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:RemedyOs.UI.ViewModels" xmlns:c="using:RemedyOs.UI.Controls" xmlns:local="using:RemedyOs.UI.Pages">
+  <Page.Resources>
+    <DataTemplate x:Key="Device" x:DataType="vm:SoundRow">
+      <Border Style="{StaticResource Card}" Margin="0,0,0,8">
+        <Grid ColumnSpacing="14" RowSpacing="8">
+          <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+          <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+          <FontIcon Glyph="{x:Bind Glyph}" FontSize="20" VerticalAlignment="Center" Foreground="{ThemeResource PulseBrush}" />
+          <StackPanel Grid.Column="1" Spacing="2">
+            <TextBlock Text="{x:Bind Name}" Style="{StaticResource BodyStrongTextBlockStyle}" TextWrapping="Wrap" />
+            <TextBlock Text="{x:Bind Hardware}" Style="{StaticResource Secondary}" />
+          </StackPanel>
+          <Border Grid.Column="2" Style="{StaticResource Tag}" Visibility="{x:Bind HasRole}"><TextBlock Text="{x:Bind Role}" Style="{StaticResource CaptionTextBlockStyle}" /></Border>
+          <Grid Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" ColumnSpacing="12" Visibility="{x:Bind HasVolume}">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition MaxWidth="420" /><ColumnDefinition Width="56" /></Grid.ColumnDefinitions>
+            <ToggleButton IsChecked="{x:Bind local:SoundPage.Checked(IsMuted), Mode=OneWay}" Click="OnMute" Tag="{x:Bind}" VerticalAlignment="Center" AutomationProperties.Name="{x:Bind MuteName}"><FontIcon Glyph="{x:Bind MuteGlyph, Mode=OneWay}" FontSize="14" /></ToggleButton>
+            <Slider Grid.Column="1" Minimum="0" Maximum="100" StepFrequency="1" Value="{x:Bind Volume, Mode=TwoWay}" VerticalAlignment="Center" AutomationProperties.Name="{x:Bind VolumeName}" />
+            <TextBlock Grid.Column="2" Text="{x:Bind VolumeText, Mode=OneWay}" VerticalAlignment="Center" />
+          </Grid>
+        </Grid>
+      </Border>
+    </DataTemplate>
+    <DataTemplate x:Key="Format" x:DataType="vm:SoundRow">
+      <Grid ColumnSpacing="14" Padding="0,6">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="260" /><ColumnDefinition /></Grid.ColumnDefinitions>
+        <StackPanel><TextBlock Text="{x:Bind Name}" TextWrapping="Wrap" /><TextBlock Text="{x:Bind Hardware}" Style="{StaticResource Secondary}" /></StackPanel>
+        <TextBlock Grid.Column="1" Text="{x:Bind Details}" Style="{StaticResource Secondary}" VerticalAlignment="Center" />
+      </Grid>
+    </DataTemplate>
+    <DataTemplate x:Key="Other" x:DataType="vm:SoundRow">
+      <Grid ColumnSpacing="14" Padding="0,6">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+        <FontIcon Glyph="{x:Bind Glyph}" FontSize="14" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+        <TextBlock Grid.Column="1" TextWrapping="Wrap"><Run Text="{x:Bind Name}" /><Run Text="  " /><Run Text="{x:Bind Hardware}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" /></TextBlock>
+        <TextBlock Grid.Column="2" Text="{x:Bind State}" Style="{StaticResource Secondary}" VerticalAlignment="Center" />
+      </Grid>
+    </DataTemplate>
+  </Page.Resources>
+  <ScrollViewer Style="{StaticResource PageScroll}">
+    <Grid Padding="32,20,32,32">
+      <StackPanel Spacing="8" MaxWidth="{StaticResource PageMaxWidth}">
+        <Grid ColumnSpacing="12">
+          <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+          <TextBlock Text="Sound" Style="{StaticResource PageTitle}" />
+          <Button Grid.Column="1" Content="Windows sound settings" Click="OnSettings" VerticalAlignment="Center" AutomationProperties.AutomationId="OpenSound" />
+        </Grid>
+        <TextBlock Text="Volume and mute change right away, like in the taskbar. Everything else stays in Windows and in the software of your sound card, where its driver looks for it." Style="{StaticResource Secondary}" />
+        <TextBlock Text="{x:Bind Model.Summary, Mode=OneWay}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="SoundSummary" />
+        <c:Skeleton Rows="3" IsActive="{x:Bind Model.IsFirstLoad, Mode=OneWay}" />
+
+        <TextBlock Text="Output" Style="{StaticResource SectionTitle}" />
+        <ItemsControl ItemsSource="{x:Bind Model.Outputs, Mode=OneWay}" ItemTemplate="{StaticResource Device}" IsTabStop="False" AutomationProperties.AutomationId="SoundOutputs" />
+        <TextBlock Text="Input" Style="{StaticResource SectionTitle}" />
+        <ItemsControl ItemsSource="{x:Bind Model.Inputs, Mode=OneWay}" ItemTemplate="{StaticResource Device}" IsTabStop="False" AutomationProperties.AutomationId="SoundInputs" />
+
+        <TextBlock Text="Formats" Style="{StaticResource SectionTitle}" />
+        <Border Style="{StaticResource Card}">
+          <StackPanel Spacing="4">
+            <TextBlock Text="The format Windows mixes all programs into. More than 24 bit and 48 kHz cannot be heard, and only costs a little processor time. The time is how often Windows hands sound over, which is one part of the delay. The driver sets it, not a tweak." Style="{StaticResource Secondary}" />
+            <ItemsControl ItemsSource="{x:Bind Model.Outputs, Mode=OneWay}" ItemTemplate="{StaticResource Format}" IsTabStop="False" />
+            <ItemsControl ItemsSource="{x:Bind Model.Inputs, Mode=OneWay}" ItemTemplate="{StaticResource Format}" IsTabStop="False" />
+          </StackPanel>
+        </Border>
+
+        <StackPanel Spacing="8" Visibility="{x:Bind Model.HasOthers, Mode=OneWay}">
+          <TextBlock Text="Not in use" Style="{StaticResource SectionTitle}" />
+          <Border Style="{StaticResource Card}" Padding="16,8"><ItemsControl ItemsSource="{x:Bind Model.Others, Mode=OneWay}" ItemTemplate="{StaticResource Other}" IsTabStop="False" /></Border>
+        </StackPanel>
+
+        <TextBlock Text="Set in Windows" Style="{StaticResource SectionTitle}" />
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <Button Content="Volume of each program" Click="OnMixer" AutomationProperties.AutomationId="OpenMixer" />
+          <Button Content="All sound devices" Click="OnDevices" AutomationProperties.AutomationId="OpenSoundDevices" />
+        </StackPanel>
+      </StackPanel>
+    </Grid>
+  </ScrollViewer>
+</Page>
