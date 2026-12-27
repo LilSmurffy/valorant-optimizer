@@ -9,6 +9,13 @@
     <Property Id="WINDOWSBUILD"><RegistrySearch Id="WindowsBuild" Root="HKLM" Key="SOFTWARE\Microsoft\Windows NT\CurrentVersion" Name="CurrentBuildNumber" Type="raw" /></Property>
     <Launch Condition="Installed OR WINDOWSBUILD &gt;= 19041" Message="!(loc.WindowsTooOld)" />
 
+    <!-- Smart App Control lets no program without a trusted signature start. Setup would work and RemedyOs would then do nothing at
+         all, so it says that before anything is installed. The state is only read. Signed versions do not have this check -->
+    <?if $(IsSigned) = no ?>
+    <Property Id="SMARTAPPCONTROL"><RegistrySearch Id="SmartAppControl" Root="HKLM" Key="SYSTEM\CurrentControlSet\Control\CI\Policy" Name="VerifiedAndReputablePolicyState" Type="raw" /></Property>
+    <Launch Condition="Installed OR SMARTAPPCONTROL &lt;&gt; &quot;#1&quot;" Message="!(loc.SmartAppControlIsOn)" />
+    <?endif?>
+
     <Icon Id="RemedyOs.ico" SourceFile="$(AppFolder)\Assets\RemedyOs.ico" />
     <Property Id="ARPPRODUCTICON" Value="RemedyOs.ico" />
     <Property Id="ARPURLINFOABOUT" Value="https://github.com/LilSmurffy/valorant-optimizer" />

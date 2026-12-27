@@ -1,8 +1,8 @@
-<!-- Started by build\Publish.ps1, which also passes InstallerPlatform, AppFolder, ProductNumber, FullVersion and OutputName.
+<!-- Started by build\Publish.ps1, which also passes InstallerPlatform, AppFolder, ProductNumber, FullVersion, IsSigned and OutputName.
      WiX 5 on purpose: version 6 and newer come with a maintenance fee agreement -->
 <Project Sdk="WixToolset.Sdk/5.0.2">
   <PropertyGroup>
-    <DefineConstants>AppFolder=$(AppFolder);Images=$(Images);ProductNumber=$(ProductNumber);FullVersion=$(FullVersion)</DefineConstants>
+    <DefineConstants>AppFolder=$(AppFolder);Images=$(Images);ProductNumber=$(ProductNumber);FullVersion=$(FullVersion);IsSigned=$(IsSigned)</DefineConstants>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <DebugType>none</DebugType>
     <!-- ICE61: a newer alpha has the same three numbers as the one before, and must still replace it.
