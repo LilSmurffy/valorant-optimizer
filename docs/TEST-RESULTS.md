@@ -22,14 +22,14 @@ What was really run for 4.0.0, and what was not. All on 27 and 28 December 2026.
 
 | Test | Command | Result |
 | --- | --- | --- |
-| Build with all warnings as errors | `dotnet build RemedyOs.slnx -c Release` | @@BUILD@@ |
-| Unit tests | `dotnet test --project tests/RemedyOs.Tests -c Release` | @@UNIT@@ |
-| Window tests on the laptop, whole suite | `.\tests\ui\Run-Tests.ps1` | @@WINHERE@@ |
-| Window tests on the virtual PCs, whole suite | the same, in [real.yml](../.github/workflows/real.yml) | @@WINVM@@ |
-| Tests of Valorant Optimizer | `.\legacy\tests\Run-Tests.ps1` | @@LEGACY@@ |
-| Installers for x64 and ARM64, read and unpacked, not installed | `.\tests\Test-Installer.ps1 -Msi <file>` | @@MSI@@ |
-| Signatures inside the packages | `.\build\Test-Signatures.ps1` | @@SIG@@ |
-| Links between documents | `.\tests\Test-Docs.ps1` | @@DOCS@@ |
+| Build with all warnings as errors | `dotnet build RemedyOs.slnx -c Release` | No warning and no error, x64 and ARM64 |
+| Unit tests | `dotnet test --project tests/RemedyOs.Tests -c Release` | 997 tests: 996 passed, none failed, 1 skipped, because Windows refuses its efficiency mode on the laptop |
+| Window tests on the laptop, whole suite | `.\tests\ui\Run-Tests.ps1` | 226 of 226 steps in 45 parts, on the packaged release build, 15 minutes |
+| Window tests on the virtual PCs, whole suite | the same, in [real.yml](../.github/workflows/real.yml) | 226 of 226 steps on each of the two PCs, with one exception: in the last round 1 step failed on the ARM64 PC, because the test pressed a button twice before a dialog had opened. The test was corrected |
+| Tests of Valorant Optimizer | `.\legacy\tests\Run-Tests.ps1` | All passed |
+| Installers for x64 and ARM64, read and unpacked, not installed | `.\tests\Test-Installer.ps1 -Msi <file>` | Passed: every file is the same as in the portable version, one shortcut, nothing else |
+| Signatures inside the packages | `.\build\Test-Signatures.ps1` | 250 files of other makers still have their signature. The 15 files of RemedyOS, installer included, have **none** |
+| Links between documents | `.\tests\Test-Docs.ps1` | All fine |
 
 The window tests start the packaged app, press its buttons through the interface that screen readers use, and compare Windows' settings
 before and after. On the laptop every part ended with "Windows is exactly as it was".
@@ -41,15 +41,16 @@ GitHub gives every run new virtual PCs and deletes them afterwards. [real.yml](.
 
 | Test | Windows Server 2025, x64 | Windows 11, ARM64 |
 | --- | --- | --- |
-| Tweaks applied, every value read back and compared with the catalog, then restored and compared with before | @@TWX@@ | @@TWA@@ |
+| Tweaks applied, every value read back and compared with the catalog, then restored and compared with before | 58 of 71 tweaks, 82 values: all right | 60 of 71 tweaks, 84 values: all right |
+| Tweaks that the PC had already: their values were set to something else first, so that there was something to change | 10 | 9 |
 | The user's own power plan stays as it was, while tweaks are applied and afterwards | Passed | Passed |
 | One of two tweaks is restored alone | Passed | Passed |
-| RemedyOS is ended in the middle of a change, and the originals still come back | Passed, @@KILLX@@ times | Passed, @@KILLA@@ times |
+| RemedyOS is ended in the middle of a change, and the originals still come back | Passed, 4 times | Passed, 4 times |
 | App installed and removed as the first app of a new account | jq | jq |
 | Older version replaced by the newest one | 7-Zip, Notepad++, jq | 7-Zip, Notepad++, jq |
 | Two apps in one go, a list written and read again, both removed | 7-Zip and Notepad++ | 7-Zip and Notepad++ |
 | An app that does not exist | Fails with the reason, nothing else happens | The same |
-| All @@APPS@@ apps of the list exist in the catalog of Windows Package Manager | @@CATX@@ | @@CATA@@ |
+| All 289 apps of the list exist in the catalog of Windows Package Manager | 289 of 289, also with the old Windows Package Manager 1.11 that comes with this PC | 289 of 289 |
 | Windows checks and repairs itself (DISM CheckHealth and ScanHealth, SFC) | Passed. SFC replaced files, and RemedyOS said so | Not run |
 | New installation, start, repair, removal. Saved originals and preferences stay | Passed, in the [build](../.github/workflows/build.yml) | Passed, in the build |
 | Portable version unpacked and started | Passed | Passed |
@@ -58,7 +59,7 @@ GitHub gives every run new virtual PCs and deletes them afterwards. [real.yml](.
 | Valorant Optimizer 2.1.0, with its saved originals taken over, and without | Passed | Not run |
 | Smart App Control on | Not run | Windows blocks the unsigned program, as expected. The installer stops before that with an explanation |
 
-**Tweaks that were never applied for real,** because these PCs do not have what they need: @@NEVER@@.
+**Tweaks that were never applied for real,** because these PCs do not have what they need: Keep the fast P-cores awake (needs an Intel processor with two kinds of cores), the 7 tweaks for battery use, Turn on hardware-accelerated GPU scheduling, and Run on the fast graphics card, which was tried once with version 3.
 Unit tests apply and restore each of them on a simulated Windows.
 
 Not everything above is an ordinary PC. Windows Server is not Windows 11, and a virtual PC has no real graphics card, no battery and no
@@ -93,7 +94,7 @@ no problem. Neither of the two is explained.
 ## Not tested
 
 - **Any real change with version 4 on a physical PC**
-- The @@NEVERN@@ tweaks named above, for real
+- The 10 tweaks named above, for real
 - Power Management for real: making, changing and deleting plans by hand. The tweaks make their own copy of the plan, which was tested
 - Corrections of the Bad Tweak Detector for real, above all the boot options
 - Changing services, startup programs, scheduled tasks and Windows features with version 4, removing Store apps, and going back to a snapshot, for real

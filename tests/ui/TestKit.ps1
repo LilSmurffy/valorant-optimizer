@@ -36,7 +36,8 @@ function Shot([string]$Name) { if ($script:Shots) { Start-Sleep -Milliseconds 40
 # read the PC again, and then the old button is gone. For a button in such a list, hand over how to find it instead of the button
 function Open-Dialog($Button) {
     foreach ($try in 1..5) {
-        if ($Button -is [scriptblock]) { try { Invoke-Element (Wait-For $Button 'the button') } catch { if ($try -eq 5) { throw }; Start-Sleep -Milliseconds 500; continue } } else { Invoke-Element $Button }
+        # On a slow PC the dialog may only come up now, and the button behind it can no longer be pressed
+        try { Invoke-Element $(if ($Button -is [scriptblock]) { Wait-For $Button 'the button' } else { $Button }) } catch { if (Find-Id 'Dialog') { return }; if ($try -eq 5) { throw }; Start-Sleep -Milliseconds 500; continue }
         foreach ($wait in 1..10) { if (Find-Id 'Dialog') { return }; Start-Sleep -Milliseconds 100 }
     }
     throw 'The dialog did not open.'

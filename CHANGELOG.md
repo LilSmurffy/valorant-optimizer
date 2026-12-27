@@ -1,6 +1,6 @@
 # Changelog
 
-## 4.0.0 - 2026-12-27
+## 4.0.0 - 2026-12-28
 
 The first final version of RemedyOS, the native Windows app that Valorant Optimizer became. **Coming from Valorant Optimizer?** Install it, and it takes
 over your saved originals: [how](docs/MIGRATION.md). Everything of the previews below is in it. New compared with 4.0.0-alpha.1:
@@ -29,7 +29,8 @@ Changed
 - Services of PC makers that control fans and temperature are protected. Bluetooth and printing are marked as a high risk
 - On PCs with Modern Standby, Power Management says which sleep settings have no effect
 - Widgets are left to Windows where current versions of Windows 11 guard that choice
-- Libraries of Microsoft and others keep the signature of their maker. The download is about 10 MB smaller
+- Libraries of Microsoft and others keep the signature of their maker. The download is about 10 MB smaller, and the start takes about
+  [0.4 seconds longer](docs/BENCHMARKS.md#remedyos-itself)
 - The installer stops with an explanation when Smart App Control is on, because Windows would not let an unsigned version start
 - The name is written RemedyOS. Files, folders and saved records keep the old spelling, so that everything older still works
 
