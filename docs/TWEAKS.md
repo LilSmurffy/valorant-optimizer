@@ -16,7 +16,7 @@ Lowers the minimum processor state to 5% while plugged in. Cores that have nothi
 - **Expect:** Less heat, and higher sustained clocks on laptops that are limited by temperature.
 - **Downside:** The very first moment after a pause can be a little slower.
 - **Evidence:** B, measured. 5-16% higher average in 4 of 4 synthetic runs on one laptop (GIGABYTE G6 KF), together with p-cores-awake. Not measured in a real game.
-- **Risk:** Low · **Profiles:** Balanced, Gaming, Competitive, Performance · needs administrator rights · tested in the sandbox and simulated
+- **Risk:** Low · **Profiles:** Balanced, Gaming, Competitive, Performance · needs administrator rights · tested on a virtual PC with a real Windows, in the sandbox and simulated
 - **Source:** [learn.microsoft.com](https://learn.microsoft.com/en-us/windows-hardware/customize/power-settings/options-for-perf-state-engine-minperformance)
 - **Id:** `cpu-idle`
 
@@ -41,7 +41,7 @@ Sets PCI Express link state power management to Off while plugged in, the same v
 - **Expect:** Avoids the small delay when the link wakes up. Uses slightly more power.
 - **Downside:** A few watts more while idle.
 - **Evidence:** C, depends on the PC. Documented setting. The effect on games was not measured.
-- **Risk:** Low · **Profiles:** Gaming, Competitive, Performance · needs administrator rights · tested in the sandbox and simulated
+- **Risk:** Low · **Profiles:** Gaming, Competitive, Performance · needs administrator rights · tested on a virtual PC with a real Windows, in the sandbox and simulated
 - **Source:** [learn.microsoft.com](https://learn.microsoft.com/en-us/windows-hardware/customize/power-settings/pci-express-settings-link-state-power-management)
 - **Id:** `pcie-full-speed`
 
@@ -53,7 +53,7 @@ Sets processor scheduling to Programs. Windows already does this by default, so 
 - **Expect:** The window you use gets longer turns on the CPU.
 - **Downside:** None known on a PC you sit in front of.
 - **Evidence:** A, documented. Microsoft describes the setting. The effect on FPS was not measured.
-- **Risk:** Low · **Profiles:** Balanced, Gaming, Competitive, Performance · needs administrator rights · works after a restart · tested in the sandbox and simulated
+- **Risk:** Low · **Profiles:** Balanced, Gaming, Competitive, Performance · needs administrator rights · works after a restart · tested on a virtual PC with a real Windows, in the sandbox and simulated
 - **Source:** [learn.microsoft.com](https://learn.microsoft.com/en-us/archive/blogs/embedded/master-your-quantum)
 - **Id:** `game-first`
 
@@ -65,7 +65,7 @@ Tells the processor to raise its clock at once instead of waiting whether the wo
 - **Expect:** Quicker reaction to short bursts of work on PCs with good cooling.
 - **Downside:** More heat and louder fans. On a thin laptop the extra heat can make long games slower instead of faster, so compare before and after.
 - **Evidence:** C, depends on the PC. Microsoft documents the setting. The effect depends on the processor and its cooling, and was not measured here.
-- **Risk:** Low · **Profiles:** Performance · needs administrator rights · tested in the sandbox and simulated
+- **Risk:** Low · **Profiles:** Performance · needs administrator rights · tested on a virtual PC with a real Windows, in the sandbox and simulated
 - **Source:** [learn.microsoft.com](https://learn.microsoft.com/en-us/windows-hardware/customize/power-settings/options-for-perf-state-engine-perfenergypreference)
 - **Id:** `prefer-speed`
 
@@ -77,7 +77,7 @@ The PC stays on during long downloads, updates of games and streaming. The scree
 - **Expect:** Downloads no longer stop because nobody touched the mouse.
 - **Downside:** Uses energy all the time when you forget to turn the PC off.
 - **Evidence:** A, documented. Microsoft documents the setting.
-- **Risk:** Low · **Profiles:** none, choose it yourself · needs administrator rights · tested in the sandbox and simulated
+- **Risk:** Low · **Profiles:** none, choose it yourself · needs administrator rights · tested on a virtual PC with a real Windows, in the sandbox and simulated
 - **Source:** [learn.microsoft.com](https://learn.microsoft.com/en-us/windows-hardware/customize/power-settings/sleep-settings-sleep-idle-timeout)
 - **Id:** `stay-awake-plugged-in`
 
@@ -89,7 +89,7 @@ Turns off fast startup. Shutting down then ends Windows and all drivers, instead
 - **Expect:** Problems that come back after every shutdown can disappear, and a second operating system can use the drive.
 - **Downside:** Starting the PC takes some seconds longer.
 - **Evidence:** A, documented. Microsoft documents how fast startup works. It is no speed gain; starting gets slower.
-- **Risk:** Low · **Profiles:** none, choose it yourself · needs administrator rights · tested in the sandbox and simulated
+- **Risk:** Low · **Profiles:** none, choose it yourself · needs administrator rights · tested on a virtual PC with a real Windows, in the sandbox and simulated
 - **Source:** [learn.microsoft.com](https://learn.microsoft.com/en-us/windows-hardware/drivers/kernel/distinguishing-fast-startup-from-wake-from-hibernation)
 - **Id:** `no-fast-startup`
 
@@ -209,7 +209,7 @@ Stops Xbox Game Bar from recording all the time so that you can save what just h
 - **Expect:** Frees the video encoder and some memory, only if background recording was on.
 - **Downside:** "Record what happened" no longer has anything to save.
 - **Evidence:** C, depends on the PC. Microsoft documents the recording feature. Its cost was not measured here.
-- **Risk:** Low · **Profiles:** Gaming, Competitive, Performance, Minimal · tested in the sandbox and simulated
+- **Risk:** Low · **Profiles:** Gaming, Competitive, Performance, Minimal · tested on a virtual PC with a real Windows, in the sandbox and simulated
 - **Not offered when** a policy decides it already: `HKLM\SOFTWARE\Policies\Microsoft\Windows\GameDVR\AllowGameDVR`
 - **Source:** [learn.microsoft.com](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-applicationmanagement)
 - **Id:** `no-background-recording`
@@ -222,7 +222,7 @@ Turns on Windows Game Mode. It is on by default, so this only changes PCs where 
 - **Expect:** While a game runs, Windows Update does not install drivers or ask to restart.
 - **Downside:** None known. If one game runs worse with it, switch it off again for a comparison.
 - **Evidence:** A, documented. Microsoft describes what it does and says any FPS effect depends on the game and PC. Not measured here.
-- **Risk:** Low · **Profiles:** Balanced, Gaming, Competitive, Performance · tested in the sandbox and simulated
+- **Risk:** Low · **Profiles:** Balanced, Gaming, Competitive, Performance · tested on a virtual PC with a real Windows, in the sandbox and simulated
 - **Source:** [support.xbox.com](https://support.xbox.com/en-GB/help/games-apps/game-setup-and-play/use-game-mode-gaming-on-pc)
 - **Id:** `game-mode`
 
@@ -234,7 +234,7 @@ Pressing Shift five times no longer opens the question about sticky keys, and ho
 - **Expect:** Games that use Shift a lot are no longer interrupted.
 - **Downside:** If you use these features, you have to turn them on in Settings instead of with the keyboard.
 - **Evidence:** A, documented. Microsoft documents the bit. It is comfort, not speed.
-- **Risk:** Low · **Profiles:** Gaming, Competitive, Performance · works after signing out · tested in the sandbox and simulated
+- **Risk:** Low · **Profiles:** Gaming, Competitive, Performance · works after signing out · tested on a virtual PC with a real Windows, in the sandbox and simulated
 - **Source:** [learn.microsoft.com](https://learn.microsoft.com/en-us/windows/win32/api/winuser/ns-winuser-stickykeys)
 - **Id:** `no-shift-popups`
 
@@ -246,7 +246,7 @@ Turns off "Enhance pointer precision". The same movement of the hand then always
 - **Expect:** Aiming is easier to learn in games that use the Windows pointer.
 - **Downside:** The pointer feels different on the desktop, and a touchpad may feel slow. Give it some days.
 - **Evidence:** A, documented. Microsoft documents the numbers. Nothing gets faster; it is a matter of taste and practice.
-- **Risk:** Low · **Profiles:** Competitive · works after signing out · tested in the sandbox and simulated
+- **Risk:** Low · **Profiles:** Competitive · works after signing out · tested on a virtual PC with a real Windows, in the sandbox and simulated
 - **Source:** [learn.microsoft.com (1)](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-systemparametersinfoa), [learn.microsoft.com (2)](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-mouse_event)
 - **Id:** `steady-mouse`
 
@@ -258,7 +258,7 @@ The Xbox button of a controller no longer opens Game Bar. Windows + G still does
 - **Expect:** No overlay by accident.
 - **Downside:** Game Bar needs the keyboard.
 - **Evidence:** A, documented. Microsoft lists this exact value.
-- **Risk:** Low · **Profiles:** none, choose it yourself · tested in the sandbox and simulated
+- **Risk:** Low · **Profiles:** none, choose it yourself · tested on a virtual PC with a real Windows, in the sandbox and simulated
 - **Source:** [learn.microsoft.com](https://learn.microsoft.com/en-us/windows/apps/develop/settings/settings-windows-11)
 - **Id:** `no-controller-game-bar`
 
@@ -285,7 +285,7 @@ Older games that run in a window or borderless window use the same modern way to
 - **Expect:** Less delay between a click and the picture in DirectX 10 and 11 games that are not in full-screen mode. Nothing changes for DirectX 12 and full-screen games.
 - **Downside:** A few old games flicker or have wrong colors. Windows lets you make an exception for one game.
 - **Evidence:** A, documented. Microsoft describes the lower delay, and documents the switch but not the value it writes. Not measured here.
-- **Risk:** Low · **Profiles:** Gaming, Competitive, Performance · tested in the sandbox and simulated · from Windows build 22621
+- **Risk:** Low · **Profiles:** Gaming, Competitive, Performance · tested on a virtual PC with a real Windows, in the sandbox and simulated · from Windows build 22621
 - **Source:** [support.microsoft.com](https://support.microsoft.com/en-us/windows/optimizations-for-windowed-games-in-windows-11-3f006843-2c7e-4ed0-9a5e-f9389e535952)
 - **Id:** `windowed-optimizations`
 
@@ -299,7 +299,7 @@ Removes the board with news and weather, and the processes behind it.
 - **Expect:** Some memory and fewer processes, if you had widgets on.
 - **Downside:** No weather in the taskbar, no widgets.
 - **Evidence:** C, depends on the PC. Microsoft documents what the policy does. The saving depends on the PC and was not measured here.
-- **Risk:** Low · **Profiles:** Competitive, Battery Saver, Minimal · needs administrator rights · works after a restart · tested in the sandbox and simulated · from Windows build 22000
+- **Risk:** Low · **Profiles:** Competitive, Battery Saver, Minimal · needs administrator rights · works after a restart · tested on a virtual PC with a real Windows, in the sandbox and simulated · from Windows build 22000
 - **Only for:** a Windows without its driver that guards such choices (UCPD). With it, use Settings > Personalization > Taskbar
 - **Source:** [learn.microsoft.com](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-newsandinterests)
 - **Id:** `no-widgets`
@@ -312,7 +312,7 @@ Edge no longer starts with Windows and no longer keeps running after you close i
 - **Expect:** Less memory in use and a calmer start of Windows, if Edge did run in the background.
 - **Downside:** Edge opens a moment later the first time, and web apps get no notifications while it is closed. Edge then says that some settings are managed.
 - **Evidence:** A, documented. Microsoft documents both policies. The saving depends on the PC and was not measured here.
-- **Risk:** Low · **Profiles:** Competitive, Performance, Battery Saver, Minimal · needs administrator rights · tested in the sandbox and simulated
+- **Risk:** Low · **Profiles:** Competitive, Performance, Battery Saver, Minimal · needs administrator rights · tested on a virtual PC with a real Windows, in the sandbox and simulated
 - **Source:** [learn.microsoft.com (1)](https://learn.microsoft.com/en-us/deployedge/microsoft-edge-policies/startupboostenabled), [learn.microsoft.com (2)](https://learn.microsoft.com/en-us/deployedge/microsoft-edge-policies/backgroundmodeenabled)
 - **Id:** `no-edge-background`
 
@@ -324,7 +324,7 @@ Windows no longer adds apps from partners and suggestions for consumers.
 - **Expect:** Fewer apps that you did not ask for.
 - **Downside:** None known.
 - **Evidence:** A, documented. Microsoft documents this policy for Enterprise and Education only.
-- **Risk:** Low · **Profiles:** Privacy, Minimal · needs administrator rights · tested in the sandbox and simulated
+- **Risk:** Low · **Profiles:** Privacy, Minimal · needs administrator rights · tested on a virtual PC with a real Windows, in the sandbox and simulated
 - **Only for:** Windows Enterprise or Education
 - **Source:** [learn.microsoft.com](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-experience)
 - **Id:** `no-consumer-content`
@@ -339,7 +339,7 @@ Updates still come from Microsoft. This PC only stops passing them on, and stops
 - **Expect:** No upload in the background while you play.
 - **Downside:** With several PCs at home, each one downloads the whole update.
 - **Evidence:** A, documented. Microsoft documents the modes. How much your PC uploaded is shown in Settings > Windows Update > Delivery Optimization.
-- **Risk:** Low · **Profiles:** Competitive, Privacy, Minimal · needs administrator rights · tested in the sandbox and simulated
+- **Risk:** Low · **Profiles:** Competitive, Privacy, Minimal · needs administrator rights · tested on a virtual PC with a real Windows, in the sandbox and simulated
 - **Source:** [learn.microsoft.com](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-deliveryoptimization)
 - **Id:** `no-update-sharing`
 
@@ -351,7 +351,7 @@ Windows search leaves USB drives and memory cards alone.
 - **Expect:** Drives can be removed more often without "This device is currently in use".
 - **Downside:** Files on these drives are only found by a slow search, and their folders cannot be part of a library.
 - **Evidence:** C, depends on the PC. Microsoft documents the policy. The effect on removing drives was not tested here.
-- **Risk:** Low · **Profiles:** none, choose it yourself · needs administrator rights · tested in the sandbox and simulated
+- **Risk:** Low · **Profiles:** none, choose it yourself · needs administrator rights · tested on a virtual PC with a real Windows, in the sandbox and simulated
 - **Source:** [learn.microsoft.com](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-search)
 - **Id:** `no-removable-indexing`
 
@@ -363,7 +363,7 @@ Programs that are ready for it can use paths with more than 260 characters. Help
 - **Expect:** No more errors about paths that are too long, in programs that support it.
 - **Downside:** Programs that are not ready for it cannot open such files.
 - **Evidence:** A, documented. Microsoft documents this exact value.
-- **Risk:** Low · **Profiles:** none, choose it yourself · needs administrator rights · tested in the sandbox and simulated
+- **Risk:** Low · **Profiles:** none, choose it yourself · needs administrator rights · tested on a virtual PC with a real Windows, in the sandbox and simulated
 - **Source:** [learn.microsoft.com](https://learn.microsoft.com/en-us/windows/win32/fileio/maximum-file-path-limitation)
 - **Id:** `long-paths`
 
@@ -375,7 +375,7 @@ Turns off AutoPlay for all drives and devices. You open them yourself in File Ex
 - **Expect:** A bit safer with drives from other people.
 - **Downside:** No window opens when you plug in a camera or a USB drive.
 - **Evidence:** A, documented. Microsoft lists this exact value.
-- **Risk:** Low · **Profiles:** none, choose it yourself · tested in the sandbox and simulated
+- **Risk:** Low · **Profiles:** none, choose it yourself · tested on a virtual PC with a real Windows, in the sandbox and simulated
 - **Not offered when** a policy decides it already: `HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer\NoDriveTypeAutoRun`
 - **Source:** [learn.microsoft.com](https://learn.microsoft.com/en-us/windows/apps/develop/settings/settings-common)
 - **Id:** `no-autoplay`
@@ -390,7 +390,7 @@ Stops apps from using your advertising ID to follow what you do across apps. Sam
 - **Expect:** Privacy only. Does not change performance.
 - **Downside:** Advertisements stay, they are only less personal.
 - **Evidence:** A, documented. Writes the same per-user value as the Settings switch. Microsoft's guide documents that switch.
-- **Risk:** Low · **Profiles:** Balanced, Gaming, Competitive, Performance, Privacy, Minimal · tested in the sandbox and simulated
+- **Risk:** Low · **Profiles:** Balanced, Gaming, Competitive, Performance, Privacy, Minimal · tested on a virtual PC with a real Windows, in the sandbox and simulated
 - **Not offered when** a policy decides it already: `HKLM\SOFTWARE\Policies\Microsoft\Windows\AdvertisingInfo\DisabledByGroupPolicy`
 - **Source:** [learn.microsoft.com](https://learn.microsoft.com/en-us/windows/privacy/manage-connections-from-windows-operating-system-components-to-microsoft-services)
 - **Id:** `no-advertising-id`
@@ -403,7 +403,7 @@ Stops Windows from using your diagnostic data to show personal tips, advertiseme
 - **Expect:** Privacy only. Does not change performance.
 - **Downside:** None known.
 - **Evidence:** A, documented. Writes the same value as the switch in Windows Settings. Microsoft documents the switch, not the value.
-- **Risk:** Low · **Profiles:** Privacy · tested in the sandbox and simulated
+- **Risk:** Low · **Profiles:** Privacy · tested on a virtual PC with a real Windows, in the sandbox and simulated
 - **Not offered when** a policy decides it already: `HKCU\Software\Policies\Microsoft\Windows\CloudContent\DisableTailoredExperiencesWithDiagnosticData`
 - **Source:** [support.microsoft.com](https://support.microsoft.com/en-us/windows/general-privacy-settings-in-windows-7c7f6a09-cebd-5589-c376-7f505e5bf65a)
 - **Id:** `no-tailored-experiences`
@@ -428,7 +428,7 @@ Windows no longer uses the apps you start to sort Start and search. The Run dial
 - **Expect:** Privacy only. Does not change performance.
 - **Downside:** Start and search no longer put the apps you use most first, and the Run dialog forgets its list.
 - **Evidence:** A, documented. Microsoft's guide lists this exact value.
-- **Risk:** Low · **Profiles:** Privacy · tested in the sandbox and simulated
+- **Risk:** Low · **Profiles:** Privacy · tested on a virtual PC with a real Windows, in the sandbox and simulated
 - **Not offered when** a policy decides it already: `HKCU\Software\Policies\Microsoft\Windows\EdgeUI\DisableMFUTracking`
 - **Source:** [learn.microsoft.com](https://learn.microsoft.com/en-us/windows/privacy/manage-connections-from-windows-operating-system-components-to-microsoft-services)
 - **Id:** `no-app-launch-tracking`
@@ -441,7 +441,7 @@ Websites can no longer read your list of languages from Windows. Some may open i
 - **Expect:** Privacy only. Does not change performance.
 - **Downside:** Some websites open in the wrong language.
 - **Evidence:** A, documented. Microsoft's guide lists this exact value.
-- **Risk:** Low · **Profiles:** Privacy · tested in the sandbox and simulated
+- **Risk:** Low · **Profiles:** Privacy · tested on a virtual PC with a real Windows, in the sandbox and simulated
 - **Source:** [learn.microsoft.com](https://learn.microsoft.com/en-us/windows/privacy/manage-connections-from-windows-operating-system-components-to-microsoft-services)
 - **Id:** `no-language-list`
 
@@ -453,7 +453,7 @@ Your voice is not sent to Microsoft for recognition. Dictation with Windows + H 
 - **Expect:** Privacy only. Does not change performance.
 - **Downside:** Dictation with Windows + H and apps that use Microsoft's online speech service stop working.
 - **Evidence:** A, documented. Microsoft's guide lists this exact value.
-- **Risk:** Low · **Profiles:** Privacy · tested in the sandbox and simulated
+- **Risk:** Low · **Profiles:** Privacy · tested on a virtual PC with a real Windows, in the sandbox and simulated
 - **Not offered when** a policy decides it already: `HKLM\SOFTWARE\Policies\Microsoft\InputPersonalization\AllowInputPersonalization`
 - **Source:** [learn.microsoft.com](https://learn.microsoft.com/en-us/windows/privacy/manage-connections-from-windows-operating-system-components-to-microsoft-services)
 - **Id:** `no-online-speech`
@@ -466,7 +466,7 @@ Windows no longer builds a personal dictionary from what you type and write. Wor
 - **Expect:** Privacy only. Does not change performance.
 - **Downside:** Suggestions while typing and the recognition of handwriting no longer learn your words.
 - **Evidence:** A, documented. Microsoft's guide lists this exact value.
-- **Risk:** Low · **Profiles:** Privacy · tested in the sandbox and simulated
+- **Risk:** Low · **Profiles:** Privacy · tested on a virtual PC with a real Windows, in the sandbox and simulated
 - **Source:** [learn.microsoft.com](https://learn.microsoft.com/en-us/windows/privacy/manage-connections-from-windows-operating-system-components-to-microsoft-services)
 - **Id:** `no-typing-history`
 
@@ -491,7 +491,7 @@ Limits diagnostic data to what Microsoft calls required. Windows Update keeps wo
 - **Expect:** Privacy only. Does not change performance.
 - **Downside:** The Windows Insider Program is not possible, and Microsoft gets less detail when something breaks.
 - **Evidence:** A, documented. Microsoft documents level 1 as required data. Lower than that is only possible in Enterprise and Education editions.
-- **Risk:** Low · **Profiles:** Privacy · needs administrator rights · tested in the sandbox and simulated
+- **Risk:** Low · **Profiles:** Privacy · needs administrator rights · tested on a virtual PC with a real Windows, in the sandbox and simulated
 - **Only for:** a Windows that is not an Insider version
 - **Source:** [learn.microsoft.com (1)](https://learn.microsoft.com/en-us/windows/privacy/configure-windows-diagnostic-data-in-your-organization), [learn.microsoft.com (2)](https://learn.microsoft.com/en-us/windows/privacy/manage-connections-from-windows-operating-system-components-to-microsoft-services)
 - **Id:** `required-diagnostics-only`
@@ -504,7 +504,7 @@ Windows no longer stores or uploads which apps and files you used.
 - **Expect:** Privacy only. Does not change performance.
 - **Downside:** "Continue on this PC" from your phone no longer works.
 - **Evidence:** A, documented. Microsoft documents these three policies for Pro, Enterprise and Education. Home may ignore them.
-- **Risk:** Low · **Profiles:** Privacy · needs administrator rights · tested in the sandbox and simulated
+- **Risk:** Low · **Profiles:** Privacy · needs administrator rights · tested on a virtual PC with a real Windows, in the sandbox and simulated
 - **Source:** [learn.microsoft.com](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-privacy)
 - **Id:** `no-activity-history`
 
@@ -516,7 +516,7 @@ Searching from Start and the taskbar only looks on this PC.
 - **Expect:** Privacy only. Does not change performance.
 - **Downside:** No quick answers from the web in Start.
 - **Evidence:** A, documented. Microsoft documents this policy for Enterprise and Education only.
-- **Risk:** Low · **Profiles:** Privacy, Minimal · needs administrator rights · tested in the sandbox and simulated
+- **Risk:** Low · **Profiles:** Privacy, Minimal · needs administrator rights · tested on a virtual PC with a real Windows, in the sandbox and simulated
 - **Only for:** Windows Enterprise or Education
 - **Source:** [learn.microsoft.com](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-search)
 - **Id:** `no-web-search`
@@ -529,7 +529,7 @@ Store apps may no longer run while closed. Messages, mail, alarms and Phone Link
 - **Expect:** Less background work, only if you have Store apps that do any.
 - **Downside:** Messages, mail, alarms and Phone Link arrive late or not at all. Windows search may not work as expected.
 - **Evidence:** C, depends on the PC. Microsoft documents the policy, and warns that Windows search may not work as expected. The gain was not measured here.
-- **Risk:** Moderate · **Profiles:** none, choose it yourself · needs administrator rights · tested in the sandbox and simulated
+- **Risk:** Moderate · **Profiles:** none, choose it yourself · needs administrator rights · tested on a virtual PC with a real Windows, in the sandbox and simulated
 - **Source:** [learn.microsoft.com](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-privacy)
 - **Id:** `no-background-apps`
 
@@ -541,7 +541,7 @@ Windows no longer covers the screen after an update to offer Microsoft 365, OneD
 - **Expect:** Fewer interruptions. Does not change performance.
 - **Downside:** None known.
 - **Evidence:** A, documented. Writes the same value as the switch in Windows Settings. Microsoft documents the switch, not the value.
-- **Risk:** Low · **Profiles:** Privacy, Minimal · tested in the sandbox and simulated
+- **Risk:** Low · **Profiles:** Privacy, Minimal · tested on a virtual PC with a real Windows, in the sandbox and simulated
 - **Source:** [support.microsoft.com](https://support.microsoft.com/en-us/windows/general-privacy-settings-in-windows-7c7f6a09-cebd-5589-c376-7f505e5bf65a)
 - **Id:** `no-setup-reminders`
 
@@ -553,7 +553,7 @@ Removes fun facts, tips and tricks from the lock screen. The picture stays.
 - **Expect:** Fewer advertisements. Does not change performance.
 - **Downside:** None known.
 - **Evidence:** A, documented. Writes the same value as the switch in Windows Settings. Microsoft documents the switch, not the value.
-- **Risk:** Low · **Profiles:** Privacy, Minimal · tested in the sandbox and simulated
+- **Risk:** Low · **Profiles:** Privacy, Minimal · tested on a virtual PC with a real Windows, in the sandbox and simulated
 - **Not offered when** a policy decides it already: `HKCU\Software\Policies\Microsoft\Windows\CloudContent\DisableWindowsSpotlightFeatures`
 - **Source:** [support.microsoft.com](https://support.microsoft.com/en-us/windows/general-privacy-settings-in-windows-7c7f6a09-cebd-5589-c376-7f505e5bf65a)
 - **Id:** `no-lock-screen-tips`
@@ -566,7 +566,7 @@ The search box and the search window no longer show pictures and links that chan
 - **Expect:** Less traffic and a calmer search window.
 - **Downside:** None known.
 - **Evidence:** A, documented. Microsoft documents this policy.
-- **Risk:** Low · **Profiles:** Privacy, Minimal · needs administrator rights · tested in the sandbox and simulated
+- **Risk:** Low · **Profiles:** Privacy, Minimal · needs administrator rights · tested on a virtual PC with a real Windows, in the sandbox and simulated
 - **Source:** [learn.microsoft.com](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-search)
 - **Id:** `no-search-highlights`
 
@@ -578,7 +578,7 @@ Windows search no longer looks into OneDrive, Outlook and other accounts in the 
 - **Expect:** Privacy only. Does not change performance.
 - **Downside:** Files that are only in the cloud are not found from Start.
 - **Evidence:** A, documented. Microsoft documents both policies.
-- **Risk:** Low · **Profiles:** Privacy · needs administrator rights · tested in the sandbox and simulated
+- **Risk:** Low · **Profiles:** Privacy · needs administrator rights · tested on a virtual PC with a real Windows, in the sandbox and simulated
 - **Source:** [learn.microsoft.com (1)](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-search), [learn.microsoft.com (2)](https://learn.microsoft.com/en-us/windows/privacy/manage-connections-from-windows-operating-system-components-to-microsoft-services)
 - **Id:** `no-cloud-search`
 
@@ -590,7 +590,7 @@ What you copy is not sent to your other devices. The clipboard history with Wind
 - **Expect:** Privacy only. Does not change performance.
 - **Downside:** Copying on the phone and pasting on the PC no longer works.
 - **Evidence:** A, documented. Microsoft documents this policy.
-- **Risk:** Low · **Profiles:** Privacy · needs administrator rights · tested in the sandbox and simulated
+- **Risk:** Low · **Profiles:** Privacy · needs administrator rights · tested on a virtual PC with a real Windows, in the sandbox and simulated
 - **Source:** [learn.microsoft.com](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-privacy)
 - **Id:** `no-clipboard-sync`
 
@@ -602,7 +602,7 @@ No app and no part of Windows gets the location of this PC.
 - **Expect:** Privacy only. Does not change performance.
 - **Downside:** Find my device, the weather for your place, automatic time zone, maps and lists of Wi-Fi networks in some programs stop working.
 - **Evidence:** A, documented. Microsoft documents this policy.
-- **Risk:** Low · **Profiles:** none, choose it yourself · needs administrator rights · tested in the sandbox and simulated
+- **Risk:** Low · **Profiles:** none, choose it yourself · needs administrator rights · tested on a virtual PC with a real Windows, in the sandbox and simulated
 - **Source:** [learn.microsoft.com (1)](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-system), [learn.microsoft.com (2)](https://learn.microsoft.com/en-us/windows/privacy/manage-connections-from-windows-operating-system-components-to-microsoft-services)
 - **Id:** `no-location`
 
@@ -614,7 +614,7 @@ Even if Microsoft asks for more information about a problem, this PC sends only 
 - **Expect:** Privacy only. Does not change performance.
 - **Downside:** Rare problems with your PC are harder to solve for Microsoft.
 - **Evidence:** A, documented. Microsoft documents both policies.
-- **Risk:** Low · **Profiles:** Privacy · needs administrator rights · tested in the sandbox and simulated · from Windows build 22000
+- **Risk:** Low · **Profiles:** Privacy · needs administrator rights · tested on a virtual PC with a real Windows, in the sandbox and simulated · from Windows build 22000
 - **Source:** [learn.microsoft.com](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-system)
 - **Id:** `no-diagnostic-dumps`
 
@@ -626,7 +626,7 @@ Store apps can no longer see which other programs run and how much they use.
 - **Expect:** Privacy only. Does not change performance.
 - **Downside:** Store apps that show the use of the PC, such as some Game Bar widgets, stay empty.
 - **Evidence:** A, documented. Microsoft documents this policy.
-- **Risk:** Low · **Profiles:** none, choose it yourself · needs administrator rights · tested in the sandbox and simulated
+- **Risk:** Low · **Profiles:** none, choose it yourself · needs administrator rights · tested on a virtual PC with a real Windows, in the sandbox and simulated
 - **Source:** [learn.microsoft.com](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-privacy)
 - **Id:** `no-app-diagnostics`
 
@@ -638,7 +638,7 @@ Apps can no longer wait for a word such as "Hey ...", also on the lock screen. Y
 - **Expect:** Privacy only. Does not change performance.
 - **Downside:** Voice assistants have to be opened by hand.
 - **Evidence:** A, documented. Microsoft documents both policies.
-- **Risk:** Low · **Profiles:** Privacy · needs administrator rights · tested in the sandbox and simulated
+- **Risk:** Low · **Profiles:** Privacy · needs administrator rights · tested on a virtual PC with a real Windows, in the sandbox and simulated
 - **Source:** [learn.microsoft.com (1)](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-privacy), [learn.microsoft.com (2)](https://learn.microsoft.com/en-us/windows/privacy/manage-connections-from-windows-operating-system-components-to-microsoft-services)
 - **Id:** `no-voice-wake`
 
@@ -650,7 +650,7 @@ Microsoft gets no samples of what you type and write to improve its recognition.
 - **Expect:** Privacy only. Does not change performance.
 - **Downside:** None known.
 - **Evidence:** A, documented. Microsoft documents this policy.
-- **Risk:** Low · **Profiles:** Privacy · needs administrator rights · tested in the sandbox and simulated
+- **Risk:** Low · **Profiles:** Privacy · needs administrator rights · tested on a virtual PC with a real Windows, in the sandbox and simulated
 - **Source:** [learn.microsoft.com](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-textinput)
 - **Id:** `no-typing-diagnostics`
 
@@ -662,7 +662,7 @@ Nobody can be invited to see or control this PC with the old Windows Remote Assi
 - **Expect:** One way less into the PC. Does not change performance.
 - **Downside:** Help over msra.exe is not possible.
 - **Evidence:** A, documented. Microsoft documents the setting.
-- **Risk:** Low · **Profiles:** Privacy · needs administrator rights · tested in the sandbox and simulated
+- **Risk:** Low · **Profiles:** Privacy · needs administrator rights · tested on a virtual PC with a real Windows, in the sandbox and simulated
 - **Not offered when** a policy decides it already: `HKLM\SOFTWARE\Policies\Microsoft\Windows NT\Terminal Services\fAllowToGetHelp`
 - **Source:** [learn.microsoft.com](https://learn.microsoft.com/en-us/windows-hardware/customize/desktop/unattend/microsoft-windows-remoteassistance-exe-fallowtogethelp)
 - **Id:** `no-remote-assistance`
@@ -675,7 +675,7 @@ File Explorer shows no banners of sync providers. Microsoft has used them to off
 - **Expect:** No offers inside of File Explorer.
 - **Downside:** Useful messages of OneDrive or another sync provider do not appear there either. Their own icon still shows them.
 - **Evidence:** A, documented. The switch is in the folder options of Windows. Microsoft does not describe the value it writes.
-- **Risk:** Low · **Profiles:** Privacy · tested in the sandbox and simulated
+- **Risk:** Low · **Profiles:** Privacy · tested on a virtual PC with a real Windows, in the sandbox and simulated
 - **Source:** [support.microsoft.com](https://support.microsoft.com/en-us/windows/file-explorer-in-windows-ef370130-1cca-9dc5-e0df-2f7416fe1cb1)
 - **Id:** `no-explorer-ads`
 
@@ -690,7 +690,7 @@ Recall takes pictures of your screen so that you can search them later. With thi
 - **Downside:** Recall cannot find anything any more.
 - **Evidence:** A, documented. Microsoft documents this policy for Windows 11 24H2 and newer.
 - **Cannot be undone:** Pictures that Recall has already saved are deleted by Windows and cannot come back.
-- **Risk:** Low · **Profiles:** none, choose it yourself · needs administrator rights · tested in the sandbox and simulated · from Windows build 26100
+- **Risk:** Low · **Profiles:** none, choose it yourself · needs administrator rights · tested on a virtual PC with a real Windows, in the sandbox and simulated · from Windows build 26100
 - **Source:** [learn.microsoft.com](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-windowsai)
 - **Id:** `no-recall-snapshots`
 
@@ -703,7 +703,7 @@ Windows takes the Recall component away. Restoring the original allows it again,
 - **Downside:** Recall is gone until you restore this and turn it on again.
 - **Evidence:** A, documented. Microsoft documents this policy for Windows 11 24H2 and newer.
 - **Cannot be undone:** Pictures that Recall has already saved are deleted by Windows and cannot come back.
-- **Risk:** Low · **Profiles:** none, choose it yourself · needs administrator rights · works after a restart · tested in the sandbox and simulated · from Windows build 26100
+- **Risk:** Low · **Profiles:** none, choose it yourself · needs administrator rights · works after a restart · tested on a virtual PC with a real Windows, in the sandbox and simulated · from Windows build 26100
 - **Source:** [learn.microsoft.com](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-windowsai)
 - **Id:** `no-recall`
 
@@ -715,7 +715,7 @@ Windows no longer offers actions for the text and pictures on your screen. Micro
 - **Expect:** Fewer entry points to AI. Does not change performance.
 - **Downside:** The menu with Windows + click is gone.
 - **Evidence:** A, documented. Microsoft documents this policy. Older builds of Windows 11 24H2 may not know it yet.
-- **Risk:** Low · **Profiles:** Privacy, Minimal · needs administrator rights · tested in the sandbox and simulated · from Windows build 26100
+- **Risk:** Low · **Profiles:** Privacy, Minimal · needs administrator rights · tested on a virtual PC with a real Windows, in the sandbox and simulated · from Windows build 26100
 - **Source:** [learn.microsoft.com](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-windowsai)
 - **Id:** `no-click-to-do`
 
@@ -727,7 +727,7 @@ Removes Cocreator, Generative fill and Image Creator from Paint. Everything else
 - **Expect:** Fewer entry points to AI. Does not change performance.
 - **Downside:** Paint can no longer make pictures from a description.
 - **Evidence:** A, documented. Microsoft documents the three policies.
-- **Risk:** Low · **Profiles:** Privacy, Minimal · needs administrator rights · tested in the sandbox and simulated · from Windows build 22621
+- **Risk:** Low · **Profiles:** Privacy, Minimal · needs administrator rights · tested on a virtual PC with a real Windows, in the sandbox and simulated · from Windows build 22621
 - **Source:** [learn.microsoft.com](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-windowsai)
 - **Id:** `no-paint-ai`
 
@@ -739,7 +739,7 @@ Removes Copilot, rewriting and summaries from Notepad.
 - **Expect:** Fewer entry points to AI. Does not change performance.
 - **Downside:** Notepad can no longer write or shorten text for you.
 - **Evidence:** A, documented. Microsoft documents this exact value.
-- **Risk:** Low · **Profiles:** Privacy, Minimal · needs administrator rights · tested in the sandbox and simulated · from Windows build 22621
+- **Risk:** Low · **Profiles:** Privacy, Minimal · needs administrator rights · tested on a virtual PC with a real Windows, in the sandbox and simulated · from Windows build 22621
 - **Source:** [learn.microsoft.com](https://learn.microsoft.com/en-us/windows/client-management/manage-notepad)
 - **Id:** `no-notepad-ai`
 
@@ -751,7 +751,7 @@ Searching in Settings finds names of settings only and does not start an AI mode
 - **Expect:** Fewer entry points to AI. Does not change performance.
 - **Downside:** Settings no longer understands whole sentences.
 - **Evidence:** A, documented. Microsoft documents this policy for Enterprise and Education only.
-- **Risk:** Low · **Profiles:** Privacy, Minimal · needs administrator rights · tested in the sandbox and simulated · from Windows build 26100
+- **Risk:** Low · **Profiles:** Privacy, Minimal · needs administrator rights · tested on a virtual PC with a real Windows, in the sandbox and simulated · from Windows build 26100
 - **Only for:** Windows Enterprise or Education
 - **Source:** [learn.microsoft.com](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-windowsai)
 - **Id:** `no-settings-agent`
@@ -766,7 +766,7 @@ Start no longer shows recommendations for apps and websites, and no messages abo
 - **Expect:** Fewer advertisements. Does not change performance.
 - **Downside:** Start no longer warns when the backup of your account is not complete.
 - **Evidence:** A, documented. Microsoft lists the first value. The second one is behind the switch next to it in Settings.
-- **Risk:** Low · **Profiles:** Privacy, Minimal · tested in the sandbox and simulated · from Windows build 22621
+- **Risk:** Low · **Profiles:** Privacy, Minimal · tested on a virtual PC with a real Windows, in the sandbox and simulated · from Windows build 22621
 - **Source:** [learn.microsoft.com](https://learn.microsoft.com/en-us/windows/apps/develop/settings/settings-windows-11)
 - **Id:** `no-start-tips`
 
@@ -778,7 +778,7 @@ Start, the lists behind taskbar buttons and File Explorer no longer show which f
 - **Expect:** Privacy for everyone who sees your screen. Does not change performance.
 - **Downside:** You have to open recent files from their folder or program. Windows also forgets the lists it has.
 - **Evidence:** A, documented. Microsoft's guide lists this exact value.
-- **Risk:** Low · **Profiles:** Privacy · tested in the sandbox and simulated
+- **Risk:** Low · **Profiles:** Privacy · tested on a virtual PC with a real Windows, in the sandbox and simulated
 - **Not offered when** a policy decides it already: `HKCU\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer\NoRecentDocsHistory`
 - **Source:** [learn.microsoft.com](https://learn.microsoft.com/en-us/windows/privacy/manage-connections-from-windows-operating-system-components-to-microsoft-services)
 - **Id:** `no-recent-files`
@@ -791,7 +791,7 @@ Moves the taskbar buttons to the left, as in Windows 10.
 - **Expect:** A matter of taste.
 - **Downside:** None known.
 - **Evidence:** A, documented. Microsoft lists this setting.
-- **Risk:** Low · **Profiles:** none, choose it yourself · tested in the sandbox and simulated · from Windows build 22000
+- **Risk:** Low · **Profiles:** none, choose it yourself · tested on a virtual PC with a real Windows, in the sandbox and simulated · from Windows build 22000
 - **Source:** [learn.microsoft.com](https://learn.microsoft.com/en-us/windows/apps/develop/settings/settings-windows-11)
 - **Id:** `taskbar-left`
 
@@ -803,7 +803,7 @@ Windows + Tab still opens it.
 - **Expect:** More room in the taskbar.
 - **Downside:** Task View needs the keyboard.
 - **Evidence:** A, documented. Microsoft lists this setting.
-- **Risk:** Low · **Profiles:** Minimal · tested in the sandbox and simulated
+- **Risk:** Low · **Profiles:** Minimal · tested on a virtual PC with a real Windows, in the sandbox and simulated
 - **Not offered when** a policy decides it already: `HKLM\SOFTWARE\Policies\Microsoft\Windows\Explorer\HideTaskViewButton`
 - **Source:** [learn.microsoft.com](https://learn.microsoft.com/en-us/windows/apps/develop/settings/settings-windows-11)
 - **Id:** `no-task-view-button`
@@ -816,7 +816,7 @@ Adds "End task" to the menu of every program in the taskbar. Ends a frozen game 
 - **Expect:** A frozen program is gone with two clicks.
 - **Downside:** A program that you end this way cannot ask whether to save.
 - **Evidence:** A, documented. Microsoft documents the switch, not the value it writes.
-- **Risk:** Low · **Profiles:** none, choose it yourself · tested in the sandbox and simulated · from Windows build 22631
+- **Risk:** Low · **Profiles:** none, choose it yourself · tested on a virtual PC with a real Windows, in the sandbox and simulated · from Windows build 22631
 - **Source:** [learn.microsoft.com](https://learn.microsoft.com/en-us/windows/advanced-settings/)
 - **Id:** `end-task-button`
 
@@ -830,7 +830,7 @@ Taskbar, Start and windows get plain colors.
 - **Expect:** A little less work for the graphics chip, noticeable at most on weak built-in graphics.
 - **Downside:** Windows looks plainer.
 - **Evidence:** C, depends on the PC. Microsoft lists this exact value. The gain was not measured here.
-- **Risk:** Low · **Profiles:** Battery Saver, Minimal · tested in the sandbox and simulated
+- **Risk:** Low · **Profiles:** Battery Saver, Minimal · tested on a virtual PC with a real Windows, in the sandbox and simulated
 - **Source:** [learn.microsoft.com](https://learn.microsoft.com/en-us/windows/apps/develop/settings/settings-common)
 - **Id:** `no-transparency`
 
@@ -842,7 +842,7 @@ Windows appear and disappear at once when you minimize and maximize them.
 - **Expect:** Windows feels quicker. No program runs faster.
 - **Downside:** It is harder to see where a window went.
 - **Evidence:** A, documented. Microsoft documents the setting.
-- **Risk:** Low · **Profiles:** Minimal · works after signing out · tested in the sandbox and simulated
+- **Risk:** Low · **Profiles:** Minimal · works after signing out · tested on a virtual PC with a real Windows, in the sandbox and simulated
 - **Source:** [learn.microsoft.com](https://learn.microsoft.com/en-us/windows/win32/api/winuser/ns-winuser-animationinfo)
 - **Id:** `no-window-animation`
 
@@ -854,7 +854,7 @@ Classic menus wait 0.1 instead of 0.4 seconds before they open a submenu. Shorte
 - **Expect:** Menus feel quicker. No program runs faster.
 - **Downside:** Submenus open more easily by accident.
 - **Evidence:** A, documented. Microsoft documents the setting.
-- **Risk:** Low · **Profiles:** Minimal · works after signing out · tested in the sandbox and simulated
+- **Risk:** Low · **Profiles:** Minimal · works after signing out · tested on a virtual PC with a real Windows, in the sandbox and simulated
 - **Source:** [learn.microsoft.com](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-systemparametersinfoa)
 - **Id:** `quick-menus`
 
@@ -866,7 +866,7 @@ Same as the choice in Settings > Personalization > Colors.
 - **Expect:** Easier on the eyes in a dark room. Saves power only on OLED screens.
 - **Downside:** Some old programs mix dark and light parts.
 - **Evidence:** A, documented. Microsoft lists these exact values.
-- **Risk:** Low · **Profiles:** none, choose it yourself · tested in the sandbox and simulated
+- **Risk:** Low · **Profiles:** none, choose it yourself · tested on a virtual PC with a real Windows, in the sandbox and simulated
 - **Source:** [learn.microsoft.com](https://learn.microsoft.com/en-us/windows/apps/develop/settings/settings-common)
 - **Id:** `dark-mode`
 
@@ -878,7 +878,7 @@ File Explorer shows "invoice.pdf.exe" instead of "invoice.pdf". Programs that pr
 - **Expect:** Safer with files from other people.
 - **Downside:** You can change the extension by accident when you rename a file. Windows warns you.
 - **Evidence:** A, documented. Microsoft documents the switch, not the value it writes.
-- **Risk:** Low · **Profiles:** none, choose it yourself · tested in the sandbox and simulated
+- **Risk:** Low · **Profiles:** none, choose it yourself · tested on a virtual PC with a real Windows, in the sandbox and simulated
 - **Source:** [support.microsoft.com](https://support.microsoft.com/en-us/windows/common-file-name-extensions-in-windows-da4a4430-8e76-89c5-59f7-1cdbbc75cb01)
 - **Id:** `show-file-endings`
 
@@ -890,7 +890,7 @@ File Explorer also shows files and folders that programs and Windows mark as hid
 - **Expect:** Settings and saved games of programs are easier to find.
 - **Downside:** More things on the screen that are better left alone. Hidden files can be deleted like any other file.
 - **Evidence:** A, documented. Microsoft documents the switch, not the value it writes.
-- **Risk:** Low · **Profiles:** none, choose it yourself · tested in the sandbox and simulated
+- **Risk:** Low · **Profiles:** none, choose it yourself · tested on a virtual PC with a real Windows, in the sandbox and simulated
 - **Source:** [support.microsoft.com](https://support.microsoft.com/en-us/windows/view-hidden-files-and-folders-in-windows-97fbc472-c603-9d90-91d0-1166d1d9f4b5)
 - **Id:** `show-hidden-files`
 
@@ -902,6 +902,6 @@ A new File Explorer window starts with your drives instead of Home with its rece
 - **Expect:** Drives at once, and nobody next to you sees your recent files.
 - **Downside:** Pinned folders and recent files are one click further away.
 - **Evidence:** A, documented. Microsoft documents the switch, not the value it writes.
-- **Risk:** Low · **Profiles:** none, choose it yourself · tested in the sandbox and simulated
+- **Risk:** Low · **Profiles:** none, choose it yourself · tested on a virtual PC with a real Windows, in the sandbox and simulated
 - **Source:** [support.microsoft.com](https://support.microsoft.com/en-us/windows/file-explorer-in-windows-ef370130-1cca-9dc5-e0df-2f7416fe1cb1)
 - **Id:** `explorer-this-pc`

@@ -17,6 +17,9 @@ New
 - **Gaming Center:** covers, Play through the launcher, recordings, comparison of two recordings, and statistics over time
 - The menu has groups that open and close. Three new tweaks for File Explorer, 71 in all
 - Commands `apps` and `windows`
+- **New ways online, and only these:** the App Center asks the catalog of Windows Package Manager for versions once you agree or choose Check now,
+  and for what you search in the whole catalog. When you install or update, installers come from their publishers. Repairing the store of system files
+  asks Windows Update. RemedyOS itself still sends nothing about you, and all other pages work offline. [The whole list](docs/GUIDE.md#what-goes-online)
 - When RemedyOS cannot start, it says why. Each start writes a small log without the names of the account and the PC. The guide explains
   [what to do when Windows blocks it](docs/GUIDE.md#when-windows-blocks-remedyos)
 

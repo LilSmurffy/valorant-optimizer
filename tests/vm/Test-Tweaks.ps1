@@ -17,10 +17,10 @@ function Get-Status { (Invoke-Cli $Cli @('status')).Tweaks }
 function Get-Fine($Value) { @($Value.value) + @(if ($Value.PSObject.Properties['accept']) { $Value.accept }) }
 # Some values are right already on these PCs, and then there is nothing to try. So they get another value first, as a PC with other habits has
 foreach ($id in @(Get-Status | Where-Object Condition -EQ 'AlreadySet' | ForEach-Object Id)) {
-    $registry = @($values | Where-Object { $_.Id -eq $id -and $_.Change.kind -eq 'DWord' }); $settings = @($power | Where-Object Id -EQ $id)
+    $registry = @($values | Where-Object { $_.Id -eq $id -and $_.Change.kind -in 'DWord', 'String' }); $settings = @($power | Where-Object Id -EQ $id)
     foreach ($v in $registry) {
         $other = 0..9 | Where-Object { "$_" -notin (Get-Fine $v.Change) } | Select-Object -First 1; $key = "Registry::$($v.Path -replace '^HKLM', 'HKEY_LOCAL_MACHINE' -replace '^HKCU', 'HKEY_CURRENT_USER')"
-        if (-not (Test-Path $key)) { [void](New-Item $key -Force) }; Set-ItemProperty $key $v.Name $other -Type DWord
+        if (-not (Test-Path $key)) { [void](New-Item $key -Force) }; Set-ItemProperty $key $v.Name $other -Type $v.Change.kind
     }
     foreach ($p in $settings) {
         $other = switch ($p.Change.setting) { '29f6c1db-86da-48c5-9fdb-f2b67b1f44da' { 36000 } '36687f9e-e3a5-4dbf-b1dc-15eb381c6863' { 50 } '36687f9e-e3a5-4dbf-b1dc-15eb381c6864' { 50 } default { 1 } }   # seconds, percent, a number from a list
@@ -78,7 +78,7 @@ foreach ($round in $rounds) {
         $done = @(Invoke-Cli $Cli @('apply', '--id', ($round -join ','), '--yes'))
         $bad = @($done | Where-Object { $_.Kind -notin 'Changed', 'AlreadyFine' }); Assert (-not $bad) "Not applied: $(($bad | ForEach-Object { "$($_.Id): $($_.Kind) $($_.Detail)" }) -join '; ')"
         $changed = Compare-Everything $before (Get-Everything)
-        "        $(Test-Applied $round) values are as the catalog says. Different from before: $($changed.Count) registry values, active plan and list of plans"
+        "        $(Test-Applied $round) values are as the catalog says. Different from before: $(@($changed | Where-Object { $_ -like 'HK*' }).Count) registry values$(if ($changed -like 'active plan was*') { ', and the active power plan' })"
         Assert ($changed.Count -gt 0) 'Nothing changed in Windows.'; Assert ((Get-OwnPlan) -eq $own) 'The own power plan of the user was changed.'
         $now = @(Get-Status | Where-Object { $_.Id -in $round -and $_.Condition -ne 'Applied' }); Assert (-not $now) "RemedyOS does not see them as applied: $($now.Id -join ', ')"
         [void](Invoke-Cli $Cli @('restore', '--all', '--yes'))
