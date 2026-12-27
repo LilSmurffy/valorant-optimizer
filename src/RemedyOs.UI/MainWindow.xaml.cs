@@ -64,12 +64,31 @@ public sealed partial class MainWindow : Window
         if (_settings.CheckUpdatesAtStart) Ui.Run(() => App.Get<SettingsViewModel>().CheckUpdatesAsync(quiet: true));
     }
 
+    private bool _isAsking;
+
     /// <param name="process">-1 is this program.</param>
     [DllImport("kernel32.dll")] private static extern bool TerminateProcess(nint process, uint exitCode);
 
-    /// <summary>A game session has to put its settings back before the window goes away.</summary>
+    /// <summary>A running installer must not lose its queue without a word, and a game session has to put its settings back before the window goes away.</summary>
     private void OnClosing(AppWindow sender, AppWindowClosingEventArgs e)
     {
+        if (App.Get<Packages.PackageQueue>() is { IsRunning: true } queue)
+        {
+            e.Cancel = true;
+            if (_isAsking) return;
+            _isAsking = true;
+            Ui.Run(async () =>
+            {
+                try
+                {
+                    if (!await Ui.ConfirmAsync(Root, "An app is still being installed", "RemedyOS can finish the one that is running and then close. The others are not started.", "Finish this one and close")) return;
+                    await queue.StopAsync();
+                }
+                finally { _isAsking = false; }
+                Close();
+            });
+            return;
+        }
         var games = App.Get<GamesViewModel>();
         games.StopMeasuring();
         if (!games.IsSessionRunning) return;

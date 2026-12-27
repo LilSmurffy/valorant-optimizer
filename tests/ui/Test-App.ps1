@@ -13,7 +13,7 @@
   The theme to start with.
 #>
 param(
-    [Parameter(Mandatory)][ValidateSet('Pages1', 'Pages2', 'Pages3', 'Basics', 'Optimize', 'Benchmark', 'Hardware', 'Network', 'Services', 'Startup', 'Apps', 'Registry', 'Recovery', 'Repair', 'Games', 'Library', 'SessionChoice', 'Measured', 'Files', 'Options', 'Tweaks', 'Detector', 'Lab', 'Diagnostics', 'Profiles', 'Overview', 'Palette', 'RegistrySearch', 'Power', 'PowerCompare', 'Endurance', 'Endurance2', 'Scale', 'Scale2', 'AllBenchmarks')][string]$Part,
+    [Parameter(Mandatory)][ValidateSet('Pages1', 'Pages2', 'Pages3', 'Basics', 'Optimize', 'Benchmark', 'Hardware', 'Network', 'Services', 'Startup', 'Apps', 'AppCenter', 'AppLists', 'AppCollections', 'AppMissing', 'AppClosing', 'Registry', 'Recovery', 'Repair', 'Games', 'Library', 'SessionChoice', 'Measured', 'Files', 'Options', 'Tweaks', 'Detector', 'Lab', 'Diagnostics', 'Profiles', 'Overview', 'Palette', 'RegistrySearch', 'Power', 'PowerCompare', 'Endurance', 'Endurance2', 'Scale', 'Scale2', 'AllBenchmarks')][string]$Part,
     [string]$Exe = (Join-Path $PSScriptRoot '..\..\src\RemedyOs.UI\bin\x64\Release\net10.0-windows10.0.26100.0\win-x64\RemedyOs.exe'),
     [string]$Screenshots,
     [ValidateSet('Dark', 'Light', 'System')][string]$Theme = 'Dark'
@@ -46,6 +46,8 @@ if ($Part -eq 'Library') {
     $state = @{ Schema = 1; Baseline = @($entry); Applied = @(@{ Id = 'game-mode'; State = 'Applied'; Changed = '2026-01-01T00:00:00+00:00' }); Session = @{ GameId = 'added-0123456789'; GameName = $gameName; TweakIds = @('game-mode'); Started = '2026-01-01T00:00:00+00:00' } } | ConvertTo-Json -Depth 5 -Compress
     @('Windows Registry Editor Version 5.00', '', '[HKEY_CURRENT_USER\Software\RemedyOs]', ('"State"="{0}"' -f $state.Replace('\', '\\').Replace('"', '\"')), '', '[HKEY_CURRENT_USER\Software\Microsoft\GameBar]', '"AutoGameModeEnabled"=dword:00000001') | Set-Content (Join-Path $script:Data 'sandbox.reg')
 }
+# A PC without Windows Package Manager
+if ($Part -eq 'AppMissing') { $env:REMEDYOS_SANDBOX_PACKAGES = 'missing' }
 # A PC on which Game Mode was switched off, so that a session has something to switch on
 if ($Part -eq 'SessionChoice') { @('Windows Registry Editor Version 5.00', '', '[HKEY_CURRENT_USER\Software\Microsoft\GameBar]', '"AutoGameModeEnabled"=dword:00000000') | Set-Content (Join-Path $script:Data 'sandbox.reg') }
 
@@ -741,6 +743,101 @@ try {
                 if ($box.Right -gt $window.Right + 1 -or $box.Left -lt $window.Left - 1) { $wrong += "$page`: $($e.Current.Name) ($type) from $([int]($box.Left - $window.Left)) to $([int]($box.Right - $window.Left))" } } }
         }
         Assert (-not $wrong) "Outside of the window: $($wrong -join '; ')"
+    }
+    }
+    if ($Part -like 'App?*' -and $Part -ne 'Apps') {
+    function Open-Tab([string]$Name) { Select-Element (Wait-For { Find-Id "Tab$Name" } "the tab $Name") }
+    function Search-App([string]$Words) { Set-Text (Find-Id 'AppSearch') $Words; Start-Sleep -Milliseconds 300 }
+    function Get-Tick([string]$Name) { Wait-For { Find-Name "Select $Name" 'CheckBox' } "the box of $Name" }
+    function Test-Ticked($Box) { $Box.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Current.ToggleState -eq 'On' }
+    function Select-App([string]$Name) { Search-App $Name; Switch-Element (Get-Tick $Name) }
+    function Wait-Selected([int]$Count) { Wait-TextOf 'AppReview' "Review selection ($Count)" }
+    function Select-Item([string]$Box, [string]$Name) { Expand-Element (Find-Id $Box); Select-Element (Wait-For { Find-Name $Name 'ListItem' } $Name); Start-Sleep -Milliseconds 400 }
+    function Open-Menu([string]$Id) { Invoke-Element (Find-Id 'AppMore'); Wait-For { Find-Id $Id } $Id }
+    }
+    if ($Part -eq 'AppCenter') {
+    $five = 'Firefox', 'Steam', 'Discord', '7-Zip', 'OBS Studio'
+    Step 'App Center: the catalogue is there at once, and it asks before it goes online' {
+        Open-Page 'AppCenter'; Wait-TextOf 'AppStatus' 'Sandbox:*not compared yet*'; Assert ([int](Get-TextOf 'AppCount') -ge 150) "Only $(Get-TextOf 'AppCount') apps."
+        Shot 'AppCenter-Ask'; Invoke-Element (Find-Id 'AppAllow'); Wait-TextOf 'AppStatus' '*Versions compared today*'; Assert (-not (Find-Id 'AppAllow')) 'It still asks.'
+        $saved = Get-Content (Join-Path $script:Data 'app-center.json') -Raw | ConvertFrom-Json; Assert ($saved.CheckOnOpen -eq $true) 'The answer was not saved.'
+    }
+    Step 'App Center: five apps are found one after the other, and stay selected during searches and in other views' {
+        foreach ($n in 0..4) { Select-App $five[$n]; Wait-Selected ($n + 1) }
+        Search-App ''; Shot 'AppCenter-Tiles'; Switch-Element (Find-Id 'AppAsList'); [void](Wait-For { Find-Id 'AppLines' } 'the list'); Shot 'AppCenter-List'; Wait-Selected 5
+        Open-Page 'Dashboard'; Open-Page 'AppCenter'; Wait-Selected 5; $names = Get-TextOf 'AppSelected'; foreach ($name in $five) { Assert ($names -like "*$name*") "$name is missing in: $names" }
+        Assert ([bool](Find-Id 'AppLines')) 'The kind of view was forgotten.'; Search-App 'Steam'; Assert (Test-Ticked (Get-Tick 'Steam')) 'The tick is gone.'; Search-App ''
+    }
+    Step 'App Center: the review shows all five, with one update, and nothing runs before the approval' {
+        Open-Dialog (Find-Id 'AppReview'); $dialog = Find-Id 'Dialog'; $boxes = @(Get-All 'CheckBox' $dialog | ForEach-Object { $_.Cached.Name }); Shot 'AppCenter-Review'
+        foreach ($name in $five) { Assert ($boxes -contains $name) "$name is missing in the review: $($boxes -join ', ')" }
+        Assert ((Find-Id 'PrimaryButton' $dialog).Current.Name -eq 'Install 4 and update 1') "The button says $((Find-Id 'PrimaryButton' $dialog).Current.Name)"
+        Click-Dialog 'CloseButton'; Open-Tab 'Queue'; Wait-Text 'Nothing is waiting*'; Assert (-not (Get-TextOf 'AppQueueText')) 'Something runs without approval.'
+    }
+    Step 'App Center: the queue runs, the failed one is tried again, and then everything is there' {
+        Open-Dialog (Find-Id 'AppReview'); Click-Dialog 'PrimaryButton'; Wait-Text 'Downloading*' 10; Shot 'AppCenter-Queue'
+        Wait-TextOf 'AppQueueText' '4 of 5 worked' 40; Wait-Text '*download was interrupted*0x80072EFD*'; Shot 'AppCenter-Failed'
+        Assert ((Get-TextOf 'AppRetry') -eq 'Try the failed one again') "The button says $(Get-TextOf 'AppRetry')"; Invoke-Element (Find-Id 'AppRetry'); Wait-TextOf 'AppQueueText' '5 of 5 worked' 20
+        Wait-TextOf 'AppStatus' '*Versions compared*'; Invoke-Element (Wait-For { Find-Id 'AppReview' } 'the review'); Wait-Text 'Everything you selected is there'
+        $log = (Get-ChildItem $script:Data -Recurse -Filter *.log | ForEach-Object { Get-Content $_.FullName -Raw }) -join ''; Assert ($log -like '*Discord.Discord: Offline*' -and $log -like '*Discord.Discord: Done*') 'The log does not tell what happened.'
+    }
+    Step 'App Center: the selection is exported, and imported again after a preview' {
+        Invoke-Element (Find-Id 'AppExport'); Wait-Text '5 apps exported'; $file = (Get-ChildItem (Join-Path $script:Data 'Files') -Filter '*.remedyos-apps.json' | Select-Object -First 1).FullName
+        $list = Get-Content $file -Raw | ConvertFrom-Json; Assert ($list.apps.Count -eq 5 -and $list.version -eq 1) 'The file is wrong.'; Assert ((Get-Content $file -Raw) -notlike "*$env:COMPUTERNAME*") 'The file names this PC.'
+        Invoke-Element (Find-Id 'AppClear'); Wait-Selected 0; Invoke-Element (Open-Menu 'AppImport'); Select-File $file; [void](Wait-For { Find-Id 'Dialog' } 'the preview'); Shot 'AppCenter-Import'; Click-Dialog 'CloseButton'; Wait-Selected 0
+        Invoke-Element (Open-Menu 'AppImport'); Select-File $file; [void](Wait-For { Find-Id 'Dialog' } 'the preview'); Click-Dialog 'PrimaryButton'; Wait-Selected 5
+        $bad = Join-Path $script:Data 'bad.json'; '{"format":"remedyos-apps","version":1,"name":"x","apps":[{"id":"a b; calc","source":"winget"}]}' | Set-Content $bad
+        Invoke-Element (Open-Menu 'AppImport'); Select-File $bad; Wait-Text 'This list was not taken over'; Wait-Selected 5
+    }
+    Step 'App Center: installed programs are listed, and removing one needs a clear yes' {
+        Open-Tab 'Installed'; [void](Wait-For { Find-Name 'Example printer software*' 'ListItem' } 'the program that only Windows knows'); Assert (-not (Find-Name 'Mark Example printer software for removal' 'CheckBox')) 'It could be marked.'; Shot 'AppCenter-Installed'
+        Switch-Element (Find-Name 'Mark VLC* for removal' 'CheckBox'); Wait-TextOf 'AppReviewRemoval' 'Review removal (1)'; Open-Dialog (Find-Id 'AppReviewRemoval')
+        Assert (-not (Find-Id 'PrimaryButton' (Find-Id 'Dialog')).Current.IsEnabled) 'It can be approved without the tick.'; Shot 'AppCenter-Removal'; Approve-Risk; Wait-TextOf 'AppQueueText' '6 of 6 worked' 20
+        Open-Tab 'Installed'; [void](Wait-For { -not (Find-Name 'VLC*' 'ListItem') } 'VLC to go away')
+    }
+    }
+    if ($Part -eq 'AppLists') {
+    Step 'App Center: filters, favorites and the search in the whole catalogue' {
+        Open-Page 'AppCenter'; Invoke-Element (Wait-For { Find-Id 'AppNotNow' } 'the question'); $all = [int](Get-TextOf 'AppCount')
+        Select-Item 'AppCategory' 'Browsers'; Wait-TextOf 'AppCount' "* of $all"; $few = [int]((Get-TextOf 'AppCount') -split ' ')[0]; Assert ($few -ge 5 -and $few -lt 60) "$few browsers."
+        Search-App 'firefox'; Invoke-Element (Wait-For { Find-Name 'Add Firefox to the favorites' 'Button' } 'the star'); Search-App ''; Select-Item 'AppCategory' 'All categories'; Select-Item 'AppCondition' 'Favorites'; Wait-TextOf 'AppCount' "1 of $all"
+        Select-Item 'AppCondition' 'Installed or not'; Search-App 'example tool'; Invoke-Element (Wait-For { Find-Id 'AppSearchMore' } 'the button to search more'); [void](Get-Tick 'Example Tool'); Wait-Text '*found by search*'; Shot 'AppCenter-Search'
+        Switch-Element (Get-Tick 'Example Tool'); Wait-Selected 1; Search-App ''; Select-Item 'AppCondition' 'Selected'; [void](Get-Tick 'Example Tool'); Invoke-Element (Find-Id 'AppClear'); Wait-Selected 0; Select-Item 'AppCondition' 'Installed or not'
+    }
+    Step 'App Center: the details of an app name its source, and work without a selection' {
+        Search-App 'OBS Studio'; Open-Dialog (Wait-For { Find-Name 'Details of OBS Studio' 'Button' } 'the details'); [void](Wait-For { Find-Name '*OBSProject.OBSStudio*' } 'the package'); Shot 'AppCenter-Details'; Click-Dialog 'CloseButton'; Search-App ''
+    }
+    }
+    if ($Part -eq 'AppCollections') {
+    Open-Page 'AppCenter'
+    Step 'App Center: a collection is selected, changed and put back, and an own one saved and deleted' {
+        Open-Tab 'Collections'; [void](Wait-For { Find-Name 'Select all of Competitive Gaming' 'Button' } 'the collections'); foreach ($name in 'Essentials', 'Competitive Gaming', 'Creator', 'Developer', 'Privacy') { Assert ([bool](Find-Name "Select all of $name" 'Button')) "$name is missing." }
+        Shot 'AppCenter-Collections'; Invoke-Element (Find-Name 'Select all of Essentials' 'Button'); [void](Wait-For { (Get-TextOf 'AppReview') -match '\(([1-9]\d*)\)' } 'the selection'); $count = [int]([regex]::Match((Get-TextOf 'AppReview'), '\d+').Value)
+        Open-Dialog (Find-Id 'AppSaveCollection'); Set-Text (Wait-For { Find-Id 'CollectionName' } 'the name') 'My PC'; Click-Dialog 'PrimaryButton'; [void](Wait-For { Find-Name 'Select all of My PC' 'Button' } 'the new collection')
+        Invoke-Element (Find-Name 'More for Essentials' 'Button'); Open-Dialog (Wait-For { Find-Id 'CollectionEdit' } 'Edit'); Switch-Element @(Get-All 'CheckBox' (Find-Id 'Dialog'))[0]; Shot 'AppCenter-Edit'; Click-Dialog 'PrimaryButton'; Wait-Text "$($count - 1) apps"; Wait-Text 'Changed by you'
+        Invoke-Element (Find-Name 'More for Essentials' 'Button'); Invoke-Element (Wait-For { Find-Id 'CollectionReset' } 'the way back'); [void](Wait-For { -not (Find-Name 'Changed by you' 'Text') } 'the original')
+        Invoke-Element (Find-Name 'More for My PC' 'Button'); Open-Dialog (Wait-For { Find-Id 'CollectionDelete' } 'Delete'); Click-Dialog 'PrimaryButton'; [void](Wait-For { -not (Find-Name 'Select all of My PC' 'Button') } 'the collection to go away'); Wait-Selected $count
+    }
+    Step 'App Center: extensions and official links lead to the right websites' {
+        Open-Tab 'Browsers'; Search-App ''; [void](Wait-For { Find-Name 'Select Firefox' 'CheckBox' } 'the browsers'); Shot 'AppCenter-Browsers'; Search-App 'opera gx'; [void](Wait-For { Find-Name 'uBlock Origin* for Firefox' 'Hyperlink' } 'the extensions'); Shot 'AppCenter-Extensions'; Search-App ''
+        Open-Tab 'Links'; [void](Wait-For { Find-Name 'Open the website of *' 'Hyperlink' } 'the links'); Shot 'AppCenter-Links'
+    }
+    }
+    if ($Part -eq 'AppMissing') {
+    Step 'App Center: without Windows Package Manager the list still works, and it says how to get it' {
+        Open-Page 'AppCenter'; [void](Wait-For { Find-Id 'AppGetInstaller' } 'the help'); Wait-TextOf 'AppStatus' '*nothing can be installed*'; Shot 'AppCenter-Missing'
+        Select-App 'Steam'; Wait-Selected 1; Invoke-Element (Find-Id 'AppReview'); Wait-Text 'Windows Package Manager is not ready'; Assert (-not (Find-Id 'Dialog')) 'A review opened.'
+        Open-Tab 'Collections'; Invoke-Element (Wait-For { Find-Name 'Select all of Privacy' 'Button' } 'the collections'); Invoke-Element (Find-Id 'AppExport'); Wait-Text '* apps exported'; Invoke-Element (Find-Id 'AppLookAgain'); Start-Sleep 1; Assert ([bool](Find-Id 'AppGetInstaller')) 'The help is gone.'
+        Open-Page 'Processor'; Open-Page 'Dashboard'
+    }
+    }
+    if ($Part -eq 'AppClosing') {
+    Step 'App Center: closing during an installation asks first, and then finishes only the running one' {
+        Open-Page 'AppCenter'; Open-Tab 'Collections'; foreach ($name in 'Developer', 'Creator') { Invoke-Element (Wait-For { Find-Name "Select all of $name" 'Button' } $name) }; Open-Dialog (Find-Id 'AppReview'); Click-Dialog 'PrimaryButton'
+        Wait-TextOf 'AppQueueText' '* finished'; [void]$script:App.CloseMainWindow(); [void](Wait-For { Find-Id 'Dialog' } 'the question'); Shot 'AppCenter-Closing'; Click-Dialog 'CloseButton'; Assert-Running
+        $dialog = Wait-For { [void]$script:App.CloseMainWindow(); Start-Sleep -Milliseconds 400; Find-Id 'Dialog' } 'the question again'; $script:Stopped = $true; Invoke-Element (Find-Id 'PrimaryButton' $dialog); Assert ($script:App.WaitForExit(8000)) 'It did not close.'
+        Assert ($script:App.ExitCode -eq 0) "Exit code $($script:App.ExitCode)"; $log = Get-Content (Get-ChildItem $script:Data -Recurse -Filter *.log | Select-Object -First 1).FullName -Raw
+        $done = [regex]::Matches($log, ': Done').Count; Assert ($done -ge 1 -and $done -lt 14) "$done were installed."
     }
     }
     if ($Part -like 'Endurance*') {

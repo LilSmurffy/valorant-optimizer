@@ -25,7 +25,7 @@ public sealed class PackageKeyTests
 public sealed class AppCatalogTests
 {
     private const string Icons = """{ "x": { "color": "FFFFFF", "path": "M0 0" } }""";
-    private static string App(string name, string id, string category = "Tools", string more = "") => $$"""{ "name": "{{name}}", "publisher": "P", "category": "{{category}}", "purpose": "Does it.", "winget": "{{id}}"{{more}} }""";
+    private static string App(string name, string id, string category = "Tools", string more = "") => $$"""{ "name": "{{name}}", "publisher": "P", "category": "{{category}}", "purpose": "Does it.", "processors": ["x64"], "winget": "{{id}}"{{more}} }""";
     private static string File(string apps, string collections = "") => $$"""{ "version": 1, "checked": "2026-12-27", "categories": ["Tools"], "apps": [{{apps}}], "collections": [{{collections}}], "extensions": [], "links": [] }""";
 
     [Fact]
@@ -62,6 +62,7 @@ public sealed class AppCatalogTests
         { File(App("A", "A.A", more: ", \"site\": \"http://a.b\"")), "does not start with https" },
         { File(App("A", "A.A", more: ", \"icon\": \"missing\"")), "unknown icon" },
         { File(App(" ", "A.A")), "needs a name" },
+        { File(App("A", "A.A")).Replace("[\"x64\"]", "[\"mips\"]"), "for which processors" },
         { File(App("A", "A.A"), """{ "id": "c", "name": "C", "purpose": "P", "apps": ["B.B"] }"""), "unknown app 'B.B'" },
         { File(App("A", "A.A")).Replace("\"version\": 1", "\"version\": 9"), "Version 9" },
     };
@@ -118,12 +119,40 @@ public sealed class PackageQueueTests
     }
 
     [Fact]
+    public void EveryShapeOfAPictureStartsAtAFixedPoint()
+    {
+        // After the end of a shape, Windows goes on from its last point, and SVG from its first. Only absolute points look the same in both
+        foreach (var (name, icon) in AppCatalog.Default.Icons) Assert.False(System.Text.RegularExpressions.Regex.IsMatch(icon.Path, @"[zZ]\s*[a-y]"), name);
+    }
+
+    [Fact]
+    public async Task WhoeverLooksAtAJobSeesAStateThatFitsToItsResult()
+    {
+        var provider = new FakeProvider(AppCatalog.Default);
+        var queue = new PackageQueue(provider);
+        queue.Add(AppCatalog.Default.Apps.Select(a => (a.Key, a.Name)), PackageAction.Install);
+        var jobs = queue.Jobs;
+        using var done = new CancellationTokenSource();
+        // The window does the same from its own thread
+        var watcher = Task.Run(() =>
+        {
+            var wrong = 0;
+            while (!done.IsCancellationRequested) foreach (var job in jobs) { var status = job.Status; if (status.State == JobState.Finished != status.Result is not null) wrong++; }
+            return wrong;
+        }, TestContext.Current.CancellationToken);
+        await queue.RunAsync();
+        await done.CancelAsync();
+        Assert.Equal(0, await watcher);
+        Assert.All(jobs, j => Assert.True(j.Status is { State: JobState.Finished, Progress: null, Result.IsFine: true }));
+    }
+
+    [Fact]
     public async Task StoppingLeavesTheRunningJobAloneAndStartsNoOther()
     {
         _provider.Step = TimeSpan.FromMilliseconds(40);
         var queue = new PackageQueue(_provider);
         queue.Add(Named(Firefox, Steam, Obs), PackageAction.Install);
-        void StopHere(PackageJob? job) { if (job is { State: JobState.Running, Progress.Phase: JobPhase.Downloading }) queue.Stop(); }
+        void StopHere(PackageJob? job) { if (job is { Status: { State: JobState.Running, Progress.Phase: JobPhase.Downloading } }) queue.Stop(); }
         queue.Changed += StopHere;
         await queue.RunAsync();
         queue.Changed -= StopHere;
@@ -236,6 +265,15 @@ public sealed class PackageQueueTests
         Assert.Equal("Licence", Assert.Single(install[1].Details!.Agreements).Label);
         Assert.Contains("Vanguard", install[2].Warning);
         Assert.All(await PackageReview.PrepareAsync(_provider, AppCatalog.Default, [(Firefox, "", "")], PackageAction.Remove, stop: stop), r => Assert.Equal("It is not installed.", r.Problem));
+    }
+
+    [Fact]
+    public async Task OneReviewInstallsWhatIsMissingAndUpdatesWhatIsOld()
+    {
+        _provider.Put(Zip, "1.0");
+        _provider.Put(Obs);
+        var review = await PackageReview.PrepareAsync(_provider, AppCatalog.Default, new[] { Firefox, Zip, Obs }.Select(k => (k, "", "")), null, stop: TestContext.Current.CancellationToken);
+        Assert.Equal([(PackageAction.Install, true), (PackageAction.Update, true), (PackageAction.Update, false)], review.Select(r => (r.Action, r.CanRun)));
     }
 
     [Fact]

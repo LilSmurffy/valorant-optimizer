@@ -1,6 +1,6 @@
 # What the window tests share: steps, waiting for texts, dialogs, and a check that Windows itself stays the same. Dot-source this file.
 . (Join-Path $PSScriptRoot 'AppDriver.ps1')
-$script:Failed = 0
+$script:Failed = 0; $script:Steps = 0
 # Settings, exports and logs of the sandbox go to a folder of this test, so that tests can run side by side and the user's own sandbox stays as it is
 $script:Data = Join-Path ([IO.Path]::GetTempPath()) "RemedyOs-ui-$PID"
 $env:REMEDYOS_SANDBOX_FOLDER = $script:Data
@@ -11,11 +11,11 @@ $env:DOTNET_DbgEnableMiniDump = '1'; $env:DOTNET_DbgMiniDumpType = '1'; $env:DOT
 
 function Step([string]$Name, [scriptblock]$Do, [switch]$Always) {
     if ($script:Crashed -and -not $Always) { return }
-    $clock = [Diagnostics.Stopwatch]::StartNew()
+    $script:Steps++; $clock = [Diagnostics.Stopwatch]::StartNew()
     try { & $Do; Assert-Running; "  pass  $Name ({0:0.0} s)" -f $clock.Elapsed.TotalSeconds } catch {
         if ((Test-Path $script:Dump) -and -not $script:App.HasExited) { [void]$script:App.WaitForExit(30000) }   # still writing the dump
         $script:Failed++; "  FAIL  $Name`n        $($_.Exception.Message)`n        $(Get-Scene)"
-        if ($script:App.HasExited -and -not $script:Stopped) { $script:Crashed = $true; "        RemedyOs crashed, so the other steps were skipped. Exit code 0x{0:X8}." -f $script:App.ExitCode }
+        if ($script:App.HasExited -and -not $script:Stopped) { $script:Crashed = $true; "        RemedyOs crashed, so the other steps were skipped. Exit code 0x{0:X8}." -f $script:App.ExitCode; Get-ChildItem $script:Data -Recurse -Filter *.log | ForEach-Object { Get-Content $_.FullName -Tail 25 } | ForEach-Object { "        $_" } }
         if (Test-Path $script:Dump) { "        RemedyOs crashed. Memory dump: $script:Dump, $((Get-Item $script:Dump).Length) bytes, written $((Get-Item $script:Dump).LastWriteTime.ToString('HH:mm:ss'))" }
         elseif ($script:Shots -and -not $script:Stopped) { try { Save-Shot (Join-Path $script:Shots "Failed-$PID-$($script:Failed).png") } catch { } }
     }
@@ -71,6 +71,7 @@ function Start-Test([string]$Exe, [string]$Screenshots) {
     Start-App (Resolve-Path $Exe).Path
 }
 function Complete-Test {
+    if (-not $script:Steps) { '  FAIL  This part has no steps.'; $script:Failed++ }
     Step 'Closes by itself and leaves no process behind' { Stop-App }
     Step -Always 'Windows is exactly as it was' { $script:Stopped = $true
         $now = @(Get-State); $changed = @(Compare-Object ($script:Before -split "`n") $now | Where-Object SideIndicator -eq '=>' | ForEach-Object { "$($_.InputObject)".Trim() })

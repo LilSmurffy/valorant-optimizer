@@ -79,6 +79,14 @@ public sealed class FakeProvider(AppCatalog catalog) : IPackageProvider
             Agreements.GetValueOrDefault(key) ?? [], installed, installed is not null && installed != NewVersion ? NewVersion : null));
     }
 
+    public Task<IReadOnlyDictionary<PackageKey, string>> VersionsAsync(IReadOnlyCollection<PackageKey> keys, CancellationToken stop)
+    {
+        Need();
+        return Task.FromResult<IReadOnlyDictionary<PackageKey, string>>(keys.Where(k => catalog.Find(k) is not null && !Retired.Contains(k)).ToDictionary(k => k, _ => NewVersion));
+    }
+
+    public Task<IReadOnlyList<string>> ProcessorsAsync(PackageKey key, CancellationToken stop) => Task.FromResult<IReadOnlyList<string>>(catalog.Find(key)?.Processors ?? []);
+
     public async Task<JobResult> RunAsync(PackageKey key, PackageAction action, IProgress<JobProgress>? progress, CancellationToken stop)
     {
         lock (_gate) Ran.Add((key, action));

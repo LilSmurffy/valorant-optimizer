@@ -88,6 +88,10 @@ public interface IPackageProvider
     Task<IReadOnlyList<FoundApp>> SearchAsync(string text, int most, CancellationToken stop);
     /// <summary>Null when the source does not have exactly this id.</summary>
     Task<AppDetails?> DetailsAsync(PackageKey key, CancellationToken stop);
+    /// <summary>The newest version of each of these packages. Packages that the source does not have are left out.</summary>
+    Task<IReadOnlyDictionary<PackageKey, string>> VersionsAsync(IReadOnlyCollection<PackageKey> keys, CancellationToken stop);
+    /// <summary>For which processors the newest version has an installer. A PC with an x64 processor does not see those for ARM64.</summary>
+    Task<IReadOnlyList<string>> ProcessorsAsync(PackageKey key, CancellationToken stop);
     /// <summary>One job at a time. Never throws for something the user can understand: the result says what happened.</summary>
     Task<JobResult> RunAsync(PackageKey key, PackageAction action, IProgress<JobProgress>? progress, CancellationToken stop);
 }

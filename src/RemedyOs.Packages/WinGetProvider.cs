@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using Microsoft.Management.Deployment;
 using Windows.Foundation;
+using Windows.System;
 using WinRT;
 
 namespace RemedyOs.Packages;
@@ -172,6 +173,38 @@ public sealed partial class WinGetProvider : IPackageProvider
             installer?.ElevationRequirement switch { ElevationRequirement.ElevationRequired => Elevation.Needed, ElevationRequirement.ElevatesSelf => Elevation.AsksItself, ElevationRequirement.ElevationProhibited => Elevation.NotAllowed, _ => installer?.Scope == PackageInstallerScope.User ? Elevation.NotNeeded : Elevation.Unknown },
             [.. Each(text?.Agreements).Select(a => new Agreement(Clean(a.Label) ?? "Agreement", Clean(a.Text) ?? "", Web(a.Url)))],
             Version(package.InstalledVersion?.Version), package.IsUpdateAvailable ? Version(newest?.Version) : null) { HasInstaller = installer is not null };
+    });
+
+    public Task<IReadOnlyDictionary<PackageKey, string>> VersionsAsync(IReadOnlyCollection<PackageKey> keys, CancellationToken stop) => AskAsync<IReadOnlyDictionary<PackageKey, string>>(async manager =>
+    {
+        var versions = new Dictionary<PackageKey, string>();
+        // Many ids in one question, so that the source does not have to send a file for each of them
+        foreach (var group in keys.Where(k => k.IsValid() && (k.Source == PackageSource.WinGet || IsStoreAllowed)).GroupBy(k => k.Source))
+            foreach (var part in group.Chunk(50))
+            {
+                var catalog = await OpenAsync(manager, [group.Key], CompositeSearchBehavior.RemotePackagesFromAllCatalogs, false, stop).ConfigureAwait(false);
+                var options = NewSearch();
+                foreach (var key in part) options.Selectors.Add(NewFilter(PackageMatchField.Id, PackageFieldMatchOption.EqualsCaseInsensitive, key.Id));
+                var found = await catalog.FindPackagesAsync(options).AsTask(stop).ConfigureAwait(false);
+                Check(found);
+                foreach (var match in Each(found.Matches))
+                    if (KeyOf(match.CatalogPackage) is { } key && Version(match.CatalogPackage.DefaultInstallVersion?.Version) is { } version) versions[key] = version;
+            }
+        return versions;
+    });
+
+    public Task<IReadOnlyList<string>> ProcessorsAsync(PackageKey key, CancellationToken stop) => AskAsync<IReadOnlyList<string>>(async manager =>
+    {
+        if (await FindAsync(manager, key, stop).ConfigureAwait(false) is not { DefaultInstallVersion: { } newest }) return [];
+        var found = new List<string>();
+        foreach (var (name, processor) in new[] { ("x64", ProcessorArchitecture.X64), ("arm64", ProcessorArchitecture.Arm64), ("x86", ProcessorArchitecture.X86) })
+        {
+            var options = NewInstall();
+            options.AllowedArchitectures.Clear();
+            options.AllowedArchitectures.Add(processor);
+            if (Try(() => newest.GetApplicableInstaller(options)) is { } installer && installer.Architecture == processor) found.Add(name);
+        }
+        return found;
     });
 
     // ---------- Changing ----------

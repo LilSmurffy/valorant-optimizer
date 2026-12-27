@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml;
 using RemedyOs.Benchmark;
 using RemedyOs.Core;
 using RemedyOs.Optimization;
+using RemedyOs.Packages;
 using RemedyOs.UI.ViewModels;
 
 namespace RemedyOs.UI;
@@ -29,6 +30,10 @@ public partial class App : Application
             .AddSingleton(s => new ChangeCoordinator(s.GetRequiredService<RemedyOsSystem>(), helper))
             .AddSingleton(new FrameCapture(helper)).AddSingleton(new BenchmarkHistory(folder)).AddSingleton(new GameRuns(folder)).AddSingleton(new SnapshotStore(folder)).AddSingleton(new StarterProgram(helper))
             .AddSingleton(s => new ProfileStore(folder, s.GetRequiredService<RemedyOsSystem>().Engine.Catalog, TimeProvider.System))
+            // The App Center. In the sandbox, its provider has no way to start an installer
+            .AddSingleton(_ => AppCatalog.Default).AddSingleton(new AppPreferencesStore(folder)).AddSingleton(s => s.GetRequiredService<AppPreferencesStore>().Load())
+            .AddSingleton<IPackageProvider>(s => sandbox ? FakeProvider.ForSandbox(s.GetRequiredService<AppCatalog>()) : new WinGetProvider { IsStoreAllowed = s.GetRequiredService<AppPreferences>().IsStoreAllowed })
+            .AddSingleton(s => new PackageQueue(s.GetRequiredService<IPackageProvider>())).AddSingleton<AppCenterViewModel>()
             .AddSingleton<AppState>().AddSingleton<MonitorService>().AddSingleton<LiveViewModel>()
             .AddSingleton<PowerViewModel>().AddSingleton<HealthViewModel>().AddSingleton<DetectorViewModel>().AddSingleton<RecommendationsViewModel>().AddSingleton<DashboardViewModel>().AddSingleton<OptimizeViewModel>().AddSingleton<GamesViewModel>().AddSingleton<ProcessorViewModel>().AddSingleton<GraphicsViewModel>()
             .AddSingleton<ListModels>().AddSingleton<StorageViewModel>().AddSingleton<TweakModels>().AddSingleton<ProfileManagerViewModel>().AddSingleton<NetworkViewModel>().AddSingleton<RegistryViewModel>()

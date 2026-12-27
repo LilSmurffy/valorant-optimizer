@@ -11,6 +11,8 @@ namespace RemedyOs.Packages;
 public sealed record CatalogApp(string Name, string Publisher, string Category, string Purpose, string Winget)
 {
     public string[] Aliases { get; init; } = [];
+    /// <summary>For which processors it has an installer: x64, arm64 or x86.</summary>
+    public string[] Processors { get; init; } = [];
     public string? Site { get; init; }
     public string? Icon { get; init; }
     public string? Note { get; init; }
@@ -92,6 +94,7 @@ public sealed class AppCatalog
             if (!PackageKey.IsValid(app.Winget, PackageSource.WinGet)) yield return $"'{app.Winget}' is not a package id.";
             if (Blank(app.Name) || Blank(app.Publisher) || Blank(app.Purpose)) yield return $"{app.Winget} needs a name, a publisher and a purpose.";
             if (!file.Categories.Contains(app.Category)) yield return $"{app.Winget} has the unknown category '{app.Category}'.";
+            if (app.Processors.Length == 0 || app.Processors.Except(["x64", "arm64", "x86"]).Any() || app.Processors.Distinct().Count() != app.Processors.Length) yield return $"{app.Winget} does not say for which processors it is.";
             if (app.Site is not null && !IsWeb(app.Site)) yield return $"{app.Winget} has a website that does not start with https.";
             if (app.Icon is not null && !icons.ContainsKey(app.Icon)) yield return $"{app.Winget} has the unknown icon '{app.Icon}'.";
         }

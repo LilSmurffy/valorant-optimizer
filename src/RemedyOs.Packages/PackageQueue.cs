@@ -3,19 +3,27 @@ namespace RemedyOs.Packages;
 public enum JobState { Waiting, Running, Finished }
 
 /// <summary>One approved change to one package.</summary>
+/// <param name="Progress">Only while it runs.</param>
+/// <param name="Result">Always there when it is finished, and only then.</param>
+public sealed record JobStatus(JobState State, JobProgress? Progress = null, JobResult? Result = null)
+{
+    public bool CanRetry => Result is { IsFine: false };
+}
+
 public sealed class PackageJob
 {
+    private volatile JobStatus _status = new(JobState.Waiting);
     internal PackageJob(PackageKey key, string name, PackageAction action) => (Key, Name, Action) = (key, name, action);
     public PackageKey Key { get; }
     public string Name { get; }
     public PackageAction Action { get; }
-    public JobState State { get; internal set; }
-    public JobProgress? Progress { get; internal set; }
-    /// <summary>Only when it is finished.</summary>
-    public JobResult? Result { get; internal set; }
+    /// <summary>State, progress and result that belong together. Another thread can change them at any time, so read this once and use what you got.</summary>
+    public JobStatus Status { get => _status; internal set => _status = value; }
+    public JobState State => _status.State;
+    public JobResult? Result => _status.Result;
     /// <summary>How often it was started.</summary>
     public int Attempts { get; internal set; }
-    public bool CanRetry => State == JobState.Finished && Result is { IsFine: false };
+    public bool CanRetry => _status.CanRetry;
 }
 
 /// <summary>
@@ -63,7 +71,7 @@ public sealed class PackageQueue(IPackageProvider provider, TimeProvider? clock 
     {
         var again = 0;
         lock (_gate)
-            foreach (var job in _jobs.Where(j => j.CanRetry && (only is null || j.Key == only))) { (job.State, job.Result, job.Progress) = (JobState.Waiting, null, null); again++; }
+            foreach (var job in _jobs.Where(j => j.CanRetry && (only is null || j.Key == only))) { job.Status = new(JobState.Waiting); again++; }
         if (again > 0) Changed?.Invoke(null);
         return again;
     }
@@ -90,6 +98,13 @@ public sealed class PackageQueue(IPackageProvider provider, TimeProvider? clock 
         Changed?.Invoke(null);
     }
 
+    /// <summary>The same, and waits until the running job is finished.</summary>
+    public Task StopAsync()
+    {
+        Stop();
+        lock (_gate) return _run ?? Task.CompletedTask;
+    }
+
     /// <summary>Works through everything that waits. Calling it twice joins the run that is already going.</summary>
     public Task RunAsync()
     {
@@ -112,14 +127,14 @@ public sealed class PackageQueue(IPackageProvider provider, TimeProvider? clock 
                 if (_stopping) why = "Not started, because you stopped the list.";
                 job = _jobs.FirstOrDefault(j => j.State == JobState.Waiting);
                 if (job is null || why is not null) { Drop(why); break; }
-                (job.State, job.Progress, job.Result) = (JobState.Running, new(JobPhase.Preparing, null), null);
+                job.Status = new(JobState.Running, new(JobPhase.Preparing, null));
                 job.Attempts++;
             }
             Changed?.Invoke(job);
             var result = await RunAsync(job).ConfigureAwait(false);
             lock (_gate)
             {
-                (job.State, job.Progress, job.Result) = (JobState.Finished, null, result);
+                job.Status = new(JobState.Finished, null, result);
                 // Its installer may still be at work, and Windows allows only one at a time
                 if (result.End == JobEnd.TimedOut) { Drop("Not started, because the job before it gave no more answer."); break; }
             }
@@ -132,7 +147,7 @@ public sealed class PackageQueue(IPackageProvider provider, TimeProvider? clock 
     private void Drop(string? why)
     {
         if (why is null) return;
-        foreach (var job in _jobs.Where(j => j.State == JobState.Waiting)) (job.State, job.Result) = (JobState.Finished, new(JobEnd.Cancelled, why));
+        foreach (var job in _jobs.Where(j => j.State == JobState.Waiting)) job.Status = new(JobState.Finished, null, new(JobEnd.Cancelled, why));
     }
 
     private async Task<JobResult> RunAsync(PackageJob job)
@@ -141,7 +156,7 @@ public sealed class PackageQueue(IPackageProvider provider, TimeProvider? clock 
         var progress = new Direct(p =>
         {
             // A late message must not wake a job that is already given up
-            lock (_gate) { if (job.State != JobState.Running || silence.IsCancellationRequested) return; job.Progress = p; }
+            lock (_gate) { if (job.State != JobState.Running || silence.IsCancellationRequested) return; job.Status = new(JobState.Running, p); }
             silence.CancelAfter(Patience);
             Changed?.Invoke(job);
         });
@@ -156,7 +171,7 @@ public sealed class PackageQueue(IPackageProvider provider, TimeProvider? clock 
     /// <summary>Asks Windows Package Manager again what is installed now.</summary>
     private async Task<JobResult> ConfirmAsync(PackageJob job, JobResult said)
     {
-        lock (_gate) job.Progress = new(JobPhase.Checking, null);
+        lock (_gate) job.Status = new(JobState.Running, new(JobPhase.Checking, null));
         Changed?.Invoke(job);
         try
         {

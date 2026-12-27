@@ -76,7 +76,7 @@ public sealed partial class ItemList : UserControl
     {
         if (e.PropertyName is nameof(Model.IsLoading)) ShowEmpty();
         if (e.PropertyName is not nameof(Model.Rows)) return;
-        DispatcherQueue.TryEnqueue(() =>
+        DispatcherQueue.Post(() =>
         {
             if (List.SelectionMode == ListViewSelectionMode.Multiple)
                 foreach (var row in Model!.Rows.Where(r => _selectedKeys.Contains(r.Key))) { if (!List.SelectedItems.Contains(row)) List.SelectedItems.Add(row); }

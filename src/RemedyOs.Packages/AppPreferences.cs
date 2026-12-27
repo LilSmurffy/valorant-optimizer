@@ -18,10 +18,12 @@ public sealed class AppPreferences
     public AppView View { get; set; }
     /// <summary>The user said yes to the terms of the Microsoft Store.</summary>
     public bool IsStoreAllowed { get; set; }
-    /// <summary>Compare versions with the source when the App Center opens. Off means only what was seen before.</summary>
-    public bool CheckOnOpen { get; set; } = true;
+    /// <summary>Compare versions with the source when the App Center opens. Null: the user was not asked yet, so nothing goes online.</summary>
+    public bool? CheckOnOpen { get; set; }
     public DateTimeOffset? LastLook { get; set; }
     public List<SeenApp> Seen { get; set; } = [];
+    /// <summary>The newest versions at the last look.</summary>
+    public Dictionary<PackageKey, string> Newest { get; set; } = [];
     /// <summary>Names of packages outside of the list that were found by a search, so that they can be shown without the internet.</summary>
     public Dictionary<PackageKey, KnownName> Names { get; set; } = [];
 }
@@ -51,7 +53,7 @@ public sealed class AppPreferencesStore(string folder)
 
     private static AppPreferences Check(AppPreferences p)
     {
-        (p.Favorites, p.Selected, p.Collections, p.Seen, p.Names) = (p.Favorites ?? [], p.Selected ?? [], p.Collections ?? [], p.Seen ?? [], p.Names ?? []);
+        (p.Favorites, p.Selected, p.Collections, p.Seen, p.Names, p.Newest) = (p.Favorites ?? [], p.Selected ?? [], p.Collections ?? [], p.Seen ?? [], p.Names ?? [], p.Newest ?? []);
         if (!Enum.IsDefined(p.View)) p.View = AppView.Grid;
         foreach (var id in p.Collections.Where(c => c.Value?.Apps is null || AppListFile.CleanName(c.Value.Name) is null).Select(c => c.Key).ToList()) p.Collections.Remove(id);
         p.Seen = [.. p.Seen.Where(s => s is { Name: not null, LocalId: not null }).Take(MostSeen)];

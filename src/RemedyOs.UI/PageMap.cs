@@ -18,6 +18,7 @@ public static class PageMap
     public static IReadOnlyList<PageInfo> All { get; } =
     [
         new("Dashboard", "Dashboard", "\uE80F", typeof(DashboardPage), Overview, "Live readings", "Specifications"),
+        new("AppCenter", "App Center", "\uE719", typeof(AppCenterPage), Overview, "Install apps", "Update apps", "Browsers and extensions", "WinGet"),
         new("Health", "System Health", "\uE95E", typeof(HealthPage), Overview, "Antivirus, updates and Secure Boot", "Drives, battery and crashes"),
         new("Recommendations", "Recommendations", "\uE82F", typeof(RecommendationsPage), Overview, "Advice for this PC"),
 
