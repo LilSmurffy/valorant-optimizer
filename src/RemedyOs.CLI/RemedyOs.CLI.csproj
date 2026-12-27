@@ -18,6 +18,7 @@
     <ProjectReference Include="..\RemedyOs.Benchmark\RemedyOs.Benchmark.csproj" />
     <ProjectReference Include="..\RemedyOs.Diagnostics\RemedyOs.Diagnostics.csproj" />
     <ProjectReference Include="..\RemedyOs.Management\RemedyOs.Management.csproj" />
+    <ProjectReference Include="..\RemedyOs.Packages\RemedyOs.Packages.csproj" />
     <PackageReference Include="System.CommandLine" />
   </ItemGroup>
 </Project>
