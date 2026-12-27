@@ -31,7 +31,9 @@ jobs:
         shell: powershell
         run: |
           $cli = (Get-ChildItem src/RemedyOs.CLI/bin/Release -Recurse -Filter remedyos-cli.exe | Select-Object -First 1).FullName
-          & $cli apps status   # what RemedyOS says about this PC as it is
+          # First with what is on this PC. On x64 that is an older Windows Package Manager, which has to work as well
+          & $cli apps status
+          if ($LASTEXITCODE -eq 0) { & $cli apps validate; if ($LASTEXITCODE) { exit $LASTEXITCODE } }
           ./tests/vm/Install-WinGet.ps1
           & $cli apps status
           & $cli apps validate --report catalog-report.json

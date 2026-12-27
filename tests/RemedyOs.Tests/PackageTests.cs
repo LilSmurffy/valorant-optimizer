@@ -88,6 +88,15 @@ public sealed class AppCatalogTests
     [Theory]
     [InlineData("Valve Corporation", "Valve", true), InlineData("Corsair Memory, Inc.", "Corsair Memory Inc", true), InlineData("Mozilla", "Mozi11a", false), InlineData("Mozilla", "", false)]
     public void PublishersAreComparedByTheirName(string known, string live, bool same) => Assert.Equal(same, PackageReview.IsSamePublisher(known, live));
+
+    [Theory]
+    [InlineData("x64", "x64,arm64", false, true)]      // an x64 PC never sees the installer for ARM64
+    [InlineData("x64,x86", "x64", false, false)]
+    [InlineData("arm64", "x64,arm64", true, true)]     // the maker keeps the x64 version away from ARM64
+    [InlineData("x64,arm64", "x64,arm64", true, true)]
+    [InlineData("x64,arm64", "x64", true, false)]      // new for ARM64, which the list should say
+    [InlineData("x64", "x64,arm64", true, false)]      // no longer there for ARM64
+    public void The_catalog_check_knows_what_a_PC_can_see(string found, string listed, bool isArm, bool same) => Assert.Equal(same, CatalogCheck.SameProcessors(found.Split(','), listed.Split(','), isArm));
 }
 
 public sealed class PackageQueueTests

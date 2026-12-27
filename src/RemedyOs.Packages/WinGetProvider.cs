@@ -53,11 +53,23 @@ public sealed partial class WinGetProvider : IPackageProvider
         }
     }
 
+    /// <summary>Versions such as 1.11 do everything RemedyOS needs, but cannot say their own number yet.</summary>
+    private static string VersionOf(PackageManager manager)
+    {
+        const int noSuchInterface = unchecked((int)0x80004002);
+        try { return manager.Version; }
+        catch (Exception e) when (e.HResult == noSuchInterface)
+        {
+            _ = manager.GetPredefinedPackageCatalog(PredefinedPackageCatalog.OpenWindowsCatalog).Info.Name;   // proves that it answers
+            return "(an older version)";
+        }
+    }
+
     public async Task<ProviderState> CheckAsync(CancellationToken stop)
     {
         try
         {
-            var version = await AskAsync(m => Task.FromResult(m.Version)).WaitAsync(TimeSpan.FromSeconds(30), stop).ConfigureAwait(false);
+            var version = await AskAsync(m => Task.FromResult(VersionOf(m))).WaitAsync(TimeSpan.FromSeconds(30), stop).ConfigureAwait(false);
             return new(ProviderCondition.Ready, version, "");
         }
         catch (Exception e) when (e is not OperationCanceledException and not OutOfMemoryException)

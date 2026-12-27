@@ -26,7 +26,10 @@ if ($isSigned) {
     Step 'Windows does not let the unsigned version start, and writes down why' {
         $is = Start-Portable; "        $is"; Assert ($is -ne 'starts') 'It starts. Then the documents and the check of the installer are out of date.'
         # The same question as in the user guide
-        $all = @(Get-WinEvent -FilterHashtable @{ LogName = 'Microsoft-Windows-CodeIntegrity/Operational'; Id = 3033, 3077 } -MaxEvents 50 -ErrorAction SilentlyContinue)
+        for ($i = 0; $i -lt 10; $i++) {
+            $all = @(Get-WinEvent -FilterHashtable @{ LogName = 'Microsoft-Windows-CodeIntegrity/Operational'; Id = 3033, 3077 } -MaxEvents 50 -ErrorAction SilentlyContinue); if ($all) { break }; Start-Sleep 2
+        }
+        if (-not $all) { $log = Get-WinEvent -ListLog 'Microsoft-Windows-CodeIntegrity/Operational'; "        the log is on: $($log.IsEnabled), $($log.RecordCount) entries, the last: $((Get-WinEvent -LogName $log.LogName -MaxEvents 8 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.Id) at $($_.TimeCreated.ToString('HH:mm:ss'))" }) -join ', ')" }
         $events = @($all | Where-Object { $_.Message -match 'remedyos' }); "        $($all.Count) entries, $($events.Count) about RemedyOS"; if ($events) { "        $($events[0].Id): $($events[0].Message -replace '\s+', ' ')" } elseif ($all) { "        $($all[0].Id): $($all[0].Message -replace '\s+', ' ')" }
         Assert $events.Count 'There is no entry in the CodeIntegrity log, which the user guide mentions.'
     }

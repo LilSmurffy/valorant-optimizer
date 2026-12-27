@@ -71,8 +71,12 @@ public static class CatalogCheck
     /// <param name="Problem">Null when the entry is right.</param>
     public sealed record Finding(CatalogApp App, AppDetails? Live, string? Problem);
 
-    /// <summary>Only a PC with an ARM64 processor sees the installers for it.</summary>
-    private static HashSet<string> Visible(IEnumerable<string> processors) => [.. processors.Where(p => p != "arm64" || RuntimeInformation.OSArchitecture == Architecture.Arm64)];
+    /// <summary>
+    /// The source only shows what it would offer to this PC. An x64 PC never sees installers for ARM64. An ARM64 PC may not see the one
+    /// for x64, because makers with a version for ARM64 can keep the other one away from it.
+    /// </summary>
+    internal static bool SameProcessors(IReadOnlyCollection<string> found, IReadOnlyCollection<string> listed, bool isArm) =>
+        isArm ? !found.Except(listed).Any() && found.Contains("arm64") == listed.Contains("arm64") : found.Where(p => p != "arm64").ToHashSet().SetEquals(listed.Where(p => p != "arm64"));
 
     public static async Task<IReadOnlyList<Finding>> RunAsync(IPackageProvider provider, IEnumerable<CatalogApp> apps, IProgress<int>? done = null, CancellationToken stop = default)
     {
@@ -86,7 +90,7 @@ public static class CatalogCheck
                 var live = await provider.DetailsAsync(app.Key, stop).ConfigureAwait(false);
                 var processors = live is null ? [] : await provider.ProcessorsAsync(app.Key, stop).ConfigureAwait(false);
                 return new Finding(app, live, live is null ? "The source does not have it any more." : !live.HasInstaller ? "No installer fits this PC." : live.Version is null ? "It has no version." : !PackageReview.IsSamePublisher(app.Publisher, live.Publisher) ? $"The publisher is now '{live.Publisher}'."
-                    : processors.Count > 0 && !Visible(processors).SetEquals(Visible(app.Processors)) ? $"It is now for {string.Join(", ", processors)}." : null);
+                    : processors.Count > 0 && !SameProcessors(processors, app.Processors, RuntimeInformation.OSArchitecture == Architecture.Arm64) ? $"It is now for {string.Join(", ", processors)}." : null);
             }
             catch (Exception e) when (e is not OperationCanceledException and not OutOfMemoryException) { return new Finding(app, null, $"It could not be read: {e.Message}"); }
             finally { room.Release(); done?.Report(Interlocked.Increment(ref count)); }
