@@ -517,14 +517,14 @@ try {
         Invoke-Element (Get-Id 'EndLeftover'); Wait-Text 'Restored 1 change'; [void](Wait-For { -not (Find-Id 'EndLeftover') } 'the message to go away')
     }
     Step 'Fast graphics for one game is set and taken back' {
-        Invoke-Element (Wait-For { Find-Name $gameName 'Button' } 'the More button'); [void](Wait-For { Find-Name "Choose session settings for $gameName" 'MenuItem' } 'the menu'); $use = Get-Named "Use the fast graphics card for $gameName" 'MenuItem'
-        if (-not $use) { Invoke-Element (Get-Named $gameName 'Button'); return }   # only on PCs with two graphics chips
+        Invoke-Element (Wait-For { Find-Name $gameName 'Button' } 'the More button'); [void](Wait-For { Find-Name "Choose session settings for $gameName" 'MenuItem' } 'the menu'); $use = Find-Optional "Use the fast graphics card for $gameName" 'MenuItem'
+        if (-not $use) { Invoke-Element (Get-Named $gameName 'Button'); '        Not tried here: this PC does not have two graphics chips.'; return }
         Open-Dialog $use; Click-Dialog 'PrimaryButton'; Wait-Text '*set by RemedyOs*'
         Open-Dialog (Open-Menu "Restore the graphics preference of $gameName"); Click-Dialog 'PrimaryButton'; Wait-Text 'Restored 1 change'; Wait-Text '*Windows decides which graphics card it uses*'
     }
     Step 'Measuring frames says when the game is not running, and when it shows none' {
         Invoke-Element (Open-Menu "Measure the frames of $gameName"); Wait-Text '*is not running. Start the game first.*'
-        $admin = [Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole('Administrators'); if (-not $admin) { return }   # Windows would ask
+        $admin = [Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole('Administrators'); if (-not $admin) { '        Not tried here: frames can only be measured with administrator rights.'; return }
         Start-Process $game -WindowStyle Hidden; Invoke-Element (Open-Menu "Measure the frames of $gameName"); Invoke-Element (Wait-For { Find-Id 'StopMeasuring' } 'Stop'); Wait-Text 'No frames were seen'
     }
     Step 'A game is added from a file, stays after looking again, and is removed' {
