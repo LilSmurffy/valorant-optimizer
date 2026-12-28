@@ -79,26 +79,33 @@ Windows 11 26H2, on an invisible desktop, while the PC was hardly used otherwise
 **Not the same Home:** the one of 4.0 showed live readings, and was complete with the first of them. The new one says what needs a look, and the
 live readings are on PC details. That is why it needs less, and not because the readings got cheaper.
 
-**Memory while pages are changed.** It rises for a while and then levels off, so what matters is how high. Private memory on this laptop. For the first row the pages were
-changed with the keyboard, for the others by a build that did it by itself:
+**Memory while pages are changed.** It rises for a while and then levels off, so what matters is how high. After the preview 4.1.0-alpha.1, RemedyOS changed to the
+[segment heap](https://learn.microsoft.com/windows/win32/sbscs/application-manifests), the newer memory manager of Windows. Private memory on this laptop, before and after that change, both at the same time:
 
-| Pages in turns | Highest |
-| --- | --- |
-| The 20 pages of the menu, 26 times, 520 changes | 422 MB, reached after 18 rounds. The lowest point of a round went from 149 over 360 to about 420 MB |
-| Settings and Help, 120 changes | 186 MB |
-| App Center and Help, 120 changes | 279 MB |
+| | Preview | Segment heap |
+| --- | --- | --- |
+| With the keyboard, the 20 pages of the menu 26 times, 520 changes: highest | 414 and 416 MB in two runs | 293, 297 and 304 MB in three runs |
+| The lowest point of a round, from rounds 15 to 20 to rounds 21 to 26 | 24 and 28 MB more | 1 MB less to 7 MB more |
+| While another program reads every element of the window, 13 pages 28 times, 364 changes: highest | 424 MB | 300 MB |
+| Window is there, middle of 5 starts, three times | 1.1 to 1.2 s | 1.0 to 1.2 s |
+| Processor, Home open | 0.00 % | 0.01 to 0.05 % |
+| Memory of its own at the start, as in Task Manager | 68 to 69 MB | 67 MB |
 
-With a complete cleanup after every second change, Settings and Help stayed between 131 and 145 MB. The number of handles jumps
-between 2,100 and 3,000, but its lowest point in each round stayed between 2,116 and 2,215 from the third round to the last.
+**Why it rose.** Two things, and only one of them can be changed in RemedyOS:
 
-**While another program reads the window, memory still goes up slowly,** for example with a screen reader. The window tests read it too. On four virtual PCs with Windows Server 2022 and 2025,
-half of the pages were opened 14 times, 252 changes. The lowest point of a round went from 165 to 196 MB in the second round to 215 to 243 MB in the last one, and still rose by 1.5 to 2.5 MB per round
-in the second half, on one PC by 6. The highest was 264 MB. In the normal, shorter tests it was 285 MB once. Whether it levels off after more changes was not measured, and the cause is not known. Starting RemedyOS again frees it. Handles do not add
-up: apart from events, whose number swings by hundreds, their number stayed within 17 from the second round on.
+- **Free memory was scattered.** After those 364 changes the old memory manager held 317 MB, and only 121 MB of that were in use. The rest was free, but in pieces between used ones, so
+  Windows did not get it back. The segment heap held 186 MB for 119 MB in use. None of the pages of RemedyOS had stayed in memory, and the objects of .NET needed 5 MB.
+- **What a reading program gets, stays until that program ends.** With a screen reader or another program that reads every element, the memory in use still goes up, by about 1.5 MB for
+  every 13 pages. In rounds 16 to 21 it was 91 MB on average. It was 60 MB when the reading program had ended after round 10, and 58 MB when a program only looked for one element. It made no
+  difference whether the reading program cleaned up its own memory. Neither pages nor .NET objects of RemedyOS add up
+  meanwhile, so it is held below RemedyOS, by Windows or its window library. Which of the two was not found out. With a screen reader that runs all day, memory
+  still goes up slowly. Starting RemedyOS again, or the screen reader, frees it.
 
-A page that was left stays in memory until .NET cleans up, and .NET does not see how large the controls of Windows behind a page are. So 4.1.0 asks it to, after every tenth page, which
-stops the window for 20 to 65 milliseconds. That helps when you move between a few pages: without it, Settings and Help reached 251 MB. It does not lower the level that all pages together
-reach, which is about 425 MB either way.
+These numbers are from one PC, and the reading program was a test and not a real screen reader. Handles do not add up: apart from events, whose number swings by hundreds, their number stayed
+within 17 from the second round on, on four virtual PCs over 252 changes.
+
+**Cleaning up after every tenth page.** A page that was left stays in memory until .NET cleans up, and .NET does not see how large the controls of Windows behind a page are. So RemedyOS asks it
+to, which stops the window for 20 to 65 milliseconds. Measured before the change to the segment heap: Settings and Help in turns, 120 changes, reached 186 MB with it and 251 MB without.
 
 The program files were in Windows' cache for these starts. The first start after switching on the PC takes longer and
 was not measured. Measure it yourself with [tests/ui/Measure-App.ps1](../tests/ui/Measure-App.ps1).

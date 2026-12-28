@@ -1,5 +1,11 @@
 # Changelog
 
+## After 4.1.0-alpha.1, not released yet
+
+- Less memory after many page changes: about 300 MB at most instead of 415 on the PC it was measured on, and it levels off after a few rounds.
+  RemedyOS now uses the newer memory manager of Windows. [Measured](docs/BENCHMARKS.md#remedyos-itself)
+- While a screen reader reads the window, memory goes up less than before, but it still does. What is left happens in Windows and its window library, below RemedyOS. Starting RemedyOS again frees it
+
 ## 4.1.0-alpha.1 - 2026-12-28
 
 **A preview, for people who want to try it and say what is wrong.** The cleanup was really tried on one release of Windows only, and no graphics driver was installed on real

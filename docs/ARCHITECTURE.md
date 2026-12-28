@@ -139,6 +139,8 @@ and screen readers, without a browser inside the program.
   were chosen so that text on them stays readable. Unit tests compute the contrast.
 - **Animations** take 120 to 220 ms. They are off when Windows' animation effects are off, or by a switch in the settings.
 - **Reading Windows** happens beside the interface. Lists only build the rows that are visible.
+- **Memory.** The manifest of the window asks for the segment heap, because the old memory manager kept much free memory in scattered pieces. The helper and the command line tool end
+  after their work and do not need it. [Measured](BENCHMARKS.md#remedyos-itself)
 - **Live readings** run only while a page shows them, and pause while the window is minimized.
 - **Charts** are drawn by RemedyOS itself, with a value under the pointer, arrow keys, and the same numbers as text.
 

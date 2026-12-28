@@ -27,7 +27,7 @@ Which releases of Windows that covers, and which not, is in [WINDOWS-COMPATIBILI
 | Test | Command | Result |
 | --- | --- | --- |
 | Build with all warnings as errors | `dotnet build RemedyOs.slnx -c Release` | No warning and no error, x64 and ARM64 |
-| Unit tests | `dotnet test --project tests/RemedyOs.Tests -c Release` | 1,395 tests, all passed |
+| Unit tests | `dotnet test --project tests/RemedyOs.Tests -c Release` | 1,395 tests, all passed. Two for the manifest were added after the preview, and passed as well |
 | Window tests on the laptop | `.\tests\ui\Run-Tests.ps1` | 286 steps in 58 parts, all passed, 17 minutes. The part that watches memory over 520 page changes was added after that, and passed as well |
 | Window tests on the three virtual PCs | the same, in [real.yml](../.github/workflows/real.yml) | All passed: 286 steps on Windows 11, and 278 on each server, where nothing can be cleaned up. The newest run, with the part about memory, is in the checks of the pull request |
 | All 289 apps of the list exist in the catalog of Windows Package Manager | [catalog.yml](../.github/workflows/catalog.yml) | All, on x64 and ARM64 |
@@ -97,7 +97,7 @@ without such an entry in the log counts as a fault.
 | Without a mouse, only the first row of several lists could be reached, and only the first of the seven goals chosen. A test now walks through every page with Tab | Laptop |
 | With Graphics drivers as the first page, RemedyOS did not start | Laptop |
 | The columns of the advanced list did not line up | Pictures |
-| Memory rose with every page. 21 pages went on listening after they were left, and .NET cleaned up too rarely. Few pages now need less, and all pages together level off at about 420 MB. Not solved: it still goes up slowly while another program reads the window: [measured](BENCHMARKS.md#remedyos-itself) | Endurance test |
+| Memory rose with every page. 21 pages went on listening after they were left, and .NET cleaned up too rarely. After the preview, the newer memory manager of Windows brought the highest point from about 415 to about 300 MB. What is left: it still goes up slowly while another program reads the window, below RemedyOS: [measured](BENCHMARKS.md#remedyos-itself) | Endurance test |
 | The same message was stacked when a button was pressed again | Pictures |
 
 ## Not tested
