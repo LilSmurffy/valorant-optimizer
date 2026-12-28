@@ -52,6 +52,13 @@ public sealed partial class SettingsViewModel(AppSettings settings, SettingsStor
         set { if (value < 0 || value == ScanAtStartIndex) return; settings.ScanAtStart = (StartScan)value; Save(); }
     }
 
+    /// <summary>It counts from the next start.</summary>
+    public bool CheckDriversWeekly
+    {
+        get => settings.CheckDriversWeekly;
+        set { if (value == settings.CheckDriversWeekly) return; settings.CheckDriversWeekly = value; Save(); }
+    }
+
     public bool ReduceMotion
     {
         get => settings.ReduceMotion;

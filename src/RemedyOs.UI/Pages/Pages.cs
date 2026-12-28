@@ -16,7 +16,7 @@ public sealed partial class HomePage : Page
     public IReadOnlyList<Shortcut> Shortcuts { get; } =
     [
         new("Cleanup", "Clean up Windows", "Startup, suggestions, optional apps", "\uEA99"), new("Games", "Set up gaming", "Your games and their profiles", "\uE7FC"),
-        new("AppCenter", "Install apps", "Several at once, with WinGet", "\uE719"), new("Graphics", "Check graphics drivers", "Your version, and where it comes from", "\uF211"),
+        new("AppCenter", "Install apps", "Several at once, with WinGet", "\uE719"), new("Drivers", "Check graphics drivers", "Your version, and where it comes from", "\uF211"),
     ];
     public HomePage() => InitializeComponent();
     protected override void OnNavigatedTo(NavigationEventArgs e) => Model.Show();

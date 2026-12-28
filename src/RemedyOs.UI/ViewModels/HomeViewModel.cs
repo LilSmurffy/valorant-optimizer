@@ -33,6 +33,7 @@ public sealed partial class HomeViewModel : ObservableObject
     private readonly OptimizeViewModel _optimize;
     private readonly TweakModels _tweaks;
     private readonly AppCenterViewModel _apps;
+    private readonly DriversViewModel _drivers;
 
     public AppState State { get; }
     public CleanupViewModel Cleanup { get; }
@@ -57,9 +58,10 @@ public sealed partial class HomeViewModel : ObservableObject
     [ObservableProperty] public partial bool HasRecent { get; private set; }
     [ObservableProperty] public partial bool HasNoRecent { get; private set; } = true;
 
-    public HomeViewModel(AppState state, CleanupViewModel cleanup, HealthViewModel health, OptimizeViewModel optimize, TweakModels tweaks, AppCenterViewModel apps, ChangeHistoryViewModel history)
+    public HomeViewModel(AppState state, CleanupViewModel cleanup, HealthViewModel health, OptimizeViewModel optimize, TweakModels tweaks, AppCenterViewModel apps, ChangeHistoryViewModel history, DriversViewModel drivers)
     {
-        (State, Cleanup, _health, _optimize, _tweaks, _apps, History) = (state, cleanup, health, optimize, tweaks, apps, history);
+        (State, Cleanup, _health, _optimize, _tweaks, _apps, History, _drivers) = (state, cleanup, health, optimize, tweaks, apps, history, drivers);
+        drivers.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(DriversViewModel.News)) Show(); };
         Next = Decide();
         cleanup.Changed += Show;
         health.Loaded += Show;
@@ -129,6 +131,8 @@ public sealed partial class HomeViewModel : ObservableObject
         if (drifts > 0) notes.Add(new("History", $"{drifts} setting{S(drifts)} changed by something else", "RemedyOS had set them. See the difference, and decide.", "\uE7BA"));
         var open = _health.Checks.Where(c => c.State is HealthState.Attention or HealthState.Problem && !IsUrgent(c)).ToList();
         if (open.Count > 0) notes.Add(new("Health", $"{open.Count} thing{S(open.Count)} to look at in PC health", open.Count <= 2 ? string.Join(", ", open.Select(o => o.Title)) : $"{open[0].Title}, {open[1].Title} and {open.Count - 2} more", "\uE95E"));
+
+        if (_drivers.News.Length > 0) notes.Add(new("Drivers", _drivers.News, "Look at it under Drivers. Nothing is installed before you have reviewed it.", "\uF211"));
 
         if (!waiting.SequenceEqual(Waiting)) Waiting = waiting;
         if (!notes.SequenceEqual(Notes)) Notes = notes;

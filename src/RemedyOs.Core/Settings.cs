@@ -43,6 +43,8 @@ public sealed class AppSettings
     /// <summary>No movement in the window, even when Windows allows it.</summary>
     public bool ReduceMotion { get; set; }
     public StartScan ScanAtStart { get; set; }
+    /// <summary>Asks Windows Update once a week for graphics drivers. It only tells.</summary>
+    public bool CheckDriversWeekly { get; set; }
     public bool IsMenuOpen { get; set; } = true;
     /// <summary>Advanced tools are unfolded in the menu.</summary>
     public bool IsExpertMenuOpen { get; set; }

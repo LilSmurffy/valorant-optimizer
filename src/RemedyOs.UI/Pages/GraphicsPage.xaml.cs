@@ -13,5 +13,6 @@ public sealed partial class GraphicsPage : Page
     protected override void OnNavigatedFrom(NavigationEventArgs e) => App.Get<MonitorService>().Want(this, false);
     private void OnDriver(object sender, RoutedEventArgs e) => Ui.Run(() => { Ui.Open(((HardwareCard)((Button)sender).Tag).Page!.Url); return Task.CompletedTask; });
     private void OnDisplay(object sender, RoutedEventArgs e) => Ui.Run(() => { Ui.Open("ms-settings:display-advanced"); return Task.CompletedTask; });
+    private void OnDrivers(object sender, RoutedEventArgs e) => App.Window.GoTo("Drivers");
     private void OnGraphics(object sender, RoutedEventArgs e) => Ui.Run(() => { Ui.Open("ms-settings:display-advancedgraphics"); return Task.CompletedTask; });
 }

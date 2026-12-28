@@ -28,6 +28,7 @@
           <ComboBox Header="Look for suggestions when RemedyOS starts. It only looks, and changes nothing" SelectedIndex="{x:Bind Model.ScanAtStartIndex, Mode=TwoWay}" MinWidth="220" AutomationProperties.AutomationId="ScanAtStart">
             <ComboBoxItem Content="Never" /><ComboBoxItem Content="After Windows was updated" /><ComboBoxItem Content="Every time" />
           </ComboBox>
+          <ToggleSwitch Header="Ask Windows Update for graphics drivers once a week. It only tells you, and installs nothing" IsOn="{x:Bind Model.CheckDriversWeekly, Mode=TwoWay}" OnContent="On" OffContent="Off" AutomationProperties.AutomationId="CheckDriversWeekly" />
           <ToggleSwitch Header="Advanced view: exact values, fine controls and the registry page" IsOn="{x:Bind Model.AdvancedMode, Mode=TwoWay}" OnContent="On" OffContent="Off" AutomationProperties.AutomationId="Advanced" />
           <ToggleSwitch Header="Keep a local log" IsOn="{x:Bind Model.LoggingEnabled, Mode=TwoWay}" OnContent="On" OffContent="Off" AutomationProperties.AutomationId="Logging" />
           <Button Content="Open the log folder" Click="OnOpenLogs" AutomationProperties.AutomationId="OpenLogs" />

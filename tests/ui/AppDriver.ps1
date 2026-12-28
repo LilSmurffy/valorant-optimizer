@@ -84,11 +84,11 @@ function Collapse-Element($Element) { $Element.GetCurrentPattern([Windows.Automa
 function Expand-Element($Element) { $Element.GetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern).Expand() }
 # Every page and the entry of the menu it belongs to. A unit test compares this with the app
 $script:Pages = [ordered]@{
-    GoHome = 'Dashboard', 'Health', 'Recommendations'
-    GoOptimize = 'Optimize', 'Privacy', 'Power', 'Personalization', 'WindowsAi'
+    GoHome = 'Dashboard', 'PcDetails', 'Health', 'Recommendations'
+    GoOptimize = 'Cleanup', 'Optimize', 'Telemetry', 'Privacy', 'Power', 'Personalization', 'WindowsAi'
     GoApps = 'AppCenter', 'Apps'
     GoGaming = 'Games', 'Benchmark'
-    GoDrivers = , 'Graphics'
+    GoDrivers = 'Drivers', 'Graphics'
     GoUndo = 'History', 'Recovery'
     GroupExpert = 'Services', 'Startup', 'Tasks', 'Features', 'Tweaks', 'Profiles', 'Processor', 'Devices', 'Sound', 'Storage', 'Network', 'Firmware', 'Detector', 'Diagnostics', 'Tools', 'Registry'
     Bottom = 'Settings', 'About'

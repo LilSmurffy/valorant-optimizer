@@ -21,12 +21,13 @@ public sealed record BluetoothOverview(string? Adapter, bool? IsOn, IReadOnlyLis
 public static class DeviceInventory
 {
     private const uint ByEnumerator = 1, OnlyPresent = 0x100;
-    private static readonly Guid Basic = new("a45c254e-df1c-4efd-8020-67d146a850e0"), Status = new("4340a6c5-93fa-4706-972c-7b648008a5a7"), DriverSet = new("a8b865dd-2e3d-4094-ad97-e593a70c75d6"),
+    internal static readonly Guid Basic = new("a45c254e-df1c-4efd-8020-67d146a850e0"), Status = new("4340a6c5-93fa-4706-972c-7b648008a5a7"), DriverSet = new("a8b865dd-2e3d-4094-ad97-e593a70c75d6"),
         Reported = new("540b947e-8b40-45bc-a8a2-6a0b894cbda2"), Pci = new("3ab22e31-8264-4b4e-9af5-a8d2d8e33e62");
 
     /// <summary>Microsoft gives the drivers of Windows itself this date, whenever they were made, so that any other driver counts as newer. It says nothing.</summary>
     private static readonly DateTime Placeholder = new(2006, 6, 21);
 
+    internal const uint ByClass = 0x200;
     [StructLayout(LayoutKind.Sequential)] private readonly record struct Key(Guid Set, uint Number);
     [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)] private static extern uint CM_Get_Device_ID_List_SizeW(out uint length, string? filter, uint flags);
     [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)] private static extern uint CM_Get_Device_ID_ListW(string? filter, [Out] char[] buffer, uint length, uint flags);
@@ -39,14 +40,17 @@ public static class DeviceInventory
     /// <summary>Cards and chips on PCI Express, without the bridges between them.</summary>
     public static IReadOnlyList<DeviceEntry> PciDevices() => [.. Ids("PCI").Select(Read).OfType<DeviceEntry>().Where(d => !(d.Class == "System" && d.Interrupts is null) && d.Driver.ToLowerInvariant() is not ("pci" or "isapnp" or "msisadrv" or "")).OrderBy(d => d.Class, StringComparer.CurrentCultureIgnoreCase).ThenBy(d => d.Name, StringComparer.CurrentCultureIgnoreCase)];
 
-    private static IReadOnlyList<string> Ids(string enumerator)
+    private static IReadOnlyList<string> Ids(string enumerator) => Ids(enumerator, ByEnumerator | OnlyPresent);
+
+    /// <summary>The identities of all present devices of one kind. They stay the same when Windows names or orders the devices differently.</summary>
+    internal static IReadOnlyList<string> Ids(string filter, uint flags)
     {
         const uint tooSmall = 0x1A;
         for (var i = 0; i < 3; i++)
         {
-            if (CM_Get_Device_ID_List_SizeW(out var length, enumerator, ByEnumerator | OnlyPresent) != 0 || length < 2) return [];
+            if (CM_Get_Device_ID_List_SizeW(out var length, filter, flags) != 0 || length < 2) return [];
             var buffer = new char[length];
-            var result = CM_Get_Device_ID_ListW(enumerator, buffer, length, ByEnumerator | OnlyPresent);
+            var result = CM_Get_Device_ID_ListW(filter, buffer, length, flags);
             if (result == 0) return new string(buffer).Split('\0', StringSplitOptions.RemoveEmptyEntries);
             if (result != tooSmall) return [];   // otherwise something was plugged in just now
         }
@@ -77,6 +81,9 @@ public static class DeviceInventory
     internal static string? LinkText(uint? speed, uint? width, uint? mostSpeed, uint? mostWidth) => speed is not (> 0 and < 8) || width is not > 0 ? null
         : $"PCI Express {speed}.0 × {width}{(mostSpeed is > 0 and < 8 && mostWidth is > 0 && (mostSpeed != speed || mostWidth != width) ? $", can do {mostSpeed}.0 × {mostWidth}" : "")}";
 
+    internal static uint? Locate(string id) => CM_Locate_DevNodeW(out var device, id, 0) == 0 ? device : null;
+    internal static IReadOnlyList<string> Texts(uint device, Guid set, uint number) => Property(device, set, number) is { Length: > 2 } data ? Encoding.Unicode.GetString(data).Split('\0', StringSplitOptions.RemoveEmptyEntries) : [];
+
     private static byte[]? Property(uint device, Guid set, uint number)
     {
         uint size = 0;
@@ -87,9 +94,9 @@ public static class DeviceInventory
         return CM_Get_DevNode_PropertyW(device, key, out _, buffer, ref size, 0) == 0 ? buffer : null;
     }
 
-    private static string? Text(uint device, Guid set, uint number) => Property(device, set, number) is { Length: > 2 } data && Encoding.Unicode.GetString(data).TrimEnd('\0') is { Length: > 0 } text ? text.Split('\0')[0] : null;
-    private static uint? Number(uint device, Guid set, uint number) => Property(device, set, number) is { Length: 4 } data ? BitConverter.ToUInt32(data) : null;
-    private static DateTime? Date(uint device, Guid set, uint number) => Property(device, set, number) is { Length: 8 } data && BitConverter.ToInt64(data) is > 0 and var time && DateTime.FromFileTimeUtc(time) is var date && date.Date != Placeholder ? date : null;
+    internal static string? Text(uint device, Guid set, uint number) => Property(device, set, number) is { Length: > 2 } data && Encoding.Unicode.GetString(data).TrimEnd('\0') is { Length: > 0 } text ? text.Split('\0')[0] : null;
+    internal static uint? Number(uint device, Guid set, uint number) => Property(device, set, number) is { Length: 4 } data ? BitConverter.ToUInt32(data) : null;
+    internal static DateTime? Date(uint device, Guid set, uint number) => Property(device, set, number) is { Length: 8 } data && BitConverter.ToInt64(data) is > 0 and var time && DateTime.FromFileTimeUtc(time) is var date && date.Date != Placeholder ? date : null;
 
     // ---------- Bluetooth ----------
 

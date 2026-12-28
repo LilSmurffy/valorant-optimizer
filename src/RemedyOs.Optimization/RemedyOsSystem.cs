@@ -3,6 +3,7 @@ using RemedyOs.Gaming;
 using RemedyOs.Hardware;
 using RemedyOs.Management;
 using RemedyOs.Optimization.Cleanup;
+using RemedyOs.Optimization.Drivers;
 using RemedyOs.Recovery;
 using RemedyOs.Security;
 
@@ -32,6 +33,11 @@ public sealed class RemedyOsSystem
     public string RealPlanName { get { var real = new WindowsPowerPlans(); return real.NameOf(real.GetActive()); } }
 
     public IEfficiencyMode Efficiency { get; }
+    /// <summary>Looked at when somebody first asks for it, because most people never do.</summary>
+    public Drivers.DriverCenter Drivers => _drivers ??= new(IsSandbox, SettingsStore.FolderFor(IsSandbox));
+    private Drivers.DriverCenter? _drivers;
+    /// <summary>For tests.</summary>
+    internal void UsePretendDrivers(Drivers.PretendDrivers pretend) => _drivers = new(pretend);
 
     public RemedyOsSystem(bool sandbox)
     {
@@ -88,6 +94,10 @@ public sealed class RemedyOsSystem
 
     /// <summary>So that the result can still be read when the window was closed meanwhile.</summary>
     internal void LogRepair(RepairResult result) => Log(ChangeCoordinator.ActionRepair, WindowsRepair.Info(result.Step).Title, $"{result.Text} (code 0x{result.Code:X}, {TimeSpan.FromSeconds(result.Seconds):h\\:mm\\:ss})", SettingScope.Machine, result.Outcome is not (RepairOutcome.Failed or RepairOutcome.NotRepairable));
+
+    /// <summary>So that the result can still be read when the window was closed meanwhile.</summary>
+    internal void LogDriver(string title, Drivers.DriverResult result) =>
+        Log(ChangeCoordinator.ActionDriver, title, $"{result.Text}{string.Concat(result.Adapters.Select(a => $" {a.Name}: {a.Before} \u2192 {a.After}. {a.Text}"))}", SettingScope.Machine, result.Outcome is Optimization.Drivers.DriverOutcome.Verified or Optimization.Drivers.DriverOutcome.PendingRestart);
 
     // ---------- Recovery files ----------
 
@@ -231,7 +241,7 @@ public sealed record BackupReport(int Originals, IReadOnlyList<BackupProblem> Pr
 /// </summary>
 public sealed class ChangeCoordinator(RemedyOsSystem system, string helperPath)
 {
-    public const string RestorePoint = "Restore point", ActionImport = "Import", ActionPlan = "Power plan", ActionRepair = "Windows repair";
+    public const string RestorePoint = "Restore point", ActionImport = "Import", ActionPlan = "Power plan", ActionRepair = "Windows repair", ActionDriver = "Graphics driver";
     public const string Declined = "Administrator rights were declined. Nothing machine-wide was changed.";
 
     public bool CanChangeMachine => system.IsSandbox || Elevation.IsAdministrator;
@@ -418,6 +428,59 @@ public sealed class ChangeCoordinator(RemedyOsSystem system, string helperPath)
         try { result = await WindowsRepair.RunAsync(step, progress, WindowsRepair.Info(step).CanStop ? stop : CancellationToken.None); }
         catch (Exception e) when (e is System.ComponentModel.Win32Exception or DllNotFoundException or EntryPointNotFoundException or IOException or InvalidOperationException) { result = new(step, RepairOutcome.Failed, e.HResult, 0, $"Windows could not start this. {e.Message}", ""); }
         system.LogRepair(result);
+        send(new(null, result));
+    });
+
+    private sealed record DriverMessage(DriverStage? Stage, DriverResult? Result);
+
+    /// <summary>
+    /// Lets Windows Update install one graphics driver that the user approved. It is a transaction of its own and never part of a preset or a batch.
+    /// Always in the helper, so that it ends well when this window is closed or loses its picture for a moment.
+    /// </summary>
+    public async Task<DriverResult> InstallDriverAsync(OfferVerdict verdict, bool acceptsLicense, DriverStore store, SystemContext context, Action<DriverStage>? progress, CancellationToken stop)
+    {
+        if (verdict.Fit != OfferFit.Ready) throw new InvalidOperationException("Only an offer that is ready can be installed.");
+        if (!system.Drivers.CanInstall) return new(DriverOutcome.Stopped, "Not available in the sandbox: Windows Update would install a real driver. Nothing was started.", false, []);
+        var approval = DriverApproval.For(verdict, acceptsLicense);
+        // What was there before is written down before anything starts
+        var run = new DriverRun(DateTimeOffset.UtcNow, verdict.Offer.Title, verdict.Offer.Version!.ToString(), "Windows Update", [.. verdict.Affected.Select(DriverIdentity.Of)], new(DriverOutcome.Started, "", false, []));
+        store.Note(run);
+        DriverResult? result = null;
+        if (system.IsSandbox)
+        {
+            system.BeginGroup();
+            result = await Task.Run(() => DriverInstaller.Run(approval, system.Drivers.Updates, system.Drivers.Read, () => system.Drivers.Look(context), s => progress?.Invoke(s), stop), CancellationToken.None);
+            system.LogDriver(verdict.Offer.Title, result);
+        }
+        else
+        {
+            var (file, hash) = DriverRequest.Save(approval, ProductInfo.UserDataFolder);
+            try
+            {
+                var isAllowed = await HelperChannel.ListenAsync<DriverMessage>(helperPath, channel => ["worker", "driver", "--request", file, "--sha256", hash, "--channel", channel, "--group", system.BeginGroup()], message =>
+                {
+                    if (message.Stage is { } stage) progress?.Invoke(stage);
+                    result = message.Result ?? result;
+                }, stop);
+                if (!isAllowed) result = new(DriverOutcome.Declined, "Administrator rights were declined. Nothing was started.", false, []);
+            }
+            catch (InvalidOperationException e) { result = new(DriverOutcome.Failed, e.Message, false, []); }
+            finally { File.Delete(file); }
+        }
+        // Without an answer the note stays open, and the next look at the devices decides
+        result ??= new(DriverOutcome.Started, "The administrator helper ended before it could say what happened. RemedyOS looks at the drivers again.", false, []);
+        store.Note(run with { Result = result });
+        return result;
+    }
+
+    /// <summary>The helper's side. It gets a number of an update and nothing else, and finds everything out again by itself.</summary>
+    public static Task RunDriverHelperAsync(RemedyOsSystem system, DriverApproval approval, string channel) => HelperChannel.SendAsync<DriverMessage>(channel, async (send, stop) =>
+    {
+        var context = await system.DetectAsync();
+        DriverResult result;
+        try { result = DriverInstaller.Run(approval, system.Drivers.Updates, system.Drivers.Read, () => system.Drivers.Look(context), s => send(new(s, null)), stop); }
+        catch (Exception e) when (e is System.Runtime.InteropServices.COMException or InvalidOperationException or IOException) { result = new(DriverOutcome.Failed, $"Windows Update could not be used: {e.Message}", false, []); }
+        system.LogDriver($"Update {approval.UpdateId:D}", result);
         send(new(null, result));
     });
 

@@ -77,6 +77,7 @@ public static partial class Program
         AddLab(root, folder);
         AddApps(root, yes);
         AddCleanup(root);
+        AddDrivers(root);
 
         // Started through the Windows administrator prompt. Everything it is given is checked again by its own rules.
         var worker = new Command("worker", "Machine-wide part of a change.") { Hidden = true };

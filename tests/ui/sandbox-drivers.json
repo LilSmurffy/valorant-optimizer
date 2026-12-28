@@ -1,0 +1,26 @@
+{
+  "Model": "GIGABYTE G6 KF",
+  "IsLaptop": true,
+  "Adapters": [
+    {
+      "Id": "PCI\\VEN_10DE&DEV_28A0&SUBSYS_00011458&REV_A1\\4&1&0&0008", "Name": "NVIDIA GeForce RTX 4060 Laptop GPU", "Kind": "Discrete", "State": "Working", "Problem": 0,
+      "HardwareIds": ["PCI\\VEN_10DE&DEV_28A0&SUBSYS_00011458&REV_A1", "PCI\\VEN_10DE&DEV_28A0&SUBSYS_00011458"],
+      "Provider": "NVIDIA", "Inf": "oem8.inf", "Version": "32.0.15.6094", "Date": "2026-05-12T00:00:00", "Signer": "Microsoft Windows Hardware Compatibility Publisher", "MemoryBytes": 8589934592, "Screens": ["DEMO 27 inch"]
+    },
+    {
+      "Id": "PCI\\VEN_8086&DEV_A7A8&SUBSYS_00011458&REV_04\\3&1&0&10", "Name": "Intel(R) UHD Graphics", "Kind": "Integrated", "State": "Working", "Problem": 0,
+      "HardwareIds": ["PCI\\VEN_8086&DEV_A7A8&SUBSYS_00011458&REV_04", "PCI\\VEN_8086&DEV_A7A8&SUBSYS_00011458"],
+      "Provider": "Intel Corporation", "Inf": "oem3.inf", "Version": "32.0.101.5972", "Date": "2026-03-02T00:00:00", "Signer": "Microsoft Windows Hardware Compatibility Publisher", "Screens": ["Built-in screen"]
+    }
+  ],
+  "Offers": [
+    {
+      "Key": { "UpdateId": "6f0f5d4f-0c1d-4b43-9a1d-3a2f3a0c1111", "Revision": 1 }, "Title": "NVIDIA - Display - 32.0.16.2147", "Provider": "NVIDIA", "Class": "Display",
+      "HardwareIds": ["PCI\\VEN_10DE&DEV_28A0&SUBSYS_00011458"], "Date": "2026-11-28T00:00:00", "Bytes": 943718400, "Notes": "Made up for the sandbox.", "License": "These are made-up license terms for the sandbox. Nothing is installed."
+    },
+    {
+      "Key": { "UpdateId": "6f0f5d4f-0c1d-4b43-9a1d-3a2f3a0c2222", "Revision": 1 }, "Title": "Intel Corporation - Display - 32.0.101.7095", "Provider": "Intel Corporation", "Class": "Display",
+      "HardwareIds": ["PCI\\VEN_8086&DEV_A7A8"], "Date": "2026-11-24T00:00:00"
+    }
+  ]
+}

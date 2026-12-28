@@ -63,6 +63,7 @@ public sealed partial class MainWindow : Window
         ShowAdvanced(_settings.AdvancedMode);
         GoTo(PageMap.Find(_settings.StartPage) is not null && (_settings.StartPage != PageMap.Registry || _settings.AdvancedMode) ? _settings.StartPage : PageMap.Start);
         _ = _state.LoadAsync();
+        Ui.Run(App.Get<DriversViewModel>().StartAsync);
         if (_settings.CheckUpdatesAtStart) Ui.Run(() => App.Get<SettingsViewModel>().CheckUpdatesAsync(quiet: true));
     }
 
