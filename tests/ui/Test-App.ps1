@@ -326,10 +326,11 @@ try {
     }
     Step 'Storage page: measures a folder, goes in and up' {
         Set-Text (Wait-For { Find-Id 'Folder' } 'Folder') $files; Invoke-Element (Get-Id 'FolderMeasure'); Wait-TextOf 'FolderText' '4.0 MB in total*'
-        $texts = Get-Texts; Assert (($texts -contains '3.0 MB') -and ($texts -contains '1.0 MB')) 'Wrong sizes.'
+        # The sentence above the list comes first, and a slow PC draws the list a moment later
+        [void](Get-Sure { $texts = Get-Texts; ($texts -contains '3.0 MB') -and ($texts -contains '1.0 MB') } 'the right sizes, 3.0 MB and 1.0 MB')
         Invoke-Element (Wait-For { Find-Name 'Big' 'Button' } 'the Open button'); Wait-TextOf 'FolderText' '3.0 MB in total*'
         Invoke-Element (Get-Id 'FolderUp'); Wait-TextOf 'FolderText' '4.0 MB in total*'
-        Invoke-Element (Get-Id 'LargeFiles'); Wait-TextOf 'FolderText' 'The * largest files*'; Assert ((Get-Texts) -contains '3.0 MB') 'The largest file is missing.'; Move-Page 100; Shot 'Storage-Large'
+        Invoke-Element (Get-Id 'LargeFiles'); Wait-TextOf 'FolderText' 'The * largest files*'; [void](Get-Sure { (Get-Texts) -contains '3.0 MB' } 'the largest file, with 3.0 MB'); Move-Page 100; Shot 'Storage-Large'
         Set-Text (Wait-For { Find-Id 'Folder' } 'Folder') 'Z:\nothing here'; Invoke-Element (Get-Id 'FolderMeasure'); Wait-Text 'There is no such folder'
     }
     }
@@ -485,7 +486,7 @@ try {
     Step 'Registry: search, filter, and keys that cannot be changed' {
         function Open-More([string]$Id) { $more = Get-Id 'MoreButton'; Invoke-Element $more; $item = Wait-For { Find-Id $Id } $Id; Open-Dialog $item }
         Set-Text (Wait-For { Find-Id 'RegPath' } 'RegPath') 'HKCU\Control Panel\Desktop'; Invoke-Element (Get-Id 'RegGo'); [void](Wait-For { Find-Name 'WallPaper, *' 'ListItem' } 'the values')
-        Set-Text (Wait-For { Find-Id 'RegFilter' } 'RegFilter') 'WallpaperStyle'; [void](Wait-For { -not (Find-Name 'CursorBlinkRate, *' 'ListItem') } 'the filter'); Assert ([bool](Find-Name 'WallpaperStyle, *' 'ListItem')) 'The filter hides too much.'
+        Set-Text (Wait-For { Find-Id 'RegFilter' } 'RegFilter') 'WallpaperStyle'; [void](Get-Sure { $names = @(Get-All 'ListItem' | ForEach-Object { $_.Cached.Name }); ($names -like 'WallpaperStyle, *') -and -not ($names -like 'CursorBlinkRate, *') } 'the filter to show WallpaperStyle and hide CursorBlinkRate')
         Open-More 'RegSearch'; Set-Text (Wait-For { Find-Id 'RegSearchBox' } 'RegSearchBox') 'CursorBlinkRate'; Click-Dialog 'PrimaryButton'; Wait-TextOf 'RegSearchText' '1 result* for "CursorBlinkRate"*'; Shot 'Registry-Search'; Invoke-Element (Get-Id 'RegSearchClose')
         Set-Text (Wait-For { Find-Id 'RegPath' } 'RegPath') 'HKLM\SOFTWARE\Microsoft\Windows Defender'; Invoke-Element (Get-Id 'RegGo'); Wait-TextOf 'RegNote' '*does not change it*'; Assert (-not (Test-Button 'RegNewValue')) 'Defender could be changed.'
         Set-Text (Wait-For { Find-Id 'RegPath' } 'RegPath') 'HKLM\No\Such\Key'; Invoke-Element (Get-Id 'RegGo'); Wait-Text 'There is no such key'
@@ -744,7 +745,7 @@ try {
     Step 'Privacy: choose, review, apply' {
         Open-Page 'Privacy'; $box = Find-Optional 'Select *' 'CheckBox'
         if ($box) { Switch-Element $box; Open-Dialog (Wait-For { if (Test-Button 'Review') { Find-Id 'Review' } } 'the review button'); if (Find-Id 'AcceptRisk') { Approve-Risk } else { Click-Dialog 'PrimaryButton' }; Wait-Text 'Applied 1 change'; Choose-Filter 'Set by RemedyOS'; Wait-Text 'Applied by RemedyOS' } else { '        Not tried here: on this PC there was nothing to choose.' }
-        Shot 'Privacy'; Wait-Text 'App permissions'; Assert ([bool](Find-Name 'Open the settings for Camera' 'Button')) 'No way to the camera settings.'; Move-Page 100; Shot 'Privacy-Permissions'
+        Shot 'Privacy'; Wait-Text 'App permissions'; [void](Get-Sure { Find-Name 'Open the settings for Camera' 'Button' } 'the way to the camera settings'); Move-Page 100; Shot 'Privacy-Permissions'
     }
     }
     if ($Part -eq 'Detector') {
@@ -1257,7 +1258,7 @@ try {
     if ($Part -eq 'AppCollections') {
     Open-Page 'AppCenter'
     Step 'App Center: a collection is selected, changed and put back, and an own one saved and deleted' {
-        Open-Tab 'Collections'; [void](Wait-For { Find-Name 'Select all of Competitive Gaming' 'Button' } 'the collections'); foreach ($name in 'Essentials', 'Competitive Gaming', 'Creator', 'Developer', 'Privacy') { Assert ([bool](Find-Name "Select all of $name" 'Button')) "$name is missing." }
+        Open-Tab 'Collections'; [void](Wait-For { Find-Name 'Select all of Competitive Gaming' 'Button' } 'the collections'); foreach ($name in 'Essentials', 'Competitive Gaming', 'Creator', 'Developer', 'Privacy') { [void](Get-Sure { Find-Name "Select all of $name" 'Button' } "the collection $name") }
         Shot 'AppCenter-Collections'; Invoke-Element (Get-Named 'Select all of Essentials' 'Button'); [void](Wait-For { (Get-TextOf 'AppReview') -match '\(([1-9]\d*)\)' } 'the selection'); $count = [int]([regex]::Match((Get-TextOf 'AppReview'), '\d+').Value)
         Open-Dialog (Get-Id 'AppSaveCollection'); Set-Text (Wait-For { Find-Id 'CollectionName' } 'the name') 'My PC'; Click-Dialog 'PrimaryButton'; [void](Wait-For { Find-Name 'Select all of My PC' 'Button' } 'the new collection')
         Invoke-Element (Get-Named 'More for Essentials' 'Button'); Open-Dialog (Wait-For { Find-Id 'CollectionEdit' } 'Edit'); Switch-Element @(Get-All 'CheckBox' (Find-Id 'Dialog'))[0]; Shot 'AppCenter-Edit'; Click-Dialog 'PrimaryButton'; Wait-Text "$($count - 1) apps"; Wait-Text 'Changed by you'
@@ -1292,16 +1293,19 @@ try {
         $w = $script:App.MainWindowHandle; [WindowShot]::AllKeysUp($w); Expand-Element (Get-Id 'GroupExpert'); Start-Sleep 1; (Get-Id 'GoHome').SetFocus(); Start-Sleep 1
         $down, $up, $enter = 40, 38, 13; $entries = 6 + 1 + $script:Pages['GroupExpert'].Count - 1   # the group itself is one, and Registry tools are only in the advanced view
         $rounds = foreach ($round in 1..26) {
-            $sizes = foreach ($n in 1..($entries - 1)) { [void][WindowShot]::Key($w, $down); Start-Sleep -Milliseconds 60; if ($n -ne 6) { [void][WindowShot]::Key($w, $enter) }; Start-Sleep -Milliseconds 240; $script:App.Refresh(); [int]($script:App.PrivateMemorySize64 / 1MB) }
+            $sizes = foreach ($n in 1..($entries - 1)) { [void][WindowShot]::Key($w, $down); Start-Sleep -Milliseconds 60; if ($n -ne 6) { [void][WindowShot]::Key($w, $enter) }; Start-Sleep -Milliseconds 240; $script:App.Refresh(); [pscustomobject]@{ MB = [int]($script:App.PrivateMemorySize64 / 1MB); Handles = $script:App.HandleCount } }
             if ($round -eq 1) { $script:LastPage = @(Get-All 'ListItem' | Where-Object { $_.Cached.AutomationId -like 'Nav*' -and $_.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Current.IsSelected })[0].Cached.AutomationId }
             foreach ($n in 1..($entries - 1)) { [void][WindowShot]::Key($w, $up); Start-Sleep -Milliseconds 40 }
-            $all = $sizes | Measure-Object -Minimum -Maximum; [pscustomobject]@{ Least = [int]$all.Minimum; Most = [int]$all.Maximum }
+            $all = $sizes.MB | Measure-Object -Minimum -Maximum; $open = $sizes.Handles | Measure-Object -Minimum -Maximum
+            [pscustomobject]@{ Least = [int]$all.Minimum; Most = [int]$all.Maximum; Handles = [int]$open.Minimum; MostHandles = [int]$open.Maximum }
         }
         "        In each round, lowest and highest: $(($rounds | ForEach-Object { "$($_.Least) to $($_.Most)" }) -join ', ') MB. The last page was $($script:LastPage)."
+        "        Handles: $(($rounds | ForEach-Object { "$($_.Handles) to $($_.MostHandles)" }) -join ', ')."
         Assert ($script:LastPage -eq 'NavTools') 'The keys did not go through the whole menu.'
         # RemedyOS cleans up after every tenth page, so there are waves. What stays for good raises the lowest point of every round
         $grown = ($rounds[20..25].Least | Measure-Object -Average).Average - ($rounds[14..19].Least | Measure-Object -Average).Average; "        From rounds 15 to 20 to rounds 21 to 26 the lowest point changed by $([int]$grown) MB."
-        Assert ($grown -lt 30) 'The memory keeps growing.'; Assert (($rounds.Most | Measure-Object -Maximum).Maximum -lt 500) 'It needs more memory than ever before.'
+        $more = ($rounds[20..25].Handles | Measure-Object -Average).Average - ($rounds[14..19].Handles | Measure-Object -Average).Average; "        The lowest number of handles changed by $([int]$more)."
+        Assert ($more -lt 60) 'The handles keep growing.'; Assert ($grown -lt 30) 'The memory keeps growing.'; Assert (($rounds.Most | Measure-Object -Maximum).Maximum -lt 500) 'It needs more memory than ever before.'
     }
     }
     if ($Part -in 'Endurance', 'Endurance2') {
@@ -1310,11 +1314,12 @@ try {
         # Windows waits two seconds before each click, because a window on a hidden desktop cannot get the keyboard focus. So two parts share the pages
         $half = [int]($Part -eq 'Endurance2'); $mine = @(0..($pages.Count - 1) | Where-Object { $_ % 2 -eq $half } | ForEach-Object { $pages[$_] })
         $rounds = foreach ($round in 1..$(if ($env:REMEDYOS_ROUNDS) { [int]$env:REMEDYOS_ROUNDS } else { 4 })) {
-            $sizes = foreach ($page in $mine) { Open-Page $page; $script:App.Refresh(); [int]($script:App.PrivateMemorySize64 / 1MB) }
-            Open-Page 'Dashboard'; Start-Sleep 2; $script:App.Refresh(); $all = $sizes | Measure-Object -Minimum -Maximum
-            [pscustomobject]@{ MB = [int]$all.Minimum; Most = [int]$all.Maximum; Handles = $script:App.HandleCount; Threads = $script:App.Threads.Count }
+            $sizes = foreach ($page in $mine) { Open-Page $page; $script:App.Refresh(); [pscustomobject]@{ MB = [int]($script:App.PrivateMemorySize64 / 1MB); Handles = $script:App.HandleCount } }
+            Open-Page 'Dashboard'; Start-Sleep 2; $script:App.Refresh(); $all = $sizes.MB | Measure-Object -Minimum -Maximum; $open = $sizes.Handles | Measure-Object -Minimum -Maximum
+            [pscustomobject]@{ MB = [int]$all.Minimum; Most = [int]$all.Maximum; Handles = [int]$open.Minimum; MostHandles = [int]$open.Maximum; Threads = $script:App.Threads.Count }
         }
-        Write-Output "        In each round: $(($rounds | ForEach-Object { "$($_.MB) to $($_.Most) MB, $($_.Handles) handles, $($_.Threads) threads" }) -join '; ')"
+        Write-Output "        In each round: $(($rounds | ForEach-Object { "$($_.MB) to $($_.Most) MB, $($_.Handles) to $($_.MostHandles) handles, $($_.Threads) threads" }) -join '; ')"
+        # Pages that were left keep their handles until the next cleanup, so the number goes up and down. What stays for good raises its lowest point
         # Whether memory levels off takes more rounds to see. EnduranceKeys looks at that. It levels off at about 420 MB
         Assert (($rounds.Most | Measure-Object -Maximum).Maximum -lt 500) 'It needs more memory than ever before.'; Assert ($rounds[3].Handles - $rounds[1].Handles -lt 200) 'The handles keep growing.'
     }

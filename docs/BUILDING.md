@@ -62,7 +62,7 @@ If PowerShell refuses to run a script, start it with `powershell -ExecutionPolic
 ```
 
 Runs the unit tests, then writes the portable ZIP, the installer and their checksums to `artifacts`. Takes about 4 minutes.
-Add `-Architecture arm64` for ARM64. It publishes nothing online. Without `-Release`, the version ends in `-dev`. `-Step Programs`, `Packages`
+Add `-Architecture arm64` for ARM64. It publishes nothing online. Without `-Release`, the version ends in the suffix of `Directory.Build.props`, such as `-alpha.1` or `-dev`. `-Step Programs`, `Packages`
 and `Checksums` do one part each, so that the programs can be signed before they are packed.
 
 - **Installer:** made with the [WiX Toolset](https://wixtoolset.org) 5 from NuGet, from the files in `build/installer`. It

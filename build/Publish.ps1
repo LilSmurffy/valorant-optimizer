@@ -6,7 +6,7 @@
 .EXAMPLE
   .\build\Publish.ps1
 .EXAMPLE
-  .\build\Publish.ps1 -Release   # version without the -dev suffix
+  .\build\Publish.ps1 -Release   # version without a suffix such as -alpha.1
 #>
 param([ValidateSet('x64', 'arm64')][string]$Architecture = 'x64', [switch]$Release, [switch]$SkipTests, [ValidateSet('All', 'Programs', 'Packages', 'Checksums')][string]$Step = 'All')
 $ErrorActionPreference = 'Stop'

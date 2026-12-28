@@ -43,6 +43,19 @@ public static class WindowShot {
   [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
   [DllImport("user32.dll")] static extern bool SetKeyboardState(byte[] keys);
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr w, System.Text.StringBuilder name, int size);
+  delegate bool EachWindow(IntPtr w, IntPtr extra);
+  [DllImport("user32.dll")] static extern bool EnumWindows(EachWindow each, IntPtr extra);
+  [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr w);
+  /// <summary>The visible dialog box of Windows that a program has open, or zero.</summary>
+  public static IntPtr Dialog(int program) {
+    IntPtr found = IntPtr.Zero;
+    EnumWindows((w, extra) => {
+      uint p; GetWindowThreadProcessId(w, out p); if (p != (uint)program || !IsWindowVisible(w)) return true;
+      var name = new System.Text.StringBuilder(200); GetClassName(w, name, 200); if (name.ToString() != "#32770") return true;
+      found = w; return false;
+    }, IntPtr.Zero);
+    return found;
+  }
   public static IntPtr Focus(IntPtr top) { uint p; Input i = new Input(); i.Size = Marshal.SizeOf(typeof(Input)); GetGUIThreadInfo(GetWindowThreadProcessId(top, out p), ref i); return i.Focus; }
   public static string FocusName(IntPtr top) { IntPtr w = Focus(top); if (w == IntPtr.Zero) return "no window"; System.Text.StringBuilder s = new System.Text.StringBuilder(200); GetClassName(w, s, 200); return s.ToString(); }
   // Somebody who types while the test starts would leave Shift or Ctrl down for it
@@ -121,9 +134,10 @@ function Open-Page([string]$Name) {
 function Save-Shot([string]$File) { $script:App.Refresh(); [WindowShot]::Unminimize($script:App.MainWindowHandle); [WindowShot]::Save($script:App.MainWindowHandle, $File) }
 # Types a path into the file dialog of Windows, which belongs to the RemedyOs process but is a window of its own
 function Select-File([string]$Path) {
-    $ours = [Windows.Automation.PropertyCondition]::new($script:Ae::ProcessIdProperty, $script:App.Id)
-    $dialog = Wait-For { foreach ($w in $script:Root.FindAll($script:Tree::Children, $ours)) { if ($w.Current.ClassName -eq '#32770') { return $w } }
-        foreach ($w in $script:Ae::RootElement.FindAll($script:Tree::Children, $ours)) { if ($w.Current.ClassName -eq '#32770') { return $w } } } 'the file dialog'
+    # Windows itself is asked for the dialog. The interface for screen readers did not always list it. The first dialog on a new PC can take long
+    $clock = [Diagnostics.Stopwatch]::StartNew()
+    $dialog = Wait-For { $w = [WindowShot]::Dialog($script:App.Id); if ($w -ne [IntPtr]::Zero) { $script:Ae::FromHandle($w) } } 'the file dialog' 60
+    if ($clock.ElapsedMilliseconds -gt 5000) { $script:Late += "the file dialog after $($clock.ElapsedMilliseconds) ms" }
     $edit = Wait-For { $dialog.FindFirst($script:Tree::Descendants, [Windows.Automation.AndCondition]::new([Windows.Automation.PropertyCondition]::new($script:Ae::AutomationIdProperty, '1148'), [Windows.Automation.PropertyCondition]::new($script:Ae::ClassNameProperty, 'Edit'))) } 'the box for the file name'
     [WindowShot]::Type([IntPtr]$edit.Current.NativeWindowHandle, $Path)
     [WindowShot]::Press([IntPtr]$dialog.Current.NativeWindowHandle, 1, [IntPtr](Wait-For { Find-Id '1' $dialog } 'the Open button').Current.NativeWindowHandle)
