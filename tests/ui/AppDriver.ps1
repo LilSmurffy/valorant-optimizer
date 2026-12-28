@@ -33,6 +33,8 @@ public static class WindowShot {
     Rect r; GetWindowRect(w, out r);
     using (Bitmap b = new Bitmap(r.R - r.L, r.B - r.T)) { using (Graphics g = Graphics.FromImage(b)) { IntPtr dc = g.GetHdc(); PrintWindow(w, dc, 2); g.ReleaseHdc(dc); }
       using (Bitmap c = b.Clone(new Rectangle(8, 1, b.Width - 16, b.Height - 9), b.PixelFormat)) c.Save(file); } }
+  [DllImport("user32.dll")] static extern int GetDpiForWindow(IntPtr w);
+  public static int Dpi(IntPtr w) { return GetDpiForWindow(w); }
   public static void Size(IntPtr w, int width, int height) { Rect r; GetWindowRect(w, out r); MoveWindow(w, r.L, r.T, width, height, true); }
 }
 '@
@@ -94,6 +96,8 @@ $script:Pages = [ordered]@{
     Bottom = 'Settings', 'About'
 }
 function Get-PageIds { $script:Pages.Values | ForEach-Object { $_ } }
+# An entry of an open box. The menu can have an entry with the same name, for example Storage
+function Find-InBox([string]$Name) { Get-All 'ListItem' | Where-Object { $_.Cached.Name -eq $Name -and $_.Current.AutomationId -notmatch '^(Nav|Go|Group)' } | Select-Object -First 1 }
 function Open-Page([string]$Name) {
     if (-not (Find-Id "Nav$Name")) {
         $place = foreach ($p in $script:Pages.Keys) { if ($script:Pages[$p] -contains $Name) { $p } }

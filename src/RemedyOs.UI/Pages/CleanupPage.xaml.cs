@@ -127,9 +127,9 @@ public sealed partial class CleanupPage : Page
     {
         if (Model.Editor.Inventory is not { } found) return;
         var names = CleanupText.Presets.Select(CleanupText.NameOf).ToList();
-        ComboBox Box(string header, CleanupPreset preset) { var box = new ComboBox { Header = header, ItemsSource = names, SelectedIndex = names.IndexOf(CleanupText.NameOf(preset)), HorizontalAlignment = HorizontalAlignment.Stretch }; AutomationProperties.SetAutomationId(box, header.Replace(" ", "", StringComparison.Ordinal)); return box; }
+        ComboBox Box(string header, string id, CleanupPreset preset) { var box = new ComboBox { Header = header, ItemsSource = names, SelectedIndex = names.IndexOf(CleanupText.NameOf(preset)), HorizontalAlignment = HorizontalAlignment.Stretch }; AutomationProperties.SetAutomationId(box, id); return box; }
         var now = Model.Editor.Choices.Preset;
-        var (left, right) = (Box("First preset", now), Box("Second preset", now == CleanupPreset.Privacy ? CleanupPreset.Balanced : CleanupPreset.Privacy));
+        var (left, right) = (Box("First preset", "FirstPreset", now), Box("Second preset", "SecondPreset", now == CleanupPreset.Privacy ? CleanupPreset.Balanced : CleanupPreset.Privacy));
         var list = new StackPanel { Spacing = 10 };
         AutomationProperties.SetAutomationId(list, "Differences");
         void Show()
@@ -172,6 +172,7 @@ public sealed partial class CleanupPage : Page
     private void OnHistory(object sender, RoutedEventArgs e) => App.Window.GoTo("History");
     private void OnRecovery(object sender, RoutedEventArgs e) => App.Window.GoTo("Recovery");
     private void OnUndoResults(object sender, RoutedEventArgs e) => Ui.Run(async () => { if (Model.FindRun() is { } run) { await Ui.UndoAsync(this, Model.State, run); Model.ShowUndone(); } });
-    private void OnReviewRest(object sender, RoutedEventArgs e) => Ui.Run(async () => { Model.CloseUnfinished(true); await Model.EnsureAsync(); });
-    private void OnLeaveRest(object sender, RoutedEventArgs e) => Ui.Run(async () => { Model.CloseUnfinished(false); await Model.EnsureAsync(); });
+    // The panel with the two buttons goes away. The click has to be over by then, or Windows reports an error to screen readers
+    private void OnReviewRest(object sender, RoutedEventArgs e) => Ui.Run(async () => { await Task.Yield(); Model.CloseUnfinished(true); await Model.EnsureAsync(); });
+    private void OnLeaveRest(object sender, RoutedEventArgs e) => Ui.Run(async () => { await Task.Yield(); Model.CloseUnfinished(false); await Model.EnsureAsync(); });
 }

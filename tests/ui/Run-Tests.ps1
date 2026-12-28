@@ -4,11 +4,12 @@
 .PARAMETER Exe
   RemedyOs.exe to test. The default is the Release build.
 .PARAMETER Tests
-  Only these parts of Test-App.ps1, Closing, which starts and closes the app again and again, or Starting, which also starts it with a file missing.
+  Only these parts of Test-App.ps1, Closing, which starts and closes the app again and again, Starting, which also starts it with a file missing, or
+  Rehearsal, which goes through the presses of Test-Real.ps1 without changing Windows.
 .PARAMETER Screenshots
   Also saves pictures of the pages to this folder.
 #>
-param([string]$Exe = (Join-Path $PSScriptRoot '..\..\src\RemedyOs.UI\bin\x64\Release\net10.0-windows10.0.26100.0\win-x64\RemedyOs.exe'), [string]$Screenshots, [string[]]$Tests = @('Starting', 'Pages1', 'Pages2', 'Pages3', 'Detector', 'Lab', 'Diagnostics', 'Endurance', 'Endurance2', 'Scale', 'Scale2', 'Registry', 'RegistrySearch', 'Palette', 'Power', 'PowerCompare', 'Measured', 'SessionChoice', 'Services', 'Startup', 'Benchmark', 'Optimize', 'Tweaks', 'Profiles', 'Overview', 'Hardware', 'Sound', 'Displays', 'Devices', 'Tools', 'Apps', 'AppCenter', 'AppLists', 'AppCollections', 'AppMissing', 'AppClosing', 'Games', 'Basics', 'Home', 'Network', 'Recovery', 'Repair', 'Library', 'Covers', 'Files', 'Options'), [int]$AtOnce = 4, [int]$Seconds = 240)
+param([string]$Exe = (Join-Path $PSScriptRoot '..\..\src\RemedyOs.UI\bin\x64\Release\net10.0-windows10.0.26100.0\win-x64\RemedyOs.exe'), [string]$Screenshots, [string[]]$Tests = @('Starting', 'Pages1', 'Pages2', 'Pages3', 'Detector', 'Lab', 'Diagnostics', 'Endurance', 'Endurance2', 'Scale', 'Scale2', 'Registry', 'RegistrySearch', 'Palette', 'Power', 'PowerCompare', 'Measured', 'SessionChoice', 'Services', 'Startup', 'Benchmark', 'Optimize', 'Tweaks', 'Profiles', 'Overview', 'Cleanup', 'CleanupFiles', 'CleanupCut', 'Telemetry', 'Drivers', 'Hardware', 'Sound', 'Displays', 'Devices', 'Tools', 'Apps', 'AppCenter', 'AppLists', 'AppCollections', 'AppMissing', 'AppClosing', 'Games', 'Basics', 'Home', 'Network', 'Recovery', 'Repair', 'Library', 'Covers', 'Files', 'Options', 'Rehearsal'), [int]$AtOnce = 4, [int]$Seconds = 240)
 $ErrorActionPreference = 'Stop'
 Add-Type -TypeDefinition @'
 using System; using System.Runtime.InteropServices; using System.Text;
@@ -32,7 +33,7 @@ $waiting = [Collections.Generic.Queue[string]]::new($Tests); $running = [Collect
 while ($waiting.Count -or $running.Count) {
     while ($waiting.Count -and $running.Count -lt $AtOnce) {
         $test = $waiting.Dequeue(); $number++; $output = "$log\$number.txt"   # the same part can run several times at once
-        $script, $options = if ($test -in 'Closing', 'Starting') { "Test-$test.ps1", '' } else { 'Test-App.ps1', " -Part $test$(if ($Screenshots) { " -Screenshots '$Screenshots'" })" }
+        $script, $options = if ($test -in 'Closing', 'Starting') { "Test-$test.ps1", '' } elseif ($test -eq 'Rehearsal') { 'Test-Real.ps1', $(if ($Screenshots) { " -Screenshots '$Screenshots'" }) } else { 'Test-App.ps1', " -Part $test$(if ($Screenshots) { " -Screenshots '$Screenshots'" })" }
         # The driver needs Windows PowerShell, which brings UI Automation along
         $id = [HiddenDesktop]::Start("RemedyOs-$number-$PID", "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command `"& '$PSScriptRoot\$script' -Exe '$Exe'$options *>&1 | Out-File -Encoding utf8 -Width 400 '$output'; exit `$LASTEXITCODE`"")
         $process = Get-Process -Id $id; [void]$process.Handle

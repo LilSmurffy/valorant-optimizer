@@ -1,0 +1,123 @@
+<#
+.SYNOPSIS
+  Cleans up a real Windows with RemedyOS, looks at every change with Windows' own tools, puts everything back, and compares with before.
+.DESCRIPTION
+  Also checks that a scan only reads, that nothing happens without the approval of exactly this list, that nothing outside of the list
+  changes, and that a cleanup which was cut off can be put back. Asks Windows Update for graphics drivers, and installs none.
+  Only on the throwaway PCs of GitHub.
+.PARAMETER Cli
+  remedyos-cli.exe of the build to test.
+#>
+param([Parameter(Mandatory)][string]$Cli)
+. (Join-Path $PSScriptRoot 'VmKit.ps1')
+$tweaks = @{}; foreach ($t in (Get-Content (Join-Path $script:Project 'src\RemedyOs.Optimization\catalog.json') -Raw -Encoding utf8 | ConvertFrom-Json).tweaks) { $tweaks[$t.id] = $t }
+$rules = @{}; foreach ($r in (Get-Content (Join-Path $script:Project 'src\RemedyOs.Optimization\Cleanup\cleanup.json') -Raw -Encoding utf8 | ConvertFrom-Json).rules) { $rules[$r.id] = $r }
+$settings = @(foreach ($r in $rules.Values | Where-Object kind -EQ 'Setting') { foreach ($v in $tweaks[$r.tweak].registry) { [pscustomobject]@{ Rule = $r.id; Path = $v.path; Name = $v.name; Change = $v } } })
+
+# What Windows says, without RemedyOS: a name and a state for everything that a cleanup could touch, and for everything next to it
+function Get-Everything {
+    $all = @{}
+    foreach ($v in $settings) { $all["value $($v.Path)\$($v.Name)"] = Read-Value $v.Path $v.Name }
+    # Windows gives the services of a signed-in user a number at the end, which is another one after every sign-in
+    foreach ($s in Get-CimInstance Win32_Service | Where-Object Name -NotMatch '_[0-9a-f]{4,}$') { $all["service $($s.Name)"] = $s.StartMode }
+    foreach ($t in Get-ScheduledTask) { $all["task $($t.TaskPath)$($t.TaskName)"] = "$($t.Settings.Enabled)" }
+    foreach ($a in Get-AppxPackage) { $all["app $($a.PackageFamilyName)"] = 'installed' }
+    foreach ($a in Get-AppxProvisionedPackage -Online) { $all["for new accounts $($a.DisplayName)"] = 'there' }
+    foreach ($f in Get-WindowsOptionalFeature -Online) { $all["feature $($f.FeatureName)"] = "$($f.State)" }
+    foreach ($key in 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run', 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Run',
+        'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run', 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run', 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run32') {
+        if ($k = Get-Item $key -ErrorAction SilentlyContinue) { foreach ($n in $k.GetValueNames()) { $all["startup $key\$n"] = @($k.GetValue($n)) -join ' ' } } }
+    $all
+}
+function Compare-Everything($Before, $Now) { @(@($Before.Keys) + @($Now.Keys) | Sort-Object -Unique | Where-Object { $Before[$_] -ne $Now[$_] }) }
+function Show([string[]]$Keys, $Before, $Now) { ($Keys | Select-Object -First 12 | ForEach-Object { "$_ was '$($Before[$_])' and is '$($Now[$_])'" }) -join '; ' }
+function Get-Plan([string[]]$Options) { Invoke-Cli $Cli (@('cleanup') + $Options) }
+# The names in this list that Windows uses for what a line of the plan changes
+function Get-Touched($Lines) {
+    foreach ($l in $Lines) { switch ($l.Kind) {
+        'Setting' { $settings | Where-Object Rule -EQ $l.Id | ForEach-Object { "value $($_.Path)\$($_.Name)" } }
+        'Service' { $l.Steps | ForEach-Object { "service $($_.Target)" } }
+        'Task' { $l.Steps | ForEach-Object { "task $($_.Target)" } }
+        'Feature' { $l.Steps | ForEach-Object { "feature $($_.Target)" } }
+        'App' { $l.Steps | ForEach-Object { "app $($_.Target)" } }
+        'Startup' { 'startup *' } } }
+}
+# Refused means: an exit code other than 0, and nothing is different in Windows
+function Test-Refused([string]$Why, [string[]]$Options) {
+    $text = (& $Cli cleanup @Options --json 2>&1 | ForEach-Object { "$_" }) -join ' '; Assert ($LASTEXITCODE -ne 0) "It was not refused: $Why. It wrote: $text"
+    "        refused, $Why`: $($text.Substring(0, [Math]::Min(150, $text.Length)))"
+}
+
+# Programs of the runner that start at sign-in would be a surprise. These PCs have none of the known ones, so one is made for the test
+$run = 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run'; $starter = $rules['start.steam']
+if ($starter) { if (-not (Test-Path $run)) { [void](New-Item $run -Force) }; Set-ItemProperty $run 'Steam' "`"C:\Program Files (x86)\Steam\steam.exe`" -silent" }
+# A throwaway PC has these set already by the people who made it. A normal one shows tips
+Set-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' 'ShowSyncProviderNotifications' 1 -Type DWord
+
+$before = Get-Everything; "  $($before.Count) states of Windows are compared before and after."
+Step 'A scan and a list only read' {
+    $script:Plan = Get-Plan @('--preset', 'Minimal'); $p = $script:Plan; $now = Get-Everything; $different = Compare-Everything $before $now; Assert (-not $different) "Different after a scan: $(Show $different $before $now)"
+    "        $($p.Windows), $($p.Standing). $($p.Problem)"; foreach ($n in $p.Unread.PSObject.Properties) { "        not read: $($n.Name): $($n.Value)" }
+    "        $(($p.Lines | Group-Object Kind | Sort-Object Name | ForEach-Object { "$($_.Name): $(($_.Group | Group-Object State | ForEach-Object { "$($_.Count) $($_.Name)" }) -join ', ')" }) -join '; ')"
+    Assert (@($p.Lines).Count -eq $rules.Count) "The list has $(@($p.Lines).Count) lines for $($rules.Count) rules."
+}
+Step 'Nothing happens without the approval of exactly this list' {
+    Test-Refused 'without an approval' @('--preset', 'Minimal', '--apply'); Test-Refused 'with a wrong code' @('--preset', 'Minimal', '--apply', '--approve', ('0' * 64)); Test-Refused 'with the code of another list' @('--preset', 'Essentials', '--include', 'setting.no-advertising-id', '--apply', '--approve', $script:Plan.Code)
+    Test-Refused 'something that no rule knows' @('--include', 'service.windefend', '--apply', '--approve', $script:Plan.Code)
+    $now = Get-Everything; $different = Compare-Everything $before $now; Assert (-not $different) "Different although it was refused: $(Show $different $before $now)"
+}
+$can = @($script:Plan.Lines | Where-Object { $_.Eligibility -eq 'Ready' -and $_.Kind -ne 'App' -and $_.State -ne 'Keep' }); $script:Options = @('--preset', 'Minimal') + @(if ($can) { '--include'; ($can.Id -join ',') })
+Step "Everything that can be put back is changed, $($can.Count) lines: $(($can | Group-Object Kind | ForEach-Object { "$($_.Count) $($_.Name)" }) -join ', ')" {
+    Assert ($can.Count -ge 10) 'There is too little to change for a real test.'
+    $list = Get-Plan $script:Options; Assert (-not $list.LosesData) 'The list would lose data.'; $done = Get-Plan ($script:Options + '--apply', '--approve', $list.Code); $script:Done = $done
+    $bad = @($done.Results | Where-Object { $_.Kind -notin 'Changed', 'AlreadyFine' }); Assert (-not $bad) "Not done: $(($bad | ForEach-Object { "$($_.Id): $($_.Kind) $($_.Detail)" }) -join '; ')"
+    "        $($list.Action). $(@($done.Results | Where-Object Finishes).Count) of $(@($done.Results).Count) steps take full effect after a restart."
+}
+Step 'Windows says the same, value by value' {
+    $now = Get-Everything; $wrong = @(); $checked = 0
+    foreach ($v in $settings | Where-Object Rule -In $can.Id) { $checked++; $is = $now["value $($v.Path)\$($v.Name)"]; $fine = @(@($v.Change.value) + @(if ($v.Change.PSObject.Properties['accept']) { $v.Change.accept }) | ForEach-Object { "$($v.Change.kind): $_" }); if ($is -notin $fine) { $wrong += "$($v.Rule): $($v.Name) is '$is' instead of '$($fine[0])'" } }
+    foreach ($l in $can | Where-Object Kind -In 'Service', 'Task', 'Feature') { foreach ($s in $l.Steps) { $checked++
+        $is, $fine = switch ($l.Kind) { 'Service' { $now["service $($s.Target)"], @($(if ($s.Proposed -eq 'Disabled') { 'Disabled' } else { 'Manual' })) } 'Task' { $now["task $($s.Target)"], @('False') } 'Feature' { $now["feature $($s.Target)"], @('Disabled', 'DisablePending', 'DisabledWithPayloadRemoved') } }
+        if ($is -notin $fine) { $wrong += "$($l.Id): $($s.Target) is '$is' instead of '$($fine[0])'" } } }
+    if ($starter -and 'start.steam' -in $can.Id) { $checked++; $state = (Get-Item 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run' -ErrorAction SilentlyContinue).GetValue('Steam'); if (-not $state -or $state[0] % 2 -eq 0) { $wrong += 'start.steam is still on' }; if (-not (Get-ItemProperty $run).Steam) { $wrong += 'start.steam was deleted instead of switched off' } }
+    Assert (-not $wrong) "$($wrong.Count) of $checked are wrong: $($wrong -join '; ')"; "        $checked states are as the list said."
+    $touched = @(Get-Touched $can); $other = @(Compare-Everything $before $now | Where-Object { $k = $_; -not ($touched | Where-Object { $k -like $_ }) }); Assert (-not $other) "Not in the list and different: $(Show $other $before $now)"
+    foreach ($name in 'WinDefend', 'mpssvc', 'wuauserv', 'BITS', 'CryptSvc', 'WlanSvc', 'BthServ', 'Audiosrv', 'XblAuthManager', 'XblGameSave', 'Schedule', 'TrustedInstaller') { if ($before.ContainsKey("service $name")) { Assert ($now["service $name"] -eq $before["service $name"]) "$name was changed." } }
+}
+Step 'A second scan finds nothing of it again' {
+    $again = @((Get-Plan $script:Options).Lines | Where-Object { $_.Id -in $can.Id -and $_.State -ne 'AlreadySet' }); Assert (-not $again) "Still in the list: $(($again | ForEach-Object { "$($_.Id): $($_.State) $($_.Reason)" }) -join '; ')"
+}
+Step 'Everything goes back' {
+    [void](Invoke-Cli $Cli @('restore', '--all', '--yes')); $now = Get-Everything
+    # A feature of Windows that waits for a restart says so
+    $left = @(Compare-Everything $before $now | Where-Object { -not ($_ -like 'feature *' -and "$($now[$_])" -eq "$($before[$_])Pending" ) -and -not ($_ -like 'startup *StartupApproved*' -and -not $before[$_] -and "$($now[$_])" -match '^[26]( 0)+$') })
+    Assert (-not $left) "$($left.Count) did not go back: $(Show $left $before $now)"
+}
+Step 'A cleanup that is cut off is noticed, and goes back as well' {
+    $hits = 0; $clock = [Diagnostics.Stopwatch]::StartNew(); $list = @('--preset', 'Custom', '--include', (@($can | Where-Object Kind -EQ 'Setting').Id -join ','))
+    for ($try = 0; $try -lt 12 -and $hits -lt 3 -and $clock.Elapsed.TotalMinutes -lt 3; $try++) {
+        $code = (Get-Plan $list).Code; $process = Start-Process $Cli -ArgumentList (@('cleanup') + $list + '--apply', '--approve', $code) -PassThru -WindowStyle Hidden; [void]$process.Handle; $wait = [Diagnostics.Stopwatch]::StartNew(); $mine = $settings | Where-Object Rule -In $can.Id
+        while (-not $process.HasExited -and $wait.Elapsed.TotalSeconds -lt 60) { if (@($mine | Where-Object { (Read-Value $_.Path $_.Name) -ne $before["value $($_.Path)\$($_.Name)"] }).Count) { break } }
+        Start-Sleep -Milliseconds (20 * $try); if (-not $process.HasExited) { $process.Kill() }; [void]$process.WaitForExit(5000); $changed = @($mine | Where-Object { (Read-Value $_.Path $_.Name) -ne $before["value $($_.Path)\$($_.Name)"] }).Count
+        $told = (& $Cli cleanup @list 2>&1 | ForEach-Object { "$_" }) -join "`n"; $noticed = $told -like '*was interrupted*'; "        ended after $([int]$wait.Elapsed.TotalMilliseconds) ms: $changed values were changed, exit code $($process.ExitCode), noticed: $noticed"
+        if ($process.ExitCode -ne 0 -and $changed) { $hits++; Assert $noticed "The next start did not say that the last one was cut off: $($told.Substring(0, [Math]::Min(300, $told.Length)))" }
+        [void](Invoke-Cli $Cli @('restore', '--all', '--yes')); $left = @($mine | Where-Object { (Read-Value $_.Path $_.Name) -ne $before["value $($_.Path)\$($_.Name)"] }); Assert (-not $left) "Try ${try}: did not go back: $($left.Name -join ', ')"
+    }
+    Assert ($hits -ge 1) "It was never cut off in the middle ($try tries)."
+}
+$app = $script:Plan.Lines | Where-Object { $_.Kind -eq 'App' -and $_.Eligibility -eq 'Ready' -and @($_.Steps).Count -eq 1 } | Select-Object -First 1
+if (-not $app) { '  skip  This Windows has none of the apps that a rule knows, so none was uninstalled.' } else {
+Step "An app is uninstalled for this account, and stays there for new accounts: $($app.Name)" {
+    $family = $app.Steps[0].Target; $was = Get-Everything; $list = @('--preset', 'Custom', '--include', $app.Id); $code = (Get-Plan $list).Code
+    Test-Refused 'data would be lost and nobody agreed' ($list + '--apply', '--approve', $code); Assert (Get-AppxPackage | Where-Object PackageFamilyName -EQ $family) 'It is gone although it was refused.'
+    $done = Get-Plan ($list + '--apply', '--approve', $code, '--accept-data-loss'); Assert (@($done.Results | Where-Object Kind -EQ 'Changed').Count -eq 1) "It says: $(($done.Results | ForEach-Object { "$($_.Kind) $($_.Detail)" }) -join '; ')"
+    $now = Get-Everything; Assert (-not (Get-AppxPackage | Where-Object PackageFamilyName -EQ $family)) 'Windows still has it.'; $other = @(Compare-Everything $was $now | Where-Object { $_ -ne "app $family" }); Assert (-not $other) "More than the app is different: $(Show $other $was $now)"
+    Assert (@((Get-Plan $list).Lines | Where-Object { $_.Id -eq $app.Id -and $_.Eligibility -eq 'NotInstalled' }).Count -eq 1) 'RemedyOS still sees it.'
+}
+}
+Step 'Windows Update is asked for graphics drivers, and none is installed' {
+    function Get-Drivers { @(Get-CimInstance Win32_PnPSignedDriver | Where-Object DeviceName | ForEach-Object { "$($_.DeviceID) $($_.DriverVersion) $($_.InfName)" } | Sort-Object) -join "`n" }
+    $was = Get-Drivers; $d = Invoke-Cli $Cli @('drivers', '--check'); foreach ($a in $d.Adapters) { "        $($a.Name): $($a.Provider) $($a.Version), $($a.Inf), $($a.Kind)" }; "        Windows Update: $($d.WindowsUpdate.Status), $($d.WindowsUpdate.Text) $(@($d.WindowsUpdate.Offers).Count) offers."
+    Assert ($d.WindowsUpdate.Status -in 'Offer', 'NoOffer', 'Offline', 'Managed', 'Unsupported', 'Unavailable') "It says '$($d.WindowsUpdate.Status)'."; Assert ((Get-Drivers) -eq $was) 'A driver was installed.'
+}
+Complete-Test

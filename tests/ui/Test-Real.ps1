@@ -53,6 +53,8 @@ function Read-Dns { $id = (Get-NetAdapter -Name $Adapter).InterfaceGuid
 function Test-Change([string]$Name, [scriptblock]$Read, [string]$Expected, [scriptblock]$Make, [scriptblock]$Undo, [scriptblock]$Repair) {
     if ($script:Failed) { "  skip  $Name"; return }
     $script:Was = (& $Read) -join '; '; $script:Seen = ''; $script:Why = ''
+    # The rehearsal runs on any PC, also on one where this is set already. A real run has to change something
+    if (-not $ChangeThisPC -and $script:Was -like $Expected) { "  skip  $Name. It already is '$($script:Was)' on this PC."; return }
     Step $Name {
         try {
             Assert ($script:Was -notlike $Expected) "There is nothing to change: it already is '$($script:Was)'."
@@ -75,7 +77,7 @@ $script:Shots = $Screenshots; if ($Screenshots) { New-Item -ItemType Directory -
 $before = (Get-State | Select-Object -Skip 2) -join "`n"   # without RemedyOs's own two records
 Start-App (Resolve-Path $Exe).Path $(if ($ChangeThisPC) { @() } else { @('--sandbox') })
 try {
-    Step 'Says which mode it runs in' { [void](Wait-For { (Get-Texts) -match '^\d+ %$' } 'live readings' 20); Assert ([bool]((Get-Texts) -eq 'Sandbox') -ne [bool]$ChangeThisPC) 'The wrong mode.' }
+    Step 'Says which mode it runs in' { Open-Page 'PcDetails'; [void](Wait-For { (Get-Texts) -match '^\d+ %$' } 'live readings' 20); Assert ([bool]((Get-Texts) -eq 'Sandbox') -ne [bool]$ChangeThisPC) 'The wrong mode.' }
     if ($RestorePoint) {
         Step 'Restore point' {
             function Read-Newest { (Get-CimInstance -Namespace root/default -ClassName SystemRestore | Sort-Object SequenceNumber | Select-Object -Last 1).SequenceNumber }
@@ -104,19 +106,23 @@ try {
         Expand-Element (Get-Named 'Turn off suggestions and tips*' 'Button'); Open-Dialog (Wait-For { Find-Name 'Restore Turn off suggestions and tips' 'Button' } 'the restore button'); Click-Dialog 'PrimaryButton'; Wait-Text 'Restored 1 change'
     } { for ($i = 0; $i -lt $values.Count; $i++) { if ($values[$i] -eq 'not there') { Remove-ItemProperty $suggestions $suggestionNames[$i] -ErrorAction SilentlyContinue } else { Set-ItemProperty $suggestions $suggestionNames[$i] ([int]$values[$i]) } } }
 
+    if (-not (Get-Service RetailDemo -ErrorAction SilentlyContinue)) { '  skip  This Windows has no Retail Demo Service.' } else {
     Test-Change 'Service: Retail Demo Service disabled' { (sc.exe qc RetailDemo | Select-String 'START_TYPE').Line.Split(':')[1].Trim() -replace '\s+', ' ' } '4 DISABLED' {
-        Open-Page 'Services'; Wait-List; Open-Tab 'Services'; Search-List 'RetailDemo'; Select-Row '*'; Assert ((Get-TextOf 'ListMore') -like '*Service name: RetailDemo*') 'The wrong service.'
+        Open-List 'Services' 'Services'; Search-List 'RetailDemo'; Select-Row '*'; Assert ((Get-TextOf 'ListMore') -like '*Service name: RetailDemo*') 'The wrong service.'
         Open-Dialog (Get-Id 'ListOff'); Approve; Wait-Text 'Made 1 change'; Wait-Text 'Changed by RemedyOs'; Shot 'Real-Service'
     } { Restore-Row '*' } { sc.exe config RetailDemo start= demand | Out-Null }
+    }
 
+    if (-not (Get-ScheduledTask @task -ErrorAction SilentlyContinue)) { '  skip  This Windows has no task EduPrintProv, or Task Scheduler is off.' } else {
     Test-Change 'Task: EduPrintProv off' { "$((Get-ScheduledTask @task).State)" } 'Disabled' {
-        Search-List ''; Open-Tab 'Tasks'; Search-List 'EduPrintProv'; Select-Row 'EduPrintProv, *'; Open-Dialog (Get-Id 'ListOff'); Approve; Wait-Text 'Made 1 change'; [void](Get-Row 'EduPrintProv, *Disabled*')
+        Open-Page 'Tasks'; Wait-List; Search-List 'EduPrintProv'; Select-Row 'EduPrintProv, *'; Open-Dialog (Get-Id 'ListOff'); Approve; Wait-Text 'Made 1 change'; [void](Get-Row 'EduPrintProv, *Disabled*')
     } { Restore-Row 'EduPrintProv, *' } { Enable-ScheduledTask @task | Out-Null }
+    }
 
     if ($Startup) {
         $bytes = (Get-Item $approved).GetValue($Startup)
         Test-Change "Startup app: $Startup off" { ((Get-Item $approved).GetValue($Startup) | ForEach-Object { '{0:x2}' -f $_ }) -join ' ' } '03 *' {
-            Search-List ''; Open-Tab 'Startup'; Search-List $Startup; Select-Row "$Startup, *"; Open-Dialog (Get-Id 'ListOff'); Approve; Wait-Text 'Made 1 change'; [void](Get-Row "$Startup, *Disabled*"); Shot 'Real-Startup'
+            Open-List 'Startup' 'Startup'; Search-List $Startup; Select-Row "$Startup, *"; Open-Dialog (Get-Id 'ListOff'); Approve; Wait-Text 'Made 1 change'; [void](Get-Row "$Startup, *Disabled*"); Shot 'Real-Startup'
         } { Restore-Row "$Startup, *" } { Set-ItemProperty $approved $Startup ([byte[]]$bytes) }
     }
     if ($Adapter) {
@@ -126,7 +132,9 @@ try {
         } { Open-Dialog (Wait-For { Find-Name "Restore the DNS servers of $Adapter" 'Button' } 'the restore button'); Click-Dialog 'PrimaryButton'; Wait-Text 'Restored 2 changes' } { Set-DnsClientServerAddress -InterfaceAlias $Adapter -ResetServerAddresses }
     }
     Test-Change 'Games: a session, then the settings go back by themselves' { Read-Value $graphics $game } 'GpuPreference=2;' {
-        Open-Page 'Games'; Open-Dialog (Wait-For { Find-Name "Start a session for $gameName" 'Button' } 'our game')
+        Open-Page 'Games'; Open-Dialog { Find-Name "Set up gaming profile for $gameName" 'Button' }
+        foreach ($b in @(Get-All 'CheckBox' (Get-Id 'Dialog'))) { $on = $b.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Current.ToggleState -eq 'On'; if ($on -ne ($b.Cached.Name -like '*graphics card*')) { Switch-Element $b } }
+        Click-Dialog 'PrimaryButton'; Open-Dialog { Find-Name "* profile: $gameName" 'Button' }
         # Only the preference of our own program may change here. Anything else belongs to the owner of this PC
         $lines = @(Get-All 'Text' (Get-Id 'Dialog') | ForEach-Object { $_.Cached.Name -split "`r?`n" } | Where-Object { $_ -match [char]0x2192 }); $script:Lines = $lines -join '; '
         if ($lines.Count -ne 1 -or $lines[0] -notlike 'Graphics preference*') { Click-Dialog 'CloseButton'; throw "Only the graphics preference may change, but the session shows: $($script:Lines)" }

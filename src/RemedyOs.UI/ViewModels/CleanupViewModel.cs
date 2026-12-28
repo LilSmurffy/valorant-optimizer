@@ -46,7 +46,7 @@ public sealed partial class CleanupViewModel : ObservableObject
 
     [ObservableProperty] public partial IReadOnlyList<PlanSection> Sections { get; private set; } = [];
     [ObservableProperty] public partial IReadOnlyList<OwnPresetRow> OwnPresets { get; private set; } = [];
-    [ObservableProperty] public partial IReadOnlyList<FoundRow> Found { get; private set; } = [];
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasRest))] public partial IReadOnlyList<FoundRow> Found { get; private set; } = [];
     [ObservableProperty] public partial IReadOnlyList<OutcomeGroup> Results { get; private set; } = [];
     [ObservableProperty] public partial string ResultTitle { get; private set; } = "";
     [ObservableProperty] public partial string ResultText { get; private set; } = "";

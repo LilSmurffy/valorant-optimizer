@@ -41,27 +41,33 @@ jobs:
 
   real:
     needs: package
-    name: ${{ matrix.test }} (${{ matrix.architecture }})
+    name: ${{ matrix.test }} (${{ matrix.pc }})
     strategy:
       fail-fast: false
       matrix:
-        # x64 runs on Windows Server 2025, arm64 on Windows 11 Enterprise. GitHub has no x64 PC with Windows 11
-        test: [Tweaks, Apps, Upgrade, Repair, SmartAppControl, Window]
-        architecture: [x64, arm64]
+        # GitHub has no x64 PC with Windows 10 or 11. Server 2022 (build 20348) is the oldest Windows there, and its desktop is that of
+        # Windows 10. Neither server counts as one of the six releases in docs/WINDOWS-COMPATIBILITY.md
+        test: [Tweaks, Cleanup, Apps, Upgrade, Repair, SmartAppControl, Window, Look]
+        pc: [windows-2025, windows-2022, windows-11-arm]
         exclude:
-          - { test: Upgrade, architecture: arm64 }          # the older versions for ARM64 were never supported
-          - { test: Repair, architecture: arm64 }
-          - { test: SmartAppControl, architecture: x64 }    # Windows Server does not have it
-    runs-on: ${{ matrix.architecture == 'arm64' && 'windows-11-arm' || 'windows-latest' }}
+          - { test: Upgrade, pc: windows-11-arm }          # the older versions for ARM64 were never supported
+          - { test: Repair, pc: windows-11-arm }
+          - { test: SmartAppControl, pc: windows-2025 }    # Windows Server does not have it
+          - { test: SmartAppControl, pc: windows-2022 }
+          - { test: Apps, pc: windows-2022 }               # Windows Package Manager does not run on it
+          - { test: Upgrade, pc: windows-2022 }
+          - { test: Repair, pc: windows-2022 }
+    runs-on: ${{ matrix.pc }}
     timeout-minutes: 45
     env:
       GH_TOKEN: ${{ github.token }}   # to download the older versions
       TEST: ${{ matrix.test }}
+      ARCHITECTURE: ${{ matrix.pc == 'windows-11-arm' && 'arm64' || 'x64' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: Real-${{ matrix.architecture }}
+          name: Real-${{ env.ARCHITECTURE }}
           path: artifacts
       - name: ${{ matrix.test }}
         shell: powershell
@@ -71,16 +77,18 @@ jobs:
           $msi = (Get-Item artifacts/*-setup.msi).FullName; $cli = (Resolve-Path artifacts/app/remedyos-cli.exe).Path
           switch ($env:TEST) {
             'Tweaks' { ./tests/vm/Test-Tweaks.ps1 -Cli $cli }
+            'Cleanup' { ./tests/vm/Test-Cleanup.ps1 -Cli $cli }
             'Apps' { ./tests/vm/Install-WinGet.ps1; ./tests/vm/Test-Apps.ps1 -Cli $cli }
             'Upgrade' { ./tests/vm/Test-Upgrade.ps1 -Msi $msi }
             'Repair' { ./tests/vm/Test-Repair.ps1 -Cli $cli }
             'Window' { ./tests/vm/Set-Screen.ps1; ./tests/ui/Run-Tests.ps1 -Exe (Resolve-Path artifacts/app/RemedyOs.exe).Path -AtOnce 2 -Seconds 500 -Screenshots (New-Item -ItemType Directory pictures).FullName }   # in the sandbox, but on a PC that never saw RemedyOS
+            'Look' { ./tests/vm/Test-Look.ps1 -Exe (Resolve-Path artifacts/app/RemedyOs.exe).Path -Screenshots (New-Item -ItemType Directory pictures).FullName }
             'SmartAppControl' { ./tests/vm/Test-SmartAppControl.ps1 -Msi $msi -App artifacts/app }
           }
           exit $LASTEXITCODE
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always() && matrix.test == 'Window'
+        if: always() && (matrix.test == 'Window' || matrix.test == 'Look')
         with:
-          name: Pictures-${{ matrix.architecture }}
+          name: Pictures-${{ matrix.test }}-${{ matrix.pc }}
           path: pictures
           retention-days: 7
