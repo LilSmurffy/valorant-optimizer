@@ -28,8 +28,8 @@ Which releases of Windows that covers, and which not, is in [WINDOWS-COMPATIBILI
 | --- | --- | --- |
 | Build with all warnings as errors | `dotnet build RemedyOs.slnx -c Release` | No warning and no error, x64 and ARM64 |
 | Unit tests | `dotnet test --project tests/RemedyOs.Tests -c Release` | 1,393 tests, all passed |
-| Window tests on the laptop | `.\tests\ui\Run-Tests.ps1` | 278 steps in 57 parts, all passed, 17 minutes |
-| Window tests on the three virtual PCs | the same, in [real.yml](../.github/workflows/real.yml) | All passed: 278 steps on each server, 286 on Windows 11, about 32 minutes each |
+| Window tests on the laptop | `.\tests\ui\Run-Tests.ps1` | 286 steps in 58 parts, all passed, 17 minutes |
+| Window tests on the three virtual PCs | the same, in [real.yml](../.github/workflows/real.yml) | All passed: 286 steps on Windows 11, and 278 on each server, where nothing can be cleaned up |
 | All 289 apps of the list exist in the catalog of Windows Package Manager | [catalog.yml](../.github/workflows/catalog.yml) | All, on x64 and ARM64 |
 | Tests of Valorant Optimizer | `.\legacy\tests\Run-Tests.ps1` | All passed |
 | Installers for x64 and ARM64, read and unpacked, not installed | `.\tests\Test-Installer.ps1 -Msi <file>` | Passed: every file is the same as in the portable version, one shortcut, nothing else |
@@ -105,6 +105,9 @@ without such an entry in the log counts as a fault.
 - **Any real change with version 4 on a physical PC**
 - **A cleanup with real changes on Windows 10 22H2, and on Windows 11 22H2, 23H2, 24H2 and 26H2, and on any x64 PC.** The rules for them were tested with made-up PCs only.
   [A list to go through on a virtual PC](WINDOWS-COMPATIBILITY.md#try-it-on-another-windows) is ready
+- **Restarting Windows between a cleanup and going back.** The PCs of GitHub cannot be restarted in the middle of a test. What takes effect only then, such as turning off a part of
+  Windows, was compared before a restart only. The same goes for a cleanup that a power cut interrupts: RemedyOS was ended, not the PC
+- An update of Windows between two scans, for real. Unit tests change the version of a made-up Windows
 - 22 of the 34 app rules and 15 of the 16 startup rules on a PC that has the program: the virtual PC has none of them. Unit tests cover each rule
 - Installing a graphics driver, on any PC. Windows Update answered on GitHub's PCs that a policy turned it off, so not even a real offer was seen there. Going back to the driver
   before is left to the Device Manager of Windows, and was not tried

@@ -15,7 +15,7 @@ dotnet build RemedyOs.slnx -c Release
 | Command | What it does | Time |
 | --- | --- | --- |
 | `dotnet test --project tests/RemedyOs.Tests -c Release` | Engine, recovery, rules, detection, import. Uses made-up PCs and in-memory settings | 10 s |
-| `.\tests\ui\Run-Tests.ps1` | Uses every page of the real app, in the sandbox. Runs on invisible desktops, so you can keep using the PC. `-Tests Apps,Games` runs only some parts, `-AtOnce 3` as many at the same time | 16 min |
+| `.\tests\ui\Run-Tests.ps1` | Uses every page of the real app, in the sandbox. Runs on invisible desktops, so you can keep using the PC. `-Tests Apps,Games` runs only some parts, `-AtOnce 3` as many at the same time, `-Share 1/3` the first third for several PCs that share the work | 16 min |
 | `.\build\Test-Signatures.ps1 -Path <folder>` | Files of other companies still carry the signature of their maker, and which ones have none | 10 s |
 | `remedyos-cli.exe apps validate` | Compares every app in the list with Windows Package Manager. Goes online, installs nothing | 1 min |
 | `.\tests\ui\Run-Tests.ps1 -Tests AllBenchmarks` | Presses "Run all tests" on the page Benchmarks. Puts full load on the processor and the graphics chips, so not while a game runs | 2 min |
@@ -100,7 +100,7 @@ After changing `catalog.json`, run `.\build\New-TweakList.ps1`. It writes [TWEAK
 | --- | --- | --- |
 | [Build and test](../.github/workflows/build.yml) | On each push and pull request | Unit and legacy tests, links, packages for x64 and ARM64. Then it installs, starts, repairs and removes them on new PCs |
 | [App catalog](../.github/workflows/catalog.yml) | Every week, by hand, and when the App Center changes | Compares all apps in the list with Windows Package Manager, on x64 and ARM64 |
-| [Real changes on throwaway PCs](../.github/workflows/real.yml) | By hand, and on branches called `test/…` | The scripts in `tests/vm`, and all window tests, on Windows Server 2025, Server 2022 and Windows 11 on ARM64. Keeps the pictures for a week |
+| [Real changes on throwaway PCs](../.github/workflows/real.yml) | By hand, and on branches called `test/…` | The scripts in `tests/vm`, and all window tests, shared between three PCs each, on Windows Server 2025, Server 2022 and Windows 11 on ARM64. Keeps the pictures for a week |
 | [Prepare a release draft](../.github/workflows/release.yml) | Only by hand | Tests and packages for x64 and ARM64, signs if that is set up, then a *draft* of a release |
 
 GitHub's x64 PCs run Windows Server 2025 or 2022, and the ARM64 ones Windows 11 Enterprise 25H2. There is no x64 PC with Windows 11.
