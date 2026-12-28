@@ -33,7 +33,10 @@ not copied one-to-one. Thank you! What was looked at, what RemedyOS does differe
 | [nohuto/gpu-oc-uv](https://github.com/nohuto/gpu-oc-uv), [nohuto/game-tools](https://github.com/nohuto/game-tools), [nohuto/app-guides](https://github.com/nohuto/app-guides) | GPL-3.0 |
 | [hellzerg/optimizer](https://github.com/hellzerg/optimizer) | GPL-3.0 |
 | [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) | MPL-2.0 |
-| [ChrisTitusTech/winutil](https://github.com/ChrisTitusTech/winutil), [Raphire/Win11Debloat](https://github.com/Raphire/Win11Debloat) | MIT |
+| [ChrisTitusTech/winutil](https://github.com/ChrisTitusTech/winutil), [Raphire/Win11Debloat](https://github.com/Raphire/Win11Debloat), [farag2/Sophia-Script-for-Windows](https://github.com/farag2/Sophia-Script-for-Windows) | MIT |
+| [builtbybel/CrapFixer](https://github.com/builtbybel/CrapFixer), [Orbmu2k/nvidiaProfileInspector](https://github.com/Orbmu2k/nvidiaProfileInspector) | MIT |
+| [undergroundwires/privacy.sexy](https://github.com/undergroundwires/privacy.sexy) | AGPL-3.0 |
+| [HawaiiBeach/TinyNvidiaUpdateChecker](https://github.com/HawaiiBeach/TinyNvidiaUpdateChecker) | GPL-3.0 |
 | [PresentMon](https://github.com/GameTechDev/PresentMon) | MIT |
 
 Windows, Valorant, Steam and all other product names belong to their owners. RemedyOS is not affiliated with them.

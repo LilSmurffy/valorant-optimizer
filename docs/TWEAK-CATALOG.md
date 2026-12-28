@@ -98,7 +98,7 @@ setting does nothing. It means that RemedyOS could not explain honestly what it 
 
 | Candidate | What people expect | What was found | Decision |
 |---|---|---|---|
-| `TurnOffWindowsCopilot` | no Copilot | [Deprecated](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-windowsai), and only for the old sidebar. Copilot is an app now: remove it on the page Apps & Debloat. | D |
+| `TurnOffWindowsCopilot` | no Copilot | [Deprecated](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-windowsai), and only for the old sidebar. Copilot is an app now: remove it on the page Installed apps. | D |
 | Policies in the part of the registry for one user | no Spotlight, no tips | Normal accounts may not write there, and some need Enterprise. The ordinary settings do the same. | left out |
 | Cloud notifications off | quiet | Breaks chat, mail and two-factor messages. | left out |
 | Clipboard history off | privacy | It stays on the PC. RemedyOS switches off the part that goes to the cloud. | left out |
@@ -114,6 +114,23 @@ setting does nothing. It means that RemedyOS could not explain honestly what it 
 | Search without waiting (`DisableBackoff`) | faster search | Indexing then competes with the game. | D, detector |
 | Recently added apps, flashing taskbar buttons, notifications of OneDrive in Explorer | quiet | No documentation found for the values. | left out |
 | "Take ownership" in the context menu | full control | Makes it easy to break the protection of Windows itself. | D |
+
+## Cleanup
+
+What was looked at for the page *Clean up Windows* and is not a rule. The rules themselves are in [CLEANUP.md](CLEANUP.md).
+
+| Candidate | What people expect | What was found | Decision |
+|---|---|---|---|
+| Task `UsbCeip` | less telemetry | It belongs to the Customer Experience Improvement Program like `Consolidator`, which has a rule. No current page of Microsoft was found that says what this one still does. | left out |
+| Task `MapsUpdateTask` | less traffic | Only has something to do when maps were downloaded for use without internet. Nothing to gain without them, and old maps with them. | left out |
+| Feature "Internet Printing Client" | fewer parts | Printers that were added with a web address stop working. No description of Microsoft was found that calls it unneeded. | left out |
+| Feature "XPS Document Writer" | fewer parts | Saves files when somebody asks it to, and does nothing otherwise. | left out |
+| Services `DiagTrack`, `dmwappushservice` | no telemetry | Microsoft does not describe switching them off as the way to send less. The documented setting for the amount of data has a rule. RemedyOS shows the services, and says that a running service does not prove that something is sent. | shown only |
+| Services from ready-made lists | more memory | Lists are made on another PC. The [guidance of Microsoft](https://learn.microsoft.com/en-us/windows-server/security/windows-services/security-guidelines-for-disabling-system-services-in-windows-server) is for servers and says for most services not to touch them. Two services have a rule, and one of them, the Print Spooler, is never ticked by itself. | left out |
+| Xbox Game Bar and its helpers | more frames | Windows calls it when a game starts, and asks for an app when it is gone ([issue 386](https://github.com/Raphire/Win11Debloat/issues/386)). Switching off background recording has no such effect. | left out |
+| Trial versions of antivirus programs | quiet | Removing protection is a decision for the user in Windows Settings, never part of a list. | left out |
+| Programs of the PC maker | more memory | They can control fans, battery limits and hotkeys. Listed and explained, never suggested. | left out |
+| Removing apps for new accounts | clean from the start | Changes what other people on this PC get, and Windows has no simple way back. | shown only |
 
 ## Never, whatever it brings
 

@@ -8,7 +8,7 @@ How RemedyOS is built, and why. How to build it yourself is in [BUILDING.md](BUI
 RemedyOs.UI  ─┐                          the app, always without administrator rights
 RemedyOs.CLI ─┤                          command line, and the helper with administrator rights
               ├─ RemedyOs.Diagnostics    health, recommendations, Bad Tweak Detector, snapshots, crashes
-              ├─ RemedyOs.Optimization   the tweak catalog, the engine, profiles, game sessions
+              ├─ RemedyOs.Optimization   the tweak catalog, the engine, profiles, game sessions, cleanup, graphics drivers
               ├─ RemedyOs.Management     services, tasks, startup, apps, features, network, storage
               ├─ RemedyOs.Packages       App Center: the list of apps, Windows Package Manager, the queue
               ├─ RemedyOs.Benchmark      synthetic tests, frame times, comparisons
@@ -34,6 +34,46 @@ A project only uses projects further down. The app and the command line use the 
    are put back.
 
 Doing the same again changes nothing. A dry run (`plan`) does steps 1 to 3.
+
+## Cleanup
+
+The page *Clean up Windows* is no second engine. It makes one list, and hands each line to the part that already knows how to change and restore it: tweaks to the tweak engine,
+services, tasks, startup entries and features to the item engine, apps to the app list. Saved originals stay in the one record there is.
+
+```text
+scan  →  inventory  ─┐
+rules (cleanup.json) ─┼─  planner  →  plan  →  review  →  approval  →  batch  →  read back  →  results
+choices of the user  ─┘   pure logic                      SHA-256       journal
+```
+
+- **Inventory:** what Windows has now. Reading it changes nothing. What could not be read is named, and a list with gaps is never called complete.
+- **Rules:** 86 of them, each with its target, the releases it was written for, what stops, what is lost, the way back, what needs it, and a source. Ids and types only,
+  never a command. The same rules are used by the window, the command line, imported presets and the telemetry page.
+- **Planner:** a function without side effects. When reasons contradict each other, this order counts: protected or decided by a company, needed by something that is kept, always
+  keep, the choice of the user, the preset. Everything unknown is kept.
+- **Approval** is the SHA-256 of the exact list: account, Windows build, rules, every target with its state from before and after. RemedyOS scans once more right before
+  the start. If anything is different, the code no longer fits, nothing is done, and the new list is shown.
+- **Batch:** changes that can go back come first, uninstalls last. Each step is checked again right before it: if the state is no longer the one that was shown, the step is
+  skipped. Machine-wide steps go to the helper in one request, so there is one question of Windows at most. Apps are only removed for the signed-in account.
+- **Journal:** `cleanup-journal.json` notes each step before it begins and after it ended. If it is cut off, the next start looks at Windows and says what became of each
+  step. Nothing is repeated by itself. The journal is no second backup: originals are saved where they always were, before each step.
+- **Presets and files** hold ids and choices. Opening one, scanning, a scheduled scan or an update of RemedyOS never applies anything, and there is no code path from
+  there to the batch without the approval.
+
+## Graphics drivers
+
+Installing a driver is a transaction of its own. No tweak, profile, preset or cleanup rule can contain one, and a unit test makes sure of it.
+
+1. **Identity.** Chips are recognized by the hardware IDs of Windows, not by their name. Virtual, basic and unknown ones are only shown.
+2. **Search.** Windows Update is asked through its documented interface (Windows Update Agent), when somebody presses the button or switched on the weekly check.
+3. **Judge.** One function decides for the window and for the helper: does the offer name exactly this device, for a laptop also this model, is it from the same maker and newer, is it
+   alone and without questions? Otherwise RemedyOS opens the official page instead.
+4. **Approval** names the update, its revision, the chips with their drivers of now, and the licence.
+5. **The helper** gets only that approval. It searches again, judges again and compares. It takes no file, no address and no option. Windows Update downloads, checks the signature and installs.
+6. **Second look.** Only what the device reports afterwards counts as the result, also after a restart: verified, waiting for a restart, unchanged, different, or a problem.
+
+It waits while a game runs, on battery, on a metered connection, while Windows Update is busy, and when a restart is pending. Going back is a function of Windows, so
+RemedyOS records which driver was there and shows [the way](RECOVERY.md#after-a-new-graphics-driver), and has no button that claims more.
 
 ## Administrator rights
 
@@ -64,6 +104,7 @@ RemedyOS does not use TrustedInstaller, does not take ownership of anything, and
 | --- | --- |
 | Saved originals and history | `HKLM\SOFTWARE\RemedyOs` and `HKCU\Software\RemedyOs`, with a checksum and a copy from before the last change |
 | Preferences, own profiles, measurements, log | `%LOCALAPPDATA%\LilSmurffy\RemedyOs` |
+| Choices and presets of the cleanup, the journal, which driver was there | The same folder: `cleanup.json`, `cleanup-presets.json`, `cleanup-journal.json`, `drivers.json` |
 | Exports, snapshots, reports | `Documents\RemedyOs` |
 
 There is no service, no driver, no startup entry, no account and no tracking. When RemedyOS goes online is listed in the
@@ -90,6 +131,10 @@ download address and no option for an installer. Everything else comes from Wind
 WinUI 3 stayed, because it already gave everything that version 4 needed: the materials of Windows 11, high-DPI, keyboard
 and screen readers, without a browser inside the program.
 
+- **The way through it.** `PageMap.cs` is the one list of all pages: id, title, title in 4.0, place and words to find it. The menu, the tabs, Ctrl+K, the page Help and
+  [the table of old and new places](MIGRATION.md#where-the-pages-are-now) follow it, and unit tests compare them. The ids never change, because settings files hold them.
+- **Guided and advanced** are two views of the same page and the same plan, not two pages.
+- **The logo** is drawn by the app: an own mark, a peak with a pulse at its foot. Its movement stops with the animations of Windows.
 - **Colors** are in one dictionary with a dark, a light and a high-contrast set. Seven accent colors, or the one of Windows,
   were chosen so that text on them stays readable. Unit tests compute the contrast.
 - **Animations** take 120 to 220 ms. They are off when Windows' animation effects are off, or by a switch in the settings.

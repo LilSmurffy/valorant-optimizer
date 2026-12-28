@@ -1,5 +1,51 @@
 # Changelog
 
+## 4.1.0 - not released
+
+RemedyOS tells you where to start. Scan, look at the list, approve, and undo. Everything of 4.0 is still there:
+[where every page is now](docs/MIGRATION.md#where-the-pages-are-now).
+
+New
+
+- **Six places instead of 30 pages in a menu:** Home, Optimize, Apps, Gaming, Drivers, History & undo. What you rarely need is under Advanced tools. Home has one large
+  button with the next useful step. Ctrl+K knows the old names too
+- **Guided and advanced view,** with a switch on top of every page. Both show the same list. Switching changes nothing
+- **Clean up Windows:** suggests apps, startup programs, services, tasks, old parts of Windows and settings that you may not need, 86 rules in all. Seven goals, 14 things to
+  keep such as Game Pass, Bluetooth or printing, and own presets. Every line says what stops, what is lost and how to get it back. Apps are never ticked for you
+- You approve one exact list. If anything changed meanwhile, RemedyOS does nothing and shows the list again. A cleanup that was cut off is noticed at the next start
+- **Telemetry & diagnostics:** what Windows sends now, who decided that, and what can be turned down in Windows, Edge, Visual Studio Code and others
+- **Graphics drivers:** every chip with its driver, and where a new one officially comes from. **4.0 never installed drivers. Now Windows Update can install one, after you
+  approved exactly that one.** No preset, profile or cleanup ever contains a driver. Everything else opens the page of the maker
+- PC health starts with the most important point, puts devices with the same report together, and notices when Windows calls an Xbox Game Bar that is gone
+- An own logo, a peak with a pulse at its foot, that moves gently. It stands still when the animations of Windows are off
+- Commands `cleanup` and `drivers`, and `restore --app`. Two new tweaks, 73 in all
+- **New way online:** Windows Update is asked for graphics drivers when you press the button, or once a week if you switch that on. [The whole list](docs/GUIDE.md#what-goes-online)
+
+Changed
+
+- Many pages have shorter names. Start page, preferences, saved originals, profiles and all commands of 4.0 stay as they are
+- Games shows Play first. The gaming profile is a second button, and says that it is only for this time. Recordings, analysis and statistics are on the page Benchmarks
+- In the guided view, the last question says in words what happens. The advanced view shows every value
+- Home needs a tenth of the processor time and about a quarter less memory than in 4.0, because the live readings are on PC details now. [Measured](docs/BENCHMARKS.md#remedyos-itself)
+
+Fixed
+
+- Without a mouse, only the first row of several lists could be reached, for example in the tweaks. Now Tab gets to everything, on every page
+- The keyboard did nothing in a window that came to the front without a click
+- Memory went up with every page that was opened. In ordinary use it now levels off: [measured](docs/BENCHMARKS.md#remedyos-itself). Pages also stop listening once they are left
+- Pressing a button again no longer stacks the same message
+
+Tested for real on virtual PCs of GitHub: cleaning up, comparing with before, going back, being cut off, and removing and installing an app.
+[All results](docs/TEST-RESULTS.md)
+
+Known problems
+
+- The cleanup has rules for six releases of Windows. [It was really tried on one of them](docs/WINDOWS-COMPATIBILITY.md)
+- No graphics driver was installed on real hardware yet. The way to it was tested with invented offers
+- While a screen reader or another program reads the window, memory still goes up slowly with every page. Starting RemedyOS again frees it
+- No beginner has tried the new pages yet. [The script for that](docs/USABILITY-TEST.md)
+- Not signed, as before. SmartScreen may warn, and Windows does not let RemedyOS start where Smart App Control is on
+
 ## 4.0.0 - 2026-12-28
 
 The first final version of RemedyOS, the native Windows app that Valorant Optimizer became. **Coming from Valorant Optimizer?** Install it, and it takes

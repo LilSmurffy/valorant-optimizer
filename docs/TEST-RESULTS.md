@@ -1,14 +1,160 @@
 # Test results
 
-What was really run for 4.0.0, and what was not. All on 27 and 28 December 2026.
+What was really run for 4.1.0, and what was not. All on 28 December 2026. [The results of 4.0.0](#version-400) are further down.
 
 ## How far each thing was tested
 
 | Level | Meaning | What |
 | --- | --- | --- |
+| **Unit tested** | Rules and calculations, with made-up PCs | All of the engine, the cleanup with 86 rules on six made-up releases of Windows, the approval, the journal, the choice of graphics drivers with invented chips and offers, recovery, the app list |
+| **Sandbox tested** | The real app, changes only in memory | Every page, on four PCs: the laptop below and three virtual ones |
+| **Virtual machine tested** | Real changes on a PC that is thrown away afterwards | Cleaning up and going back, removing an app and installing it again, tweaks, apps, repair of Windows, installer, updates from older versions, Smart App Control: [see below](#real-changes-on-throwaway-pcs) |
+| **Physical hardware tested** | Real changes on a real PC | Seven changes and the installer with 3.0.0-alpha.1, see [the roadmap](../ROADMAP.md#tried-for-real). **None with version 4** |
+| **Watched with people** | | **Nobody yet.** [The script is ready](USABILITY-TEST.md) |
+| **Untested** | | [See below](#not-tested) |
+
+| PC | Used for |
+| --- | --- |
+| GIGABYTE G6 KF laptop: Core i7-13620H (6 fast and 4 efficient cores), RTX 4060 and Intel UHD graphics, 16 GB, Windows 11 Pro 26H2, build 26300, x64 | Unit and sandbox tests, speed. Nothing was changed on it, installed or removed |
+| Virtual PC of GitHub `windows-11-arm`: Windows 11 Enterprise 25H2, build 26200, ARM64, no graphics card, no battery | Real changes and sandbox tests |
+| Virtual PC of GitHub `windows-2025`: AMD EPYC, Windows Server 2025, build 26100, x64, no graphics card, no battery | Real changes and sandbox tests |
+| Virtual PC of GitHub `windows-2022`: Windows Server 2022, build 20348, x64, no graphics card, no battery | Real changes and sandbox tests |
+
+Which releases of Windows that covers, and which not, is in [WINDOWS-COMPATIBILITY.md](WINDOWS-COMPATIBILITY.md). The two servers do not count as any of them.
+
+## Automatic tests
+
+| Test | Command | Result |
+| --- | --- | --- |
+| Build with all warnings as errors | `dotnet build RemedyOs.slnx -c Release` | No warning and no error, x64 and ARM64 |
+| Unit tests | `dotnet test --project tests/RemedyOs.Tests -c Release` | 1,393 tests, all passed |
+| Window tests on the laptop | `.\tests\ui\Run-Tests.ps1` | 278 steps in 57 parts, all passed, 17 minutes |
+| Window tests on the three virtual PCs | the same, in [real.yml](../.github/workflows/real.yml) | All passed: 278 steps on each server, 286 on Windows 11, about 32 minutes each |
+| All 289 apps of the list exist in the catalog of Windows Package Manager | [catalog.yml](../.github/workflows/catalog.yml) | All, on x64 and ARM64 |
+| Tests of Valorant Optimizer | `.\legacy\tests\Run-Tests.ps1` | All passed |
+| Installers for x64 and ARM64, read and unpacked, not installed | `.\tests\Test-Installer.ps1 -Msi <file>` | Passed: every file is the same as in the portable version, one shortcut, nothing else |
+| Signatures inside the packages | `.\build\Test-Signatures.ps1` | 250 files of other makers still have their signature. The 15 files of RemedyOS, installer included, have **none** |
+| Links between documents | `.\tests\Test-Docs.ps1` | All fine |
+
+The window tests press the buttons of the real app through the interface that screen readers use, and compare Windows' settings before and after. On the laptop,
+every part ended with "Windows is exactly as it was".
+
+**What the new pages were tried with:** a new user who scans, keeps Game Pass and Bluetooth, unticks one suggestion, reviews, applies one change and undoes it. Nothing may
+be written before the approval, and the test reads the settings to make sure. Also leaving and coming back, guided and advanced view, Cancel, own presets, files of others with
+wrong or forbidden content, a cleanup that was cut off, a plan that no longer fits, and a graphics driver that is offered, approved, installed, waiting for a restart, or refused.
+All of that in the sandbox, the drivers with invented chips and offers.
+
+**How it looks,** on the three virtual PCs: 100, 125, 150 and 175 % scale, the room that 200 % leaves on a full-HD screen, 150 % text, light, dark and high contrast, without
+animations, and 1366×768 and 1920×1080 dots. Nothing on the way from Home to the review sticks out of the window, and the buttons at the bottom stay visible. A real scale of 200 % was
+not possible there, because the screens are too small for it. Real key presses went from Home over the scan to the review on all three.
+
+## Real changes on throwaway PCs
+
+GitHub gives every run new virtual PCs and deletes them afterwards. [real.yml](../.github/workflows/real.yml) runs the scripts in [tests/vm](../tests/vm) there. They read the
+results from Windows itself, not from what RemedyOS says about them.
+
+### Cleaning up
+
+| Test | Windows 11 25H2, ARM64 | Windows Server 2025 and 2022, x64 |
+| --- | --- | --- |
+| A scan and a list only read. 844 states are compared: every service, task, app, feature and startup entry, and the values of the rules | Passed | Passed, 876 and 804 states |
+| Without an approval, with one for another list, and after something changed meanwhile, nothing happens | Passed | Passed, 876 and 804 states |
+| 24 lines are changed: 1 startup entry, 1 service, 1 task, 1 Windows feature and 20 settings. Windows then says the same, value by value | Passed, 41 states as listed and no other | Not possible: these are none of the six releases that the rules know, so nothing can be selected. That was tested |
+| A second scan finds nothing of it again | Passed | |
+| Everything goes back | Passed | |
+| RemedyOS is ended in the middle, after 10, 14 and 15 values. The next start notices it, and everything goes back | Passed, 3 times | |
+| Solitaire & Casual Games is uninstalled for the account, stays for new accounts, and is installed again | Passed | |
+| A program that only calls itself Steam is left alone | Passed | |
+
+**What Windows changes by itself is told apart by Windows' own logs.** Now and then Windows switches the start of the download service, two tasks of Work Folders and, on Server
+2025, a task of the printer. RemedyOS is not involved: on a PC where it was never started, the printer task switched itself off as well, after about seven minutes. On Windows 11 ARM64, Windows installs the app Start Experiences by itself in the first minutes, with or without RemedyOS. A difference
+without such an entry in the log counts as a fault.
+
+### Everything else
+
+| Test | Windows Server 2025, x64 | Windows Server 2022, x64 | Windows 11, ARM64 |
+| --- | --- | --- | --- |
+| Tweaks applied, every value read back and compared with the catalog, then restored and compared with before | 59 of 73 tweaks, 83 values: all right | 48 of 73 tweaks, 68 values: all right | 61 of 73 tweaks, 85 values: all right |
+| One of two tweaks is restored alone, and the user's own power plan stays as it was | Passed | Passed | Passed |
+| RemedyOS is ended in the middle of a change, and the originals still come back | Passed, 4 times | Passed, 4 times | Passed, 4 times |
+| Apps installed, updated from an older version and removed: jq, 7-Zip, Notepad++. Two in one go, a list written and read again, and an app that does not exist | Passed | Not run | Passed |
+| Windows checks and repairs itself (DISM CheckHealth and ScanHealth, SFC) | Passed | Not run | Not run |
+| New installation, start, repair, removal. Saved originals and preferences stay | Passed, in the [build](../.github/workflows/build.yml) | Not run | Passed, in the [build](../.github/workflows/build.yml) |
+| Update from 3.0.0-alpha.1, 4.0.0-alpha.1 and 4.0.0, with tweaks applied by the old version and restored by the new one | Passed | Not run | Not run |
+| Valorant Optimizer 2.1.0, with its saved originals taken over, and without | Passed | Not run | Not run |
+| Windows Update is asked for graphics drivers | It says that a policy turned updates off, and RemedyOS shows that | The same | The same |
+| Smart App Control on | Not run | Not run | Windows blocks the unsigned program, as expected. The installer stops before that with an explanation |
+
+## Found by these tests, and fixed
+
+| Found | Where |
+| --- | --- |
+| On a Windows without rules, RemedyOS said "You're all set for this check". It now says that it has no suggestions for this Windows, and why | Servers |
+| With PC health as the first page, it waited forever. The lists of services and apps could show an error there | Laptop |
+| When the window came to the front without a click, the keyboard did nothing until somebody clicked | Look test on Windows 11 ARM64 |
+| The four steps on top of the cleanup called themselves buttons also where they cannot be pressed, and "Check now" in the App Center had no name for screen readers | Laptop |
+| The question before the start of a cleanup showed only the names of the changes. It now says what happens, and in the advanced view every value | Pictures |
+| Without a mouse, only the first row of several lists could be reached, and only the first of the seven goals chosen. A test now walks through every page with Tab | Laptop |
+| With Graphics drivers as the first page, RemedyOS did not start | Laptop |
+| The columns of the advanced list did not line up | Pictures |
+| Memory went up with every page that was opened, to 430 MB after 250 of them. 21 pages went on listening after they were left, and .NET cleaned up too rarely. Better, but not solved while a screen reader or a test reads the window: [measured](BENCHMARKS.md#remedyos-itself) | Endurance test |
+| The same message was stacked when a button was pressed again | Pictures |
+
+## Not tested
+
+- **Any real change with version 4 on a physical PC**
+- **A cleanup with real changes on Windows 10 22H2, and on Windows 11 22H2, 23H2, 24H2 and 26H2, and on any x64 PC.** The rules for them were tested with made-up PCs only.
+  [A list to go through on a virtual PC](WINDOWS-COMPATIBILITY.md#try-it-on-another-windows) is ready
+- 22 of the 34 app rules and 15 of the 16 startup rules on a PC that has the program: the virtual PC has none of them. Unit tests cover each rule
+- Installing a graphics driver, on any PC. Windows Update answered on GitHub's PCs that a policy turned it off, so not even a real offer was seen there. Going back to the driver
+  before is left to the Device Manager of Windows, and was not tried
+- Real AMD, Intel Arc and Qualcomm graphics, and PCs with more than one maker other than the laptop
+- People who see RemedyOS for the first time
+- A real scale of 200 %
+- A screen reader by ear. The window tests check that every control has a name
+- The administrator prompt of Windows, and what happens after "No", apart from unit tests
+- Power Management and the Bad Tweak Detector for real, DISM RestoreHealth, and measuring a real game. No game was started
+- A signed package. There is no certificate, so the signing part of the release workflow has never run
+
+On 28 December, the laptop restarted once while window tests ran on it. Why is not known. The tests ran in the sandbox, and it did not happen again in the later rounds.
+
+## One crash without an explanation
+
+On 26 December the app crashed once in a window test, about four seconds after its start, while the Gaming Center opened for the first
+time. Windows recorded an access violation below WinUI's layout. There is no memory dump of it, so the cause is **not known**.
+
+It did not come back in 274 fresh starts that open the same page, in more than 3,000 automatic page changes with memory cleaned up at
+random moments, or in the final round. The test PC also runs a tool that loads its own code into every program, RemedyOS included.
+Whether that had a part in it is not known either. The window tests now keep a memory dump of every crash.
+
+It has not come back in any test of 4.0.0 or 4.1.0 either.
+
+The search did find other things, and these were fixed in 4.0.0-alpha.1:
+
+| Found | How often | After the fix |
+| --- | --- | --- |
+| The app crashed inside WinUI, or hung, while its window closed | 7 of 277 starts under artificial load | Not seen again in 644 starts, but see below |
+| The program did not end after its window was closed, and stayed in memory until the user signs out. The first try to build this release on GitHub stopped with this symptom | Rarely. In 8 of 13 starts when .NET was made to clean up at that moment | None in 16 under the same condition, and none in 1,318 ordinary ones |
+| The startup list needed 17 seconds while a game was running, because .NET opened the memory of other programs to learn their file | Always | 0.6 seconds, and no access to memory |
+| What was ticked in a list got lost when the list was read again | 4 of 5 | None in 6 runs. A seventh stopped at a mistake in the test, most likely because it looked for the list too early |
+| Power Management showed the values of the old plan under the name of a new copy | 2 of 9 | None in 10 |
+| A file could not be saved while another program had it open | Once in a unit test | Tried again for a second, with tests |
+
+The first round after the fix for closing had 201 counted starts in three copies. One start ended with exit code 1, without a crash entry
+in Windows' log. A fourth copy failed its step, and its output was not kept, so its starts are not counted. The 443 starts after that had
+no problem. Neither of the two is explained.
+
+## Version 4.0.0
+
+What was really run for 4.0.0 on 27 and 28 December 2026, as it was written then.
+
+### How far each thing of 4.0.0 was tested
+
+| Level | Meaning | What |
+| --- | --- | --- |
 | **Unit tested** | Rules and calculations, with made-up PCs | All of the engine, detection rules, recovery, comparisons, the app list and its queue |
 | **Sandbox tested** | The real app, changes only in memory | Every page, on three PCs: the laptop below and two virtual ones. Applying and restoring the tweaks that fit them |
-| **Virtual machine tested** | Real changes on a PC that is thrown away afterwards | Tweaks, apps, repair of Windows, installer, updates from older versions, Smart App Control: [see below](#real-changes-on-throwaway-pcs) |
+| **Virtual machine tested** | Real changes on a PC that is thrown away afterwards | Tweaks, apps, repair of Windows, installer, updates from older versions, Smart App Control: [see below](#real-changes-with-400) |
 | **Physical hardware tested** | Real changes on a real PC | Seven changes and the installer with 3.0.0-alpha.1, see [the roadmap](../ROADMAP.md#tried-for-real). **None with version 4** |
 | **Untested** | | See the end of this page |
 
@@ -18,7 +164,7 @@ What was really run for 4.0.0, and what was not. All on 27 and 28 December 2026.
 | Virtual PC of GitHub `windows-latest`: AMD EPYC, no graphics card, no battery, Windows Server 2025, build 26100, x64 | Real changes and sandbox tests |
 | Virtual PC of GitHub `windows-11-arm`: no graphics card, no battery, Windows 11 Enterprise 25H2, build 26200, ARM64 | Real changes and sandbox tests |
 
-## Automatic tests
+### Automatic tests of 4.0.0
 
 | Test | Command | Result |
 | --- | --- | --- |
@@ -37,7 +183,7 @@ those settings already: the report says so at these steps. One correction came a
 interrupted because Windows closes its package manager is no longer started a second time. It has unit tests, and the tests with real apps
 ran again with it.
 
-## Real changes on throwaway PCs
+### Real changes with 4.0.0
 
 GitHub gives every run new virtual PCs and deletes them afterwards. [real.yml](../.github/workflows/real.yml) runs the scripts in
 [tests/vm](../tests/vm) there. They read the results from Windows itself, not from what RemedyOS says about them.
@@ -68,33 +214,7 @@ Unit tests apply and restore each of them on a simulated Windows.
 Not everything above is an ordinary PC. Windows Server is not Windows 11, and a virtual PC has no real graphics card, no battery and no
 firmware settings of its own. The accounts there have administrator rights, so the question for them was never shown.
 
-## One crash without an explanation
-
-On 26 December the app crashed once in a window test, about four seconds after its start, while the Gaming Center opened for the first
-time. Windows recorded an access violation below WinUI's layout. There is no memory dump of it, so the cause is **not known**.
-
-It did not come back in 274 fresh starts that open the same page, in more than 3,000 automatic page changes with memory cleaned up at
-random moments, or in the final round. The test PC also runs a tool that loads its own code into every program, RemedyOS included.
-Whether that had a part in it is not known either. The window tests now keep a memory dump of every crash.
-
-It has not come back in any test of 4.0.0 either, on three PCs.
-
-The search did find other things, and these were fixed in 4.0.0-alpha.1:
-
-| Found | How often | After the fix |
-| --- | --- | --- |
-| The app crashed inside WinUI, or hung, while its window closed | 7 of 277 starts under artificial load | Not seen again in 644 starts, but see below |
-| The program did not end after its window was closed, and stayed in memory until the user signs out. The first try to build this release on GitHub stopped with this symptom | Rarely. In 8 of 13 starts when .NET was made to clean up at that moment | None in 16 under the same condition, and none in 1,318 ordinary ones |
-| The startup list needed 17 seconds while a game was running, because .NET opened the memory of other programs to learn their file | Always | 0.6 seconds, and no access to memory |
-| What was ticked in a list got lost when the list was read again | 4 of 5 | None in 6 runs. A seventh stopped at a mistake in the test, most likely because it looked for the list too early |
-| Power Management showed the values of the old plan under the name of a new copy | 2 of 9 | None in 10 |
-| A file could not be saved while another program had it open | Once in a unit test | Tried again for a second, with tests |
-
-The first round after the fix for closing had 201 counted starts in three copies. One start ended with exit code 1, without a crash entry
-in Windows' log. A fourth copy failed its step, and its output was not kept, so its starts are not counted. The 443 starts after that had
-no problem. Neither of the two is explained.
-
-## Not tested
+### Not tested with 4.0.0
 
 - **Any real change with version 4 on a physical PC**
 - The 10 tweaks named above, for real

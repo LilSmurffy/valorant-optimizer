@@ -4,7 +4,7 @@ How RemedyOS measures, what the numbers mean, and what was really measured so fa
 
 ## Before and after
 
-The page **Benchmark Lab** takes snapshots. A snapshot runs the tests you ticked, one, three or five times each, and keeps the
+The page **Benchmarks** takes snapshots. A snapshot runs the tests you ticked, one, three or five times each, and keeps the
 conditions: hardware, drivers, Windows build, power plan, charger or battery, how busy the PC was before, and the temperature
 of the graphics card where the driver tells it.
 
@@ -42,7 +42,7 @@ Snapshots can be exported as JSON and CSV. On the command line: `remedyos-cli la
 
 ## Real games
 
-The Gaming Center measures a running game through Windows' own events (Event Tracing for Windows). It does not touch
+The page Games measures a running game through Windows' own events (Event Tracing for Windows). It does not touch
 the game. It shows the average, 1% low, percentiles, hitches, and the use of processor, graphics card and memory. The 0.1% low
 only appears after 10,000 frames, because it would be a guess before that. It needs administrator rights.
 
@@ -64,23 +64,36 @@ graphics.
 
 ## RemedyOS itself
 
-Packaged x64 build of 4.0.0 on 27 December 2026. GIGABYTE G6 KF, Core i7-13620H, 16 GB, Windows 11 26H2. Other programs used a quarter to
-two thirds of the processor, and the window was on an invisible desktop.
+Packaged x64 builds on 28 December 2026: 4.0.0 and the coming 4.1.0, three times each and in turns. GIGABYTE G6 KF, Core i7-13620H, 16 GB,
+Windows 11 26H2, on an invisible desktop, while the PC was hardly used otherwise.
 
-| | 4.0.0 | 4.0.0-alpha.1, in turns on the same evening | Goal |
+| | 4.1.0 | 4.0.0 | Goal |
 | --- | --- | --- | --- |
-| Window is there, middle of 5 starts, five rounds | 1.4 to 1.5 s | 1.0 to 1.1 s | under 2 s |
-| Live readings show | 2.2 to 2.3 s | 1.8 to 1.9 s | under 2 s, **missed** |
-| Processor, Home open with live charts | 0.22 % | 0.15 % | under 0.5 % |
-| Processor, minimized | 0.00 % | 0.01 % | under 0.5 % |
-| Memory of its own, as in Task Manager | 92 MB, minimized 91 MB | 80 MB, minimized 69 MB | under 150 MB |
-| Memory including files shared with other programs | 224 MB | 208 MB | |
+| Window is there, middle of 5 starts | 1.4 s | 1.5 s | under 2 s |
+| Home is complete, middle of 5 starts | 1.9 to 2.1 s | 2.3 to 2.5 s | under 2 s, **just missed** |
+| Processor, Home open | 0.01 to 0.03 % | 0.24 to 0.27 % | under 0.5 % |
+| Processor, minimized | 0.00 to 0.01 % | 0.00 % | under 0.5 % |
+| Memory of its own, as in Task Manager | 68 MB | 86 to 93 MB | under 150 MB |
+| Memory including files shared with other programs | 205 to 207 MB | 226 to 233 MB | |
 
-**Why it starts 0.4 seconds later than the preview:** the preview shipped libraries of Microsoft that were compiled again for a faster
-start. That removed the signature of their maker. Now they stay as Microsoft signed them, and .NET compiles parts of them at every start.
+**Not the same Home:** the one of 4.0 showed live readings, and was complete with the first of them. The new one says what needs a look, and the
+live readings are on PC details. That is why it needs less, and not because the readings got cheaper.
 
-Processor and memory of the preview were measured a day earlier. All pages were opened four times, in two halves. Private memory after each round:
-231, 251, 276, 271 MB and 253, 296, 308, 312 MB. Handles did not grow.
+**Memory while pages are changed.** A page that was left stays in memory until .NET cleans up, and .NET does not see how large the controls of Windows behind a page are. So
+4.1.0 asks it to, after every tenth page. That takes 20 to 65 milliseconds. Private memory of a build that changed its pages by itself, on this laptop:
+
+| Pages in turns | Without that | With it |
+| --- | --- | --- |
+| Settings and Help, 120 changes | 142 MB, then rising to 251 MB | 143 MB, and 171 to 186 MB from the 14th change on |
+| 18 pages, 9 times each | not measured | 196 MB, then 235 to 261 MB |
+| The other 17 pages, 9 times each | not measured | 214 MB, then 246 to 312 MB, and 335 MB at the end |
+| App Center and Help, 120 changes | not measured | 166 MB, and 231 to 279 MB from the 10th change on |
+
+The 17 pages looked as if something stays. Measured again in smaller groups and one by one, 100 to 130 changes each, they levelled out between 170 and 280 MB. With a complete
+cleanup after every second change, the first pair stayed between 131 and 145 MB. The number of handles does not grow either.
+
+**It still rises while another program reads the window,** as a screen reader or the window tests do. With every page opened eleven times, in two halves of 17 and 18 pages, it went from 291 MB
+after the second round to 377 MB after the last one, and from 311 to 384 MB. Without the cleanup it was 311 to 412 MB and 308 to 435 MB. The cause is not known yet.
 
 The program files were in Windows' cache for these starts. The first start after switching on the PC takes longer and
 was not measured. Measure it yourself with [tests/ui/Measure-App.ps1](../tests/ui/Measure-App.ps1).

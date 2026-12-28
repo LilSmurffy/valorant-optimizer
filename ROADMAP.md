@@ -4,24 +4,44 @@ What RemedyOS can do, what is missing, and what comes next. Update this file wit
 
 `[x]` works and was tested · `[~]` partly · `[ ]` not built. The app has no buttons for things that are not built.
 
-Last updated: 27 December 2026, for version 4.0.0. Every release needs the owner's approval.
+Last updated: 28 December 2026, for version 4.1.0. Every release needs the owner's approval.
 
 ## Next, in this order
 
 1. **Code signing.** Without it, Windows does not let RemedyOS start where Smart App Control is on, and SmartScreen warns. Needs a certificate in
    the owner's name. The release workflow is ready for it: [how to switch it on](docs/BUILDING.md#switching-signing-on)
-2. Measure a real game, and compare with another tool
-3. Other hardware: AMD, Intel Arc, desktop PCs, Windows 10, a physical ARM64 PC
-4. Try the remaining changes for real, on a throwaway PC: corrections of the detector, boot options, making and deleting power plans,
+2. Three people who never saw the app: [the script](docs/USABILITY-TEST.md) is ready, and nobody has done it yet
+3. The cleanup on real Windows 10 22H2 and Windows 11 22H2, 23H2, 24H2 and 26H2: [the list to go through](docs/WINDOWS-COMPATIBILITY.md#try-it-on-another-windows)
+4. One real graphics driver through the page Drivers, on a spare PC, for NVIDIA, AMD and Intel each
+5. Measure a real game, and compare with another tool
+6. Other hardware: AMD, Intel Arc, desktop PCs, Windows 10, a physical ARM64 PC
+7. Try the remaining changes for real, on a throwaway PC: corrections of the detector, boot options, making and deleting power plans,
    Windows features
 
 ## Modules
 
-**Overview**
-- [x] Home: what is in the PC, what is pending, the last changes with Undo, live processor, graphics, memory, storage, network, battery
-- [x] System Health: protection, updates, drives, devices, crashes. No score
+**The way through the app**
+- [x] Six places, tabs, Advanced tools, Ctrl+K with the old names, Back, one page Help. [Where every page of 4.0 is now](docs/MIGRATION.md#where-the-pages-are-now)
+- [x] Guided and advanced view of the same pages and the same plan
+- [x] 100, 125, 150 and 175 % scale, 150 % text, high contrast, light and dark, without animations, and with the keyboard only
+- [~] Easy for beginners: built for it, and not watched with real people yet
+
+**Home**
+- [x] One next step: scan, review, go on, or see what was interrupted. PC details with live readings
+- [x] PC health: protection, updates, drives, devices, crashes. No score
 - [x] Recommendations with their reason. Can be hidden and shown again
 - [~] Temperatures: graphics card yes, processor no (see Limits)
+
+**Clean up Windows, Telemetry**
+- [x] 86 rules for apps, startup, services, tasks, features and settings, each with what stops, what is lost and the way back
+- [x] Seven goals and own presets, 14 things to keep, search, filters, undo and redo of choices, HTML, text and JSON
+- [x] Approval of exactly one list, a result for each step, undo of the whole, and a journal for a cut-off cleanup
+- [~] Six releases of Windows have rules. [Which of them were really tried](docs/WINDOWS-COMPATIBILITY.md)
+- [ ] Removing apps for other accounts or for new accounts. They are shown only
+
+**Graphics drivers**
+- [x] Every chip with its driver, the official sources, optional parts, and five goals
+- [~] Installing one approved driver through Windows Update: tested with invented offers only, never with a real graphics card
 
 **App Center**
 - [x] 289 apps in 19 categories, compared with Windows Package Manager on x64 and ARM64 before each release and every week
@@ -33,14 +53,14 @@ Last updated: 27 December 2026, for version 4.0.0. Every release needs the owner
 - [x] Volume and formats, processor cores, interrupts, USB, Bluetooth, BIOS, protections. Reading only, except for volume and mute
 - [x] DISM and SFC with real progress and result, 30 tools of Windows
 
-**Smart Optimize, Tweak Explorer, Profile Manager**
-- [x] 71 tweaks with benefit, disadvantages, risk, evidence, source, conflicts, and where they were tried
+**Everyday settings, Tweak Explorer, Profile Manager**
+- [x] 73 tweaks with benefit, disadvantages, risk, evidence, source, conflicts, and where they were tried
 - [x] Balanced, Gaming, Competitive, Performance, Battery Saver, Privacy, Minimal, and own profiles: make, copy, edit, compare, import, export
 - [x] Review before every change, restore point on request, read-back afterwards, single restore
 - [x] Leaves settings alone that a policy or a company decides about
 - [x] Notices what something else changed later, and says so before overwriting it
 
-**Gaming Center**
+**Games**
 - [x] Steam, Epic Games, Riot, Battle.net, EA app, Ubisoft Connect, Xbox app, Minecraft, Roblox, and games added by hand
 - [~] For some Steam games the program stays unknown. Choose it once by hand
 - [x] Sessions with settings, a power plan and slowed-down background programs of your choice. They go back when the game ends, also
@@ -50,33 +70,33 @@ Last updated: 27 December 2026, for version 4.0.0. Every release needs the owner
   known pace. Not tried with a real game, DirectX 9, DirectX 12 or Vulkan
 - [x] Real Valorant FPS from the game's own logs
 
-**Power Management**
+**Power**
 - [x] Every plan and setting, explained, with charger and battery values. Compare, copy, edit, put single settings back
 - [x] Plans as files. [ ] Creating, changing and deleting a real plan was not tried for real
 
-**CPU & Memory, Displays & Graphics, Network, Storage**
+**CPU & memory, Displays & tuning, Network, Storage**
 - [x] What is really set, what uses the most, page file, screens and refresh rates, shader caches, undervolting guide
 - [x] Adapters, delay, jitter, lost packets, comparison of DNS servers, connection history, what TCP is set to. No TCP tweaks
 - [x] Drives, health, TRIM, large files, temporary files after a preview. Nothing is ticked beforehand
 
-**Apps & Debloat, Services, Startup, Scheduled Tasks, Windows Features**
+**Installed apps, Services, Startup apps, Scheduled tasks, Windows features**
 - [x] Kinds, sizes, publisher, risk, dependencies, missing programs, what each startup program used
 - [x] Protects core, security, sign-in, network, sound, input, recovery, update and anti-cheat parts
 - [~] Classic programs are listed only. Their own uninstaller starts from Windows Settings
 
 **Privacy, Windows AI, Personalization**
-- [x] 23 privacy, 6 AI and 10 other tweaks, all with documentation. App permissions with links into Windows Settings
+- [x] 26 privacy, 6 AI and 12 look and taskbar tweaks, all with documentation. App permissions with links into Windows Settings
 - [x] Says when a PC or an edition of Windows does not have a function
 
 **Bad Tweak Detector**
 - [x] 33 checks in ten areas. Only looks, until corrections are allowed. A correction goes through the saved originals
 - [x] Leaves policies of companies alone and calls unusual values unusual, not wrong
 
-**Benchmark Lab, System Diagnostics**
+**Benchmarks, System diagnostics**
 - [x] Eight tests, snapshots with rounds, median, spread, warnings, charts, JSON and CSV
 - [x] Crashes, slow starts, crash files, programs that Windows holds up, a report without names
 
-**Backup & Recovery, Change History**
+**History & undo**
 - [x] Originals saved once and never overwritten. Restore one or all. Snapshots, restore points, recovery files, repair, checksums
 - [x] Reads the records of version 3 and the backups of Valorant Optimizer 1.x and 2.x
 

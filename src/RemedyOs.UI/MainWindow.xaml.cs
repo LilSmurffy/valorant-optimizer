@@ -64,6 +64,29 @@ public sealed partial class MainWindow : Window
         ShowAdvanced(_settings.AdvancedMode);
     }
 
+    /// <summary>
+    /// A page that was left is still in memory until .NET cleans up. .NET sees only its own few megabytes and not the controls of Windows behind them,
+    /// so it waits far too long: after 120 page changes that was 250 MB instead of 180. Cleaning up stops the window for 20 to 65 milliseconds, so it
+    /// happens only after every tenth page, and a moment later, when the new page has come to rest.
+    /// </summary>
+    private void TidyUpSoon()
+    {
+        const int EveryPages = 10;
+        if (++_pagesLeft < EveryPages) return;
+        _pagesLeft = 0;
+        if (_tidy is null)
+        {
+            _tidy = DispatcherQueue.CreateTimer();
+            _tidy.Interval = TimeSpan.FromSeconds(2);
+            _tidy.IsRepeating = false;
+            _tidy.Tick += (_, _) => GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking: false);
+        }
+        if (!_tidy.IsRunning) _tidy.Start();
+    }
+
+    private Microsoft.UI.Dispatching.DispatcherQueueTimer? _tidy;
+    private int _pagesLeft;
+
     /// <summary>Opens the first page and starts reading. Not part of the constructor, because a page may ask for the window it is in.</summary>
     public void Open()
     {
@@ -238,6 +261,7 @@ public sealed partial class MainWindow : Window
         AppTitleBar.IsBackButtonEnabled = _visits.Count > 0;
         Pages.Navigate(page.Type, id, new SuppressNavigationTransitionInfo());
         Pages.BackStack.Clear();   // pages are made again when somebody goes back, so earlier ones would only take memory
+        TidyUpSoon();
         // Between tabs the page comes from the side of its tab, otherwise from below
         var isSamePlace = before is not null && before.Place == page.Place && page.Place is not (PageMap.Advanced or PageMap.Bottom);
         var tabs = PageMap.In(page.Place);

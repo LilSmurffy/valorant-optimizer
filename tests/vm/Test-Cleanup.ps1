@@ -52,7 +52,15 @@ function Test-TaskByWindows([string]$Task) {
     $script:Log = @(Get-WinEvent -FilterHashtable @{ LogName = 'Microsoft-Windows-TaskScheduler/Operational'; StartTime = $started } -ErrorAction SilentlyContinue | Where-Object { "$($_.Message)" -like "*$Task*" } | Select-Object -First 6 | ForEach-Object { "$($_.TimeCreated.ToString('HH:mm:ss')) $($_.Id) $(@($_.Properties | ForEach-Object Value) -join ' | ')" }); Write-Host "        Windows' log about $Task`: $(if ($script:Log) { $script:Log -join '; ' } else { 'nothing' })"
     $false
 }
-function Compare-Everything($Before, $Now) { @(@($Before.Keys) + @($Now.Keys) | Sort-Object -Unique | Where-Object { $Before[$_] -ne $Now[$_] -and -not ($_ -like 'service *' -and (Test-ByWindows $_.Substring(8))) -and -not ($_ -like 'task *' -and (Test-TaskByWindows $_.Substring(5))) }) }
+# Windows also installs apps by itself in the first minutes of a new PC. Its log names the service that asked for it. Never for an app that RemedyOS has a rule for
+$ruled = @($rules.Values | Where-Object kind -EQ 'App' | ForEach-Object { $_.targets })
+function Test-AppByWindows([string]$Family) {
+    $name = $Family -replace '_[^_]+$'
+    if ($Family -in $ruled) { return $false }
+    $last = Get-WinEvent -FilterHashtable @{ LogName = 'Microsoft-Windows-AppXDeploymentServer/Operational'; Id = 607; StartTime = $started } -ErrorAction SilentlyContinue | Where-Object { "$($_.Properties[1].Value)" -like "${name}_*" } | Select-Object -First 1
+    if ($last -and "$($last.Properties[3].Value)" -match '^svchost\.exe,(InstallService|wuauserv|AppReadiness)$') { $script:ByWindows[$Family] = "installed by $($last.Properties[3].Value) at $($last.TimeCreated.ToString('HH:mm:ss'))"; $true } else { $false }
+}
+function Compare-Everything($Before, $Now) { @(@($Before.Keys) + @($Now.Keys) | Sort-Object -Unique | Where-Object { $Before[$_] -ne $Now[$_] -and -not ($_ -like 'app *' -and -not $Before[$_] -and (Test-AppByWindows $_.Substring(4))) -and -not ($_ -like 'service *' -and (Test-ByWindows $_.Substring(8))) -and -not ($_ -like 'task *' -and (Test-TaskByWindows $_.Substring(5))) }) }
 function Show([string[]]$Keys, $Before, $Now) { ($Keys | Select-Object -First 12 | ForEach-Object { "$_ was '$($Before[$_])' and is '$($Now[$_])'" }) -join '; ' }
 function Get-Plan([string[]]$Options) { Invoke-Cli $Cli (@('cleanup') + $Options) }
 # The names in this list that Windows uses for what a line of the plan changes

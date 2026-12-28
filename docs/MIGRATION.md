@@ -56,6 +56,18 @@ No page was taken away. The same table is in the app, on the page Help.
 | Settings | Settings | Below the menu |
 | About | Help | Below the menu |
 
+### What it looked like, and what it looks like now
+
+Both from the running app in the sandbox, 4.0.0 on the left and 4.1.0 on the right.
+
+| 4.0.0 | 4.1.0 |
+| --- | --- |
+| Home ![Home of 4.0](images/4.0/dashboard.png) | Home ![Home now](images/home.png) |
+| Smart Optimize ![Smart Optimize of 4.0](images/4.0/optimize.png) | Clean up Windows, which is new ![The review of a cleanup](images/cleanup-review.png) |
+| Gaming Center ![Gaming Center of 4.0](images/4.0/games.png) | Games ![Games now](images/games.png) |
+| Backup & Recovery ![Backup and Recovery of 4.0](images/4.0/recovery.png) | Restore & backups ![Restore and backups now](images/recovery.png) |
+| Services ![Services of 4.0](images/4.0/services.png) | Services ![Services now](images/services.png) |
+
 ## From RemedyOS 3, or a preview of 4
 
 Install the newest version over the older version, or extract the portable ZIP into a new folder. Nothing has to be exported first.

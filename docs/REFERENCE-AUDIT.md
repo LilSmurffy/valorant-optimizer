@@ -220,6 +220,65 @@ Windows setting. Features are compared by the setting they change, not by their 
 | Modified Windows images, playbooks, partitioning | fsosx.com, AutoOS, SynergyOS | Outside of what can be undone. RemedyOS works on the Windows that is there. |
 | Audio mixer that keeps the volume of every app | SynToolkit | Windows has it. Doing it again needs a program that always runs. |
 
+## Third review, for version 4.1.0: cleanup, telemetry and graphics drivers
+
+Read on 28 December 2026, under the same rules as above. Nothing was run and nothing was downloaded that these projects download.
+
+| Reference | Revision | Licence | How it was used |
+|---|---|---|---|
+| [Raphire/Win11Debloat](https://github.com/Raphire/Win11Debloat/tree/3d9cf04) | 3d9cf04, 27 December 2026 | MIT | Source read |
+| [ChrisTitusTech/winutil](https://github.com/ChrisTitusTech/winutil/tree/aae4578) | aae4578, 21 December 2026 | MIT | Source read again, for its lists of apps and services |
+| [farag2/Sophia-Script-for-Windows](https://github.com/farag2/Sophia-Script-for-Windows/tree/61c407c) | 61c407c, 27 December 2026 | MIT | Source read again, for its checks of the build |
+| [undergroundwires/privacy.sexy](https://github.com/undergroundwires/privacy.sexy/tree/7b956f3) | 7b956f3, 18 April 2025 | AGPL-3.0 | Source read for ideas only |
+| [builtbybel/CrapFixer](https://github.com/builtbybel/CrapFixer/tree/58e280a) | 58e280a, 8 October 2026 | MIT | Source read |
+| [HawaiiBeach/TinyNvidiaUpdateChecker](https://github.com/HawaiiBeach/TinyNvidiaUpdateChecker/tree/b661309) | b661309, 16 December 2026 | GPL-3.0 | Source read for ideas only |
+| [Orbmu2k/nvidiaProfileInspector](https://github.com/Orbmu2k/nvidiaProfileInspector/tree/98b3749) | 98b3749, 20 December 2026 | MIT | Source read |
+
+### Compared
+
+| Question | How the references do it | RemedyOS |
+|---|---|---|
+| Which apps can go? | Win11Debloat has 164 apps, of which 82 are chosen from the start, among them apps of other companies. CrapFixer and winutil have lists of names too | 34 rules, each with what stops and what is lost. No app is ever ticked from the start, and an app that another one needs stays |
+| For whom? | Win11Debloat can also remove apps for every account and for accounts that are made later | For the signed-in account only. The rest is shown and never changed |
+| How does it come back? | Win11Debloat has a file for each registry setting that sets the standard of Windows. privacy.sexy has a second script for most of its scripts | The exact state from before is saved for each setting, service, task and feature, and compared after going back. "The standard of Windows" is not what the user had |
+| Which Windows? | Win11Debloat has a lowest and a highest build for some features, Sophia one script for each release | Six releases in one list, with exceptions for revision and edition. On any other Windows the scan only reads |
+| Are there scripts from the internet? | CrapFixer loads its rules from GitHub each time it runs. The quick start of Win11Debloat is a line that downloads and runs it | Rules are part of the program, have a version, and are tested. No script is run at all |
+| Telemetry | Win11Debloat switches off eight tasks, privacy.sexy also blocks addresses in the hosts file and switches services off | Documented settings only, for Windows, Edge, Visual Studio Code and others. Two scheduled tasks that report usage, each with its reason. No hosts file, no firewall rules |
+| Which driver fits? | TinyNvidiaUpdateChecker asks two websites of others which chip it is, and builds the address of the download at NVIDIA itself | The hardware IDs of Windows, and Windows Update as the only source of an installation. Everything else opens the official page |
+| A smaller driver | TinyNvidiaUpdateChecker unpacks the package and leaves parts out | The parts are explained, with what is lost without them. The package stays whole, because a changed one is no longer what its maker tested |
+| Driver settings | NVIDIA Profile Inspector writes profiles of the driver, also ones that NVIDIA does not document | The five driver profiles use documented settings of Windows, and name what to choose in the program of the maker |
+
+### Taken up
+
+- **Say what a default means, and what the other choice costs** (privacy.sexy). Every rule has "what stops", "data lost" and "way back".
+- **Check the build before offering something** (Sophia). One answer for the window, the command line, imported files and the helper.
+- **Laptop first** (TinyNvidiaUpdateChecker keeps the parts for switchable graphics on laptops). RemedyOS prefers the maker of the laptop, and refuses an offer that
+  names only the chip and not this model.
+- **Installed next to offered, before anything happens** (TinyNvidiaUpdateChecker).
+
+### Rejected
+
+| Feature | Source | Reason |
+|---|---|---|
+| Working as TrustedInstaller, changing owners and permissions | privacy.sexy, Win11Debloat for Edge | Goes around the protection of Windows itself, and nothing puts the permissions back. |
+| Switching off parts of Defender, SmartScreen or Windows Update | privacy.sexy | RemedyOS never weakens protection. |
+| Blocking addresses of Microsoft | privacy.sexy | The same addresses serve updates, sign-in and the Store. Faults look like a broken PC. |
+| Removing Edge by force | Win11Debloat, winutil | No supported way outside of the European Economic Area. Other programs need its WebView. |
+| Rules that are loaded at run time | CrapFixer | What was reviewed is not what runs. |
+| Asking an AI service about the PC | CrapFixer | Sends what is on the PC to another company. |
+| Taking driver packages apart, or installing older drivers | TinyNvidiaUpdateChecker | See above. Going back is a function of Windows. |
+| Undocumented driver flags | NVIDIA Profile Inspector | Nobody can say what they do with the next version. |
+| Tasks `UsbCeip`, `MapsUpdateTask`; the features Internet Printing Client and XPS Document Writer | Win11Debloat, winutil and others | See [TWEAK-CATALOG.md](TWEAK-CATALOG.md#cleanup). |
+
+### Win11Debloat issue 386, as a test case
+
+[The issue](https://github.com/Raphire/Win11Debloat/issues/386): after Xbox Game Bar was removed, Windows asks for an app that opens `ms-gamingoverlay` each time a game
+starts. The project solved it by registering another program for these links. In the files that do this, two link names were mixed up at the time of the review, also in the
+file that should undo it.
+
+RemedyOS keeps the parts of Xbox and Game Bar as long as *Game Pass and Xbox* or *Recording and streaming* is ticked, never redirects a link, and has a check on the page PC health:
+when the link exists and the app behind it does not, it names this state and offers to install Game Bar again. A unit test covers the state from the issue.
+
 ## What the research changed in RemedyOS
 
 - `SystemResponsiveness`: Microsoft writes that values below 10 and above 100 are set to 20. The popular value 0 therefore does the
