@@ -1,0 +1,30 @@
+<UserControl x:Class="RemedyOs.UI.Controls.LogoMark" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" IsTabStop="False" AutomationProperties.AccessibilityView="Raw">
+  <UserControl.Resources>
+    <ResourceDictionary>
+      <!-- Drawn by build\New-Icon.ps1 with the same shapes and colors. A unit test compares them -->
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Default">
+          <LinearGradientBrush x:Key="TileFill" StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#2A2D38" /><GradientStop Color="#121319" Offset="1" /></LinearGradientBrush>
+          <LinearGradientBrush x:Key="LeftFill" StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#A9B1FF" /><GradientStop Color="#6470F0" Offset="1" /></LinearGradientBrush>
+          <LinearGradientBrush x:Key="RightFill" StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#7F8BFF" /><GradientStop Color="#4650C8" Offset="1" /></LinearGradientBrush>
+          <LinearGradientBrush x:Key="LightFill" StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#5FE3D0" /><GradientStop Color="#38CDBB" Offset="1" /></LinearGradientBrush>
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="HighContrast">
+          <SolidColorBrush x:Key="TileFill" Color="{ThemeResource SystemColorWindowColor}" />
+          <SolidColorBrush x:Key="LeftFill" Color="{ThemeResource SystemColorWindowTextColor}" />
+          <SolidColorBrush x:Key="RightFill" Color="{ThemeResource SystemColorWindowTextColor}" />
+          <SolidColorBrush x:Key="LightFill" Color="{ThemeResource SystemColorHighlightColor}" />
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+    </ResourceDictionary>
+  </UserControl.Resources>
+  <Viewbox>
+    <Canvas Width="64" Height="64">
+      <Rectangle x:Name="Tile" Canvas.Left="2" Canvas.Top="2" Width="60" Height="60" RadiusX="14" RadiusY="14" Fill="{ThemeResource TileFill}" />
+      <Path x:Name="LeftBlade" Fill="{ThemeResource LeftFill}" Data="M31,10.5 C28.3,21.5 21,38 10.8,52.2 C16.2,48.9 20.6,47 24.6,46 C24.6,38.6 27.2,34 31,33 Z" />
+      <Path x:Name="RightBlade" Fill="{ThemeResource RightFill}" Data="M33,10.5 C35.7,21.5 43,38 53.2,52.2 C47.8,48.9 43.4,47 39.4,46 C39.4,38.6 36.8,34 33,33 Z" />
+      <Ellipse x:Name="Ring" Canvas.Left="28.6" Canvas.Top="40" Width="6.8" Height="6.8" Opacity="0" Stroke="{ThemeResource LightFill}" StrokeThickness="1" />
+      <Ellipse x:Name="Core" Canvas.Left="28.6" Canvas.Top="40" Width="6.8" Height="6.8" Fill="{ThemeResource LightFill}" />
+    </Canvas>
+  </Viewbox>
+</UserControl>

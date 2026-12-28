@@ -82,7 +82,25 @@ function Select-Element($Element) { $Element.GetCurrentPattern([Windows.Automati
 function Switch-Element($Element) { $Element.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Toggle() }
 function Collapse-Element($Element) { $Element.GetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern).Collapse() }
 function Expand-Element($Element) { $Element.GetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern).Expand() }
-function Open-Page([string]$Name) { Select-Element (Wait-For { Find-Id "Nav$Name" } "the $Name menu item"); Start-Sleep -Milliseconds 400 }
+# Every page and the entry of the menu it belongs to. A unit test compares this with the app
+$script:Pages = [ordered]@{
+    GoHome = 'Dashboard', 'Health', 'Recommendations'
+    GoOptimize = 'Optimize', 'Privacy', 'Power', 'Personalization', 'WindowsAi'
+    GoApps = 'AppCenter', 'Apps'
+    GoGaming = 'Games', 'Benchmark'
+    GoDrivers = , 'Graphics'
+    GoUndo = 'History', 'Recovery'
+    GroupExpert = 'Services', 'Startup', 'Tasks', 'Features', 'Tweaks', 'Profiles', 'Processor', 'Devices', 'Sound', 'Storage', 'Network', 'Firmware', 'Detector', 'Diagnostics', 'Tools', 'Registry'
+    Bottom = 'Settings', 'About'
+}
+function Get-PageIds { $script:Pages.Values | ForEach-Object { $_ } }
+function Open-Page([string]$Name) {
+    if (-not (Find-Id "Nav$Name")) {
+        $place = foreach ($p in $script:Pages.Keys) { if ($script:Pages[$p] -contains $Name) { $p } }
+        if ($place -eq 'GroupExpert') { Expand-Element (Get-Id $place) } elseif ($place -like 'Go*') { Select-Element (Get-Id $place) }
+    }
+    Select-Element (Wait-For { Find-Id "Nav$Name" } "the entry of the page $Name"); Start-Sleep -Milliseconds 400
+}
 function Save-Shot([string]$File) { $script:App.Refresh(); [WindowShot]::Unminimize($script:App.MainWindowHandle); [WindowShot]::Save($script:App.MainWindowHandle, $File) }
 # Types a path into the file dialog of Windows, which belongs to the RemedyOs process but is a window of its own
 function Select-File([string]$Path) {

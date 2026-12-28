@@ -262,9 +262,9 @@ public sealed class ListModels(AppState state)
             {
                 x.Row.Bytes is { } bytes ? $"Frees {CleanupRow.Megabytes(bytes)}, and what it saved" : null, x.App.Warning, x.App.NeededBy.Count > 0 ? $"Needed by {string.Join(", ", x.App.NeededBy)}" : null, x.App.HowBack,
             }.OfType<string>()])),
-            "Only for your account. RemedyOS notes what was removed, so you can install it again from the Backup & Recovery page, as a new app without your data.", "Remove",
+            "Only for your account. RemedyOS notes what was removed, so you can install it again from the Restore & backups page, as a new app without your data.", "Remove",
             "The data these apps saved on this PC is deleted with them. I accept that this cannot be undone.")) return false;
-        await state.RunAsync("Could not remove", async () => await state.ReportAsync("Removed", "You can install them again from the Backup & Recovery page.", await Task.Run(() => state.System.Manage.Apps.RemoveAsync([.. apps.Select(a => a.FamilyName)])), "app"));
+        await state.RunAsync("Could not remove", async () => await state.ReportAsync("Removed", "You can install them again from the Restore & backups page.", await Task.Run(() => state.System.Manage.Apps.RemoveAsync([.. apps.Select(a => a.FamilyName)])), "app"));
         return true;
     }
 }

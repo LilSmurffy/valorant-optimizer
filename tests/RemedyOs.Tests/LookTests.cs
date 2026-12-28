@@ -8,7 +8,7 @@ namespace RemedyOs.Tests;
 
 public sealed class AccentTests
 {
-    private static readonly Rgb DarkPage = Rgb.Parse("#0F1112"), DarkCard = Rgb.Parse("#191C1E"), LightPage = Rgb.Parse("#F5F7F7");
+    private static readonly Rgb DarkPage = Rgb.Parse("#101114"), DarkCard = Rgb.Parse("#1A1B20"), LightPage = Rgb.Parse("#F6F7F9");
 
     public static TheoryData<string> Names => [.. Accents.Presets.Keys];
 
@@ -41,7 +41,7 @@ public sealed class AccentTests
     public void Contrast_matches_the_known_extremes() => Assert.Equal((21.0, 1.0), (Math.Round(Rgb.White.ContrastWith(Rgb.Black), 3), Rgb.White.ContrastWith(Rgb.White)));
 
     [Fact]
-    public void The_default_accent_is_the_brand_color() => Assert.Equal("#3CC6B4", Accents.Ramp(Accents.Presets[Accents.Default]).Light2.ToString());
+    public void The_default_accent_is_the_brand_color() => Assert.Equal("#7C8CFF", Accents.Ramp(Accents.Presets[Accents.Default]).Light2.ToString());
 
     [Fact]
     public void An_unknown_accent_in_the_settings_file_becomes_the_default()
@@ -54,6 +54,44 @@ public sealed class AccentTests
             Assert.Equal((Accents.Default, AppTheme.Dark), (settings.Accent, settings.Theme));
         }
         finally { Directory.Delete(folder, true); }
+    }
+
+    [Fact]
+    public void The_old_default_accent_changes_once_and_a_later_choice_stays()
+    {
+        var folder = Directory.CreateTempSubdirectory("RemedyOs-look-").FullName;
+        try
+        {
+            var file = Path.Combine(folder, "settings.json");
+            File.WriteAllText(file, """{"Accent":"Rose"}""");
+            Assert.Equal("Rose", new SettingsStore(folder).Load().Accent);
+            File.WriteAllText(file, """{"Accent":"Teal","ClosedGroups":["Speed"]}""");   // as version 4.0 wrote it
+            var store = new SettingsStore(folder);
+            var settings = store.Load();
+            Assert.Equal("Indigo", settings.Accent);
+            settings.Accent = "Teal";
+            store.Save(settings);
+            Assert.Equal("Teal", store.Load().Accent);
+        }
+        finally { Directory.Delete(folder, true); }
+    }
+
+    /// <summary>The icon, the picture for documents and the moving logo in the window are drawn in three places.</summary>
+    [Fact]
+    public void The_logo_has_the_same_shapes_and_colors_everywhere()
+    {
+        var root = Repository.Root;
+        var (window, picture, script) = (File.ReadAllText(Path.Combine(root, @"src\RemedyOs.UI\Controls\LogoMark.xaml")), File.ReadAllText(Path.Combine(root, @"assets\RemedyOs.svg")), File.ReadAllText(Path.Combine(root, @"build\New-Icon.ps1")));
+        var code = File.ReadAllText(Path.Combine(root, @"src\RemedyOs.UI\Controls\LogoMark.xaml.cs"));
+        var shapes = System.Text.RegularExpressions.Regex.Matches(window, " Data=\"(M[^\"]+)\"").Select(m => m.Groups[1].Value).ToList();
+        Assert.Equal(2, shapes.Count);
+        Assert.All(shapes, s => { Assert.Contains(s, picture); Assert.Contains(s, script); });
+        var small = System.Text.RegularExpressions.Regex.Matches(code, "\"(M[0-9][^\"]+Z)\"").Select(m => m.Groups[1].Value).ToList();
+        Assert.Equal(2, small.Count);
+        Assert.All(small, s => Assert.Contains(s, script));
+        var colors = System.Text.RegularExpressions.Regex.Matches(window, "GradientStop Color=\"(#[0-9A-F]{6})\"").Select(m => m.Groups[1].Value).ToList();
+        Assert.Equal(8, colors.Count);
+        Assert.All(colors, c => { Assert.Contains(c, picture, StringComparison.OrdinalIgnoreCase); Assert.Contains(c, script, StringComparison.OrdinalIgnoreCase); });
     }
 }
 

@@ -30,7 +30,7 @@
       <StackPanel Spacing="8" MaxWidth="{StaticResource PageMaxWidth}">
         <Grid ColumnSpacing="12">
           <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-          <TextBlock Text="System Health" Style="{StaticResource PageTitle}" />
+          <TextBlock Text="PC health" Style="{StaticResource PageTitle}" />
           <Button Grid.Column="1" Content="Look again" Click="OnReload" VerticalAlignment="Center" AutomationProperties.AutomationId="HealthReload" />
         </Grid>
         <TextBlock Text="What Windows itself reports, one fact at a time. There is no score, because adding up unlike things would say nothing. Looking changes nothing." Style="{StaticResource Secondary}" />

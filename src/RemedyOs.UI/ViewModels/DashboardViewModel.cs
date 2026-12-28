@@ -123,7 +123,7 @@ public sealed partial class DashboardViewModel : ObservableObject
         else if (_apps.SelectedCount > 0) items.Add(new("AppCenter", $"{_apps.SelectedCount} app{S(_apps.SelectedCount)} selected", "Nothing is installed before you have reviewed it.", "\uE719"));
         foreach (var (page, model) in _tweaks.Opened)
             if (model.SelectedIds.Count is > 0 and var n) items.Add(new(page, $"{n} change{S(n)} selected on {PageMap.Find(page)?.Title}", "Nothing is changed before you have reviewed it.", "\uE73A"));
-        if (_optimize.SelectedIds.Count is > 0 and var chosen) items.Add(new("Optimize", $"{chosen} tweak{S(chosen)} ready to review", $"Smart Optimize, profile {Profiles.NameOf(_optimize.Profile)}. Nothing is changed before you have reviewed it.", "\uE945"));
+        if (_optimize.SelectedIds.Count is > 0 and var chosen) items.Add(new("Optimize", $"{chosen} tweak{S(chosen)} ready to review", $"Everyday settings, profile {Profiles.NameOf(_optimize.Profile)}. Nothing is changed before you have reviewed it.", "\uE945"));
 
         var drifts = State.System.FindDrift(State.Audit).Count;
         if (drifts > 0) items.Add(new("History", $"{drifts} setting{S(drifts)} changed by something else", "RemedyOS had set them. See which ones, and decide.", "\uE7BA"));

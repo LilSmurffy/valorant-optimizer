@@ -61,7 +61,7 @@ public sealed partial class MainWindow : Window
         AppWindow.Closing += OnClosing;
 
         ShowAdvanced(_settings.AdvancedMode);
-        GoTo(PageMap.Find(_settings.StartPage) is not null && (_settings.StartPage != PageMap.Advanced || _settings.AdvancedMode) ? _settings.StartPage : PageMap.Start);
+        GoTo(PageMap.Find(_settings.StartPage) is not null && (_settings.StartPage != PageMap.Registry || _settings.AdvancedMode) ? _settings.StartPage : PageMap.Start);
         _ = _state.LoadAsync();
         if (_settings.CheckUpdatesAtStart) Ui.Run(() => App.Get<SettingsViewModel>().CheckUpdatesAsync(quiet: true));
     }
@@ -123,17 +123,21 @@ public sealed partial class MainWindow : Window
 
     private void FillMenu()
     {
-        foreach (var page in PageMap.All.Where(p => p.Group == PageMap.Top)) Navigation.MenuItems.Add(ItemOf(page));
-        foreach (var group in PageMap.Groups)
+        foreach (var place in PageMap.Destinations)
         {
-            var parent = new NavigationViewItem { Content = group.Title, Tag = group.Id, Icon = new FontIcon { Glyph = group.Glyph }, SelectsOnInvoked = false, IsExpanded = !_settings.ClosedGroups.Contains(group.Id) };
-            AutomationProperties.SetAutomationId(parent, $"Group{group.Id}");
-            foreach (var page in PageMap.All.Where(p => p.Group == group.Title)) parent.MenuItems.Add(ItemOf(page));
-            Navigation.MenuItems.Add(parent);
+            var pages = PageMap.In(place.Title);
+            var item = new NavigationViewItem { Content = place.Title, Tag = pages[0].Id, Icon = new FontIcon { Glyph = place.Glyph } };
+            AutomationProperties.SetAutomationId(item, $"Go{place.Id}");
+            foreach (var page in pages) _items[page.Id] = item;
+            Navigation.MenuItems.Add(item);
         }
-        foreach (var page in PageMap.All.Where(p => p.Group == PageMap.Bottom)) Navigation.FooterMenuItems.Add(ItemOf(page));
-        Navigation.Expanding += (_, e) => Remember(e.ExpandingItemContainer, isClosed: false);
-        Navigation.Collapsed += (_, e) => Remember(e.CollapsedItemContainer, isClosed: true);
+        _expert = new NavigationViewItem { Content = PageMap.Expert.Title, Icon = new FontIcon { Glyph = PageMap.Expert.Glyph }, SelectsOnInvoked = false, IsExpanded = _settings.IsExpertMenuOpen };
+        AutomationProperties.SetAutomationId(_expert, $"Group{PageMap.Expert.Id}");
+        foreach (var page in PageMap.In(PageMap.Advanced)) _expert.MenuItems.Add(ItemOf(page));
+        Navigation.MenuItems.Add(_expert);
+        foreach (var page in PageMap.In(PageMap.Bottom)) Navigation.FooterMenuItems.Add(ItemOf(page));
+        Navigation.Expanding += (_, _) => RememberExpert(isOpen: true);
+        Navigation.Collapsed += (_, _) => RememberExpert(isOpen: false);
 
         NavigationViewItem ItemOf(PageInfo page)
         {
@@ -144,17 +148,33 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    /// <summary>The groups that the user closed are closed again next time. In the narrow menu a group only opens as a flyout, which is no choice.</summary>
-    private void Remember(NavigationViewItemBase? group, bool isClosed)
+    /// <summary>Stays open or closed as the user left it. In the narrow menu it only opens as a flyout, which is no choice.</summary>
+    private void RememberExpert(bool isOpen)
     {
-        if (!_isReady || !Navigation.IsPaneOpen || group is not NavigationViewItem { Tag: string id } || _settings.ClosedGroups.Contains(id) == isClosed) return;
-        if (isClosed) _settings.ClosedGroups.Add(id); else _settings.ClosedGroups.Remove(id);
+        if (!_isReady || _isMoving || !Navigation.IsPaneOpen || _settings.IsExpertMenuOpen == isOpen) return;
+        _settings.IsExpertMenuOpen = isOpen;
         App.Get<SettingsStore>().Save(_settings);
     }
 
-    public void ShowAdvanced(bool shown) => _items[PageMap.Advanced].Visibility = shown ? Visibility.Visible : Visibility.Collapsed;
+    /// <summary>The registry page is only in the menu of the advanced view.</summary>
+    public void ShowAdvanced(bool shown)
+    {
+        _items[PageMap.Registry].Visibility = shown ? Visibility.Visible : Visibility.Collapsed;
+        if (AdvancedView.IsOn != shown) AdvancedView.IsOn = shown;
+    }
 
-    public void GoTo(string page) => Navigation.SelectedItem = _items[page];
+    private void OnAdvancedView(object sender, RoutedEventArgs e) => App.Get<SettingsViewModel>().AdvancedMode = AdvancedView.IsOn;
+
+    // ---------- Where the user is ----------
+
+    /// <param name="Offset">How far the page was scrolled.</param>
+    private readonly record struct Visit(string Page, double Offset);
+    private const int MostVisits = 40;
+    private readonly List<Visit> _visits = [];
+    private NavigationViewItem _expert = null!;
+    private bool _isMoving;
+
+    public void GoTo(string page) => Show(page, 0, remember: true);
 
     /// <summary>Opens Tweak Explorer with only this tweak, unfolded.</summary>
     public void GoToTweak(string id)
@@ -164,14 +184,97 @@ public sealed partial class MainWindow : Window
         GoTo(TweakModels.Explorer);
     }
 
-    private void OnNavigate(NavigationView sender, NavigationViewSelectionChangedEventArgs e)
+    private void Show(string id, double offset, bool remember)
     {
-        if (e.SelectedItem is not NavigationViewItem { Tag: string id } || id == _page || PageMap.Find(id) is not { } page) return;
+        if (PageMap.Find(id) is not { } page || id == _page) return;
+        var before = _page is null ? null : PageMap.Find(_page);
+        if (before is not null && remember)
+        {
+            _visits.Add(new(before.Id, ScrollerOf(Pages.Content)?.VerticalOffset ?? 0));
+            if (_visits.Count > MostVisits) _visits.RemoveAt(0);
+        }
         _page = id;
+        _isMoving = true;
+        try
+        {
+            if (page.Place == PageMap.Advanced && Navigation.IsPaneOpen) _expert.IsExpanded = true;
+            Navigation.SelectedItem = _items[id];
+            ShowTabs(page);
+        }
+        finally { _isMoving = false; }
+        AppTitleBar.IsBackButtonEnabled = _visits.Count > 0;
         Pages.Navigate(page.Type, id, new SuppressNavigationTransitionInfo());
-        Pages.BackStack.Clear();   // there is no Back button, so earlier pages would only take memory
-        Look.Enter(Pages.Content as UIElement);
+        Pages.BackStack.Clear();   // pages are made again when somebody goes back, so earlier ones would only take memory
+        // Between tabs the page comes from the side of its tab, otherwise from below
+        var isSamePlace = before is not null && before.Place == page.Place && page.Place is not (PageMap.Advanced or PageMap.Bottom);
+        var tabs = PageMap.In(page.Place);
+        var side = isSamePlace ? Math.Sign(tabs.ToList().IndexOf(page) - tabs.ToList().IndexOf(before!)) : 0;
+        Look.Enter(Pages.Content as UIElement, x: 18 * side, y: isSamePlace ? 0 : 10);
+        if (offset > 0) ScrollBack(id, offset);
     }
+
+    private void ShowTabs(PageInfo page)
+    {
+        var tabs = page.Place is PageMap.Advanced or PageMap.Bottom ? [] : PageMap.In(page.Place);
+        if (!LocalTabs.Items.Select(i => (string)i.Tag).SequenceEqual(tabs.Select(t => t.Id)))
+        {
+            LocalTabs.Items.Clear();
+            foreach (var tab in tabs)
+            {
+                var item = new SelectorBarItem { Text = tab.Tab, Tag = tab.Id };
+                AutomationProperties.SetAutomationId(item, $"Nav{tab.Id}");
+                LocalTabs.Items.Add(item);
+            }
+            AutomationProperties.SetName(LocalTabs, $"Pages of {page.Place}");
+        }
+        TabArea.Visibility = tabs.Count > 1 ? Visibility.Visible : Visibility.Collapsed;
+        if (LocalTabs.Items.FirstOrDefault(i => (string)i.Tag == page.Id) is not { } here) return;
+        LocalTabs.SelectedItem = here;
+        here.StartBringIntoView();
+    }
+
+    /// <summary>The part of a page that scrolls as a whole. Null when the page has none, or everything fits.</summary>
+    private static ScrollViewer? ScrollerOf(object? page)
+    {
+        if (page is not FrameworkElement root) return null;
+        var waiting = new Queue<DependencyObject>([root]);
+        while (waiting.TryDequeue(out var element))
+        {
+            if (element is ScrollViewer { ScrollableHeight: > 0 } found && found.ActualWidth > root.ActualWidth / 2) return found;
+            for (var i = 0; i < VisualTreeHelper.GetChildrenCount(element); i++) waiting.Enqueue(VisualTreeHelper.GetChild(element, i));
+        }
+        return null;
+    }
+
+    /// <summary>A page fills up in steps, so the place to go back to may only exist after a moment.</summary>
+    private void ScrollBack(string page, double offset) => Ui.Run(async () =>
+    {
+        for (var i = 0; i < 20 && _page == page && !Look.IsClosed; i++)
+        {
+            await Task.Delay(60);
+            if (ScrollerOf(Pages.Content) is not { } scroller || scroller.ScrollableHeight < offset && i < 19) continue;
+            scroller.ChangeView(null, offset, null, disableAnimation: true);
+            return;
+        }
+    });
+
+    private void GoBack()
+    {
+        if (_visits.Count == 0 || Palette.IsOpen) return;
+        var last = _visits[^1];
+        _visits.RemoveAt(_visits.Count - 1);
+        Show(last.Page, last.Offset, remember: false);
+        AppTitleBar.IsBackButtonEnabled = _visits.Count > 0;
+    }
+
+    private void OnBack(TitleBar sender, object e) => GoBack();
+    private void OnBackKey(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs e) { GoBack(); e.Handled = true; }
+    private void OnMouseBack(object sender, PointerRoutedEventArgs e) { if (e.GetCurrentPoint(Root).Properties.IsXButton1Pressed) { GoBack(); e.Handled = true; } }
+
+    private void OnNavigate(NavigationView sender, NavigationViewSelectionChangedEventArgs e) { if (!_isMoving && e.SelectedItem is NavigationViewItem { Tag: string id }) GoTo(id); }
+    /// <summary>A click on the destination the user is in already leads to its first page.</summary>
+    private void OnInvoked(NavigationView sender, NavigationViewItemInvokedEventArgs e) { if (!_isMoving && e.InvokedItemContainer is NavigationViewItem { Tag: string id } item && _page is not null && _items[_page] == item) GoTo(id); }
+    private void OnTab(SelectorBar sender, SelectorBarSelectionChangedEventArgs e) { if (!_isMoving && sender.SelectedItem?.Tag is string id) GoTo(id); }
 
     private void OnPaneToggle(TitleBar sender, object e) => Navigation.IsPaneOpen = !Navigation.IsPaneOpen;
 
@@ -197,14 +300,22 @@ public sealed partial class MainWindow : Window
         Palette.Open([.. PagesFor(), .. Actions(), .. Words(), .. _state.Audit.Select(t => new PaletteItem(t.Tweak.Name, "Tweak", "\uE945", () => GoToTweak(t.Id), $"{t.Id} {t.Tweak.Definition.Category}"))]);
     }
 
-    private IEnumerable<PageInfo> Shown => PageMap.All.Where(p => p.Id != PageMap.Advanced || _settings.AdvancedMode);
-    private IEnumerable<PaletteItem> PagesFor() => Shown.Select(p => new PaletteItem(p.Title, p.Group, p.Glyph, () => GoTo(p.Id), p.Id));
-    private IEnumerable<PaletteItem> Words() => Shown.SelectMany(p => p.Words.Select(w => new PaletteItem(w, p.Title, p.Glyph, () => GoTo(p.Id))));
+    private async Task UndoLastAsync()
+    {
+        GoTo("History");
+        if (App.Get<ChangeHistoryViewModel>().Last is { } last) await Ui.UndoAsync(Root, _state, last.Run);
+        else _state.Notify(NoticeKind.Info, "There is nothing to undo", "RemedyOS has no change on this PC that can still be put back.");
+    }
+
+    private IEnumerable<PageInfo> Shown => PageMap.All.Where(p => p.Id != PageMap.Registry || _settings.AdvancedMode);
+    private IEnumerable<PaletteItem> PagesFor() => Shown.Select(p => new PaletteItem(p.Title, p.Place, p.Glyph, () => GoTo(p.Id), p.Id));
+    private IEnumerable<PaletteItem> Words() => Shown.SelectMany(p => p.Words.Concat(p.OldTitle is { } old ? [old] : []).Select(w => new PaletteItem(w, p.Title, p.Glyph, () => GoTo(p.Id))));
 
     private IEnumerable<PaletteItem> Actions()
     {
         const string action = "Action";
         var settings = App.Get<SettingsViewModel>();
+        yield return new("Undo my last change", action, "\uE7A7", () => Ui.Run(UndoLastAsync), "revert go back restore");
         yield return new("Read this PC again", action, "\uE72C", () => Ui.Run(_state.LoadAsync), "refresh detect hardware");
         yield return new("Take a snapshot", action, "\uE722", () => { GoTo("Recovery"); Ui.Run(App.Get<RecoveryViewModel>().TakeSnapshotAsync); }, "backup save state");
         yield return new("Check the saved originals", action, "\uE9D5", () => { GoTo("Recovery"); Ui.Run(App.Get<RecoveryViewModel>().CheckAsync); }, "backup integrity");

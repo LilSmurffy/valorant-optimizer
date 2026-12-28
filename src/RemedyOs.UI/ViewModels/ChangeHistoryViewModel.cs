@@ -35,6 +35,8 @@ public sealed partial class ChangeHistoryViewModel : ObservableObject
     /// <summary>The newest steps, for the start page.</summary>
     [ObservableProperty] public partial IReadOnlyList<HistoryRow> Latest { get; private set; } = [];
     [ObservableProperty] public partial bool HasNone { get; private set; } = true;
+    /// <summary>The newest step that can still be undone.</summary>
+    public HistoryRow? Last => _all.FirstOrDefault(r => r.CanUndo);
     [ObservableProperty] public partial IReadOnlyList<DriftRow> Drifts { get; private set; } = [];
     [ObservableProperty] public partial bool HasDrifts { get; private set; }
     [ObservableProperty] public partial string Summary { get; private set; } = "";

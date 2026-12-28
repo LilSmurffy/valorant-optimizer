@@ -15,7 +15,7 @@ public sealed record LabTest(string Id, string Name, string Detail, int Seconds,
 
 /// <summary>
 /// The tests of the benchmark lab. All of them compare this PC with itself. None says anything about the FPS of a game:
-/// for that, the Gaming Center measures the game.
+/// for that, the Games page measures the game.
 /// </summary>
 public static class Lab
 {

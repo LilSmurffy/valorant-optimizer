@@ -90,14 +90,15 @@ function Get-Setting([string]$Name) { (Get-Content (Join-Path $script:Data 'sett
 Start-Test $Exe $Screenshots
 try {
     if ($Part -like 'Pages*') {
-    Step 'Every third page of the menu opens, shows its title and reports no error' {
+    Step 'Every third page opens, shows its title and reports no error' {
         Wait-Text '*%'
-        $pages = @(Get-All 'ListItem' | Where-Object { $_.Cached.AutomationId -like 'Nav*' } | ForEach-Object { [pscustomobject]@{ Id = $_.Cached.AutomationId.Substring(3); Title = $_.Cached.Name } })
-        Assert ($pages.Count -ge 25) "The menu has only $($pages.Count) pages."
+        $pages = @(Get-PageIds | ForEach-Object { [pscustomobject]@{ Id = $_ } })
+        Assert ($pages.Count -ge 30) "There are only $($pages.Count) pages."
         for ($i = [int]$Part.Substring(5) - 1; $i -lt $pages.Count; $i += 3) {
-            $page = $pages[$i]; Open-Page $page.Id; if ($page.Id -ne 'Dashboard') { Wait-Text $page.Title }
-            [void](Wait-For { -not (Find-Name 'Reading' 'ProgressBar') } "$($page.Title) to finish reading" 40); Start-Sleep -Milliseconds 900
-            Assert (-not (Find-Name 'Something went wrong')) "$($page.Title) shows an error."; Shot "Page-$($page.Id)"
+            $page = $pages[$i]; Open-Page $page.Id; $entry = (Get-Id "Nav$($page.Id)").Current; Assert ((Get-Id "Nav$($page.Id)").GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Current.IsSelected) "$($page.Id) is not marked as open."
+            if ($page.Id -ne 'Dashboard') { Wait-Text $entry.Name }
+            [void](Wait-For { -not (Find-Name 'Reading' 'ProgressBar') } "$($entry.Name) to finish reading" 40); Start-Sleep -Milliseconds 900
+            Assert (-not (Find-Name 'Something went wrong')) "$($entry.Name) shows an error."; Shot "Page-$($page.Id)"
         }
     }
     }
@@ -814,7 +815,7 @@ try {
     Step 'Every second page fits into the room that a display scale of 200 % leaves' {
         [WindowShot]::Size($script:App.MainWindowHandle, 960, 540); Start-Sleep 1; $window = $script:Root.Current.BoundingRectangle; $wrong = @()
         [void](Wait-For { $window = $script:Root.Current.BoundingRectangle; $window.Width -le 970 } 'the small window')
-        $pages = @(Get-All 'ListItem' | ForEach-Object { $_.Cached.AutomationId } | Where-Object { $_ -like 'Nav*' } | ForEach-Object { $_.Substring(3) }); $half = [int]($Part -eq 'Scale2')
+        $pages = @(Get-PageIds); $half = [int]($Part -eq 'Scale2')
         foreach ($page in @(0..($pages.Count - 1) | Where-Object { $_ % 2 -eq $half } | ForEach-Object { $pages[$_] })) {
             Open-Page $page; Start-Sleep 1; Shot "Small-$page"
             foreach ($type in 'Button', 'ComboBox', 'Edit', 'CheckBox') { foreach ($e in Get-All $type) {
@@ -983,11 +984,11 @@ try {
     }
     if ($Part -like 'Endurance*') {
     Step 'Every second page is opened four times, and memory and handles stop growing' {
-        $pages = @(Get-All 'ListItem' | ForEach-Object { $_.Cached.AutomationId } | Where-Object { $_ -like 'Nav*' } | ForEach-Object { $_.Substring(3) }); Assert ($pages.Count -ge 14) "Only $($pages.Count) pages."
+        $pages = @(Get-PageIds)
         # Windows waits two seconds before each click, because a window on a hidden desktop cannot get the keyboard focus. So two parts share the pages
-        $half = [int]($Part -eq 'Endurance2'); $entries = @(0..($pages.Count - 1) | Where-Object { $_ % 2 -eq $half } | ForEach-Object { Get-Id "Nav$($pages[$_])" })
+        $half = [int]($Part -eq 'Endurance2'); $mine = @(0..($pages.Count - 1) | Where-Object { $_ % 2 -eq $half } | ForEach-Object { $pages[$_] })
         $rounds = foreach ($round in 1..4) {
-            foreach ($entry in $entries) { Select-Element $entry; Start-Sleep -Milliseconds 500 }
+            foreach ($page in $mine) { Open-Page $page }
             Open-Page 'Dashboard'; Start-Sleep 2; $script:App.Refresh()
             [pscustomobject]@{ MB = [int]($script:App.PrivateMemorySize64 / 1MB); Handles = $script:App.HandleCount; Threads = $script:App.Threads.Count }
         }

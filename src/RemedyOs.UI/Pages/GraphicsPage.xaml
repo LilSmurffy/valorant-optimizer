@@ -20,7 +20,7 @@
     <ScrollViewer Style="{StaticResource PageScroll}">
       <Grid Padding="32,20,32,32">
       <StackPanel Spacing="8" MaxWidth="{StaticResource PageMaxWidth}">
-        <TextBlock Text="Displays &amp; Graphics" Style="{StaticResource PageTitle}" />
+        <TextBlock Text="Displays &amp; tuning" Style="{StaticResource PageTitle}" />
         <ItemsRepeater ItemsSource="{x:Bind Model.Live.Graphics}">
           <ItemsRepeater.Layout><UniformGridLayout MinItemWidth="300" MinItemHeight="170" MinRowSpacing="12" MinColumnSpacing="12" ItemsStretch="Fill" /></ItemsRepeater.Layout>
           <ItemsRepeater.ItemTemplate><DataTemplate x:DataType="vm:MetricViewModel"><c:MetricCard Metric="{x:Bind}" /></DataTemplate></ItemsRepeater.ItemTemplate>
@@ -48,7 +48,7 @@
           <StackPanel Spacing="8">
             <TextBlock TextWrapping="Wrap" Text="Undervolting gives the graphics card a little less voltage for the same clock. It then runs cooler and quieter, and laptops can hold a higher clock for longer. RemedyOS only explains it. It never changes a voltage, clock, fan or temperature limit." />
             <TextBlock TextWrapping="Wrap" Text="1. Use the tool of the maker: AMD Software for Radeon cards. For NVIDIA cards most people use MSI Afterburner. Many laptops block it." />
-            <TextBlock TextWrapping="Wrap" Text="2. Measure one game first in the Gaming Center, and write down the clock and temperature." />
+            <TextBlock TextWrapping="Wrap" Text="2. Measure one game first on the Games page, and write down the clock and temperature." />
             <TextBlock TextWrapping="Wrap" Text="3. Lower the voltage in steps of 25 mV at the clock the card normally reaches. Play for at least half an hour after each step." />
             <TextBlock TextWrapping="Wrap" Text="4. Flickering, a black screen or a crashed game means that it is too low. Go back two steps." />
             <TextBlock TextWrapping="Wrap" Text="5. Let the tool load the values at startup only after a week without problems. Every chip is different, so do not copy values from other people." />

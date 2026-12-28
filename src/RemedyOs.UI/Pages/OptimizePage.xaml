@@ -4,7 +4,7 @@
     <ScrollViewer Style="{StaticResource PageScroll}">
       <Grid Padding="32,20,32,32">
       <StackPanel Spacing="8" MaxWidth="{StaticResource PageMaxWidth}">
-        <TextBlock Text="Smart Optimize" Style="{StaticResource PageTitle}" />
+        <TextBlock Text="Everyday settings" Style="{StaticResource PageTitle}" />
         <TextBlock Text="Chosen for this PC. You see every change before it happens, and each one can be undone. A profile lists only what fits this PC; Tweak Explorer has everything." Style="{StaticResource Secondary}" />
         <ScrollViewer HorizontalScrollMode="Auto" HorizontalScrollBarVisibility="Auto" VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled" IsTabStop="False" Margin="-12,4,0,0">
           <SelectorBar x:Name="ProfileBar" SelectionChanged="OnProfile" AutomationProperties.Name="Profile">

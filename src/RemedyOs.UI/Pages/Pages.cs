@@ -131,6 +131,7 @@ public sealed partial class SettingsPage : Page
 public sealed partial class AboutPage : Page
 {
     public SettingsViewModel Model { get; } = App.Get<SettingsViewModel>();
+    public IReadOnlyList<Fact> Moved { get; } = [.. PageMap.All.Where(p => p.OldTitle is not null).Select(p => new Fact(p.OldTitle!, p.Place == PageMap.Bottom ? p.Title : $"{p.Place}, {p.Tab}"))];
     public AboutPage() => InitializeComponent();
 }
 

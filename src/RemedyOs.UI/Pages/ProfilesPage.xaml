@@ -3,7 +3,7 @@
     <Grid Padding="32,20,32,32">
       <StackPanel Spacing="8" MaxWidth="{StaticResource PageMaxWidth}">
         <TextBlock Text="Profile Manager" Style="{StaticResource PageTitle}" />
-        <TextBlock Text="A profile is a list of tweaks, never a command. It selects them on the Smart Optimize page, where you see every change before it happens." Style="{StaticResource Secondary}" />
+        <TextBlock Text="A profile is a list of tweaks, never a command. It selects them on the Everyday settings page, where you see every change before it happens." Style="{StaticResource Secondary}" />
         <InfoBar IsOpen="{x:Bind Model.HasProblem, Mode=OneWay}" IsClosable="False" Severity="Warning" Title="Your own profiles could not be read" Message="{x:Bind Model.Problem, Mode=OneWay}" />
         <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
           <Button Content="New from what is set now" Click="OnNew" AutomationProperties.AutomationId="NewProfile" />
@@ -30,7 +30,7 @@
         <StackPanel Spacing="8" Visibility="{x:Bind Model.HasSelected, Mode=OneWay}">
           <TextBlock Text="{x:Bind Model.Selected.Name, Mode=OneWay}" Style="{StaticResource SectionTitle}" AutomationProperties.AutomationId="ProfileName" />
           <StackPanel Orientation="Horizontal" Spacing="8">
-            <Button Content="Open on Smart Optimize" Click="OnOpen" Style="{StaticResource AccentButtonStyle}" AutomationProperties.AutomationId="OpenProfile" />
+            <Button Content="Open on Everyday settings" Click="OnOpen" Style="{StaticResource AccentButtonStyle}" AutomationProperties.AutomationId="OpenProfile" />
             <Button Content="Duplicate" Click="OnDuplicate" AutomationProperties.AutomationId="DuplicateProfile" />
             <Button Content="Export" Click="OnExport" AutomationProperties.Name="Export this profile" AutomationProperties.AutomationId="ExportProfile" />
             <Button Content="Edit" Click="OnEdit" Visibility="{x:Bind Model.IsOwn, Mode=OneWay}" AutomationProperties.AutomationId="EditProfile" />

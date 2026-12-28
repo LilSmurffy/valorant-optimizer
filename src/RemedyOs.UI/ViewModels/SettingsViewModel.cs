@@ -69,7 +69,7 @@ public sealed partial class SettingsViewModel(AppSettings settings, SettingsStor
         set { if (value == settings.AdvancedMode) return; settings.AdvancedMode = value; App.Window.ShowAdvanced(value); Save(); }
     }
 
-    public IReadOnlyList<PageInfo> StartPages { get; } = [.. PageMap.All.Where(p => p.Id != PageMap.Advanced)];
+    public IReadOnlyList<PageInfo> StartPages { get; } = [.. PageMap.All.Where(p => p.Id != PageMap.Registry)];
     public PageInfo StartPage
     {
         get => StartPages.FirstOrDefault(p => p.Id == settings.StartPage) ?? StartPages[0];

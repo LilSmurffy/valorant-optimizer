@@ -4,10 +4,11 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:c="using:RemedyOs.UI.Controls"
     Title="RemedyOS">
-  <Grid x:Name="Root" Background="{ThemeResource ChromeBrush}" KeyboardAcceleratorPlacementMode="Hidden">
+  <Grid x:Name="Root" Background="{ThemeResource ChromeBrush}" KeyboardAcceleratorPlacementMode="Hidden" PointerPressed="OnMouseBack">
     <Grid.KeyboardAccelerators>
       <KeyboardAccelerator Key="K" Modifiers="Control" Invoked="OnPaletteKey" />
       <KeyboardAccelerator Key="F" Modifiers="Control" Invoked="OnPaletteKey" />
+      <KeyboardAccelerator Key="Left" Modifiers="Menu" Invoked="OnBackKey" />
     </Grid.KeyboardAccelerators>
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
@@ -15,9 +16,9 @@
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
 
-    <TitleBar x:Name="AppTitleBar" Title="RemedyOS" IsPaneToggleButtonVisible="True" PaneToggleRequested="OnPaneToggle">
-      <TitleBar.IconSource><ImageIconSource ImageSource="ms-appx:///Assets/RemedyOs-256.png" /></TitleBar.IconSource>
-      <Button x:Name="OpenPalette" Click="OnOpenPalette" MinWidth="160" MaxWidth="380" Width="380" Padding="12,5" HorizontalContentAlignment="Stretch"
+    <TitleBar x:Name="AppTitleBar" Title="RemedyOS" IsBackButtonVisible="True" IsBackButtonEnabled="False" BackRequested="OnBack" IsPaneToggleButtonVisible="True" PaneToggleRequested="OnPaneToggle">
+      <TitleBar.LeftHeader><c:LogoMark Width="22" Height="22" Margin="8,0,0,0" IsSmall="True" IsWorking="{x:Bind _state.IsBusy, Mode=OneWay}" /></TitleBar.LeftHeader>
+      <Button x:Name="OpenPalette" Click="OnOpenPalette" MinWidth="120" MaxWidth="380" Width="380" Padding="12,5" HorizontalContentAlignment="Stretch"
               AutomationProperties.Name="Search or run a command" AutomationProperties.AcceleratorKey="Ctrl+K" AutomationProperties.AutomationId="OpenPalette">
         <Grid ColumnSpacing="8">
           <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
@@ -37,8 +38,20 @@
     </Border>
 
     <NavigationView x:Name="Navigation" Grid.Row="2" IsBackButtonVisible="Collapsed" IsPaneToggleButtonVisible="False" IsSettingsVisible="False"
-                    OpenPaneLength="264" SelectionChanged="OnNavigate" PaneOpened="OnPaneMoved" PaneClosed="OnPaneMoved" IsTitleBarAutoPaddingEnabled="False">
-      <Frame x:Name="Pages" CacheSize="0" />
+                    OpenPaneLength="232" SelectionChanged="OnNavigate" ItemInvoked="OnInvoked" PaneOpened="OnPaneMoved" PaneClosed="OnPaneMoved" IsTitleBarAutoPaddingEnabled="False">
+      <Grid>
+        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+        <Grid x:Name="Header" Padding="20,8,24,0" ColumnSpacing="16" MinHeight="48">
+          <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+          <ScrollViewer x:Name="TabArea" HorizontalScrollMode="Auto" HorizontalScrollBarVisibility="Hidden" VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled" IsTabStop="False">
+            <SelectorBar x:Name="LocalTabs" SelectionChanged="OnTab" AutomationProperties.AutomationId="LocalTabs" />
+          </ScrollViewer>
+          <!-- The same data and the same plan, with more or less detail. It changes nothing on the PC -->
+          <ToggleSwitch x:Name="AdvancedView" Grid.Column="1" MinWidth="0" OnContent="Advanced view" OffContent="Advanced view" VerticalAlignment="Center" Toggled="OnAdvancedView"
+                        AutomationProperties.Name="Advanced view" AutomationProperties.AutomationId="AdvancedView" ToolTipService.ToolTip="Shows exact values, names and fine controls. Your selections stay as they are." />
+        </Grid>
+        <Frame x:Name="Pages" Grid.Row="1" CacheSize="0" />
+      </Grid>
     </NavigationView>
 
     <c:ToastHost x:Name="Toasts" Grid.RowSpan="3" />

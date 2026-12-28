@@ -1,6 +1,12 @@
-﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="RemedyOs">
-  <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#262C3D"/><stop offset="1" stop-color="#0B0D12"/></linearGradient></defs>
-  <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#g)"/>
-  <polyline points="10,34 20,34 25,42 33,16 40,48 45,34 50,34" fill="none" stroke="#7C8CFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="50" cy="34" r="3.6" fill="#38D9C5"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="RemedyOS">
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#2A2D38"/><stop offset="1" stop-color="#121319"/></linearGradient>
+    <linearGradient id="left" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#A9B1FF"/><stop offset="1" stop-color="#6470F0"/></linearGradient>
+    <linearGradient id="right" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#7F8BFF"/><stop offset="1" stop-color="#4650C8"/></linearGradient>
+    <linearGradient id="light" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#5FE3D0"/><stop offset="1" stop-color="#38CDBB"/></linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#tile)"/>
+  <path d="M31,10.5 C28.3,21.5 21,38 10.8,52.2 C16.2,48.9 20.6,47 24.6,46 C24.6,38.6 27.2,34 31,33 Z" fill="url(#left)"/>
+  <path d="M33,10.5 C35.7,21.5 43,38 53.2,52.2 C47.8,48.9 43.4,47 39.4,46 C39.4,38.6 36.8,34 33,33 Z" fill="url(#right)"/>
+  <circle cx="32" cy="43.4" r="3.4" fill="url(#light)"/>
 </svg>

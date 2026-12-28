@@ -2,7 +2,7 @@
   <ScrollViewer Style="{StaticResource PageScroll}">
     <Grid Padding="32,20,32,32">
     <StackPanel Spacing="12" MaxWidth="{StaticResource PageMaxWidth}">
-      <TextBlock Text="Backup &amp; Recovery" Style="{StaticResource PageTitle}" />
+      <TextBlock Text="Restore &amp; backups" Style="{StaticResource PageTitle}" />
       <TextBlock Text="RemedyOS saves each original before it changes anything, inside Windows itself, so uninstalling RemedyOS does not lose them." Style="{StaticResource Secondary}" />
 
       <Border Style="{StaticResource Card}" Visibility="{x:Bind Model.CanImport, Mode=OneWay}">

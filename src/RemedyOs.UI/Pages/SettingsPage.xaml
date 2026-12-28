@@ -25,7 +25,7 @@
           <ToggleSwitch Header="Less movement: no page and message animations" IsOn="{x:Bind Model.ReduceMotion, Mode=TwoWay}" OnContent="On" OffContent="Off" AutomationProperties.AutomationId="ReduceMotion" />
           <NumberBox Header="Seconds between live readings (1 to 30)" Value="{x:Bind Model.RefreshSeconds, Mode=TwoWay}" Minimum="1" Maximum="30" SpinButtonPlacementMode="Inline" HorizontalAlignment="Left" MinWidth="220" AutomationProperties.AutomationId="Refresh" />
           <ComboBox Header="Page to open at the start" ItemsSource="{x:Bind Model.StartPages}" SelectedItem="{x:Bind Model.StartPage, Mode=TwoWay}" DisplayMemberPath="Title" MinWidth="220" AutomationProperties.AutomationId="StartPage" />
-          <ToggleSwitch Header="Advanced mode: show the registry page" IsOn="{x:Bind Model.AdvancedMode, Mode=TwoWay}" OnContent="On" OffContent="Off" AutomationProperties.AutomationId="Advanced" />
+          <ToggleSwitch Header="Advanced view: exact values, fine controls and the registry page" IsOn="{x:Bind Model.AdvancedMode, Mode=TwoWay}" OnContent="On" OffContent="Off" AutomationProperties.AutomationId="Advanced" />
           <ToggleSwitch Header="Keep a local log" IsOn="{x:Bind Model.LoggingEnabled, Mode=TwoWay}" OnContent="On" OffContent="Off" AutomationProperties.AutomationId="Logging" />
           <Button Content="Open the log folder" Click="OnOpenLogs" AutomationProperties.AutomationId="OpenLogs" />
         </StackPanel>

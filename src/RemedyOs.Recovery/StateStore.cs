@@ -22,7 +22,7 @@ public sealed record RecordHealth(SettingScope Scope, RecordCondition Condition,
 public sealed class StateUnreadableException(SettingScope scope, RecordCondition condition, string problem, Exception? inner = null) : InvalidOperationException(
     condition == RecordCondition.Newer
         ? "A newer version of RemedyOS saved the originals on this PC. Use that version. Nothing will be changed."
-        : $"RemedyOS's saved originals ({StateStore.Place(scope)}) could not be read. Nothing will be changed, because new originals could take the place of the real ones. The Backup & Recovery page or \"remedyos-cli repair\" can fix this.", inner)
+        : $"RemedyOS's saved originals ({StateStore.Place(scope)}) could not be read. Nothing will be changed, because new originals could take the place of the real ones. The Restore & backups page or \"remedyos-cli repair\" can fix this.", inner)
 {
     public RecordCondition Condition { get; } = condition;
     public string Problem { get; } = problem;
