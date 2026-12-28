@@ -21,6 +21,7 @@ param(
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'TestKit.ps1')
 . (Join-Path $PSScriptRoot 'ListKit.ps1')
+. (Join-Path $PSScriptRoot 'HandleKinds.ps1')
 
 # A "game" of our own: a program that does nothing for a few seconds. And a folder with files of a known size
 $gameName = "RemedyOsTestGame$PID"; $game = Join-Path $script:Data "$gameName.exe"
@@ -1287,6 +1288,12 @@ try {
         $done = [regex]::Matches($log, ': Done').Count; Assert ($done -ge 1 -and $done -lt 14) "$done were installed."
     }
     }
+    if ($Part -like 'Endurance*') {
+    function Get-OtherHandles {
+        $kinds = [HandleKinds]::Count($script:App.Id); $sum = ($kinds.Values | Measure-Object -Sum).Sum
+        Assert ($kinds['Event'] -gt 0 -and $sum -gt 500) "The handles could not be counted: $sum."; $sum - $kinds['Event']
+    }
+    }
     if ($Part -eq 'EnduranceKeys') {
     # Memory rises for some 400 page changes and then levels off, see docs/BENCHMARKS.md. So only many rounds tell whether something stays for good
     Step 'The pages of the menu are opened 26 times with the keyboard only, and memory levels off' {
@@ -1297,15 +1304,17 @@ try {
             if ($round -eq 1) { $script:LastPage = @(Get-All 'ListItem' | Where-Object { $_.Cached.AutomationId -like 'Nav*' -and $_.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Current.IsSelected })[0].Cached.AutomationId }
             foreach ($n in 1..($entries - 1)) { [void][WindowShot]::Key($w, $up); Start-Sleep -Milliseconds 40 }
             $all = $sizes.MB | Measure-Object -Minimum -Maximum; $open = $sizes.Handles | Measure-Object -Minimum -Maximum
-            [pscustomobject]@{ Least = [int]$all.Minimum; Most = [int]$all.Maximum; Handles = [int]$open.Minimum; MostHandles = [int]$open.Maximum }
+            [pscustomobject]@{ Least = [int]$all.Minimum; Most = [int]$all.Maximum; Handles = [int]$open.Minimum; MostHandles = [int]$open.Maximum; Others = Get-OtherHandles }
         }
         "        In each round, lowest and highest: $(($rounds | ForEach-Object { "$($_.Least) to $($_.Most)" }) -join ', ') MB. The last page was $($script:LastPage)."
         "        Handles: $(($rounds | ForEach-Object { "$($_.Handles) to $($_.MostHandles)" }) -join ', ')."
         Assert ($script:LastPage -eq 'NavTools') 'The keys did not go through the whole menu.'
         # RemedyOS cleans up after every tenth page, so there are waves. What stays for good raises the lowest point of every round
         $grown = ($rounds[20..25].Least | Measure-Object -Average).Average - ($rounds[14..19].Least | Measure-Object -Average).Average; "        From rounds 15 to 20 to rounds 21 to 26 the lowest point changed by $([int]$grown) MB."
-        $more = ($rounds[20..25].Handles | Measure-Object -Average).Average - ($rounds[14..19].Handles | Measure-Object -Average).Average; "        The lowest number of handles changed by $([int]$more)."
-        Assert ($more -lt 60) 'The handles keep growing.'; Assert ($grown -lt 30) 'The memory keeps growing.'; Assert (($rounds.Most | Measure-Object -Maximum).Maximum -lt 500) 'It needs more memory than ever before.'
+        $more = ($rounds[14..25].Handles | Measure-Object -Average).Average - ($rounds[3..13].Handles | Measure-Object -Average).Average; "        From rounds 4 to 14 to rounds 15 to 26 the lowest number of handles changed by $([int]$more)."
+        "        Handles other than events: $($rounds.Others -join ', ')."
+        # The first number has the events in it, which swing by hundreds. So its limit is wide, and still less than one event for each page
+        Assert ($more -lt 150) 'The events keep growing.'; Assert ($rounds[25].Others - $rounds[3].Others -lt 40) 'The handles keep growing.'; Assert ($grown -lt 30) 'The memory keeps growing.'; Assert (($rounds.Most | Measure-Object -Maximum).Maximum -lt 500) 'It needs more memory than ever before.'
     }
     }
     if ($Part -in 'Endurance', 'Endurance2') {
@@ -1316,12 +1325,13 @@ try {
         $rounds = foreach ($round in 1..$(if ($env:REMEDYOS_ROUNDS) { [int]$env:REMEDYOS_ROUNDS } else { 4 })) {
             $sizes = foreach ($page in $mine) { Open-Page $page; $script:App.Refresh(); [pscustomobject]@{ MB = [int]($script:App.PrivateMemorySize64 / 1MB); Handles = $script:App.HandleCount } }
             Open-Page 'Dashboard'; Start-Sleep 2; $script:App.Refresh(); $all = $sizes.MB | Measure-Object -Minimum -Maximum; $open = $sizes.Handles | Measure-Object -Minimum -Maximum
-            [pscustomobject]@{ MB = [int]$all.Minimum; Most = [int]$all.Maximum; Handles = [int]$open.Minimum; MostHandles = [int]$open.Maximum; Threads = $script:App.Threads.Count }
+            [pscustomobject]@{ MB = [int]$all.Minimum; Most = [int]$all.Maximum; Handles = [int]$open.Minimum; MostHandles = [int]$open.Maximum; Threads = $script:App.Threads.Count; Others = Get-OtherHandles }
         }
         Write-Output "        In each round: $(($rounds | ForEach-Object { "$($_.MB) to $($_.Most) MB, $($_.Handles) to $($_.MostHandles) handles, $($_.Threads) threads" }) -join '; ')"
-        # Pages that were left keep their handles until the next cleanup, so the number goes up and down. What stays for good raises its lowest point
-        # Whether memory levels off takes more rounds to see. EnduranceKeys looks at that. It levels off at about 420 MB
-        Assert (($rounds.Most | Measure-Object -Maximum).Maximum -lt 500) 'It needs more memory than ever before.'; Assert ($rounds[3].Handles - $rounds[1].Handles -lt 200) 'The handles keep growing.'
+        # Pages that were left keep events until the next cleanup, and their number swings by hundreds without a trend, also over 14 rounds. All other kinds stay within 20
+        Write-Output "        Handles other than events: $($rounds.Others -join ', ')."
+        # Whether memory levels off takes more rounds to see. EnduranceKeys looks at that, without a program that reads the window. With one, as here, it goes up slowly: docs/BENCHMARKS.md
+        Assert (($rounds.Most | Measure-Object -Maximum).Maximum -lt 500) 'It needs more memory than ever before.'; Assert ($rounds[3].Others - $rounds[1].Others -lt 40) 'The handles keep growing.'
     }
     }
 }

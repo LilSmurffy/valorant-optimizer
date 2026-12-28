@@ -88,8 +88,13 @@ changed with the keyboard, for the others by a build that did it by itself:
 | Settings and Help, 120 changes | 186 MB |
 | App Center and Help, 120 changes | 279 MB |
 
-Nothing was found that stays for good: with a complete cleanup after every second change, Settings and Help stayed between 131 and 145 MB. The number of handles jumps
+With a complete cleanup after every second change, Settings and Help stayed between 131 and 145 MB. The number of handles jumps
 between 2,100 and 3,000, but its lowest point in each round stayed between 2,116 and 2,215 from the third round to the last.
+
+**While another program reads the window, memory still goes up slowly,** for example with a screen reader. The window tests read it too. On four virtual PCs with Windows Server 2022 and 2025,
+half of the pages were opened 14 times, 252 changes. The lowest point of a round went from 165 to 196 MB in the second round to 215 to 243 MB in the last one, and still rose by 1.5 to 2.5 MB per round
+in the second half, on one PC by 6. The highest was 264 MB. In the normal, shorter tests it was 285 MB once. Whether it levels off after more changes was not measured, and the cause is not known. Starting RemedyOS again frees it. Handles do not add
+up: apart from events, whose number swings by hundreds, their number stayed within 17 from the second round on.
 
 A page that was left stays in memory until .NET cleans up, and .NET does not see how large the controls of Windows behind a page are. So 4.1.0 asks it to, after every tenth page, which
 stops the window for 20 to 65 milliseconds. That helps when you move between a few pages: without it, Settings and Help reached 251 MB. It does not lower the level that all pages together
