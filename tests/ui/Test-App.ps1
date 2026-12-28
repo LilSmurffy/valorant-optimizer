@@ -1070,7 +1070,7 @@ try {
     } }
     Step 'Tab reaches everything that can be used, on every third page, and each stop has a name' {
         [WindowShot]::AllKeysUp($script:App.MainWindowHandle); $script:Stops = 0; $third = [int]($Part -replace '\D') - 1; $pages = @(Get-PageIds | Where-Object { $_ -ne 'Registry' }); $wrong = @()
-        for ($i = $third; $i -lt $pages.Count; $i += 3) { Open-Page $pages[$i]; Start-Sleep 2; $wrong += @(Test-Reach $pages[$i]) }
+        for ($i = $third; $i -lt $pages.Count; $i += 3) { Open-Page $pages[$i]; Start-Sleep 2; if ($pages[$i] -eq 'Telemetry') { [void](Get-Sure { Find-Id 'OpenDiagnostics' } 'the page after its scan') }; $wrong += @(Test-Reach $pages[$i]) }
         if ($third -eq 1) { Open-Goals; $wrong += @(Test-Arrows); Next-Step 'Choose what to keep'; $wrong += @(Test-Reach 'Keep') }
         if ($third -eq 2) { Open-Goals; Next-Step 'Choose what to keep'; Next-Step '*'; [void](Wait-For { Find-Id 'PlanHeading' } 'the review'); $wrong += @(Test-Reach 'Review'); Switch-Element (Get-Id 'AdvancedView'); [void](Wait-For { Get-Setting 'AdvancedMode' } 'the advanced view'); Start-Sleep 1; $wrong += @(Test-Reach 'Review-Advanced') }
         if ($third -eq 0) { Switch-Element (Get-Id 'AdvancedView'); [void](Wait-For { Get-Setting 'AdvancedMode' } 'the advanced view'); Open-Page 'Registry'; Start-Sleep 2; $wrong += @(Test-Reach 'Registry') }
