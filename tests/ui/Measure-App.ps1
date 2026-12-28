@@ -17,7 +17,8 @@ $Exe = (Resolve-Path $Exe).Path
 $times = foreach ($i in 1..$Starts) {
     $clock = [Diagnostics.Stopwatch]::StartNew()
     Start-App $Exe; $window = $clock.ElapsedMilliseconds
-    [void](Wait-For { (Get-Texts) -match '^\d+ %$' } 'the first live reading'); $live = $clock.ElapsedMilliseconds
+    # Up to 4.0, Home had live readings. Now it says how many things need a look, once the PC was read
+    [void](Wait-For { (Get-Texts) -match '^\d+ %$|^\d+ things? to look at in PC health' } 'what RemedyOS found out about the PC'); $live = $clock.ElapsedMilliseconds
     Stop-App
     [pscustomobject]@{ Window = $window; Live = $live }
 }
@@ -34,11 +35,11 @@ function Measure-Idle([string]$State) {
 }
 try {
     Start-Sleep 8
-    $idle = @(Measure-Idle 'Dashboard open, live charts')
+    $idle = @(Measure-Idle 'Home open')
     $app.Refresh(); [void][WindowShot]::Minimize($app.MainWindowHandle); Start-Sleep 2
     $idle += Measure-Idle 'Minimized'
 }
 finally { [void]$app.CloseMainWindow(); if (-not $app.WaitForExit(8000)) { Stop-Process -Id $app.Id } }
 
-"Started $Starts times. Milliseconds until the window is there: first $($times[0].Window), median $(Get-Median $times.Window). Until live readings show: first $($times[0].Live), median $(Get-Median $times.Live)."
+"Started $Starts times. Milliseconds until the window is there: first $($times[0].Window), median $(Get-Median $times.Window). Until Home is complete: first $($times[0].Live), median $(Get-Median $times.Live)."
 $idle | Format-Table -AutoSize

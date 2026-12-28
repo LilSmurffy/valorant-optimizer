@@ -1041,6 +1041,8 @@ try {
         $seen = [ordered]@{}; $nameless = @(); $e = $null; $first = $null
         foreach ($n in 1..600) {
             $e = Send-Key 9 $(if ($e) { Get-Key $e } else { '' }); if (-not $e) { continue }
+            # On a slow PC the page may just be drawn again, and what was found is gone. Then look at what has the keyboard now
+            foreach ($again in 1..5) { try { if ($e.Current.ControlType) { break } } catch { }; Start-Sleep -Milliseconds 200; $now = $script:Root.FindFirst($script:Tree::Descendants, $script:Focused); if ($now) { $e = $now } }
             $key = Get-Key $e; if (-not $key) { continue }
             if (-not $first) { $first = $key } elseif ($key -eq $first) { break }
             if (-not $seen.Contains($key)) { try { $seen[$key] = Get-Name $e; if (-not $e.Current.Name) { $nameless += "$Page`: $($seen[$key]), class $($e.Current.ClassName)" } } catch { } }
@@ -1062,6 +1064,9 @@ try {
         if ($been.Count -lt $goals) { "Goals: the arrow keys reached $($been.Count) of $goals`: $(@($been.Keys) -join ', ')" }
         if ($script:Shots) { "Goals, by arrow keys: $(@($been.Keys) -join ', ')" | Out-File -Encoding utf8 -Append (Join-Path $script:Shots "$Part.txt") }
     }
+    if ($Part -eq 'Reach1') { Step 'The content of the window takes the keyboard when the frame gets it' {
+        $w = $script:App.MainWindowHandle; foreach ($n in 1..3) { [void](New-Object -ComObject WScript.Shell).AppActivate($script:App.Id); Start-Sleep 1; Assert ([WindowShot]::FocusName($w) -eq 'InputSiteWindowClass') "The keyboard stayed with $([WindowShot]::FocusName($w))." }
+    } }
     Step 'Tab reaches everything that can be used, on every third page, and each stop has a name' {
         [WindowShot]::AllKeysUp($script:App.MainWindowHandle); $script:Stops = 0; $third = [int]($Part -replace '\D') - 1; $pages = @(Get-PageIds | Where-Object { $_ -ne 'Registry' }); $wrong = @()
         for ($i = $third; $i -lt $pages.Count; $i += 3) { Open-Page $pages[$i]; Start-Sleep 2; $wrong += @(Test-Reach $pages[$i]) }
@@ -1080,10 +1085,12 @@ try {
     # Windows itself may open a window or the Start menu in front, and then the keys would go there
     function Set-Front {
         if ((Get-Process -Id (Get-Focus).ProcessId -ErrorAction SilentlyContinue).Name -in 'StartMenuExperienceHost', 'SearchHost', 'ShellExperienceHost') { Send '{ESC}'; Start-Sleep -Milliseconds 700 }
+        # The page about privacy that Windows shows to a new account covers the whole screen, and comes back when it was closed. Only the throwaway PCs of GitHub have it
+        if ($env:GITHUB_ACTIONS) { Get-Process WWAHost, UserOOBEBroker -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue; Start-Sleep -Milliseconds 300 }
         if ((Get-Focus).ProcessId -ne $script:App.Id) { [void]$shell.AppActivate($script:App.Id); Start-Sleep -Milliseconds 700 }
         (Get-Focus).ProcessId -eq $script:App.Id
     }
-    function Step-To([string]$Id, [string]$Key = '{TAB}', [int]$Most = 80) { foreach ($n in 0..$Most) { if ((Get-Focus).ProcessId -ne $script:App.Id) { [void](Set-Front) }; if ((Get-Focus).AutomationId -like $Id) { return }; Send $Key }; throw "'$Id' was not reached with $Key. The focus is on '$((Get-Focus).Name)' of $((Get-Process -Id (Get-Focus).ProcessId).ProcessName)." }
+    function Step-To([string]$Id, [string]$Key = '{TAB}', [int]$Most = 80) { foreach ($n in 0..$Most) { if ((Get-Focus).ProcessId -ne $script:App.Id) { [void](Set-Front) }; if ((Get-Focus).AutomationId -like $Id) { return }; Send $Key }; throw "'$Id' was not reached with $Key. The focus is on '$((Get-Focus).Name)' of $((Get-Process -Id (Get-Focus).ProcessId).ProcessName), and the keyboard with $([WindowShot]::FocusName($script:App.MainWindowHandle))." }
     Step 'From Home over the scan to the review with nothing but the keyboard' {
         [void](Wait-For { Set-Front } 'the window in front')
         Step-To 'NextStep'; Shot 'Keys-Focus'; Send ' '; Wait-TextOf 'NextTitle' $scanned 90

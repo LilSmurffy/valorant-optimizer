@@ -40,16 +40,12 @@ public sealed partial class MainWindow : Window
             FitToScreen();
             if (Navigation.DisplayMode == NavigationViewDisplayMode.Expanded && !_settings.IsMenuOpen) Navigation.IsPaneOpen = false;
             _isReady = true;
-            if (_isInFront) TakeKeyboard();
             Program.Log.Done();
             if (Program.Log.StoppedAfter is { } step) _state.Notify(NoticeKind.Warning, "The last start did not finish", $"It came as far as: {step}. If this happens again, the start-up log can tell why. You find it in Settings, under Open the log folder.");
         };
         _state.Noticed += ShowNotice;
-        Activated += (_, e) =>
-        {
-            _isInFront = e.WindowActivationState != WindowActivationState.Deactivated;
-            if (_isInFront) DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, TakeKeyboard);
-        };
+        const int Procedure = -4;
+        _windows = SetWindowLongPtrW(WinRT.Interop.WindowNative.GetWindowHandle(this), Procedure, Marshal.GetFunctionPointerForDelegate(_frame = OnFrame));
 
         // No live readings while nobody can see them
         VisibilityChanged += (_, e) => App.Get<MonitorService>().IsWindowVisible = e.Visible;
@@ -78,10 +74,22 @@ public sealed partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Windows can bring the window to the front without giving its content the keyboard, for example when it opened behind another window.
-    /// Tab and Ctrl+K would then do nothing until somebody clicks.
+    /// Windows and helpers such as screen readers give the keyboard to the frame of the window, for example when it comes to the front after it
+    /// opened behind another one. Its content then has to take it, or Tab and Ctrl+K would do nothing until somebody clicks.
     /// </summary>
-    private bool _isInFront;
+    private nint OnFrame(nint window, uint message, nint wide, nint more)
+    {
+        const uint GotKeyboard = 0x0007;
+        if (message == GotKeyboard && !Look.IsClosed) DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, TakeKeyboard);
+        return CallWindowProcW(_windows, window, message, wide, more);
+    }
+
+    private readonly FrameProcedure _frame;   // Windows only has its address, so .NET must not clean it up
+    private readonly nint _windows;           // what handled the messages before, and still handles all of them
+    private delegate nint FrameProcedure(nint window, uint message, nint wide, nint more);
+    [DllImport("user32.dll")] private static extern nint SetWindowLongPtrW(nint window, int index, nint value);
+    [DllImport("user32.dll")] private static extern nint CallWindowProcW(nint before, nint window, uint message, nint wide, nint more);
+
     private void TakeKeyboard()
     {
         if (Look.IsClosed || Root.XamlRoot?.ContentIsland is not { } island) return;

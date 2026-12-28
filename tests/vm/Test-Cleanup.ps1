@@ -42,9 +42,15 @@ function Test-ByWindows([string]$Service) {
 wevtutil.exe set-log Microsoft-Windows-TaskScheduler/Operational /enabled:true
 function Test-TaskByWindows([string]$Task) {
     $last = Get-WinEvent -FilterHashtable @{ LogName = 'Microsoft-Windows-TaskScheduler/Operational'; Id = 106, 140, 141, 142; StartTime = $started } -ErrorAction SilentlyContinue | Where-Object { $_.Properties[0].Value -eq $Task } | Sort-Object TimeCreated | Select-Object -Last 1
-    if (-not $last) { $script:Log = @(Get-WinEvent -FilterHashtable @{ LogName = 'Microsoft-Windows-TaskScheduler/Operational'; StartTime = $started } -ErrorAction SilentlyContinue | Where-Object { "$($_.Message)" -like "*$Task*" } | Select-Object -First 6 | ForEach-Object { "$($_.TimeCreated.ToString('HH:mm:ss')) $($_.Id) $(@($_.Properties | ForEach-Object Value) -join ' | ')" }); Write-Host "        Windows' log about $Task`: $(if ($script:Log) { $script:Log -join '; ' } else { 'nothing' })" }
+    # Some tasks switch themselves off when they are done, and Windows writes that down in the name of whoever is signed in: started (200), switched off (142), ended (201)
+    if ($last.Id -eq 142) {
+        $run = @(Get-WinEvent -FilterHashtable @{ LogName = 'Microsoft-Windows-TaskScheduler/Operational'; Id = 200, 201; StartTime = $started } -ErrorAction SilentlyContinue | Where-Object { $_.Properties[0].Value -eq $Task })
+        if (($run | Where-Object { $_.Id -eq 200 -and $_.RecordId -lt $last.RecordId -and ($last.TimeCreated - $_.TimeCreated).TotalSeconds -lt 60 }) -and ($run | Where-Object { $_.Id -eq 201 -and $_.RecordId -gt $last.RecordId })) { $script:ByWindows[$Task] = 'switched itself off while it ran'; return $true }
+    }
     $who = if ($last) { "$($last.Properties[1].Value)" } else { '' }
-    if ($who -match '^(S-1-5-18|.*\\SYSTEM|.*\$)$') { $script:ByWindows[$Task] = "changed by $who"; $true } else { $false }
+    if ($who -match '^(S-1-5-18|.*\\SYSTEM|.*\$)$') { $script:ByWindows[$Task] = "changed by $who"; return $true }
+    $script:Log = @(Get-WinEvent -FilterHashtable @{ LogName = 'Microsoft-Windows-TaskScheduler/Operational'; StartTime = $started } -ErrorAction SilentlyContinue | Where-Object { "$($_.Message)" -like "*$Task*" } | Select-Object -First 6 | ForEach-Object { "$($_.TimeCreated.ToString('HH:mm:ss')) $($_.Id) $(@($_.Properties | ForEach-Object Value) -join ' | ')" }); Write-Host "        Windows' log about $Task`: $(if ($script:Log) { $script:Log -join '; ' } else { 'nothing' })"
+    $false
 }
 function Compare-Everything($Before, $Now) { @(@($Before.Keys) + @($Now.Keys) | Sort-Object -Unique | Where-Object { $Before[$_] -ne $Now[$_] -and -not ($_ -like 'service *' -and (Test-ByWindows $_.Substring(8))) -and -not ($_ -like 'task *' -and (Test-TaskByWindows $_.Substring(5))) }) }
 function Show([string[]]$Keys, $Before, $Now) { ($Keys | Select-Object -First 12 | ForEach-Object { "$_ was '$($Before[$_])' and is '$($Now[$_])'" }) -join '; ' }
