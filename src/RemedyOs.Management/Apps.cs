@@ -143,6 +143,9 @@ public sealed class WindowsAppPackages : IAppPackages
         return list;
     }
 
+    /// <summary>True only when Windows answers that this user does not have the app. No answer is no proof.</summary>
+    public static bool IsMissing(string familyName) => Safe<bool?>(() => !new PackageManager().FindPackagesForUser("", familyName).Any(), null) == true;
+
     /// <summary>The name people know for an installed app, or null.</summary>
     public static string? NameOf(string familyName) => Safe(() => new PackageManager().FindPackagesForUser("", familyName).Select(NameOf).FirstOrDefault(), null);
 

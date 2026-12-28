@@ -46,13 +46,14 @@ internal static class Ui
     /// Returns true only when the main button was chosen. WinUI allows one dialog at a time and throws on a second,
     /// which a screen reader or a quick double press can ask for; that second request counts as "no".
     /// </summary>
-    public static async Task<bool> AskAsync(FrameworkElement page, ContentDialog dialog)
+    /// <param name="mainFirst">Enter chooses the main button. Only where that changes nothing yet.</param>
+    public static async Task<bool> AskAsync(FrameworkElement page, ContentDialog dialog, bool mainFirst = false)
     {
         if (_dialogIsOpen) return false;
         _dialogIsOpen = true;
         try
         {
-            (dialog.XamlRoot, dialog.RequestedTheme, dialog.CloseButtonText, dialog.DefaultButton) = (page.XamlRoot, page.ActualTheme, "Cancel", ContentDialogButton.Close);
+            (dialog.XamlRoot, dialog.RequestedTheme, dialog.CloseButtonText, dialog.DefaultButton) = (page.XamlRoot, page.ActualTheme, "Cancel", mainFirst ? ContentDialogButton.Primary : ContentDialogButton.Close);
             AutomationProperties.SetAutomationId(dialog, "Dialog");
             return await dialog.ShowAsync() == ContentDialogResult.Primary;
         }
@@ -135,9 +136,9 @@ internal static class Ui
     public static Task<bool> ConfirmAsync(FrameworkElement page, string title, string text, string action) =>
         AskAsync(page, new ContentDialog { Title = title, Content = Plain(text), PrimaryButtonText = action });
 
-    /// <summary>A dialog with something to fill in.</summary>
-    public static Task<bool> FillInAsync(FrameworkElement page, string title, UIElement content, string action) =>
-        AskAsync(page, new ContentDialog { Title = title, Content = content, PrimaryButtonText = action });
+    /// <summary>A dialog with something to fill in. What changes Windows is reviewed after it, so its main button comes first.</summary>
+    public static Task<bool> FillInAsync(FrameworkElement page, string title, UIElement content, string action, bool mainFirst = true) =>
+        AskAsync(page, new ContentDialog { Title = title, Content = content, PrimaryButtonText = action }, mainFirst);
 
     /// <summary>A dialog that only shows something.</summary>
     public static async Task ShowAsync(FrameworkElement page, string title, UIElement content)
@@ -267,7 +268,17 @@ internal static class Ui
     // ---------- Windows ----------
 
     /// <summary>Opens a page of Windows Settings, a folder or a web page that RemedyOs itself chose.</summary>
-    public static void Open(string target) => Process.Start(new ProcessStartInfo(target) { UseShellExecute = true })?.Dispose();
+    public static void Open(string target)
+    {
+        try { Process.Start(new ProcessStartInfo(target) { UseShellExecute = true })?.Dispose(); }
+        catch (Exception e) when (e is System.ComponentModel.Win32Exception or FileNotFoundException or InvalidOperationException)
+        {
+            // The way by hand still works when a link does not
+            var place = WindowsPlaces.Of(target);
+            App.Get<FileLog>().Write($"{target} did not open: {e.Message}");
+            App.Get<AppState>().Notify(NoticeKind.Error, $"Windows could not open {place.Name}", place.Way == target ? e.Message : $"You can get there by hand: {place.Way}");
+        }
+    }
 
     /// <summary>Opens the folder of a file with the file selected.</summary>
     public static void ShowInExplorer(string file)

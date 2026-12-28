@@ -5,7 +5,7 @@
         <Grid ColumnSpacing="12">
           <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
           <TextBlock Text="Firmware &amp; Security" Style="{StaticResource PageTitle}" />
-          <Button Grid.Column="1" Content="Look again" Click="OnReload" VerticalAlignment="Center" AutomationProperties.AutomationId="FirmwareReload" />
+          <Button Grid.Column="1" Content="Scan again" Click="OnReload" VerticalAlignment="Center" AutomationProperties.AutomationId="FirmwareReload" />
         </Grid>
         <TextBlock Text="This page only reads. RemedyOS never writes to the BIOS, and never switches a protection of Windows off. What you want to change, you change in Windows or in the setup of your PC." Style="{StaticResource Secondary}" />
 

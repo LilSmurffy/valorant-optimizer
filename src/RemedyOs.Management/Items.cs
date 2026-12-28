@@ -14,6 +14,27 @@ public sealed record ItemId(ItemKind Kind, string Target)
     public override string ToString() => $"{Kind}:{Target}";
 }
 
+/// <summary>What a person would call it, instead of where Windows keeps it.</summary>
+public static class ItemNames
+{
+    /// <summary>"RtkAudUService" for "machine\RtkAudUService". Registry entries keep their whole path, because whoever changed one has seen that path.</summary>
+    public static string Of(ItemId id)
+    {
+        var parts = id.Target.Split('\\', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length < 2) return id.Target;
+        return id.Kind switch
+        {
+            ItemKind.Startup when parts[0] == "app" => Family(parts[1]),
+            ItemKind.Startup when parts[0].StartsWith("folder", StringComparison.Ordinal) => Path.GetFileNameWithoutExtension(parts[^1]),
+            ItemKind.Startup or ItemKind.Task => parts[^1],
+            _ => id.Target,
+        };
+    }
+
+    /// <summary>"SpotifyMusic" for "SpotifyAB.SpotifyMusic_zpdnekdrzrea0".</summary>
+    private static string Family(string family) => family.Split('_')[0] is var name && name.IndexOf('.') is > 0 and var dot && dot < name.Length - 1 ? name[(dot + 1)..] : name;
+}
+
 /// <param name="Value">The wanted state as text. Null means it should not exist.</param>
 public sealed record ItemChange(ItemKind Kind, string Target, string? Value, string Label)
 {

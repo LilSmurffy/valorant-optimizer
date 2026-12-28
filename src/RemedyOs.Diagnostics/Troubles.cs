@@ -107,7 +107,7 @@ public static class Troubles
         Title("This PC");
         foreach (var (label, value) in SpecSheet.Of(context, plan)) text.Append(CultureInfo.InvariantCulture, $"{label}: {value.ReplaceLineEndings("; ")}\r\n");
         Title("PC health");
-        foreach (var c in health.OrderBy(c => c.State)) text.Append(CultureInfo.InvariantCulture, $"{c.State}: {c.Title}: {c.Detail.ReplaceLineEndings("; ")}\r\n");
+        foreach (var c in health.OrderBy(c => c.State)) text.Append(CultureInfo.InvariantCulture, $"{c.State}: {c.Title}: {c.Detail.ReplaceLineEndings("; ")}{(c.Raw.Count > 0 ? $" {string.Join("; ", c.Raw)}" : "")}\r\n");
         Title($"Problems of the last {EventLogs.Days} days");
         if (troubles.Problems is null) text.Append("Windows did not let RemedyOS read them.\r\n");
         else if (troubles.Problems.Count == 0) text.Append("None.\r\n");

@@ -371,6 +371,16 @@ public sealed class SandboxTests
         Assert.Equal(service.StartType, system.Items.Read(new(ItemKind.Service, service.Name)));
     }
 
+    [Theory]
+    [InlineData(ItemKind.Startup, @"machine\RtkAudUService", "RtkAudUService")]
+    [InlineData(ItemKind.Startup, @"folder\Send to OneNote.lnk", "Send to OneNote")]
+    [InlineData(ItemKind.Startup, @"app\SpotifyAB.SpotifyMusic_zpdnekdrzrea0\Spotify", "SpotifyMusic")]
+    [InlineData(ItemKind.Startup, @"app\Claude_pzs8sxrjxfjjc\ClaudeStartup", "Claude")]
+    [InlineData(ItemKind.Task, @"\Microsoft\Windows\Maps\MapsToastTask", "MapsToastTask")]
+    [InlineData(ItemKind.Service, "Spooler", "Spooler")]
+    [InlineData(ItemKind.RegistryValue, @"HKCU\Software\Test\Value", @"HKCU\Software\Test\Value")]
+    public void The_history_shows_names_and_not_the_places_where_Windows_keeps_them(ItemKind kind, string target, string name) => Assert.Equal(name, ItemNames.Of(new(kind, target)));
+
     [Fact]
     public void A_startup_app_is_switched_the_way_Task_Manager_does_it()
     {

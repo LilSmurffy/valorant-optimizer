@@ -149,7 +149,7 @@ public sealed partial class AppCenterPage : Page
             var text = new StackPanel { Spacing = 8 };
             text.Children.Add(new TextBlock { TextWrapping = TextWrapping.Wrap, Text = "Searches and updates then include the Microsoft Store. Microsoft wants its terms to be accepted, and learns the region of this PC. Some apps there need you to sign in to the Store." });
             text.Children.Add(new HyperlinkButton { Content = "Terms of the Microsoft Store", NavigateUri = new("https://aka.ms/microsoft-store-terms-of-transaction"), Padding = new Thickness(0) });
-            wanted = await Ui.FillInAsync(this, "Also use the Microsoft Store?", text, "Accept the terms");
+            wanted = await Ui.FillInAsync(this, "Also use the Microsoft Store?", text, "Accept the terms", mainFirst: false);
         }
         UseStore.IsChecked = Model.IsStoreAllowed = wanted;
     });

@@ -170,7 +170,7 @@ public static partial class Program
         var context = await DetectAsync(system);
         var checks = HealthChecks.Judge(await HealthReader.ReadAsync(system, context, system.Engine.Audit(context)));
         if (parsed.GetValue(AsJson)) { PrintJson(checks); return Ok; }
-        foreach (var c in checks.OrderBy(c => c.State)) Console.WriteLine($"  {c.State.ToString().ToUpperInvariant(),-10} {c.Title}: {c.Detail.Replace("\n", "\n" + new string(' ', 13), StringComparison.Ordinal)}");
+        foreach (var c in checks.OrderBy(c => c.State)) Console.WriteLine($"  {c.State.ToString().ToUpperInvariant(),-10} {c.Title}: {string.Join("\n" + new string(' ', 13), [.. c.Detail.Split('\n'), .. c.Raw])}");
         return Ok;
     }
 

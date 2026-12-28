@@ -13,6 +13,7 @@ public sealed partial class BenchmarkPage : Page
 {
     public BenchmarkViewModel Model { get; } = App.Get<BenchmarkViewModel>();
     public SnapshotsViewModel Lab { get; } = App.Get<SnapshotsViewModel>();
+    private static GamesViewModel Games => App.Get<GamesViewModel>();
     public BenchmarkPage() => InitializeComponent();
 
     internal static Visibility HasText(string text) => text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -22,9 +23,32 @@ public sealed partial class BenchmarkPage : Page
 
     private void OnTab(SelectorBar sender, SelectorBarSelectionChangedEventArgs e)
     {
-        if (SnapshotsPanel is null || TestsPanel is null) return;   // raised while the page is still being built
-        (SnapshotsPanel.Visibility, TestsPanel.Visibility) = sender.SelectedItem == TestsTab ? (Visibility.Collapsed, Visibility.Visible) : (Visibility.Visible, Visibility.Collapsed);
+        if (Recordings is null) return;   // raised while the page is still being built
+        static Visibility If(bool on) => on ? Visibility.Visible : Visibility.Collapsed;
+        var tab = sender.SelectedItem;
+        var ofGames = tab == RecordingsTab || tab == AnalysisTab || tab == StatisticsTab;
+        (SnapshotsPanel.Visibility, TestsPanel.Visibility, Recordings.Visibility) = (If(tab == SnapshotsTab), If(tab == TestsTab), If(ofGames));
+        Intro.Text = ofGames ? OfGames : _ofTests ?? Intro.Text;
+        if (ofGames) Recordings.Show(tab == RecordingsTab ? 0 : tab == AnalysisTab ? 1 : 2);
     }
+
+    private const string OfGames = "Frames of real games, as Windows records them. Nothing is put into a game. Compare the same game, the same place in it and the same power source.";
+    private string? _ofTests;
+
+    protected override void OnNavigatedTo(Microsoft.UI.Xaml.Navigation.NavigationEventArgs e)
+    {
+        _ofTests ??= Intro.Text;
+    }
+
+    // Not earlier: while the page is built, the first tab is chosen again
+    private void OnTabsLoaded(object sender, RoutedEventArgs e)
+    {
+        if (!Games.OpensRecordings) return;
+        Games.OpensRecordings = false;
+        Tabs.SelectedItem = RecordingsTab;
+    }
+
+    private void OnAnalysisWanted(object? sender, EventArgs e) => Tabs.SelectedItem = AnalysisTab;
 
     private void OnRun(object sender, RoutedEventArgs e) => Ui.Run(() => Model.RunAsync([(BenchTest)((Button)sender).Tag]));
     private void OnRunAll(object sender, RoutedEventArgs e) => Ui.Run(() => Model.RunAsync(Model.Tests));

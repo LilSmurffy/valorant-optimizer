@@ -12,47 +12,27 @@ public sealed partial class GamesPage : Page
     public GamesViewModel Model { get; } = App.Get<GamesViewModel>();
     public GamesPage() => InitializeComponent();
 
-    private void OnTab(SelectorBar sender, SelectorBarSelectionChangedEventArgs e)
-    {
-        if (StatisticsPanel is null) return;   // raised while the page is still being built
-        static Visibility If(bool on) => on ? Visibility.Visible : Visibility.Collapsed;
-        var tab = sender.SelectedItem;
-        (LibraryPanel.Visibility, MeasuredPanel.Visibility) = (If(tab == LibraryTab), If(tab != LibraryTab));
-        (RecordingsPanel.Visibility, AnalysisPanel.Visibility, StatisticsPanel.Visibility) = (If(tab == RecordingsTab), If(tab == AnalysisTab), If(tab == StatisticsTab));
-    }
-
     private void OnSearch(object sender, TextChangedEventArgs e) => Model.Search = ((TextBox)sender).Text;
     private void OnPlay(object sender, RoutedEventArgs e) => Ui.Run(() => { Model.Play(Of(sender).Game); return Task.CompletedTask; });
-    private void OnAnalyse(object sender, RoutedEventArgs e) => Tabs.SelectedItem = AnalysisTab;
-    private void OnExport(object sender, RoutedEventArgs e) => Ui.Run(Model.ExportAsync);
+    private void OnRecordings(object sender, RoutedEventArgs e) { Model.OpensRecordings = true; App.Window.GoTo("Benchmark"); }
 
     private static GameViewModel Of(object sender) => (GameViewModel)((FrameworkElement)sender).Tag;
 
     protected override void OnNavigatedTo(NavigationEventArgs e)
     {
         Model.Search = "";
-        Model.PropertyChanged += OnModelChanged;
-        SelectRun();
-        Ui.Run(async () => { await Model.LoadSessionsAsync(); await Model.FindProgramsAsync(); });
+        Ui.Run(Model.FindProgramsAsync);
     }
-
-    protected override void OnNavigatedFrom(NavigationEventArgs e) => Model.PropertyChanged -= OnModelChanged;
-    private void OnModelChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) { if (e.PropertyName is nameof(Model.Runs) or nameof(Model.Run)) SelectRun(); }
-    private void SelectRun() { if (Model.Run is { } run && Model.Runs.Contains(run) && RunList.SelectedItem != (object)run) RunList.SelectedItem = run; }
-    private void OnRunSelected(object sender, SelectionChangedEventArgs e) { if (RunList.SelectedItem is RunRow run && run != Model.Run) Model.Run = run; }
 
     private void OnRestoreSetting(object sender, RoutedEventArgs e) => Ui.Run(() => Ui.RestoreAsync(this, Model.State, (string)((Button)sender).Tag));
     private void OnOpenSettings(object sender, RoutedEventArgs e) => Ui.Run(() => { Ui.Open((string)((Button)sender).Tag); return Task.CompletedTask; });
-    private void OnForget(object sender, RoutedEventArgs e) => Ui.Run(async () =>
-    {
-        if (await Ui.ConfirmAsync(this, $"Forget the measurements of {Model.MeasuredGame}?", $"{Model.Runs.Count} measurement{(Model.Runs.Count == 1 ? "" : "s")} are deleted from RemedyOS. Nothing in the game changes. This cannot be undone.", "Forget")) Model.ForgetRuns();
-    });
 
     private void OnAbout(object sender, RoutedEventArgs e) => Ui.Run(() =>
     {
         var game = Of(sender).Game;
         if (Model.State.Context is null) return Task.CompletedTask;
         var content = new StackPanel { Spacing = 12 };
+        if (game.Note is { } note) content.Children.Add(new TextBlock { Text = note, TextWrapping = TextWrapping.Wrap });
         content.Children.Add(new Controls.FactList { Facts = Model.FactsOf(game) });
         content.Children.Add(new TextBlock { Text = "What suits it on this PC", Style = (Style)Application.Current.Resources["BodyStrongTextBlockStyle"] });
         foreach (var advice in Model.AdviceFor(game))
@@ -96,8 +76,8 @@ public sealed partial class GamesPage : Page
         if (Model.HasLeftover) { Model.State.Notify(NoticeKind.Warning, "End the earlier session first", Model.LeftoverText); return; }
         var changes = Model.SessionChanges(game);
         var more = Model.SessionExtrasOf(game).Select(x => new ReviewLine(x.Name, x.Detail)).ToList();
-        if (changes.Count + more.Count == 0) { Model.State.Notify(NoticeKind.Info, "Nothing to switch on", $"Every setting chosen for {game.Name} is already in use, so a session would change nothing."); return; }
-        if (await Ui.ReviewTweaksAsync(this, changes, [], $"Start a session for {game.Name}?", $"Only until the game ends. Then your own settings go back, also when RemedyOS is closed.{(Model.SessionPlays(game) ? $" RemedyOS also starts the game through {game.Launch!.Through}." : "")}", "Start", more: more)) await Model.StartSessionAsync(game);
+        if (changes.Count + more.Count == 0) { Model.State.Notify(NoticeKind.Info, "Nothing to switch on", $"Everything in the gaming profile of {game.Name} is already in use, so Play does the same."); return; }
+        if (await Ui.ReviewTweaksAsync(this, changes, [], Model.SessionPlays(game) ? $"Play {game.Name} with its gaming profile?" : $"Switch on the gaming profile of {game.Name}?", $"Only until the game ends. Then your own settings go back, also when RemedyOS is closed.{(Model.SessionPlays(game) ? $" RemedyOS also starts the game through {game.Launch!.Through}." : "")}", "Start", more: more)) await Model.StartSessionAsync(game);
     });
 
     private void OnProfile(object sender, RoutedEventArgs e) => Ui.Run(async () =>
@@ -120,12 +100,13 @@ public sealed partial class GamesPage : Page
             return box;
         }
 
-        Title("Settings", "Switched on for the session, if they are not in use anyway.");
+        content.Children.Add(new TextBlock { Text = "Only on while you play. Your own settings go back when the game exits, and saving changes nothing yet.", TextWrapping = TextWrapping.Wrap });
+        Title("Settings", "Switched on while you play, if they are not in use anyway.");
         var tweaks = Model.SessionChoices(game).Select(t => Tick(t.Tweak.Name, chosen.Contains(t.Id), t.Id)).ToList();
 
-        Title("Power plan", "With a plan of its own, the session leaves out settings that would change the plan again.");
+        Title("Power plan", "With a plan of its own, the profile leaves out settings that would change the plan again.");
         var plan = new ComboBox { ItemsSource = new[] { "Leave it as it is" }.Concat(plans.Select(p => p.Name)).ToList(), SelectedIndex = 1 + plans.ToList().FindIndex(p => p.Id == session.Plan), MinWidth = 280 };
-        AutomationProperties.SetName(plan, "Power plan for the session"); AutomationProperties.SetAutomationId(plan, "SessionPlan");
+        AutomationProperties.SetName(plan, "Power plan while you play"); AutomationProperties.SetAutomationId(plan, "SessionPlan");
         content.Children.Add(plan);
 
         Title("Hold back programs in the background", "Windows then runs them in its efficiency mode: slower, and on the efficient cores where there are any. They keep running, and are let go when the game ends. Do not choose programs you use while you play, such as voice chat or recording.");
@@ -144,7 +125,7 @@ public sealed partial class GamesPage : Page
         Title("Measurement", Security.Elevation.IsAdministrator ? "Listens to what Windows records about shown frames. Nothing is put into the game." : "Listens to what Windows records about shown frames. Nothing is put into the game. Windows asks for administrator rights when the game has started.");
         var measure = Tick("Measure the frames as long as the game runs", session.Measure, null);
 
-        if (await Ui.FillInAsync(this, $"Session settings for {game.Name}", new ScrollViewer { Content = content, MaxHeight = 480, Padding = new Thickness(0, 0, 16, 0) }, "Save"))
+        if (await Ui.FillInAsync(this, $"Gaming profile for {game.Name}", new ScrollViewer { Content = content, MaxHeight = 480, Padding = new Thickness(0, 0, 16, 0) }, "Save"))
             Model.SaveSession(game, tweaks.Where(b => b.IsChecked == true).Select(b => (string)b.Tag),
                 new() { Plan = plan.SelectedIndex > 0 ? plans[plan.SelectedIndex - 1].Id : null, Quiet = [.. quiet.Where(b => b.IsChecked == true).Select(b => (string)b.Tag)], Measure = measure.IsChecked == true, Play = play?.IsChecked ?? session.Play });
     });

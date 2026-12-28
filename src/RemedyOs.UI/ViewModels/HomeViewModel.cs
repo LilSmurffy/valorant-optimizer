@@ -120,7 +120,7 @@ public sealed partial class HomeViewModel : ObservableObject
         if (interrupted > 0) waiting.Add(new(TweakModels.Explorer, $"{interrupted} change{S(interrupted)} did not finish", "Apply them again or put the originals back.", "\uEA39"));
         if (_apps.Queue.IsRunning) waiting.Add(new("AppCenter", "Apps are being installed", _apps.QueueText, "\uE896"));
         else if (_apps.SelectedCount > 0) waiting.Add(new("AppCenter", $"{_apps.SelectedCount} app{S(_apps.SelectedCount)} selected", "In App Center. Nothing is installed before you have reviewed it.", "\uE719"));
-        if (_optimize.SelectedIds.Count is > 0 and var chosen) waiting.Add(new("Optimize", $"{chosen} setting{S(chosen)} ready to review", $"In Everyday settings, {Profiles.NameOf(_optimize.Profile)}. Nothing is changed before you have reviewed it.", "\uE945"));
+        if (_optimize.WasChosen && _optimize.SelectedIds.Count is > 0 and var chosen) waiting.Add(new("Optimize", $"{chosen} setting{S(chosen)} ready to review", $"In Everyday settings, {Profiles.NameOf(_optimize.Profile)}. Nothing is changed before you have reviewed it.", "\uE945"));
         foreach (var (page, model) in _tweaks.Opened)
             if (model.SelectedIds.Count is > 0 and var n) waiting.Add(new(page, $"{n} setting{S(n)} selected on {PageMap.Find(page)?.Title}", "Nothing is changed before you have reviewed it.", "\uE73A"));
 
@@ -129,7 +129,7 @@ public sealed partial class HomeViewModel : ObservableObject
         if (restart > 0) notes.Add(new("History", $"{restart} change{S(restart)} wait{(restart == 1 ? "s" : "")} for a restart", "Restart Windows when it suits you. RemedyOS never does it by itself.", "\uE777") { Key = "Restart" });
         var drifts = State.System.FindDrift(State.Audit).Count;
         if (drifts > 0) notes.Add(new("History", $"{drifts} setting{S(drifts)} changed by something else", "RemedyOS had set them. See the difference, and decide.", "\uE7BA"));
-        var open = _health.Checks.Where(c => c.State is HealthState.Attention or HealthState.Problem && !IsUrgent(c)).ToList();
+        var open = HealthChecks.Open(_health.Checks).Where(c => !HealthChecks.IsUrgent(c)).ToList();
         if (open.Count > 0) notes.Add(new("Health", $"{open.Count} thing{S(open.Count)} to look at in PC health", open.Count <= 2 ? string.Join(", ", open.Select(o => o.Title)) : $"{open[0].Title}, {open[1].Title} and {open.Count - 2} more", "\uE95E"));
 
         if (_drivers.News.Length > 0) notes.Add(new("Drivers", _drivers.News, "Look at it under Drivers. Nothing is installed before you have reviewed it.", "\uF211"));
@@ -139,12 +139,10 @@ public sealed partial class HomeViewModel : ObservableObject
         (HasWaiting, HasNotes) = (waiting.Count > 0, notes.Count > 0);
     }
 
-    private static bool IsUrgent(HealthCheck check) => check.Group == HealthChecks.Security && check.State == HealthState.Problem;
-
     /// <summary>What leaves this PC without protection does not wait for a scan, and is no suggestion.</summary>
     private void ShowAlert()
     {
-        var urgent = _health.Checks.Where(IsUrgent).ToList();
+        var urgent = HealthChecks.Open(_health.Checks).Where(HealthChecks.IsUrgent).ToList();
         HasAlert = urgent.Count > 0;
         if (urgent.Count == 0) return;
         AlertTitle = urgent.Count == 1 ? $"{urgent[0].Title} needs your attention" : $"{urgent.Count} security findings need your attention";

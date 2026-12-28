@@ -167,6 +167,10 @@ public static class CleanupPlanner
         return new(inventory, choices, [.. catalog.Rules.Select(r => Decide(r, inventory, choices, catalog))]);
     }
 
+    /// <summary>What a page about one kind of thing may suggest: it is possible here, the user does not need it for anything they named, and did not say to keep it.</summary>
+    public static IReadOnlyList<PlanLine> Suggest(CleanupInventory inventory, CleanupKind kind, CleanupPreset within, CleanupChoices choices) =>
+        [.. Plan(inventory, choices with { Preset = within, Own = null, Overrides = new Dictionary<string, Choice>() }).Lines.Where(l => l.Rule.Kind == kind && l.CanSelect && CleanupPlan.IsPartOf(l.Rule, within))];
+
     /// <summary>What one preset does that another does not, on this PC.</summary>
     public static IReadOnlyList<(PlanLine Left, PlanLine Right)> Compare(CleanupInventory inventory, CleanupChoices choices, CleanupPreset left, CleanupPreset right)
     {

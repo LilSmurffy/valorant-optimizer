@@ -38,7 +38,7 @@
     </Border>
 
     <NavigationView x:Name="Navigation" Grid.Row="2" IsBackButtonVisible="Collapsed" IsPaneToggleButtonVisible="False" IsSettingsVisible="False"
-                    OpenPaneLength="232" SelectionChanged="OnNavigate" ItemInvoked="OnInvoked" PaneOpened="OnPaneMoved" PaneClosed="OnPaneMoved" IsTitleBarAutoPaddingEnabled="False">
+                    OpenPaneLength="256" SelectionChanged="OnNavigate" ItemInvoked="OnInvoked" PaneOpened="OnPaneMoved" PaneClosed="OnPaneMoved" IsTitleBarAutoPaddingEnabled="False">
       <Grid>
         <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
         <Grid x:Name="Header" Padding="20,8,24,0" ColumnSpacing="16" MinHeight="48">

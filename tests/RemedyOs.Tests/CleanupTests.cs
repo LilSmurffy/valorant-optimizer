@@ -816,4 +816,42 @@ public sealed class CleanupRunTests : IDisposable
     }
 }
 
+/// <summary>What the pages for apps and services may suggest.</summary>
+public class SuggestionTests
+{
+    private static IReadOnlyList<PlanLine> Suggest(CleanupInventory pc, CleanupKind kind, CleanupPreset within, CleanupChoices? choices = null) => CleanupPlanner.Suggest(pc, kind, within, choices ?? new());
+
+    [Fact]
+    public void Apps_are_only_suggested_while_nothing_named_needs_them()
+    {
+        var pc = CleanupPc.Full(CleanupPc.Newest);
+        var usual = Suggest(pc, CleanupKind.App, CleanupPreset.Balanced);
+        Assert.NotEmpty(usual);
+        Assert.All(usual, l => Assert.True(l.Rule.Kind == CleanupKind.App && l.CanSelect && l.Rule.Group.Length > 0 && l.Rule.What.Length > 0 && l.Rule.Stops.Length > 0));
+        // Teams is on the list of what to keep until somebody says otherwise
+        Assert.DoesNotContain(usual, l => l.Id == "app.teams");
+        Assert.Contains(Suggest(pc, CleanupKind.App, CleanupPreset.Balanced, CleanupPc.KeepNothing), l => l.Id == "app.teams");
+        Assert.DoesNotContain(Suggest(pc, CleanupKind.App, CleanupPreset.Balanced, new CleanupChoices().WithAlwaysKeep(usual[0].Id, true)), l => l.Id == usual[0].Id);
+    }
+
+    /// <summary>Each of these can be removed in Windows. That is no reason to suggest it.</summary>
+    [Theory]
+    [InlineData("Claude_pzs8sxrjxfjjc"), InlineData("NVIDIACorp.NVIDIAControlPanel_56jybvy8sckqj"), InlineData("RealtekSemiconductorCorp.RealtekAudioControl_dt26b99r8h8gj"), InlineData("DolbyLaboratories.DolbyAccess_rz1tebttyb220"),
+     InlineData("CLEVOCO.FnhotkeysandOSD_6k4zsdv3dkvyp"), InlineData("Microsoft.GamingServices_8wekyb3d8bbwe"), InlineData("Microsoft.XboxGamingOverlay_8wekyb3d8bbwe")]
+    public void What_hardware_games_or_the_user_brought_is_never_suggested(string family)
+    {
+        var pc = CleanupPc.Full(CleanupPc.Newest) with { Apps = [CleanupPc.App(family)] };
+        foreach (var preset in CleanupText.Presets) Assert.Empty(Suggest(pc, CleanupKind.App, preset, CleanupPc.KeepNothing));
+    }
+
+    [Fact]
+    public void Services_are_suggested_only_when_a_rule_fits_and_else_nothing()
+    {
+        var pc = CleanupPc.Full(CleanupPc.Newest) with { Services = [CleanupPc.Service("MapsBroker", ServiceHandler.Delayed), CleanupPc.Service("Spooler", ServiceHandler.Automatic, running: true), CleanupPc.Service("WinDefend", ServiceHandler.Automatic, running: true)] };
+        Assert.Equal(["service.maps"], Suggest(pc, CleanupKind.Service, CleanupPreset.Custom).Select(l => l.Id));
+        Assert.Equal(["service.maps", "service.spooler"], Suggest(pc, CleanupKind.Service, CleanupPreset.Custom, CleanupPc.KeepNothing).Select(l => l.Id).Order());
+        Assert.Empty(Suggest(pc with { Services = [CleanupPc.Service("MapsBroker", ServiceHandler.Disabled)] }, CleanupKind.Service, CleanupPreset.Custom, CleanupPc.KeepNothing));
+    }
+}
+
 internal static class Casting { public static T As<T>(this object? value) => (T)value!; }

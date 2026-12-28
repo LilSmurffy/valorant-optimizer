@@ -15,9 +15,9 @@
             <StackPanel Grid.Column="1" VerticalAlignment="Center">
               <TextBlock Text="{x:Bind Name}" TextWrapping="Wrap" />
               <TextBlock Text="{x:Bind Facts}" Style="{StaticResource Secondary}" />
+              <TextBlock Text="{x:Bind Difference}" Style="{StaticResource Secondary}" Visibility="{x:Bind HasDifference}" />
             </StackPanel>
             <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-              <Border Style="{StaticResource Tag}" ToolTipService.ToolTip="{x:Bind EvidenceName}" AutomationProperties.Name="{x:Bind EvidenceName}"><TextBlock Text="{x:Bind EvidenceLetter}" Style="{StaticResource CaptionTextBlockStyle}" AutomationProperties.Name="{x:Bind EvidenceName}" /></Border>
               <FontIcon Glyph="{x:Bind StateGlyph}" FontSize="14" Foreground="{x:Bind local:Ui.StateBrush(Condition)}" />
               <TextBlock Text="{x:Bind StateText}" Style="{StaticResource CaptionTextBlockStyle}" VerticalAlignment="Center" />
             </StackPanel>
@@ -72,9 +72,21 @@
         </Grid>
       </Expander>
     </DataTemplate>
-    <c:TweakTemplates x:Key="Templates" Header="{StaticResource HeaderTemplate}" Tweak="{StaticResource TweakTemplate}" />
+    <DataTemplate x:Key="FoldTemplate" x:DataType="vm:TweakFold">
+      <Button Style="{StaticResource CardButton}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Margin="0,16,0,4" Padding="16,12" Click="{x:Bind Toggle}" AutomationProperties.Name="{x:Bind Label}" AutomationProperties.AutomationId="Configured">
+        <Grid ColumnSpacing="12">
+          <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+          <FontIcon Glyph="&#xE73E;" FontSize="14" />
+          <TextBlock Grid.Column="1" Text="{x:Bind Text}" />
+          <TextBlock Grid.Column="2" Text="{x:Bind Action}" Style="{StaticResource Secondary}" />
+          <FontIcon Grid.Column="3" Glyph="{x:Bind Glyph}" FontSize="12" />
+        </Grid>
+      </Button>
+    </DataTemplate>
+    <c:TweakTemplates x:Key="Templates" Fold="{StaticResource FoldTemplate}" Header="{StaticResource HeaderTemplate}" Tweak="{StaticResource TweakTemplate}" />
   </UserControl.Resources>
   <StackPanel>
+    <TextBlock Text="Nothing left to suggest here." Margin="0,16,0,0" Visibility="{x:Bind Model.HasNothingToDo, Mode=OneWay}" AutomationProperties.AutomationId="NothingToDo" />
     <ItemsRepeater ItemsSource="{x:Bind Model.Rows, Mode=OneWay}" ItemTemplate="{StaticResource Templates}" />
     <Expander Header="Not for this PC" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Margin="0,12,0,0" Visibility="{x:Bind Model.HasNotForThisPc, Mode=OneWay}">
       <ItemsControl ItemsSource="{x:Bind Model.NotForThisPc, Mode=OneWay}" IsTabStop="False">

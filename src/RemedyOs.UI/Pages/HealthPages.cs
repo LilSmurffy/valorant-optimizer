@@ -11,8 +11,11 @@ public sealed partial class HealthPage : Page
     public HealthPage() => InitializeComponent();
     protected override void OnNavigatedTo(NavigationEventArgs e) => Ui.Run(Model.EnsureAsync);
     private void OnReload(object sender, RoutedEventArgs e) => Ui.Run(Model.LoadAsync);
-    private void OnSettings(object sender, RoutedEventArgs e) => Ui.Run(() => { Ui.Open((string)((Button)sender).Tag); return Task.CompletedTask; });
-    private void OnPage(object sender, RoutedEventArgs e) => App.Window.GoTo((string)((Button)sender).Tag);
+    private void OnAction(object sender, RoutedEventArgs e)
+    {
+        if (((Button)sender).Tag is not HealthRow { Target: { } target } row) return;
+        if (row.IsPage) App.Window.GoTo(target); else Ui.Open(target);
+    }
 }
 
 public sealed partial class RecommendationsPage : Page

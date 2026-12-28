@@ -23,12 +23,12 @@ public sealed partial class TweakViewModel(TweakStatus status, Action selectionC
     public string Benefit => Definition.ExpectedBenefit;
     public string Disadvantages => Definition.Irreversible is { } lost ? $"{Definition.Disadvantages}\nCannot be undone: {lost}" : Definition.Disadvantages;
     public Evidence EvidenceKind => Definition.Evidence;
-    public string EvidenceLetter => Definition.Evidence switch { Optimization.Evidence.Documented => "A", Optimization.Evidence.Measured => "B", _ => "C" };
-    public string EvidenceName => Definition.Evidence switch { Optimization.Evidence.Documented => "Class A: documented by the maker", Optimization.Evidence.Measured => "Class B: a benefit was measured", _ => "Class C: depends on the PC" };
+    /// <summary>What is known about the benefit, in words. A letter would need a legend.</summary>
+    public string EvidenceName => Definition.Evidence switch { Optimization.Evidence.Documented => "Documented by the maker", Optimization.Evidence.Measured => "A benefit was measured", _ => "The benefit depends on the PC" };
     public string Evidence => $"{EvidenceName}. {Definition.EvidenceNote}";
     public string Facts => string.Join("  ·  ", new[]
     {
-        $"{Definition.Risk} risk", Definition.RequiresAdministrator ? "needs administrator rights" : "no administrator rights needed",
+        EvidenceName, $"{Definition.Risk} risk", Definition.RequiresAdministrator ? "needs administrator rights" : "no administrator rights needed",
         Definition.Restart switch { RestartNeed.Restart => "restart for full effect", RestartNeed.SignOut => "sign out for full effect", _ => null },
         status.Tweak.Fit.Fit == Fit.Optional && status.Reason.Length > 0 ? status.Reason : null,
     }.OfType<string>());
@@ -52,9 +52,21 @@ public sealed partial class TweakViewModel(TweakStatus status, Action selectionC
     public string SelectLabel => $"Select {Name}";
     public string RestoreLabel => $"Restore {Name}";
 
+    /// <summary>What RemedyOS had set, and what it is now.</summary>
+    public string Difference
+    {
+        get
+        {
+            if (Condition != TweakCondition.ChangedSince) return "";
+            var other = status.Settings.Where(s => s.Current != s.Wanted).Select(s => $"{s.Label}: RemedyOS set {s.Wanted}, now {s.Current}").ToList();
+            return other.Count <= 2 ? string.Join("\n", other) : $"{string.Join("\n", other.Take(2))}\nand {other.Count - 2} more";
+        }
+    }
+    public bool HasDifference => Difference.Length > 0;
+
     public string StateText => Condition switch
     {
-        TweakCondition.Applied => "Applied by RemedyOS", TweakCondition.AlreadySet => "Already set", TweakCondition.ChangedSince => "Changed since",
+        TweakCondition.Applied => "Applied by RemedyOS", TweakCondition.AlreadySet => "Already set", TweakCondition.ChangedSince => "Changed since RemedyOS last applied it",
         TweakCondition.Interrupted => "Interrupted", TweakCondition.NotApplicable => "Not for this PC", _ => status.Tweak.Fit.Fit == Fit.Optional ? "Optional" : "Not set",
     };
     // Shape as well as color, so the state never depends on color alone
@@ -67,6 +79,16 @@ public sealed partial class TweakViewModel(TweakStatus status, Action selectionC
 }
 
 public sealed record TweakHeader(string Title, string Count);
+
+/// <summary>The line that stands for everything that needs no decision.</summary>
+public sealed class TweakFold(int count, bool isOpen, Action toggle)
+{
+    public string Text => $"{count} already configured";
+    public string Action => isOpen ? "Hide" : "Show";
+    public string Glyph => isOpen ? "\uE70E" : "\uE70D";
+    public string Label => $"{Text}. {Action}";
+    public void Toggle() => toggle();
+}
 
 public sealed record TweakFilter(string Name, Func<TweakViewModel, bool> Shows)
 {
@@ -93,17 +115,17 @@ public partial class TweakListViewModel : ObservableObject
 
     public IReadOnlyList<TweakFilter> Filters { get; } =
     [
-        new("Everything for this PC", _ => true), new("Not set yet", t => t.CanSelect), new("Set by RemedyOS", t => t.CanRestore), new("Changed since", t => t.Condition is TweakCondition.ChangedSince or TweakCondition.Interrupted),
-        new("Selected", t => t.IsSelected), new("Class A: documented", t => t.EvidenceKind == Evidence.Documented), new("Class B: measured", t => t.EvidenceKind == Evidence.Measured), new("Class C: depends on the PC", t => t.EvidenceKind == Evidence.Unmeasured),
+        new("Everything for this PC", _ => true), new("Not set yet", t => t.CanSelect), new("Set by RemedyOS", t => t.CanRestore), new("Changed since RemedyOS applied it", t => t.Condition is TweakCondition.ChangedSince or TweakCondition.Interrupted),
+        new("Selected", t => t.IsSelected), new("Documented by the maker", t => t.EvidenceKind == Evidence.Documented), new("A benefit was measured", t => t.EvidenceKind == Evidence.Measured), new("The benefit depends on the PC", t => t.EvidenceKind == Evidence.Unmeasured),
     ];
 
     public AppState State { get; }
     protected IEnumerable<TweakViewModel> All => _tweaks;
     public IReadOnlyList<string> SelectedIds => [.. All.Where(t => t.IsSelected).Select(t => t.Id)];
 
-    public TweakListViewModel(AppState state, Func<TweakStatus, bool>? shows = null)
+    public TweakListViewModel(AppState state, Func<TweakStatus, bool>? shows = null, bool folds = true)
     {
-        (State, _shows, Filter) = (state, shows ?? (_ => true), Filters[0]);
+        (State, _shows, _folds, Filter) = (state, shows ?? (_ => true), folds, Filters[0]);
         state.Refreshed += Refresh;
         state.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(AppState.IsBusy)) Count(); };
         if (state.Context is not null) Refresh();
@@ -111,6 +133,12 @@ public partial class TweakListViewModel : ObservableObject
 
     partial void OnSearchChanged(string value) => Arrange();
     partial void OnFilterChanged(TweakFilter value) => Arrange();
+
+    /// <summary>What is set already stays folded under its count, except where somebody asked for everything.</summary>
+    private readonly bool _folds;
+    private bool _isUnfolded;
+    /// <summary>Only used while nothing is left to decide.</summary>
+    [ObservableProperty] public partial bool HasNothingToDo { get; private set; }
 
     protected virtual bool Shows(TweakStatus tweak) => _shows(tweak);
     /// <summary>What is selected after a fresh look at Windows.</summary>
@@ -137,7 +165,11 @@ public partial class TweakListViewModel : ObservableObject
         var query = Search?.Trim() ?? "";
         var filter = Filter ?? Filters[0];
         var found = _tweaks.Where(t => filter.Shows(t) && (query.Length == 0 || t.Matches(query))).ToList();
-        Rows = [.. found.GroupBy(t => t.Category).SelectMany(g => g.Prepend<object>(new TweakHeader(g.Key, $"{g.Count()}")))];
+        static IEnumerable<object> Grouped(IEnumerable<TweakViewModel> tweaks) => tweaks.GroupBy(t => t.Category).SelectMany(g => g.Prepend<object>(new TweakHeader(g.Key, $"{g.Count()}")));
+        var quiet = _folds && query.Length == 0 && filter == Filters[0] ? found.Where(t => !t.CanSelect).ToList() : [];
+        Rows = quiet.Count == 0 ? [.. Grouped(found)]
+            : [.. Grouped(found.Where(t => t.CanSelect)), new TweakFold(quiet.Count, _isUnfolded, () => { _isUnfolded = !_isUnfolded; Arrange(); }), .. _isUnfolded ? Grouped(quiet) : []];
+        HasNothingToDo = quiet.Count > 0 && quiet.Count == found.Count;
         Summary = found.Count == _tweaks.Count ? $"{found.Count} tweaks" : $"{found.Count} of {_tweaks.Count}";
     }
 
@@ -187,14 +219,48 @@ public sealed class TweakModels(AppState state)
 
     public TweakListViewModel For(string page) => _models.TryGetValue(page, out var model) ? model : _models[page] = page switch
     {
-        "Privacy" => Of("Privacy"), "WindowsAi" => Of("Windows AI"), "Personalization" => Of("Start and taskbar", "Look and feel"), Explorer => new(state), _ => throw new ArgumentOutOfRangeException(nameof(page)),
+        "Privacy" => Of("Privacy"), "WindowsAi" => Of("Windows AI"), "Personalization" => Of("Start and taskbar", "Look and feel"), Explorer => new(state, folds: false), _ => throw new ArgumentOutOfRangeException(nameof(page)),
     };
 
     private TweakListViewModel Of(params string[] categories) => new(state, t => categories.Contains(t.Tweak.Definition.Category));
 }
 
-public sealed partial class OptimizeViewModel(AppState state) : TweakListViewModel(state)
+/// <summary>A profile as a card to choose.</summary>
+public sealed partial class ProfileCard(Profile profile, string id, string name, string text, OptimizeViewModel owner) : ObservableObject
 {
+    public Profile Profile => profile;
+    public string Id => id;
+    public string Name => name;
+    public string Text => text;
+    public string Label => $"{name}. {text}";
+    public bool IsChosen { get => owner.Profile == profile; set { if (value && !IsChosen) owner.Choose(profile); } }
+    public void Show() => OnPropertyChanged(nameof(IsChosen));
+}
+
+public sealed partial class OptimizeViewModel : TweakListViewModel
+{
+    public OptimizeViewModel(AppState state) : base(state)
+    {
+        AllProfiles = [.. Enum.GetValues<Profile>().OrderBy(p => p == Profile.Custom).Select(p => new ProfileCard(p, $"Profile{p}", Profiles.NameOf(p), Profiles.Describe(p), this))];
+        PropertyChanged += (_, e) => { if (e.PropertyName == nameof(Profile)) foreach (var card in Goals.Concat(AllProfiles)) card.Show(); };
+        ShowGoals();
+    }
+
+    /// <summary>What most people come for. Every other profile is one click further.</summary>
+    [ObservableProperty] public partial IReadOnlyList<ProfileCard> Goals { get; private set; } = [];
+    public IReadOnlyList<ProfileCard> AllProfiles { get; }
+    /// <summary>True once somebody chose here. What is only suggested is nothing that waits for an answer.</summary>
+    public bool WasChosen { get; private set; }
+
+    private void ShowGoals()
+    {
+        var hasBattery = State.Context?.Hardware.HasBattery == true;
+        if (Goals.Count == (hasBattery ? 3 : 2)) return;
+        Goals = [new(Profile.Balanced, "GoalEveryday", "Everyday", "Safe settings for a PC that does a bit of everything. Small gains, and hardly anything to give up.", this),
+            new(Profile.Gaming, "GoalGaming", "Gaming", "Steadier games before saving power. The PC uses more power, and a laptop gets warmer.", this),
+            .. hasBattery ? [new ProfileCard(Profile.BatterySaver, "GoalBattery", "Battery saver", "Longer time without the charger. The PC is slower while it is not plugged in.", this)] : Array.Empty<ProfileCard>()];
+    }
+
     [ObservableProperty] public partial Profile Profile { get; private set; } = Profile.Balanced;
     [ObservableProperty] public partial string ProfileText { get; private set; } = "";
     /// <summary>The profile whose tweaks are listed. It stays when the user changes a tick, so that the list does not jump.</summary>
@@ -213,6 +279,7 @@ public sealed partial class OptimizeViewModel(AppState state) : TweakListViewMod
     {
         if (Profile == profile && _listed == profile && ProfileText.Length > 0) return;
         var ticked = SelectedIds;
+        WasChosen = true;
         (Profile, _listed, OpenedName) = (profile, profile, null);
         _opened = profile == Profile.Custom ? ticked : null;
         Show();
@@ -221,6 +288,7 @@ public sealed partial class OptimizeViewModel(AppState state) : TweakListViewMod
     /// <summary>Selects the tweaks of a saved profile or a file. Nothing is applied before the user has reviewed it.</summary>
     public void Open(string? name, IReadOnlyList<string> ids)
     {
+        WasChosen = true;
         (Profile, _listed, _opened, OpenedName) = (Profile.Custom, Profile.Custom, ids, name);
         Show();
     }
@@ -237,12 +305,13 @@ public sealed partial class OptimizeViewModel(AppState state) : TweakListViewMod
     }
 
     // A hand-made choice is no longer one of the presets
-    protected override void OnUserSelected() => (Profile, _opened) = (Profile.Custom, null);
+    protected override void OnUserSelected() => (Profile, _opened, WasChosen) = (Profile.Custom, null, true);
 
     protected override void Count()
     {
         base.Count();
+        ShowGoals();
         CanShowAll = Profile == Profile.Custom && _listed != Profile.Custom;
-        ProfileText = Profile == Profile.Custom && OpenedName is { } name ? $"Your profile \"{name}\"." : Profiles.Describe(Profile);
+        ProfileText = Profile != Profile.Custom ? $"{Profiles.NameOf(Profile)}: {Profiles.Describe(Profile)}" : OpenedName is { } name ? $"Your profile \"{name}\"." : _listed != Profile.Custom ? $"Your own selection, starting from {Profiles.NameOf(_listed)}." : "Your own selection.";
     }
 }

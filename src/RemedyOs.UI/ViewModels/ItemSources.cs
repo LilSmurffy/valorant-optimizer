@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Microsoft.UI.Xaml;
 using RemedyOs.Management;
+using RemedyOs.Optimization.Cleanup;
 using RemedyOs.UI.Pages;
 using Switch = RemedyOs.Management.Switch;
 
@@ -30,13 +31,13 @@ internal static class ListParts
 }
 
 /// <summary>The lists of services, startup apps, tasks, apps and features. Each page keeps its list while the app runs.</summary>
-public sealed class ListModels(AppState state)
+public sealed class ListModels(AppState state, CleanupViewModel cleanup)
 {
     private readonly Dictionary<string, ItemListViewModel> _models = [];
 
     public ItemListViewModel For(string page) => _models.TryGetValue(page, out var model) ? model : _models[page] = new(state, page switch
     {
-        "Startup" => [Startup(state), SignInTasks(state), OwnServices(state)], "Services" => [Services(state)], "Tasks" => [Tasks(state)], "Features" => [Features(state)], "Apps" => Apps(state), _ => throw new ArgumentOutOfRangeException(nameof(page)),
+        "Startup" => [Startup(state), SignInTasks(state), OwnServices(state)], "Services" => [SuggestedServices(state), Services(state) with { Title = "All services" }], "Tasks" => [Tasks(state)], "Features" => [Features(state)], "Apps" => Apps(state, cleanup), _ => throw new ArgumentOutOfRangeException(nameof(page)),
     });
 
     private static string? RiskOfDisabling(IReadOnlyList<ItemRow> rows) => rows.Any(r => r.IsFromWindows || r.HasNote)
@@ -115,6 +116,37 @@ public sealed class ListModels(AppState state)
         }
     }
 
+    /// <summary>Only what the cleanup knows about, what this PC can do without, and what the user did not say they need.</summary>
+    private ListSource SuggestedServices(AppState state)
+    {
+        var services = Services(state);
+        return services with
+        {
+            Id = "SuggestedServices", Title = "Suggestions", Intro = "Fewer services do not make a PC faster by themselves, so this list is short on purpose. Nothing is selected for you.", IsGrouped = true,
+            EmptyText = "No service changes recommended", Filters = [ListParts.All],
+            Read = () =>
+            {
+                var rows = services.Read();
+                var pc = CleanupScanner.About(state.Context!) with { Services = [.. rows.Select(r => (ServiceEntry)r.Source! with { StartType = r.State })] };
+                return [.. CleanupPlanner.Suggest(pc, CleanupKind.Service, CleanupPreset.Custom, cleanup.Editor.Choices).Select(l => rows.First(r => r.Key.Equals(l.Rule.Targets[0], StringComparison.OrdinalIgnoreCase)) with
+                {
+                    Group = l.Rule.Keep.Length > 0 ? $"You do without: {string.Join(", ", l.Rule.Keep.Select(k => CleanupText.Describe(k).Name))}" : l.Rule.Group,
+                    Note = $"Suggested: {l.Proposed}. {l.Rule.Stops}",
+                })];
+            },
+            Actions = [KeepAction(rule => rule.Kind == CleanupKind.Service), .. services.Actions],
+        };
+    }
+
+    /// <summary>The same memory as on the cleanup page: what is kept there is not suggested here, and the other way round.</summary>
+    private ListAction KeepAction(Func<CleanupRule, bool> belongs) => new("ListKeep", "Always keep", "\uE718", r => r.CanChange, (_, rows) =>
+    {
+        var rules = CleanupCatalog.Load().Rules.Where(r => belongs(r) && rows.Any(x => r.Targets.Contains(x.Key, StringComparer.OrdinalIgnoreCase))).ToList();
+        cleanup.Editor.Change(rules.Aggregate(cleanup.Editor.Choices, (c, r) => c.WithAlwaysKeep(r.Id, true)));
+        cleanup.State.Notify(NoticeKind.Success, $"Kept {rules.Count}", "RemedyOS no longer suggests it. You can change that under Clean up, in the details.");
+        return Task.FromResult(true);
+    });
+
     private static ListSource Services(AppState state)
     {
         var items = state.System.Manage.Items;
@@ -129,19 +161,19 @@ public sealed class ListModels(AppState state)
                     var now = items.Current(ItemKind.Service, s.Name, s.StartType);
                     var use = memory.TryGetValue(s.ProcessId, out var bytes) && s.ProcessId > 0 ? $", {bytes >> 20} MB{(sharing[s.ProcessId] > 1 ? $" shared with {sharing[s.ProcessId] - 1} more" : "")}" : "";
                     var (risk, why) = s.Risk;
-                    return new ItemRow(s.Name, s.DisplayName, $"{(s.IsRunning ? "Running" : "Stopped")}{use}  ·  {(s.IsPartOfWindows ? "part of Windows" : s.File.Publisher ?? "from another company")}", now,
+                    return new ItemRow(s.Name, s.DisplayName, $"{(s.IsRunning ? "Running now" : "Not running")}{use}  ·  {(s.IsPartOfWindows ? "part of Windows" : s.File.Publisher ?? "from another company")}", now,
                         ListParts.Lines(s.Description, risk == ServiceRisk.Protected ? null : $"Risk of disabling it: {risk.ToString().ToLowerInvariant()}. {why}", $"Service name: {s.Name}", ListParts.Where(s.File), ListParts.By(s.File),
                             s.Needs.Count > 0 ? $"Needs: {string.Join(", ", s.Needs)}" : null, s.NeededBy.Count > 0 ? $"Needed by: {string.Join(", ", s.NeededBy)}" : "No other service needs it.", ListParts.Before(changed, new(ItemKind.Service, s.Name))))
                     {
-                        Source = s, Item = new(ItemKind.Service, s.Name), CanChange = s.Protected is null, IsFromWindows = s.IsPartOfWindows, IsOn = s.IsRunning, IsChanged = changed.ContainsKey(new(ItemKind.Service, s.Name)),
+                        StateLabel = $"Startup mode: {now}", Source = s, Item = new(ItemKind.Service, s.Name), CanChange = s.Protected is null, IsFromWindows = s.IsPartOfWindows, IsOn = s.IsRunning, IsChanged = changed.ContainsKey(new(ItemKind.Service, s.Name)),
                         Note = ListParts.Note(s.Protected, s.Guidance ?? (s.IsMaker ? why : s.NeededBy.Count > 0 ? $"{s.NeededBy.Count} other{(s.NeededBy.Count == 1 ? " needs" : "s need")} it" : null)),
                     };
                 })];
             },
             [ListParts.All, ListParts.Open, ListParts.NotWindows, new("Running", r => r.IsOn), new("Nothing else needs it", r => r.Source is ServiceEntry { NeededBy.Count: 0, Protected: null }), ListParts.Changed],
             [
-                new("ListTree", "Connections", "\uE8F9", _ => true, ShowTreeAsync),
-                ListParts.Set(state, "ListManual", "Start when needed", "\uE768", ServiceHandler.Manual, r => $"Start {ListParts.Count(r, "service", "services")} only when needed?", footer: "Works from the next start of Windows. A service that runs now keeps running."),
+                new("ListTree", "Show connections", "\uE8F9", _ => true, ShowTreeAsync),
+                ListParts.Set(state, "ListManual", "Set to Manual", "\uE768", ServiceHandler.Manual, r => $"Start {ListParts.Count(r, "service", "services")} only when needed?", footer: "Works from the next start of Windows. A service that runs now keeps running."),
                 ListParts.Set(state, "ListOff", "Disable", "\uE711", ServiceHandler.Disabled, r => $"Disable {ListParts.Count(r, "service", "services")}?", RiskOfDisabling, "Works from the next start of Windows. Whatever needs a disabled service cannot start it."),
                 ListParts.Set(state, "ListOn", "Start with Windows", "\uE73E", ServiceHandler.Automatic, r => $"Start {ListParts.Count(r, "service", "services")} with Windows?"),
                 ListParts.Set(state, "ListDelayed", "Start later", "\uE823", ServiceHandler.Delayed, r => $"Start {ListParts.Count(r, "service", "services")} a little after Windows?"),
@@ -181,28 +213,51 @@ public sealed class ListModels(AppState state)
         return list;
     }
 
-    private static IReadOnlyList<ListSource> Apps(AppState state)
+    private IReadOnlyList<ListSource> Apps(AppState state, CleanupViewModel cleanup)
     {
         var (items, apps) = (state.System.Manage.Items, state.System.Manage.Apps);
+        var remove = new ListAction("ListRemove", "Review removal", "\uE74D", r => r.CanChange, (page, rows) => RemoveAsync(state, page, rows));
+
+        static ItemRow Row(AppEntry a) => new(a.FamilyName, a.Name, $"{a.Publisher}  \u00B7  {Lower(AppRules.NameOf(a.Category))}", a.Installed is { } d ? $"Since {d.ToLocalTime():d}" : "Installed",
+            ListParts.Lines(a.Suggestion, a.Warning, a.NeededBy.Count > 0 ? $"Needed by: {string.Join(", ", a.NeededBy)}" : "No other app needs it.", a.Protected is null ? a.HowBack : null, a.Installed is { } since ? $"Here since {since.ToLocalTime():d}" : null, $"Package: {a.FamilyName}, version {a.Version}"))
+        {
+            CanChange = a.Protected is null, Source = a, StateLabel = "", AsksToKeep = true,
+            Note = ListParts.Note(a.Protected, a.Warning ?? (a.NeededBy.Count > 0 ? $"Needed by {string.Join(", ", a.NeededBy)}" : null)),
+        };
+
+        ListSource Of(string id, string title, string intro, params AppCategory[] kinds) => new(id, title, intro,
+            () => [.. apps.List().Where(a => kinds.Contains(a.Category)).Select(Row).OrderBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase)],
+            kinds.Contains(AppCategory.Essential) ? [new("Can be removed", r => r.CanChange), ListParts.All, .. Kinds(r => (r.Source as AppEntry)?.Category).Where(k => k.Name != AppRules.NameOf(AppCategory.Other) && k.Name != AppRules.NameOf(AppCategory.Manufacturer))] : [ListParts.All], [remove])
+        {
+            Hint = "Everything stays until you select it for removal and approve the review",
+            // Adding up thousands of files takes a moment, so the list is there first
+            Later = rows =>
+            {
+                var sizes = WindowsAppPackages.Sizes(rows.Select(r => r.Source).OfType<AppEntry>());
+                return [.. rows.Select(r => sizes.TryGetValue(r.Key, out var bytes) ? r with { Detail = $"{r.Detail}  \u00B7  {CleanupRow.Megabytes(bytes)}", Bytes = bytes } : r)];
+            },
+        };
+
         return
         [
-            new("Apps", "Store apps", "Apps from Windows and the Microsoft Store that are installed for you. Nothing is selected for you: a hint only says that Windows itself does not need the app.", () =>
-                [.. apps.List().Select(a => new ItemRow(a.FamilyName, a.Name, $"{a.Publisher}  ·  {Lower(AppRules.NameOf(a.Category))}", a.Installed is { } d ? $"Since {d.ToLocalTime():d}" : "Installed",
-                    ListParts.Lines(a.Suggestion, a.Warning, a.NeededBy.Count > 0 ? $"Needed by: {string.Join(", ", a.NeededBy)}" : "No other app needs it.", a.Protected is null ? a.HowBack : null, $"Package: {a.FamilyName}, version {a.Version}"))
-                {
-                    CanChange = a.Protected is null, IsHint = a.Suggestion is not null && a.Protected is null, Source = a,
-                    Note = ListParts.Note(a.Protected, a.Warning ?? (a.NeededBy.Count > 0 ? $"Needed by {string.Join(", ", a.NeededBy)}" : a.Suggestion is { } s ? $"Not needed by Windows. {s}" : null)),
-                }).OrderBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase)],
-            [new("Can be removed", r => r.CanChange), new("Not needed by Windows", r => r.IsHint), ListParts.All, .. Kinds(r => (r.Source as AppEntry)?.Category)],
-            [new("ListRemove", "Remove", "\uE74D", r => r.CanChange, (page, rows) => RemoveAsync(state, page, rows))])
+            Of("Suggested", "Suggested", "Optional apps that Windows and its features do not need. Read what you give up, then decide about each one. Nothing is selected for you.") with
             {
-                // Adding up thousands of files takes a moment, so the list is there first
-                Later = rows =>
+                IsGrouped = true, EmptyText = "No app to suggest. What is here is either needed, kept by you, or something you installed yourself.", Filters = [ListParts.All], Actions = [KeepAction(rule => rule.Kind == CleanupKind.App), remove],
+                Read = () =>
                 {
-                    var sizes = WindowsAppPackages.Sizes(rows.Select(r => r.Source).OfType<AppEntry>());
-                    return [.. rows.Select(r => sizes.TryGetValue(r.Key, out var bytes) ? r with { Detail = $"{r.Detail}  ·  {CleanupRow.Megabytes(bytes)}", Bytes = bytes } : r)];
+                    var list = apps.List();
+                    return [.. CleanupPlanner.Suggest(CleanupScanner.About(state.Context!) with { Apps = list }, CleanupKind.App, CleanupPreset.Balanced, cleanup.Editor.Choices)
+                        .SelectMany(l => l.Steps.Select(s => list.FirstOrDefault(a => a.FamilyName == s.Target)).OfType<AppEntry>().Select(a => Row(a) with { Group = l.Rule.Group, Detail = l.Rule.What, Note = l.Rule.Stops }))];
                 },
             },
+            Of("Apps", "Apps you installed", "Store apps from other companies. You or another program put them here, so RemedyOS does not suggest removing any of them.", AppCategory.Other),
+            Of("WindowsExtras", "Windows extras", "Apps that came with Windows, from Microsoft or for games. That one can be removed does not mean that it should be.", AppCategory.OptionalWindows, AppCategory.Microsoft, AppCategory.Gaming, AppCategory.Essential),
+            Of("HardwareTools", "Hardware tools to keep", "They control parts of this PC: graphics, sound, special keys, screens. Keep them unless you know what replaces them.", AppCategory.Manufacturer),
+
+            new("Programs", "Desktop programs", "RemedyOS only lists these. Each has its own uninstaller, which Windows Settings starts. The sizes are what the installers wrote down.", () =>
+                [.. AppManager.Programs().Select(p => new ItemRow(p.Name, p.Name, p.Publisher.Length > 0 ? p.Publisher : "Does not say who made it", p.Bytes is { } b ? CleanupRow.Megabytes(b) : "", $"Version {p.Version}") { CanChange = false, Source = p })],
+            [ListParts.All, .. Kinds(r => (r.Source as DesktopProgram)?.Category)],
+            [new("ListSettings", "Open installed apps in Windows", "\uE713", _ => true, (_, _) => { Ui.Open("ms-settings:appsfeatures"); return Task.FromResult(false); }, NeedsRows: false)]),
 
             new("NewAccounts", "New accounts", "Apps that Windows installs when somebody signs in on this PC for the first time. Switching one off does not remove it from your own account.", () =>
             {
@@ -219,12 +274,8 @@ public sealed class ListModels(AppState state)
             [
                 ListParts.Set(state, "ListOff", "Do not install", "\uE711", Switch.Off, r => $"Leave {ListParts.Count(r, "app", "apps")} out of new accounts?", footer: "RemedyOS can put these back only while their files are on this PC. After that, the Microsoft Store has them."),
                 ListParts.Restore(state),
-            ]),
-
-            new("Programs", "Programs", "RemedyOS only lists these. Each has its own uninstaller, which Windows Settings starts. The sizes are what the installers wrote down.", () =>
-                [.. AppManager.Programs().Select(p => new ItemRow(p.Name, p.Name, p.Publisher.Length > 0 ? p.Publisher : "Does not say who made it", p.Bytes is { } b ? CleanupRow.Megabytes(b) : "", $"Version {p.Version}") { CanChange = false, Source = p })],
-            [ListParts.All, .. Kinds(r => (r.Source as DesktopProgram)?.Category)],
-            [new("ListSettings", "Open Windows Settings", "\uE713", _ => true, (_, _) => { Ui.Open("ms-settings:appsfeatures"); return Task.FromResult(false); }, NeedsRows: false)]),
+            ])
+            { IsAdvanced = true },
         ];
     }
 

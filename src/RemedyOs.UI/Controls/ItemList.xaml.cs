@@ -23,7 +23,37 @@ public sealed partial class ItemList : UserControl
         Unloaded += (_, _) => { if (Model is not null) { Model.PropertyChanged -= OnModelChanged; Model.State.PropertyChanged -= OnStateChanged; } };
     }
 
-    private IReadOnlyList<ItemRow> SelectedRows => [.. List.SelectedItems.Cast<ItemRow>()];
+    private IReadOnlyList<ItemRow> SelectedRows => [.. List.SelectedItems.Cast<ItemRow>().Where(r => r.IsItem)];
+
+    /// <summary>A heading is no choice, a protected row has a lock, and a row with words for its choice needs no box. The containers are used again, so everything is set every time.</summary>
+    private void OnContainer(ListViewBase sender, ContainerContentChangingEventArgs e)
+    {
+        if (e.InRecycleQueue || e.Item is not ItemRow row) return;
+        (e.ItemContainer.IsEnabled, e.ItemContainer.IsTabStop) = (row.IsItem, row.IsItem);
+        if ((e.ItemContainer.ContentTemplateRoot as FrameworkElement)?.FindName("Box") is CheckBox box)
+            box.Visibility = List.SelectionMode == ListViewSelectionMode.Multiple && row.IsItem && row.CanChange && !row.HasChoice ? Visibility.Visible : Visibility.Collapsed;
+        e.ItemContainer.ApplyTemplate();
+        if (Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChildrenCount(e.ItemContainer) > 0 && Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChild(e.ItemContainer, 0) is Microsoft.UI.Xaml.Controls.Primitives.ListViewItemPresenter look)
+            look.DisabledOpacity = 1;
+    }
+
+    private void OnKeep(object sender, RoutedEventArgs e) => Choose(sender, false);
+    private void OnRemove(object sender, RoutedEventArgs e) => Choose(sender, true);
+    private void Choose(object sender, bool remove)
+    {
+        var row = (ItemRow)((FrameworkElement)sender).Tag;
+        var isIn = List.SelectedItems.Contains(row);
+        if (remove && !isIn) List.SelectedItems.Add(row); else if (!remove && isIn) List.SelectedItems.Remove(row);
+        row.Choice.Show(remove);
+    }
+
+    /// <summary>What is only for the advanced view comes and goes with it.</summary>
+    public void ShowTabs()
+    {
+        var advanced = App.Get<Core.AppSettings>().AdvancedMode;
+        foreach (var tab in Tabs.Items) tab.Visibility = tab.Tag is ListSource { IsAdvanced: true } && !advanced ? Visibility.Collapsed : Visibility.Visible;
+        if (!advanced && Model is { Current.IsAdvanced: true }) Tabs.SelectedItem = Tabs.Items[0];
+    }
 
     private void Open()
     {
@@ -39,6 +69,7 @@ public sealed partial class ItemList : UserControl
         model.PropertyChanged += OnModelChanged;
         model.State.PropertyChanged += OnStateChanged;
         Tabs.SelectedItem = Tabs.Items.First(i => ReferenceEquals(i.Tag, model.Current));
+        ShowTabs();
         Show(model.Current);
         Ui.Run(model.LoadAsync);
     }
@@ -62,7 +93,7 @@ public sealed partial class ItemList : UserControl
         Actions.PrimaryCommands.Clear();
         foreach (var action in source.Actions)
         {
-            var button = new AppBarButton { Label = action.Label, Icon = new FontIcon { Glyph = action.Glyph }, Tag = action, IsEnabled = !action.NeedsRows };
+            var button = new AppBarButton { Label = action.Label, Icon = new FontIcon { Glyph = action.Glyph }, Tag = action };
             AutomationProperties.SetAutomationId(button, action.Id);
             button.Click += OnAction;
             Actions.PrimaryCommands.Add(button);
@@ -97,14 +128,17 @@ public sealed partial class ItemList : UserControl
         if (_filling) return;
         var rows = SelectedRows;
         if (ReferenceEquals(_settled, Model!.Rows)) _selectedKeys = [.. rows.Select(r => r.Key)];
+        foreach (var row in Model.Rows) if (row.Choice.IsSelected != _selectedKeys.Contains(row.Key)) row.Choice.Show(!row.Choice.IsSelected);
         var fixedRows = rows.Count(r => !r.CanChange);
-        Selected.Text = rows.Count == 0 ? "Nothing selected" : $"{rows.Count} selected{(fixedRows > 0 && fixedRows < rows.Count ? $", {fixedRows} cannot be changed" : fixedRows > 0 ? ", cannot be changed" : "")}";
+        Selected.Text = rows.Count == 0 ? Model.Current.Actions.Any(a => a.NeedsRows) ? Model.Current.Hint : "" : $"{rows.Count} selected{(fixedRows > 0 && fixedRows < rows.Count ? $", {fixedRows} cannot be changed" : fixedRows > 0 ? ", cannot be changed" : "")}";
         More.Text = rows.Count > 0 ? $"{rows[^1].Name}{Environment.NewLine}{rows[^1].More}{(rows[^1].HasNote ? Environment.NewLine + rows[^1].Note : "")}" : "";
         MoreArea.Visibility = rows.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         foreach (var button in Actions.PrimaryCommands.OfType<AppBarButton>())
         {
             var action = (ListAction)button.Tag;
-            button.IsEnabled = !Model.State.IsBusy && (!action.NeedsRows || rows.Any(action.Fits));
+            // Only what can be done with this selection is there at all
+            button.Visibility = !action.NeedsRows || rows.Any(action.Fits) ? Visibility.Visible : Visibility.Collapsed;
+            button.IsEnabled = !Model.State.IsBusy;
         }
     }
 

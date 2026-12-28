@@ -9,18 +9,38 @@ public sealed class HealthRow(HealthCheck check)
 {
     public string Title => check.Title;
     public string Detail => check.Detail;
+    public string Unsure => check.Unsure ?? "";
+    public bool HasUnsure => check.Unsure is not null;
     public HealthState State => check.State;
     public string Glyph => check.State switch { HealthState.Fine => "\uE73E", HealthState.Unknown => "\uE9CE", HealthState.Attention => "\uE7BA", _ => "\uEA39" };
     public string StateText => check.State switch { HealthState.Fine => "Fine", HealthState.Unknown => "Not known", HealthState.Attention => "Look at this", _ => "Problem" };
-    public string? Settings => check.Settings;
-    public string? Page => check.Page;
-    public bool HasSettings => check.Settings is not null && check.State != HealthState.Fine;
-    public bool HasPage => check.Page is not null && PageMap.Find(check.Page) is not null;
-    public string PageLabel => check.Page is { } id && PageMap.Find(id) is { } page ? $"Open {page.Title}" : "";
-    public string SettingsLabel => $"Open Windows Settings for {check.Title}";
+    public string Raw => string.Join("\n", check.Raw);
+    public bool HasRaw => check.Raw.Count > 0;
+    public string RawTitle => check.Raw.Count == 1 ? "Show the affected device" : $"Show affected devices ({check.Raw.Count})";
+    /// <summary>One next step, never a choice of several.</summary>
+    public string? Target => check.Settings ?? (check.Page is { } page && PageMap.Find(page) is not null ? page : null);
+    public bool HasTarget => Target is not null;
+    public bool IsPage => check.Settings is null;
+    public string Action => check.Settings is { } place ? WindowsPlaces.Of(place).Action : check.Page is { } id && PageMap.Find(id) is { } page ? $"Open {page.Title}" : "";
+    public string ActionLabel => $"{Action}, for: {check.Title}";
 }
 
-public sealed record HealthGroup(string Title, IReadOnlyList<HealthRow> Rows);
+/// <summary>One area. What is fine is folded away under its count.</summary>
+public sealed record HealthGroup(string Title, IReadOnlyList<HealthRow> Open, IReadOnlyList<HealthRow> Quiet)
+{
+    public bool HasOpen => Open.Count > 0;
+    public bool HasQuiet => Quiet.Count > 0;
+    public string QuietText
+    {
+        get
+        {
+            var (fine, unknown) = (Quiet.Count(r => r.State == HealthState.Fine), Quiet.Count(r => r.State == HealthState.Unknown));
+            return string.Join(", ", new[] { fine > 0 ? $"{fine} fine" : "", unknown > 0 ? $"{unknown} not known" : "" }.Where(t => t.Length > 0));
+        }
+    }
+    public string QuietNames => string.Join(", ", Quiet.Select(r => r.Title));
+    public string QuietLabel => $"{Title}: {QuietText}. {QuietNames}";
+}
 
 /// <summary>Facts about this PC, each judged by itself. No score.</summary>
 public sealed partial class HealthViewModel : ObservableObject
@@ -28,7 +48,9 @@ public sealed partial class HealthViewModel : ObservableObject
     private readonly AppState _state;
     private readonly FileLog _log;
 
-    [ObservableProperty] public partial IReadOnlyList<HealthRow> Open { get; private set; } = [];
+    /// <summary>The one thing to look at first. It is not repeated below.</summary>
+    [ObservableProperty] public partial HealthRow? First { get; private set; }
+    [ObservableProperty] public partial bool HasFirst { get; private set; }
     [ObservableProperty] public partial IReadOnlyList<HealthGroup> Groups { get; private set; } = [];
     [ObservableProperty] public partial string Summary { get; private set; } = "Looking at this PC…";
     [ObservableProperty] public partial bool IsLoading { get; private set; }
@@ -63,10 +85,13 @@ public sealed partial class HealthViewModel : ObservableObject
         {
             Facts = await HealthReader.ReadAsync(_state.System, context, _state.Audit);
             Checks = HealthChecks.Judge(Facts);
-            Open = [.. Checks.Where(c => c.State is HealthState.Problem or HealthState.Attention).OrderBy(c => c.State).Select(c => new HealthRow(c))];
-            Groups = [.. Checks.Where(c => c.State is HealthState.Fine or HealthState.Unknown).GroupBy(c => c.Group).Select(g => new HealthGroup(g.Key, [.. g.Select(c => new HealthRow(c))]))];
+            var open = HealthChecks.Open(Checks);
+            var rows = Checks.ToDictionary(c => c.Id, c => new HealthRow(c));
+            First = open.Count > 0 ? rows[open[0].Id] : null;
+            HasFirst = First is not null;
+            Groups = [.. HealthChecks.Groups.Select(g => new HealthGroup(g, [.. open.Skip(1).Where(c => c.Group == g).Select(c => rows[c.Id])], [.. Checks.Where(c => c.Group == g && c.State is (HealthState.Fine or HealthState.Unknown)).Select(c => rows[c.Id])])).Where(g => g.HasOpen || g.HasQuiet)];
             var (fine, unknown) = (Checks.Count(c => c.State == HealthState.Fine), Checks.Count(c => c.State == HealthState.Unknown));
-            Summary = $"{(Open.Count == 0 ? "Nothing needs your attention" : $"{Open.Count} thing{(Open.Count == 1 ? " needs" : "s need")} your attention")}, {fine} {(fine == 1 ? "is" : "are")} fine{(unknown > 0 ? $", {unknown} {(unknown == 1 ? "is" : "are")} not known" : "")}. Looked at {Facts.Now.LocalDateTime:t}.";
+            Summary = $"{(open.Count == 0 ? "Nothing needs your attention" : $"{open.Count} thing{(open.Count == 1 ? " needs" : "s need")} your attention")}, {fine} {(fine == 1 ? "is" : "are")} fine{(unknown > 0 ? $", {unknown} {(unknown == 1 ? "is" : "are")} not known" : "")}. Looked at {Facts.Now.LocalDateTime:t}.";
         }
         catch (Exception e) when (e is not OutOfMemoryException) { Summary = $"This PC could not be looked at: {e.Message}"; _log.Write($"Health: {e}"); }
         finally { (IsLoading, IsFirstLoad) = (false, false); Loaded?.Invoke(); }
@@ -86,7 +111,8 @@ public sealed class RecommendationRow(AdviceItem item, bool isHidden, Func<strin
     public string ReviewLabel => $"Review {item.Tweaks.Length} tweak{(item.Tweaks.Length == 1 ? "" : "s")}";
     public string? Settings => item.Settings;
     public bool HasSettings => item.Settings is not null;
-    public string SettingsName => $"Open Windows Settings for: {item.Title}";
+    public string SettingsText => item.Settings is { } place ? WindowsPlaces.Of(place).Action : "";
+    public string SettingsName => $"{SettingsText}, for: {item.Title}";
     public string? Page => item.Page;
     public bool HasPage => item.Page is not null && PageMap.Find(item.Page) is not null;
     public string PageLabel => item.Page is { } id && PageMap.Find(id) is { } page ? $"Open {page.Title}" : "";

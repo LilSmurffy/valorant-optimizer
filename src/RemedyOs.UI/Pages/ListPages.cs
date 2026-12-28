@@ -8,6 +8,7 @@ namespace RemedyOs.UI.Pages;
 public sealed partial class ListPage : Page
 {
     public ListPage() => InitializeComponent();
+    public void ShowAdvanced() => Items.ShowTabs();
 
     protected override void OnNavigatedTo(NavigationEventArgs e)
     {
@@ -15,7 +16,7 @@ public sealed partial class ListPage : Page
         Heading.Text = PageMap.Find(id)!.Title;
         About.Text = id switch
         {
-            "Services" => "Programs that work in the background for Windows and for other programs. RemedyOS has no list of services to switch off: you decide about each one, and can put it back.",
+            "Services" => "Programs that work in the background for Windows and for other programs. You decide about each one, and can put it back.",
             "Startup" => "Everything that starts by itself when you sign in.",
             "Tasks" => "What Windows and other programs do at certain times.",
             "Features" => "Optional parts of Windows that you can add or take away.",

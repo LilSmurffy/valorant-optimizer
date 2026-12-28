@@ -67,20 +67,6 @@ public sealed partial class OptimizePage : Page
 
     public OptimizePage() => InitializeComponent();
 
-    protected override void OnNavigatedTo(NavigationEventArgs e) { ShowProfile(); Model.PropertyChanged += OnModelChanged; }
-    protected override void OnNavigatedFrom(NavigationEventArgs e) => Model.PropertyChanged -= OnModelChanged;
-    private void OnModelChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) { if (e.PropertyName == nameof(Model.Profile)) ShowProfile(); }
-
-    /// <summary>After a tick by hand the bar moves to Custom, but the list stays as it is.</summary>
-    private void ShowProfile()
-    {
-        _isShowing = true;
-        ProfileBar.SelectedItem = ProfileBar.Items.First(i => (string)i.Tag == Model.Profile.ToString());
-        _isShowing = false;
-    }
-
-    private bool _isShowing;
-    private void OnProfile(SelectorBar sender, SelectorBarSelectionChangedEventArgs e) { if (!_isShowing && sender.SelectedItem?.Tag is string tag) Model.Choose(Enum.Parse<Profile>(tag)); }
     private void OnShowAll(object sender, RoutedEventArgs e) => Model.ShowAll();
 
     private void OnSave(object sender, RoutedEventArgs e) => Ui.Run(async () =>
@@ -88,7 +74,7 @@ public sealed partial class OptimizePage : Page
         var profiles = App.Get<ProfileManagerViewModel>();
         // What is set already belongs to the choice as well, although it has no box to tick
         string[] ids = [.. Model.SelectedIds.Union(Model.State.Audit.Where(t => t.Condition == TweakCondition.Applied).Select(t => t.Id))];
-        if (ids.Length == 0) { Model.State.Notify(NoticeKind.Info, "Nothing to save", "Tick some tweaks first."); return; }
+        if (ids.Length == 0) { Model.State.Notify(NoticeKind.Info, "Nothing to save", "Select some settings first."); return; }
         if (await Ui.AskNameAsync(this, profiles.Store, "Save this choice as a profile", profiles.Store.FreeName(Model.OpenedName ?? "My profile")) is { } name) await profiles.AddAsync(name, ids);
     });
 }

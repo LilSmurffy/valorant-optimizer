@@ -78,10 +78,15 @@ public static class CleanupScanner
             catch (Exception e) when (e is not OutOfMemoryException) { unread[kind] = e is SwitchedOffException ? e.Message : $"Windows did not answer: {e.Message}"; }
         }
         progress?.Report(new("Finished", areas.Length, areas.Length));
-        return new()
+        return About(context) with
         {
-            Windows = WindowsRelease.Identify(context.Hardware.Os), Build = context.Hardware.Os.Build, Edition = context.Hardware.Os.Edition, Diagnostics = diagnostics, Programs = context.Programs, Companions = companions, IsManaged = context.IsManaged, IsLaptop = context.Hardware.IsLaptop, Time = DateTimeOffset.UtcNow,
-            Apps = apps, Startup = startup, Services = services, Tasks = tasks, Features = features, Settings = settings, Removed = system.Engine.LoadState(SettingScope.User).RemovedApps, Unread = unread,
+            Diagnostics = diagnostics, Companions = companions, Apps = apps, Startup = startup, Services = services, Tasks = tasks, Features = features, Settings = settings, Removed = system.Engine.LoadState(SettingScope.User).RemovedApps, Unread = unread,
         };
     }
+
+    /// <summary>Only which PC this is. A page that has read one area itself adds that one.</summary>
+    public static CleanupInventory About(SystemContext context) => new()
+    {
+        Windows = WindowsRelease.Identify(context.Hardware.Os), Build = context.Hardware.Os.Build, Edition = context.Hardware.Os.Edition, Programs = context.Programs, IsManaged = context.IsManaged, IsLaptop = context.Hardware.IsLaptop, Time = DateTimeOffset.UtcNow,
+    };
 }
