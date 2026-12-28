@@ -5,11 +5,21 @@
 Install version 4.1.0 over 4.0.0, or extract the portable ZIP into a new folder. Nothing has to be exported first. Saved originals, profiles, recovery
 files, preferences and all commands of 4.0 stay as they are. 4.1 adds files next to them, and 4.0 ignores those when you go back.
 
+4.1 is a preview so far. You find it in the [list of all releases](https://github.com/LilSmurffy/valorant-optimizer/releases), marked "Pre-release".
+
 What is different:
 
 - The pages have new places, as the next table shows. Your start page and the names you know from 4.0 still work, also in Ctrl+K.
 - 4.0 never installed drivers. 4.1 can let Windows Update install **one graphics driver that you approved by itself**. Nothing else in RemedyOS leads there.
 - Removing apps, services and startup entries one by one works as before. The cleanup is an extra page that makes one list of all of them.
+
+### Going back to 4.0
+
+1. Undo a cleanup first, under **History & undo**. 4.0 has no page for it.
+2. Uninstall RemedyOS in Windows' settings. The installer of 4.0 refuses to replace a newer version. Your saved originals and preferences stay.
+3. Install [4.0.0](https://github.com/LilSmurffy/valorant-optimizer/releases/tag/v4.0.0).
+
+With the portable version, just start the old folder again.
 
 ### Where the pages are now
 

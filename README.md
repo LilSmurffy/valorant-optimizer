@@ -10,6 +10,10 @@ and puts it back when you want.
 [Download](https://github.com/LilSmurffy/valorant-optimizer/releases/latest) · [User guide](docs/GUIDE.md) ·
 [What was tested](docs/TEST-RESULTS.md) · [What changed](CHANGELOG.md)
 
+> **This page describes 4.1, which is a preview.** The download above is 4.0.0, the newest final version, and [this is its page](https://github.com/LilSmurffy/valorant-optimizer/tree/v4.0.0).
+> Previews are in the [list of all releases](https://github.com/LilSmurffy/valorant-optimizer/releases), marked "Pre-release". The cleanup of 4.1 was really tried on
+> [one release of Windows](docs/WINDOWS-COMPATIBILITY.md) only, and no graphics driver was installed on real hardware yet.
+
 ![Home after a scan](docs/images/home.png)
 
 ## Where to start
@@ -70,7 +74,8 @@ Press **Ctrl+K** anywhere and type what you want to do. The names of earlier ver
 
 ## Install
 
-Get the newest version from [Releases](https://github.com/LilSmurffy/valorant-optimizer/releases/latest):
+Get the newest final version from [Releases](https://github.com/LilSmurffy/valorant-optimizer/releases/latest), or a preview from the
+[list of all releases](https://github.com/LilSmurffy/valorant-optimizer/releases):
 
 | File | For |
 | --- | --- |

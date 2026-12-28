@@ -62,6 +62,8 @@ public sealed class UpdateTests
     [Theory]
     [InlineData("v4.0.0", "4.0.0-alpha.1", true)]
     [InlineData("v4.0.0", "4.0.0-dev", true)]
+    [InlineData("v4.0.0", "4.1.0-alpha.1", false)]   // who tries a preview is not sent back
+    [InlineData("v4.1.0", "4.1.0-alpha.1", true)]
     [InlineData("v4.0.0", "4.0.0", false)]
     [InlineData("v4.0.0-alpha.1", "4.0.0", false)]
     [InlineData("v4.0.0-alpha.2", "4.0.0-alpha.1", false)]   // the newest release is never a preview, so this does not come up

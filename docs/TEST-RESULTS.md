@@ -1,6 +1,6 @@
 # Test results
 
-What was really run for 4.1.0, and what was not. All on 28 December 2026. [The results of 4.0.0](#version-400) are further down.
+What was really run for 4.1.0-alpha.1, and what was not. All on 28 December 2026. [The results of 4.0.0](#version-400) are further down.
 
 ## How far each thing was tested
 
@@ -27,7 +27,7 @@ Which releases of Windows that covers, and which not, is in [WINDOWS-COMPATIBILI
 | Test | Command | Result |
 | --- | --- | --- |
 | Build with all warnings as errors | `dotnet build RemedyOs.slnx -c Release` | No warning and no error, x64 and ARM64 |
-| Unit tests | `dotnet test --project tests/RemedyOs.Tests -c Release` | 1,393 tests, all passed |
+| Unit tests | `dotnet test --project tests/RemedyOs.Tests -c Release` | 1,395 tests, all passed |
 | Window tests on the laptop | `.\tests\ui\Run-Tests.ps1` | 286 steps in 58 parts, all passed, 17 minutes. The part that watches memory over 520 page changes was added after that, and passed as well |
 | Window tests on the three virtual PCs | the same, in [real.yml](../.github/workflows/real.yml) | All passed: 286 steps on Windows 11, and 278 on each server, where nothing can be cleaned up. The newest run, with the part about memory, is in the checks of the pull request |
 | All 289 apps of the list exist in the catalog of Windows Package Manager | [catalog.yml](../.github/workflows/catalog.yml) | All, on x64 and ARM64 |

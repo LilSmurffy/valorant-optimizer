@@ -1,6 +1,9 @@
 # Changelog
 
-## 4.1.0 - not released
+## 4.1.0-alpha.1 - 2026-12-28
+
+**A preview, for people who want to try it and say what is wrong.** The cleanup was really tried on one release of Windows only, and no graphics driver was installed on real
+hardware yet. If you just want to use RemedyOS, take [4.0.0](https://github.com/LilSmurffy/valorant-optimizer/releases/tag/v4.0.0). [How to go back to it](docs/MIGRATION.md#going-back-to-40)
 
 RemedyOS tells you where to start. Scan, look at the list, approve, and undo. Everything of 4.0 is still there:
 [where every page is now](docs/MIGRATION.md#where-the-pages-are-now).
@@ -44,6 +47,7 @@ Known problems
 - No graphics driver was installed on real hardware yet. The way to it was tested with invented offers
 - No beginner has tried the new pages yet. [The script for that](docs/USABILITY-TEST.md)
 - Not signed, as before. SmartScreen may warn, and Windows does not let RemedyOS start where Smart App Control is on
+- The check for a new version tells you when 4.1.0 is final. It does not tell you about another preview
 
 ## 4.0.0 - 2026-12-28
 

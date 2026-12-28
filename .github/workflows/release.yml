@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       final:
-        description: Final version, such as 4.0.0. Off makes a test version (4.0.0-dev) that is marked as a pre-release.
+        description: Final version, such as 4.0.0. Off makes a preview, such as 4.1.0-alpha.1, that is marked as a pre-release.
         type: boolean
         default: false
 
