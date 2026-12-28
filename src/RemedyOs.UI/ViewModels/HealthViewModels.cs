@@ -79,6 +79,8 @@ public sealed partial class HealthViewModel : ObservableObject
 
     private async Task LookAsync()
     {
+        // This can be the page RemedyOS starts with, before anything is known about the PC
+        await _state.ReadyAsync();
         if (_state.Context is not { } context) return;
         (IsLoading, _isOutdated) = (true, false);
         try

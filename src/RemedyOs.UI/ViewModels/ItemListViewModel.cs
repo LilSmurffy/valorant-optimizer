@@ -103,6 +103,8 @@ public sealed partial class ItemListViewModel : ObservableObject
         (IsLoading, IsFirstLoad) = (true, !_all.ContainsKey(source.Id));
         var turn = _reads[source.Id] = _reads.GetValueOrDefault(source.Id) + 1;
         bool IsNewest() => _reads[source.Id] == turn;   // an older reading may end last, and would show how things were before a change
+        await State.ReadyAsync();   // suggestions depend on the PC, and this can be the page RemedyOS starts with
+        if (!IsNewest()) return;
         try { var read = await Task.Run(source.Read); if (!IsNewest()) return; _all[source.Id] = read; if (source == Current) EmptyText = source.EmptyText; }
         catch (SwitchedOffException e) { if (!IsNewest()) return; _all[source.Id] = []; if (source == Current) EmptyText = e.Message; }
         finally { if (source == Current && IsNewest()) (IsLoading, IsFirstLoad) = (false, false); }

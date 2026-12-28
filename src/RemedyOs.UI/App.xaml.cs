@@ -14,6 +14,7 @@ public partial class App : Application
 {
     private static ServiceProvider _services = null!;
     public static MainWindow Window { get; private set; } = null!;
+    private static bool _isOpen;
     public static T Get<T>() where T : notnull => _services.GetRequiredService<T>();
 
     public App()
@@ -42,7 +43,7 @@ public partial class App : Application
 
         UnhandledException += (_, e) =>
         {
-            if (Window is null) Program.Fail(e.Exception);   // nothing else could show it, and the program would stay without a window
+            if (!_isOpen) Program.Fail(e.Exception);   // nothing else could show it, and the program would stay without a window
             Program.Log.Step($"error: {PrivateText.Clean(e.Message)}");
             Get<FileLog>().Write($"Unexpected error: {e.Exception}");
             e.Handled = true;
@@ -57,6 +58,9 @@ public partial class App : Application
         Program.Log.Step("parts of the app ready");
         Window = new MainWindow();
         Program.Log.Step("window made");
+        Window.Open();
+        _isOpen = true;
+        Program.Log.Step("first page made");
         Window.Activate();
     }
 }

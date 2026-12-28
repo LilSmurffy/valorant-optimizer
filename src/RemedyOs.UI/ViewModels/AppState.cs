@@ -33,7 +33,7 @@ public sealed partial class AppState(RemedyOsSystem system, ChangeCoordinator ch
 
     private readonly TaskCompletionSource _ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
     /// <summary>Ends when this PC was read for the first time.</summary>
-    public Task ReadyAsync() => Context is not null ? Task.CompletedTask : _ready.Task;
+    public Task ReadyAsync() => _ready.Task;
 
     public Task LoadAsync() => RunAsync("Could not read this PC", async () =>
     {
@@ -45,9 +45,9 @@ public sealed partial class AppState(RemedyOsSystem system, ChangeCoordinator ch
     {
         if (Context is not { } context) return;
         Audit = await Task.Run(() => system.Engine.Audit(context));
+        _ready.TrySetResult();
         Refreshed?.Invoke();
         Settled?.Invoke();
-        _ready.TrySetResult();
     }
 
     /// <summary>One operation at a time. Problems are shown and logged, never swallowed.</summary>

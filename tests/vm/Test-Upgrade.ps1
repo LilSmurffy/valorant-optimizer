@@ -8,7 +8,7 @@
 .PARAMETER Older
   Tags of older releases with an installer.
 #>
-param([Parameter(Mandatory)][string]$Msi, [string[]]$Older = @('v3.0.0-alpha.1', 'v4.0.0-alpha.1'), [string]$Legacy = 'v2.1.0', [string]$Repository = 'LilSmurffy/valorant-optimizer')
+param([Parameter(Mandatory)][string]$Msi, [string[]]$Older = @('v3.0.0-alpha.1', 'v4.0.0-alpha.1', 'v4.0.0'), [string]$Legacy = 'v2.1.0', [string]$Repository = 'LilSmurffy/valorant-optimizer')
 . (Join-Path $PSScriptRoot 'VmKit.ps1')
 $Msi = (Resolve-Path $Msi).Path
 $target = Join-Path $env:ProgramFiles 'RemedyOs'; $cli = Join-Path $target 'remedyos-cli.exe'

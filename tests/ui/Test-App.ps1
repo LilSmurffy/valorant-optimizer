@@ -13,7 +13,7 @@
   The theme to start with.
 #>
 param(
-    [Parameter(Mandatory)][ValidateSet('Pages1', 'Pages2', 'Pages3', 'Basics', 'Home', 'Optimize', 'Benchmark', 'Hardware', 'Sound', 'Displays', 'Devices', 'Tools', 'Network', 'Services', 'Startup', 'Apps', 'AppCenter', 'AppLists', 'AppCollections', 'AppMissing', 'AppClosing', 'Registry', 'Recovery', 'Repair', 'Games', 'Library', 'Covers', 'SessionChoice', 'Measured', 'Files', 'Options', 'Tweaks', 'Detector', 'Lab', 'Diagnostics', 'Profiles', 'Overview', 'Palette', 'RegistrySearch', 'Power', 'PowerCompare', 'Endurance', 'Endurance2', 'Scale', 'Scale2', 'Cleanup', 'CleanupFiles', 'CleanupCut', 'Telemetry', 'Drivers', 'Look', 'Keys', 'AllBenchmarks')][string]$Part,
+    [Parameter(Mandatory)][ValidateSet('Pages1', 'Pages2', 'Pages3', 'Basics', 'Home', 'Optimize', 'Benchmark', 'Hardware', 'Sound', 'Displays', 'Devices', 'Tools', 'Network', 'Services', 'Startup', 'Apps', 'AppCenter', 'AppLists', 'AppCollections', 'AppMissing', 'AppClosing', 'Registry', 'Recovery', 'Repair', 'Games', 'Library', 'Covers', 'SessionChoice', 'Measured', 'Files', 'Options', 'FirstPage1', 'FirstPage2', 'FirstPage3', 'Tweaks', 'Detector', 'Lab', 'Diagnostics', 'Profiles', 'Overview', 'Palette', 'RegistrySearch', 'Power', 'PowerCompare', 'Endurance', 'Endurance2', 'Scale', 'Scale2', 'Cleanup', 'CleanupFiles', 'CleanupCut', 'Telemetry', 'Drivers', 'Look', 'Keys', 'AllBenchmarks')][string]$Part,
     [string]$Exe = (Join-Path $PSScriptRoot '..\..\src\RemedyOs.UI\bin\x64\Release\net10.0-windows10.0.26100.0\win-x64\RemedyOs.exe'),
     [string]$Screenshots,
     [ValidateSet('Dark', 'Light', 'System')][string]$Theme = 'Dark'
@@ -842,6 +842,22 @@ try {
         Open-Dialog (Get-Id 'SaveProfile'); Save-Name 'Copy of my evening'; Click-Dialog 'PrimaryButton'; Wait-Text 'Profile "Copy of my evening" saved'; Open-Page 'Profiles'; [void](Wait-For { Find-Profile 'Copy of my evening' } 'the new profile')
     }
     }
+    if ($Part -like 'FirstPage*') {
+    Step 'Every third page also works as the page RemedyOS starts with' {
+        [void](Wait-For { Find-Id 'NextStep' } 'Home'); $file = Join-Path $script:Data 'settings.json'
+        # What is only there after reading
+        $signs = [ordered]@{ Health = '*Looked at *'; Firmware = 'Smart App Control'; PcDetails = "*$((Get-CimInstance Win32_ComputerSystem).Model)*"; Telemetry = { (Get-TextOf 'DiagnosticLevel') -match 'data|Off|does not say' }; Power = '* settings, * more that Windows hides' }
+        $pages = @(Get-PageIds | Where-Object { $_ -ne 'Registry' }); $mine = @([int]$Part.Substring(9) - 1; 1..12 | ForEach-Object { [int]$Part.Substring(9) - 1 + 3 * $_ }) | Where-Object { $_ -lt $pages.Count } | ForEach-Object { $pages[$_] }
+        foreach ($page in $mine) {
+            Stop-App; $settings = if (Test-Path $file) { Get-Content $file -Raw | ConvertFrom-Json } else { [pscustomobject]@{} }
+            $settings | Add-Member StartPage $page -Force; $settings | ConvertTo-Json -Depth 20 | Set-Content $file -Encoding utf8
+            Start-App (Resolve-Path $Exe).Path; [void](Wait-For { $n = Find-Id "Nav$page"; $n -and $n.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Current.IsSelected } "$page as the first page")
+            if ($signs[$page]) { [void](Wait-For { if ($signs[$page] -is [scriptblock]) { & $signs[$page] } else { @(Get-Texts) -like $signs[$page] } } "$page to show '$($signs[$page])'" 60) }; Start-Sleep -Milliseconds 900
+            [void](Wait-For { -not (Find-Name 'Reading*' 'ProgressBar') } "$page to finish reading" 60); Start-Sleep -Milliseconds 700
+            Assert (-not (Find-Name 'Something went wrong')) "$page shows an error: $((Get-Texts) -join ' | ')"; Assert (-not (Find-Name 'Could not *')) "$page could not do something: $((Get-Texts) -join ' | ')"
+        }
+    }
+    }
     if ($Part -eq 'Options') {
     Step 'Processor page: Windows decides about the page file, and the buttons work' {
         Open-Page 'Processor'; Wait-Text 'Slowest processor state'; Invoke-Element (Get-Id 'MeasurePrograms')
@@ -1010,10 +1026,15 @@ try {
     function Send([string]$Keys, [int]$Times = 1) { foreach ($n in 1..$Times) { [Windows.Forms.SendKeys]::SendWait($Keys); Start-Sleep -Milliseconds 120 } }
     function Get-Focus { $script:Ae::FocusedElement.Current }
     $shell = New-Object -ComObject WScript.Shell
-    # Windows itself may open a window in front, and then the keys would go there
-    function Step-To([string]$Id, [string]$Key = '{TAB}', [int]$Most = 80) { foreach ($n in 0..$Most) { if ((Get-Focus).ProcessId -ne $script:App.Id) { [void]$shell.AppActivate($script:App.Id); Start-Sleep -Milliseconds 500 }; if ((Get-Focus).AutomationId -like $Id) { return }; Send $Key }; throw "'$Id' was not reached with $Key. The focus is on '$((Get-Focus).Name)' of $((Get-Process -Id (Get-Focus).ProcessId).ProcessName)." }
+    # Windows itself may open a window or the Start menu in front, and then the keys would go there
+    function Set-Front {
+        if ((Get-Process -Id (Get-Focus).ProcessId -ErrorAction SilentlyContinue).Name -in 'StartMenuExperienceHost', 'SearchHost', 'ShellExperienceHost') { Send '{ESC}'; Start-Sleep -Milliseconds 700 }
+        if ((Get-Focus).ProcessId -ne $script:App.Id) { [void]$shell.AppActivate($script:App.Id); Start-Sleep -Milliseconds 700 }
+        (Get-Focus).ProcessId -eq $script:App.Id
+    }
+    function Step-To([string]$Id, [string]$Key = '{TAB}', [int]$Most = 80) { foreach ($n in 0..$Most) { if ((Get-Focus).ProcessId -ne $script:App.Id) { [void](Set-Front) }; if ((Get-Focus).AutomationId -like $Id) { return }; Send $Key }; throw "'$Id' was not reached with $Key. The focus is on '$((Get-Focus).Name)' of $((Get-Process -Id (Get-Focus).ProcessId).ProcessName)." }
     Step 'From Home over the scan to the review with nothing but the keyboard' {
-        [void](Wait-For { $shell.AppActivate($script:App.Id); (Get-Focus).ProcessId -eq $script:App.Id } 'the window in front')
+        [void](Wait-For { Set-Front } 'the window in front')
         Step-To 'NextStep'; Shot 'Keys-Focus'; Send ' '; Wait-TextOf 'NextTitle' $scanned 90
         Send '^k'; [void](Wait-For { (Get-Focus).AutomationId -eq 'PaletteBox' } 'the palette with Ctrl+K'); Send 'clean up windows'; Start-Sleep -Milliseconds 500; Send '{ENTER}'; [void](Wait-For { ($b = Find-Id 'MainStep') -and $b.Current.IsEnabled } 'the goals' 60)
         Step-To 'Preset*'; Send '{DOWN}'; Start-Sleep -Milliseconds 300; Assert ((Get-Focus).AutomationId -like 'Preset*') 'The arrow left the goals.'; Step-To 'MainStep'; Send ' '; [void](Wait-For { Find-Id 'KeepGamePass' } 'what to keep')

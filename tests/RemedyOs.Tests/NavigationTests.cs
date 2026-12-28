@@ -36,6 +36,17 @@ public sealed partial class NavigationTests
         Assert.Equal(["Settings", "About"], Pages.Where(p => p.Place == "Bottom").Select(p => p.Id));
     }
 
+    /// <summary>People who know 4.0 look here for a page that seems to be gone.</summary>
+    [Fact]
+    public void The_table_of_old_and_new_places_has_every_page()
+    {
+        var guide = File.ReadAllText(Path.Combine(Repository.Root, @"docs\MIGRATION.md")).ReplaceLineEndings("\n");
+        var start = guide.IndexOf("| Page in 4.0 |", StringComparison.Ordinal);
+        var titles = guide[start..guide.IndexOf("\n\n", start, StringComparison.Ordinal)].Split('\n').Select(l => l.Split('|')).Where(c => c.Length > 3).Select(c => c[2].Replace("*", "").Replace("(new)", "").Split(',')[0].Trim()).ToList();
+        Assert.Empty(Pages.Select(p => p.Title).Except(titles));
+        Assert.Empty(titles.Skip(2).Except(Pages.Select(p => p.Title)));
+    }
+
     /// <summary>What the brief of the new design names as things people type.</summary>
     [Theory]
     [InlineData("remove bloatware", "Cleanup"), InlineData("update nvidia", "Drivers"), InlineData("stop startup apps", "Startup"), InlineData("reduce telemetry", "Telemetry")]

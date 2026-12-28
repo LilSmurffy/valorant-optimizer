@@ -13,6 +13,7 @@ public sealed record StepRow(int Number, string Title, bool IsNow, bool IsDone, 
     public string Id => $"Step{Number}";
     public string Sign => IsDone ? "\u2713" : $"{Number}";
     public string Label => $"Step {Number} of 4, {Title}{(IsNow ? ", you are here" : IsDone ? ", done" : "")}";
+    public bool IsOnlyShown => !CanOpen;
     public double Strength => IsNow || IsDone ? 1 : 0.7;
     public Windows.UI.Text.FontWeight Weight => IsNow ? Microsoft.UI.Text.FontWeights.SemiBold : Microsoft.UI.Text.FontWeights.Normal;
 }

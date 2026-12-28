@@ -132,7 +132,12 @@ try {
             [void](Wait-For { Find-Name "Change the DNS servers of $Adapter`?" } 'the review'); Shot 'Real-Dns'; Click-Dialog 'PrimaryButton'; Wait-Text 'Made 2 changes'
         } { Open-Dialog (Wait-For { Find-Name "Restore the DNS servers of $Adapter" 'Button' } 'the restore button'); Click-Dialog 'PrimaryButton'; Wait-Text 'Restored 2 changes' } { Set-DnsClientServerAddress -InterfaceAlias $Adapter -ResetServerAddresses }
     }
-    Test-Change 'Games: a session, then the settings go back by themselves' { Read-Value $graphics $game } 'GpuPreference=2;' {
+    Step 'Games: a gaming profile can be put together' {
+        Open-Page 'Games'; Open-Dialog { Find-Name "Set up gaming profile for $gameName" 'Button' }
+        $script:HasChoice = [bool](Get-All 'CheckBox' (Get-Id 'Dialog') | Where-Object { $_.Cached.Name -like '*graphics card*' }); Click-Dialog 'CloseButton'
+        if (-not $script:HasChoice) { '        This PC has no choice of graphics cards, so there is nothing that a session with only this setting could switch on.' }
+    }
+    if ($script:HasChoice) { Test-Change 'Games: a session, then the settings go back by themselves' { Read-Value $graphics $game } 'GpuPreference=2;' {
         Open-Page 'Games'; Open-Dialog { Find-Name "Set up gaming profile for $gameName" 'Button' }
         foreach ($b in @(Get-All 'CheckBox' (Get-Id 'Dialog'))) { $on = $b.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Current.ToggleState -eq 'On'; if ($on -ne ($b.Cached.Name -like '*graphics card*')) { Switch-Element $b } }
         Click-Dialog 'PrimaryButton'; Open-Dialog { Find-Name "* profile: $gameName" 'Button' }
@@ -140,7 +145,7 @@ try {
         $lines = @(Get-All 'Text' (Get-Id 'Dialog') | ForEach-Object { $_.Cached.Name -split "`r?`n" } | Where-Object { $_ -match [char]0x2192 }); $script:Lines = $lines -join '; '
         if ($lines.Count -ne 1 -or $lines[0] -notlike 'Graphics preference*') { Click-Dialog 'CloseButton'; throw "Only the graphics preference may change, but the session shows: $($script:Lines)" }
         Shot 'Real-Session'; Approve; Wait-Text 'The settings are on. Start the game now.*'
-    } { Start-Process $game -WindowStyle Hidden; Wait-Text 'The game is running.*'; Wait-Text 'The session ended' 25; Wait-Text 'Your own settings are back.' } { Remove-ItemProperty $graphics $game -ErrorAction SilentlyContinue }
+    } { Start-Process $game -WindowStyle Hidden; Wait-Text 'The game is running.*'; Wait-Text 'The session ended' 25; Wait-Text 'Your own settings are back.' } { Remove-ItemProperty $graphics $game -ErrorAction SilentlyContinue } }
 }
 finally {
     Step 'Closes by itself and leaves no process behind' { Stop-App }

@@ -22,7 +22,7 @@ function Get-Everything {
     # BITS sets its own start mode, depending on whether it has something to download. The step about it shows that
     foreach ($s in Get-CimInstance Win32_Service | Where-Object { $_.Name -notmatch '_[0-9a-f]{4,}$' -and $_.Name -ne 'BITS' }) { $all["service $($s.Name)"] = $s.StartMode }
     foreach ($t in Get-ScheduledTask) { $all["task $($t.TaskPath)$($t.TaskName)"] = "$($t.Settings.Enabled)" }
-    foreach ($a in Get-AppxPackage) { $all["app $($a.PackageFamilyName)"] = 'installed' }
+    foreach ($a in Get-AppxPackage) { $all["$(if ($a.IsFramework) { 'framework' } else { 'app' }) $($a.PackageFamilyName)"] = 'installed' }
     foreach ($a in Get-AppxProvisionedPackage -Online) { $all["for new accounts $($a.DisplayName)"] = 'there' }
     foreach ($f in Get-WindowsOptionalFeature -Online) { $all["feature $($f.FeatureName)"] = "$($f.State)" }
     foreach ($key in 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run', 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Run',
@@ -30,7 +30,20 @@ function Get-Everything {
         if ($k = Get-Item $key -ErrorAction SilentlyContinue) { foreach ($n in $k.GetValueNames()) { $all["startup $key\$n"] = @($k.GetValue($n)) -join ' ' } } }
     $all
 }
-function Compare-Everything($Before, $Now) { @(@($Before.Keys) + @($Now.Keys) | Sort-Object -Unique | Where-Object { $Before[$_] -ne $Now[$_] }) }
+# Windows writes down who changed the start mode of a service. RemedyOS runs as the signed-in user here, so what the system itself did is not from RemedyOS
+$started = Get-Date; $script:ByWindows = @{}
+function Test-ByWindows([string]$Service) {
+    $last = Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = 'Service Control Manager'; Id = 7040; StartTime = $started } -ErrorAction SilentlyContinue | Where-Object { $_.Properties[3].Value -eq $Service } | Sort-Object TimeCreated | Select-Object -Last 1
+    if ($last -and "$($last.UserId)" -eq 'S-1-5-18') { $script:ByWindows[$Service] = "$($last.Properties[1].Value) -> $($last.Properties[2].Value)"; $true } else { $false }
+}
+# The same for tasks. Their log is off by default, and this PC is thrown away
+wevtutil.exe set-log Microsoft-Windows-TaskScheduler/Operational /enabled:true
+function Test-TaskByWindows([string]$Task) {
+    $last = Get-WinEvent -FilterHashtable @{ LogName = 'Microsoft-Windows-TaskScheduler/Operational'; Id = 106, 140, 141, 142; StartTime = $started } -ErrorAction SilentlyContinue | Where-Object { $_.Properties[0].Value -eq $Task } | Sort-Object TimeCreated | Select-Object -Last 1
+    $who = if ($last) { "$($last.Properties[1].Value)" } else { '' }
+    if ($who -match '^(S-1-5-18|.*\\SYSTEM|.*\$)$') { $script:ByWindows[$Task] = "changed by $who"; $true } else { $false }
+}
+function Compare-Everything($Before, $Now) { @(@($Before.Keys) + @($Now.Keys) | Sort-Object -Unique | Where-Object { $Before[$_] -ne $Now[$_] -and -not ($_ -like 'service *' -and (Test-ByWindows $_.Substring(8))) -and -not ($_ -like 'task *' -and (Test-TaskByWindows $_.Substring(5))) }) }
 function Show([string[]]$Keys, $Before, $Now) { ($Keys | Select-Object -First 12 | ForEach-Object { "$_ was '$($Before[$_])' and is '$($Now[$_])'" }) -join '; ' }
 function Get-Plan([string[]]$Options) { Invoke-Cli $Cli (@('cleanup') + $Options) }
 # The names in this list that Windows uses for what a line of the plan changes
@@ -51,9 +64,12 @@ function Test-Refused([string]$Why, [string[]]$Options) {
     "        refused, $Why`: $($text.Substring(0, [Math]::Min(150, $text.Length)))"
 }
 
-# Programs of the runner that start at sign-in would be a surprise. These PCs have none of the known ones, so one is made for the test
-$run = 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run'; $starter = $rules['start.steam']
-if ($starter) { if (-not (Test-Path $run)) { [void](New-Item $run -Force) }; Set-ItemProperty $run 'Steam' "`"C:\Program Files (x86)\Steam\steam.exe`" -silent" }
+# These PCs start none of the known programs at sign-in. So there is the entry that Edge makes on a PC in use, and one that only calls itself Steam
+$run = 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run'; $starter = 'MicrosoftEdgeAutoLaunch_0123456789ABCDEF'; $edge = Join-Path ${env:ProgramFiles(x86)} 'Microsoft\Edge\Application\msedge.exe'
+if (-not (Test-Path $run)) { [void](New-Item $run -Force) }
+Set-ItemProperty $run 'Steam' "`"C:\Program Files (x86)\Steam\steam.exe`" -silent"; if (Test-Path $edge) { Set-ItemProperty $run $starter "`"$edge`" --no-startup-window --win-session-start" }
+# The longest list, for somebody who also does without OneDrive and Work Folders
+$base = @('--preset', 'Minimal', '--without', 'OneDrive')
 # A throwaway PC has these set already by the people who made it. A normal one shows tips
 Set-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' 'ShowSyncProviderNotifications' 1 -Type DWord
 
@@ -64,13 +80,14 @@ Step 'Without RemedyOS: Windows changes the start mode of BITS by itself, so it 
 }
 $before = Get-Everything; "  $($before.Count) states of Windows are compared before and after."
 Step 'A scan and a list only read' {
-    $script:Plan = Get-Plan @('--preset', 'Minimal'); $p = $script:Plan; $now = Get-Everything; $different = Compare-Everything $before $now; Assert (-not $different) "Different after a scan: $(Show $different $before $now)"
+    $script:Plan = Get-Plan $base; $p = $script:Plan; $now = Get-Everything; $different = Compare-Everything $before $now; Assert (-not $different) "Different after a scan: $(Show $different $before $now)"
     "        $($p.Windows), $($p.Standing). $($p.Problem)"; foreach ($n in $p.Unread.PSObject.Properties) { "        not read: $($n.Name): $($n.Value)" }
     "        $(($p.Lines | Group-Object Kind | Sort-Object Name | ForEach-Object { "$($_.Name): $(($_.Group | Group-Object State | ForEach-Object { "$($_.Count) $($_.Name)" }) -join ', ')" }) -join '; ')"
     Assert (@($p.Lines).Count -eq $rules.Count) "The list has $(@($p.Lines).Count) lines for $($rules.Count) rules."
 }
 Step 'Nothing happens without the approval of exactly this list' {
-    Test-Refused 'without an approval' @('--preset', 'Minimal', '--apply'); Test-Refused 'with a wrong code' @('--preset', 'Minimal', '--apply', '--approve', ('0' * 64)); Test-Refused 'with the code of another list' @('--preset', 'Essentials', '--include', 'setting.no-advertising-id', '--apply', '--approve', $script:Plan.Code)
+    # With an empty list there is nothing to refuse, which is the case on a Windows without rules
+    if ($script:Plan.Standing -eq 'Known') { Test-Refused 'without an approval' ($base + '--apply'); Test-Refused 'with a wrong code' ($base + @('--apply', '--approve', ('0' * 64))); Test-Refused 'with the code of another list' @('--preset', 'Essentials', '--include', 'setting.no-advertising-id', '--apply', '--approve', $script:Plan.Code) }
     Test-Refused 'something that no rule knows' @('--include', 'service.windefend', '--apply', '--approve', $script:Plan.Code)
     $now = Get-Everything; $different = Compare-Everything $before $now; Assert (-not $different) "Different although it was refused: $(Show $different $before $now)"
 }
@@ -78,12 +95,13 @@ if ($script:Plan.Standing -ne 'Known') {
     # The servers of GitHub, and every other Windows that nobody reviewed the rules for
     Step "This Windows is none of the six that the rules know, so nothing can be selected: $($script:Plan.Standing)" {
         $ready = @($script:Plan.Lines | Where-Object Eligibility -EQ 'Ready'); Assert (-not $ready) "Ready although nobody reviewed it here: $($ready.Id -join ', ')"; Assert $script:Plan.Problem 'It does not say why.'
-        $all = Get-Plan @('--preset', 'Minimal', '--include', (@($script:Plan.Lines).Id -join ',')); Assert (@($all.Lines | Where-Object State -EQ 'Selected').Count -eq 0) 'Something was selected by hand.'
-        $done = Get-Plan @('--preset', 'Minimal', '--include', (@($script:Plan.Lines).Id -join ','), '--apply', '--approve', $all.Code, '--accept-data-loss'); Assert (-not $done.Results) 'Something was changed.'
+        $all = Get-Plan ($base + @('--include', (@($script:Plan.Lines).Id -join ','))); Assert (@($all.Lines | Where-Object State -EQ 'Selected').Count -eq 0) 'Something was selected by hand.'
+        $done = Get-Plan ($base + @('--include', (@($script:Plan.Lines).Id -join ','), '--apply', '--approve', $all.Code, '--accept-data-loss')); Assert (-not $done.Results) 'Something was changed.'
         $now = Get-Everything; $different = Compare-Everything $before $now; Assert (-not $different) "Different: $(Show $different $before $now)"
     }
 } else {
-$can = @($script:Plan.Lines | Where-Object { $_.Eligibility -eq 'Ready' -and $_.Kind -ne 'App' -and $_.State -ne 'Keep' }); $script:Options = @('--preset', 'Minimal') + @(if ($can) { '--include'; ($can.Id -join ',') })
+$can = @($script:Plan.Lines | Where-Object { $_.Eligibility -eq 'Ready' -and $_.Kind -ne 'App' -and $_.State -ne 'Keep' }); $script:Options = $base + @(if ($can) { '--include'; ($can.Id -join ',') })
+Step 'A program that only calls itself Steam is left alone' { $steam = $script:Plan.Lines | Where-Object Id -EQ 'start.steam'; Assert ($steam.Eligibility -eq 'Unverified') "It says $($steam.Eligibility): $($steam.Reason)"; "        $($steam.Reason)" }
 Step "Everything that can be put back is changed, $($can.Count) lines: $(($can | Group-Object Kind | ForEach-Object { "$($_.Count) $($_.Name)" }) -join ', ')" {
     Assert ($can.Count -ge 10) 'There is too little to change for a real test.'
     $list = Get-Plan $script:Options; Assert (-not $list.LosesData) 'The list would lose data.'; $done = Get-Plan ($script:Options + '--apply', '--approve', $list.Code); $script:Done = $done
@@ -96,7 +114,7 @@ Step 'Windows says the same, value by value' {
     foreach ($l in $can | Where-Object Kind -In 'Service', 'Task', 'Feature') { foreach ($s in $l.Steps) { $checked++
         $is, $fine = switch ($l.Kind) { 'Service' { $now["service $($s.Target)"], @($(if ($s.Proposed -eq 'Disabled') { 'Disabled' } else { 'Manual' })) } 'Task' { $now["task $($s.Target)"], @('False') } 'Feature' { $now["feature $($s.Target)"], @('Disabled', 'DisablePending', 'DisabledWithPayloadRemoved') } }
         if ($is -notin $fine) { $wrong += "$($l.Id): $($s.Target) is '$is' instead of '$($fine[0])'" } } }
-    if ($starter -and 'start.steam' -in $can.Id) { $checked++; $state = (Get-Item 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run' -ErrorAction SilentlyContinue).GetValue('Steam'); if (-not $state -or $state[0] % 2 -eq 0) { $wrong += 'start.steam is still on' }; if (-not (Get-ItemProperty $run).Steam) { $wrong += 'start.steam was deleted instead of switched off' } }
+    if ('start.edge' -in $can.Id) { $checked++; $state = (Get-Item 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run' -ErrorAction SilentlyContinue).GetValue($starter); if (-not $state -or $state[0] % 2 -eq 0) { $wrong += 'start.edge is still on' }; if (-not (Get-ItemProperty $run).$starter) { $wrong += 'start.edge was deleted instead of switched off' } }
     Assert (-not $wrong) "$($wrong.Count) of $checked are wrong: $($wrong -join '; ')"; "        $checked states are as the list said."
     $touched = @(Get-Touched $can); $other = @(Compare-Everything $before $now | Where-Object { $k = $_; -not ($touched | Where-Object { $k -like $_ }) }); Assert (-not $other) "Not in the list and different: $(Show $other $before $now)"
     foreach ($name in 'WinDefend', 'mpssvc', 'wuauserv', 'CryptSvc', 'WlanSvc', 'BthServ', 'Audiosrv', 'XblAuthManager', 'XblGameSave', 'Schedule', 'TrustedInstaller') { if ($before.ContainsKey("service $name")) { Assert ($now["service $name"] -eq $before["service $name"]) "$name was changed." } }; Assert ((Get-CimInstance Win32_Service -Filter "Name='BITS'").StartMode -ne 'Disabled') 'BITS was switched off.'
@@ -107,7 +125,7 @@ Step 'A second scan finds nothing of it again' {
 Step 'Everything goes back' {
     [void](Invoke-Cli $Cli @('restore', '--all', '--yes')); $now = Get-Everything
     # A feature of Windows that waits for a restart says so
-    $left = @(Compare-Everything $before $now | Where-Object { -not ($_ -like 'feature *' -and "$($now[$_])" -eq "$($before[$_])Pending" ) -and -not ($_ -like 'startup *StartupApproved*' -and -not $before[$_] -and "$($now[$_])" -match '^[26]( 0)+$') })
+    $left = @(Compare-Everything $before $now | Where-Object { -not ($_ -like 'feature *' -and "$($now[$_])" -eq @{ Enabled = 'EnablePending'; Disabled = 'DisablePending' }["$($before[$_])"]) -and -not ($_ -like 'startup *StartupApproved*' -and -not $before[$_] -and "$($now[$_])" -match '^[26]( 0)+$') })
     Assert (-not $left) "$($left.Count) did not go back: $(Show $left $before $now)"
 }
 Step 'A cleanup that is cut off is noticed, and goes back as well' {
@@ -135,7 +153,8 @@ Step 'The app is installed again, from the files that Windows keeps for new acco
     $family = $app.Steps[0].Target; $back = Invoke-Cli $Cli @('restore', '--app', $family, '--yes'); "        $($back.Kind): $($back.Detail)"; $here = [bool](Get-AppxPackage | Where-Object PackageFamilyName -EQ $family)
     # Without those files only the store has it. RemedyOS has to say that then, and must not claim that it is back
     Assert ($here -eq ($back.Kind -eq 'Changed')) "RemedyOS says $($back.Kind), and in Windows it is $(if ($here) { 'there' } else { 'not there' })."
-    if ($here) { $different = Compare-Everything $before (Get-Everything); Assert (-not $different) "Different from before: $(Show $different $before (Get-Everything))" } else { Assert ($back.Detail -like '*Store*') 'It does not name the store.' }
+    # Windows brings the shared parts along that the app needs
+    if ($here) { $now = Get-Everything; $different = @(Compare-Everything $before $now | Where-Object { -not ($_ -like 'framework *' -and -not $before[$_]) }); "        with it came: $((Compare-Everything $before $now | Where-Object { $_ -like 'framework *' }) -join ', ')"; Assert (-not $different) "Different from before: $(Show $different $before $now)" } else { Assert ($back.Detail -like '*Store*') 'It does not name the store.' }
 }
 }
 }
@@ -144,4 +163,5 @@ Step 'Windows Update is asked for graphics drivers, and none is installed' {
     $was = Get-Drivers; $d = Invoke-Cli $Cli @('drivers', '--check'); foreach ($a in $d.Adapters) { "        $($a.Name): $($a.Provider) $($a.Version), $($a.Inf), $($a.Kind)" }; "        Windows Update: $($d.WindowsUpdate.Status), $($d.WindowsUpdate.Text) $(@($d.WindowsUpdate.Offers).Count) offers."
     Assert ($d.WindowsUpdate.Status -in 'Offer', 'NoOffer', 'Offline', 'Managed', 'Unsupported', 'Unavailable') "It says '$($d.WindowsUpdate.Status)'."; Assert ((Get-Drivers) -eq $was) 'A driver was installed.'
 }
+"`n  Changed by Windows itself meanwhile, by its own logs: $(if ($script:ByWindows.Count) { ($script:ByWindows.GetEnumerator() | ForEach-Object { "$($_.Key) $($_.Value)" }) -join ', ' } else { 'none' })."
 Complete-Test

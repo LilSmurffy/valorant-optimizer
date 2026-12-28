@@ -44,6 +44,7 @@ public sealed partial class MainWindow : Window
             if (Program.Log.StoppedAfter is { } step) _state.Notify(NoticeKind.Warning, "The last start did not finish", $"It came as far as: {step}. If this happens again, the start-up log can tell why. You find it in Settings, under Open the log folder.");
         };
         _state.Noticed += ShowNotice;
+        Activated += (_, e) => { if (e.WindowActivationState != WindowActivationState.Deactivated) DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, TakeKeyboard); };
 
         // No live readings while nobody can see them
         VisibilityChanged += (_, e) => App.Get<MonitorService>().IsWindowVisible = e.Visible;
@@ -59,12 +60,27 @@ public sealed partial class MainWindow : Window
             Program.End(0);
         };
         AppWindow.Closing += OnClosing;
-
         ShowAdvanced(_settings.AdvancedMode);
+    }
+
+    /// <summary>Opens the first page and starts reading. Not part of the constructor, because a page may ask for the window it is in.</summary>
+    public void Open()
+    {
         GoTo(PageMap.Find(_settings.StartPage) is not null && (_settings.StartPage != PageMap.Registry || _settings.AdvancedMode) ? _settings.StartPage : PageMap.Start);
         _ = _state.LoadAsync();
         Ui.Run(App.Get<DriversViewModel>().StartAsync);
         if (_settings.CheckUpdatesAtStart) Ui.Run(() => App.Get<SettingsViewModel>().CheckUpdatesAsync(quiet: true));
+    }
+
+    /// <summary>
+    /// Windows can bring the window to the front without giving its content the keyboard, for example when it opened behind another window.
+    /// Tab and Ctrl+K would then do nothing until somebody clicks.
+    /// </summary>
+    private void TakeKeyboard()
+    {
+        if (Look.IsClosed || Root.XamlRoot?.ContentIsland is not { } island) return;
+        var focus = Microsoft.UI.Input.InputFocusController.GetForIsland(island);
+        if (!focus.HasFocus) focus.TrySetFocus();
     }
 
     private bool _isAsking;

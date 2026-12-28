@@ -1,6 +1,6 @@
 <Project>
   <PropertyGroup>
-    <VersionPrefix>4.0.0</VersionPrefix>
+    <VersionPrefix>4.1.0</VersionPrefix>
     <!-- Everything that is not a release says so in its version -->
     <VersionSuffix Condition="'$(ReleaseBuild)' != 'true'">dev</VersionSuffix>
     <Product>RemedyOs</Product>

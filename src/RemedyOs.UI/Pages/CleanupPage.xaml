@@ -1,4 +1,13 @@
 <Page x:Class="RemedyOs.UI.Pages.CleanupPage" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:RemedyOs.UI.ViewModels" xmlns:c="using:RemedyOs.UI.Controls">
+  <Page.Resources>
+    <DataTemplate x:Key="StepFace" x:DataType="vm:StepRow">
+      <Grid ColumnSpacing="10" Opacity="{x:Bind Strength}">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition /></Grid.ColumnDefinitions>
+        <Border Width="26" Height="26" CornerRadius="13" Background="{ThemeResource PulseFillBrush}" BorderBrush="{ThemeResource PulseBrush}" BorderThickness="1"><TextBlock Text="{x:Bind Sign}" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center" AutomationProperties.AccessibilityView="Raw" /></Border>
+        <TextBlock Grid.Column="1" Text="{x:Bind Title}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" FontWeight="{x:Bind Weight}" AutomationProperties.Name="{x:Bind Label}" />
+      </Grid>
+    </DataTemplate>
+  </Page.Resources>
   <Grid>
     <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
     <VisualStateManager.VisualStateGroups>
@@ -61,13 +70,11 @@
               <ItemsRepeater.Layout><UniformGridLayout MinItemWidth="200" MinColumnSpacing="8" MinRowSpacing="4" ItemsStretch="Fill" MaximumRowsOrColumns="4" /></ItemsRepeater.Layout>
               <ItemsRepeater.ItemTemplate>
                 <DataTemplate x:DataType="vm:StepRow">
-                  <Button Style="{StaticResource QuietButton}" Padding="8,6" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Tag="{x:Bind}" Click="OnStep" IsHitTestVisible="{x:Bind CanOpen}" IsTabStop="{x:Bind CanOpen}" AutomationProperties.Name="{x:Bind Label}" AutomationProperties.AutomationId="{x:Bind Id}">
-                    <Grid ColumnSpacing="10" Opacity="{x:Bind Strength}">
-                      <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition /></Grid.ColumnDefinitions>
-                      <Border Width="26" Height="26" CornerRadius="13" Background="{ThemeResource PulseFillBrush}" BorderBrush="{ThemeResource PulseBrush}" BorderThickness="1"><TextBlock Text="{x:Bind Sign}" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
-                      <TextBlock Grid.Column="1" Text="{x:Bind Title}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" FontWeight="{x:Bind Weight}" />
-                    </Grid>
-                  </Button>
+                  <!-- Only a step to go back to is a button. The others say where one is, also to a screen reader -->
+                  <Grid>
+                    <Button Style="{StaticResource QuietButton}" Padding="8,6" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Tag="{x:Bind}" Click="OnStep" Visibility="{x:Bind CanOpen}" Content="{x:Bind}" ContentTemplate="{StaticResource StepFace}" AutomationProperties.Name="{x:Bind Label}" AutomationProperties.AutomationId="{x:Bind Id}" />
+                    <ContentControl Padding="9,7" IsTabStop="False" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Visibility="{x:Bind IsOnlyShown}" Content="{x:Bind}" ContentTemplate="{StaticResource StepFace}" />
+                  </Grid>
                 </DataTemplate>
               </ItemsRepeater.ItemTemplate>
             </ItemsRepeater>
