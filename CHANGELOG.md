@@ -35,7 +35,7 @@ Fixed
 
 - Without a mouse, only the first row of several lists could be reached, for example in the tweaks. Now Tab gets to everything, on every page
 - The keyboard did nothing in a window that came to the front without a click
-- Moving between a few pages needs less memory. Through all pages, it levels off at about 420 MB: [measured](docs/BENCHMARKS.md#remedyos-itself)
+- Moving between a few pages needs less memory. Through all pages with the keyboard, it levels off at about 420 MB: [measured](docs/BENCHMARKS.md#remedyos-itself)
 - Pressing a button again no longer stacks the same message
 
 Tested for real on virtual PCs of GitHub: cleaning up, comparing with before, going back, being cut off, and removing and installing an app.
@@ -46,6 +46,7 @@ Known problems
 - The cleanup has rules for six releases of Windows. [It was really tried on one of them](docs/WINDOWS-COMPATIBILITY.md)
 - No graphics driver was installed on real hardware yet. The way to it was tested with invented offers
 - No beginner has tried the new pages yet. [The script for that](docs/USABILITY-TEST.md)
+- While a screen reader or another program reads the window, memory still goes up slowly with every page. Starting RemedyOS again frees it. This line was missing when the preview was published
 - Not signed, as before. SmartScreen may warn, and Windows does not let RemedyOS start where Smart App Control is on
 - The check for a new version tells you when 4.1.0 is final. It does not tell you about another preview
 

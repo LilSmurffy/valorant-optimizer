@@ -80,7 +80,7 @@ without such an entry in the log counts as a fault.
 | Apps installed, updated from an older version and removed: jq, 7-Zip, Notepad++. Two in one go, a list written and read again, and an app that does not exist | Passed | Not run | Passed |
 | Windows checks and repairs itself (DISM CheckHealth and ScanHealth, SFC) | Passed | Not run | Not run |
 | New installation, start, repair, removal. Saved originals and preferences stay | Passed, in the [build](../.github/workflows/build.yml) | Not run | Passed, in the [build](../.github/workflows/build.yml) |
-| Update from 3.0.0-alpha.1, 4.0.0-alpha.1 and 4.0.0, with tweaks applied by the old version and restored by the new one | Passed | Not run | Not run |
+| Update from 3.0.0-alpha.1, 4.0.0-alpha.1, 4.0.0 and 4.1.0-alpha.1, with tweaks applied by the old version and restored by the new one. The last one to the build after it, 4.1.0-dev | Passed | Not run | Not run |
 | Valorant Optimizer 2.1.0, with its saved originals taken over, and without | Passed | Not run | Not run |
 | Windows Update is asked for graphics drivers | It says that a policy turned updates off, and RemedyOS shows that | The same | The same |
 | Smart App Control on | Not run | Not run | Windows blocks the unsigned program, as expected. The installer stops before that with an explanation |
@@ -97,7 +97,7 @@ without such an entry in the log counts as a fault.
 | Without a mouse, only the first row of several lists could be reached, and only the first of the seven goals chosen. A test now walks through every page with Tab | Laptop |
 | With Graphics drivers as the first page, RemedyOS did not start | Laptop |
 | The columns of the advanced list did not line up | Pictures |
-| Memory rose with every page. 21 pages went on listening after they were left, and .NET cleaned up too rarely. Few pages now need less, and all pages together level off at about 420 MB: [measured](BENCHMARKS.md#remedyos-itself) | Endurance test |
+| Memory rose with every page. 21 pages went on listening after they were left, and .NET cleaned up too rarely. Few pages now need less, and all pages together level off at about 420 MB. Not solved: it still goes up slowly while another program reads the window: [measured](BENCHMARKS.md#remedyos-itself) | Endurance test |
 | The same message was stacked when a button was pressed again | Pictures |
 
 ## Not tested
