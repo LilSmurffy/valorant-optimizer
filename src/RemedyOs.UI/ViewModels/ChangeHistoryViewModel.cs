@@ -34,6 +34,8 @@ public sealed partial class ChangeHistoryViewModel : ObservableObject
     [ObservableProperty] public partial IReadOnlyList<HistoryRow> Rows { get; private set; } = [];
     /// <summary>The newest steps, for the start page.</summary>
     [ObservableProperty] public partial IReadOnlyList<HistoryRow> Latest { get; private set; } = [];
+    /// <summary>The step with this mark, whatever the page is searching for.</summary>
+    public Run? Find(string group) => _all.Select(r => r.Run).FirstOrDefault(r => r.Group.Entries.Any(e => e.Group == group));
     [ObservableProperty] public partial bool HasNone { get; private set; } = true;
     /// <summary>The newest step that can still be undone.</summary>
     public HistoryRow? Last => _all.FirstOrDefault(r => r.CanUndo);

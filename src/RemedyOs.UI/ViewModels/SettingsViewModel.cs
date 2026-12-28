@@ -45,6 +45,13 @@ public sealed partial class SettingsViewModel(AppSettings settings, SettingsStor
         set { if (value is null || value.Name == settings.Accent) return; settings.Accent = value.Name; App.Window.ApplyAccent(); Save(); }
     }
 
+    /// <summary>It counts from the next start.</summary>
+    public int ScanAtStartIndex
+    {
+        get => (int)settings.ScanAtStart;
+        set { if (value < 0 || value == ScanAtStartIndex) return; settings.ScanAtStart = (StartScan)value; Save(); }
+    }
+
     public bool ReduceMotion
     {
         get => settings.ReduceMotion;

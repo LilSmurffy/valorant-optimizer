@@ -5,24 +5,60 @@ using RemedyOs.Core;
 using RemedyOs.Management;
 using RemedyOs.Recovery;
 using RemedyOs.Optimization;
+using RemedyOs.Optimization.Cleanup;
 using RemedyOs.UI.ViewModels;
 
 namespace RemedyOs.UI.Pages;
 
-public sealed partial class DashboardPage : Page
+public sealed partial class HomePage : Page
 {
-    public DashboardViewModel Model { get; } = App.Get<DashboardViewModel>();
+    public HomeViewModel Model { get; } = App.Get<HomeViewModel>();
     public IReadOnlyList<Shortcut> Shortcuts { get; } =
     [
-        new("AppCenter", "Install apps", "Several at once, with WinGet", "\uE719"), new("Recommendations", "Review recommendations", "What suits this PC, and why", "\uE82F"), new("Recovery", "Restore", "Originals, snapshots, restore points", "\uE777"),
+        new("Cleanup", "Clean up Windows", "Startup, suggestions, optional apps", "\uEA99"), new("Games", "Set up gaming", "Your games and their profiles", "\uE7FC"),
+        new("AppCenter", "Install apps", "Several at once, with WinGet", "\uE719"), new("Graphics", "Check graphics drivers", "Your version, and where it comes from", "\uF211"),
     ];
-    public DashboardPage() => InitializeComponent();
-    protected override void OnNavigatedTo(NavigationEventArgs e) { App.Get<MonitorService>().Want(this, true); Model.ShowPending(); }
-    protected override void OnNavigatedFrom(NavigationEventArgs e) { App.Get<MonitorService>().Want(this, false); Bindings.StopTracking(); }
+    public HomePage() => InitializeComponent();
+    protected override void OnNavigatedTo(NavigationEventArgs e) => Model.Show();
+    protected override void OnNavigatedFrom(NavigationEventArgs e) => Bindings.StopTracking();
+
+    /// <summary>The one large button. Only a scan runs here; everything that can lead to a change has a page of its own.</summary>
+    private void OnNext(object sender, RoutedEventArgs e)
+    {
+        switch (Model.Next.Kind)
+        {
+            case NextStepKind.Suggestions: Model.Cleanup.ShowEverything(); Model.Cleanup.GoTo(CleanupPageStep.Review); App.Window.GoTo("Cleanup"); break;
+            case NextStepKind.Unfinished or NextStepKind.ContinueReview: App.Window.GoTo("Cleanup"); break;
+            default: OnScan(sender, e); break;
+        }
+    }
+
+    private void OnScan(object sender, RoutedEventArgs e) => Ui.Run(async () =>
+    {
+        await Model.Cleanup.ScanAsync();
+        // The button that was pressed was away during the scan, so the focus would be lost
+        if (IsLoaded) NextButton.Focus(FocusState.Programmatic);
+    });
+    private void OnStop(object sender, RoutedEventArgs e) => Model.Cleanup.StopScan();
+    private void OnGroup(object sender, RoutedEventArgs e)
+    {
+        var group = (HomeGroup)((Button)sender).Tag;
+        Model.Cleanup.OpenArea(group.Title, group.Kinds);
+        App.Window.GoTo("Cleanup");
+    }
     private void OnOpen(object sender, RoutedEventArgs e) => App.Window.GoTo((string)((Button)sender).Tag);
+    private void OnLink(object sender, RoutedEventArgs e) => App.Window.GoTo((string)((HyperlinkButton)sender).Tag);
+    private void OnUndo(object sender, RoutedEventArgs e) => Ui.Run(async () => { if (Model.Recent is { } last) await Ui.UndoAsync(this, Model.State, last.Run); });
+    private void OnRedo(object sender, RoutedEventArgs e) => Ui.Run(async () => { if (Model.Recent is { } last) await Ui.ApplyAsync(this, Model.State, last.Run.Redo); });
+}
+
+public sealed partial class PcDetailsPage : Page
+{
+    public PcDetailsViewModel Model { get; } = App.Get<PcDetailsViewModel>();
+    public PcDetailsPage() => InitializeComponent();
+    protected override void OnNavigatedTo(NavigationEventArgs e) => App.Get<MonitorService>().Want(this, true);
+    protected override void OnNavigatedFrom(NavigationEventArgs e) { App.Get<MonitorService>().Want(this, false); Bindings.StopTracking(); }
     private void OnReload(object sender, RoutedEventArgs e) => Ui.Run(App.Get<AppState>().LoadAsync);
-    private void OnUndo(object sender, RoutedEventArgs e) => Ui.Run(() => Ui.UndoAsync(this, Model.State, ((HistoryRow)((Button)sender).Tag).Run));
-    private void OnRedo(object sender, RoutedEventArgs e) => Ui.Run(() => Ui.ApplyAsync(this, Model.State, ((HistoryRow)((Button)sender).Tag).Run.Redo));
 }
 
 public sealed partial class OptimizePage : Page

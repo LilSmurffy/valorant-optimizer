@@ -407,6 +407,74 @@ public sealed class CleanupPlannerTests
     }
 }
 
+public sealed class CleanupEditorTests
+{
+    private readonly CleanupEditor _editor = new(CleanupPc.KeepNothing with { Preset = CleanupPreset.Balanced });
+    public CleanupEditorTests() => _editor.Look(CleanupPc.Full(CleanupPc.Newest));
+
+    [Fact]
+    public void A_tick_is_only_a_decision_when_the_preset_says_something_else()
+    {
+        Assert.True(_editor.Plan!.Line("start.epic").IsSelected);
+        _editor.Include("start.epic", false);
+        Assert.Equal((LineState.Keep, Choice.Keep), (_editor.Plan!.Line("start.epic").State, _editor.Choices.Overrides["start.epic"]));
+        _editor.Include("start.epic", true);
+        Assert.Empty(_editor.Choices.Overrides);
+        _editor.Include("app.news", true);
+        Assert.Equal(Choice.Include, _editor.Choices.Overrides["app.news"]);
+        _editor.Include("app.news", false);
+        Assert.Empty(_editor.Choices.Overrides);
+    }
+
+    [Fact]
+    public void Every_step_can_be_taken_back_and_done_again()
+    {
+        var before = _editor.Choices;
+        _editor.Include("app.news", true);
+        _editor.Change(_editor.Choices with { Preset = CleanupPreset.Privacy });
+        var after = _editor.Choices;
+        _editor.Undo(); _editor.Undo();
+        Assert.Equal((before, false, true), (_editor.Choices, _editor.CanUndo, _editor.CanRedo));
+        _editor.Redo(); _editor.Redo();
+        Assert.Equal((after, false), (_editor.Choices, _editor.CanRedo));
+        _editor.Undo();
+        _editor.Include("start.steam", false);
+        Assert.False(_editor.CanRedo);
+    }
+
+    [Fact]
+    public void Choosing_many_at_once_leaves_out_what_deserves_a_look_of_its_own()
+    {
+        var left = _editor.IncludeAll(CleanupPc.Catalog.Rules.Select(r => r.Id), true);
+        Assert.True(left > 0);
+        Assert.All(_editor.Plan!.Selected, l => Assert.False(l.IsHighImpact));
+        _editor.Undo();
+        Assert.False(_editor.CanUndo);   // it was one step
+        Assert.Equal(0, _editor.IncludeAll(CleanupPc.Catalog.Rules.Select(r => r.Id), false));
+        Assert.Empty(_editor.Plan!.Selected);
+    }
+
+    [Fact]
+    public void Starting_over_remembers_what_to_keep_and_resolving_gives_up_refused_wishes()
+    {
+        _editor.Change(_editor.Choices.WithCapability(Capability.GamePass, true).WithAlwaysKeep("app.news", true).With("app.news", Choice.Include));
+        Assert.Contains(_editor.Plan!.Lines, l => l.IsConflict);
+        _editor.Settle();
+        Assert.DoesNotContain(_editor.Plan!.Lines, l => l.IsConflict);
+        _editor.Discard(CleanupPreset.Essentials);
+        Assert.True(_editor.Choices.Keeps(Capability.GamePass) && _editor.Choices.AlwaysKeep.Contains("app.news") && !_editor.CanUndo && _editor.Choices.Preset == CleanupPreset.Essentials);
+    }
+
+    [Theory] [InlineData(PlanFilter.Selected)] [InlineData(PlanFilter.Reinstall)] [InlineData(PlanFilter.Reversible)] [InlineData(PlanFilter.Kept)] [InlineData(PlanFilter.Skipped)]
+    public void A_search_or_a_filter_never_changes_the_plan(PlanFilter filter)
+    {
+        var print = _editor.Plan!.Fingerprint("me");
+        Assert.All(CleanupEditor.Show(_editor.Plan, filter, "", null), l => Assert.True(filter switch { PlanFilter.Selected => l.IsSelected, PlanFilter.Reinstall => l.Rule.IsRemoval, PlanFilter.Reversible => !l.Rule.IsRemoval, PlanFilter.Kept => l.State == LineState.Keep, _ => l.State == LineState.Unavailable }));
+        Assert.Equal(["app.clipchamp"], CleanupEditor.Show(_editor.Plan, PlanFilter.All, "clipchamp", null).Select(l => l.Id));
+        Assert.Equal(print, _editor.Plan.Fingerprint("me"));
+    }
+}
+
 public sealed class CleanupFileTests : IDisposable
 {
     private readonly string _folder = Directory.CreateTempSubdirectory("remedyos-cleanup-").FullName;
@@ -463,7 +531,7 @@ public sealed class CleanupFileTests : IDisposable
     public void A_draft_and_the_last_scan_come_back_and_a_damaged_file_does_no_harm()
     {
         var plan = CleanupPc.Plan(CleanupPc.Full(CleanupPc.Newest), Choices);
-        Store.Save(new() { Draft = new(Choices, true, 2, "Competitive Gaming", DateTimeOffset.UtcNow), LastScan = ScanMemory.Of(plan) });
+        Store.Save(new() { Draft = new(Choices, true, 2, "Competitive Gaming", 3, DateTimeOffset.UtcNow), LastScan = ScanMemory.Of(plan) });
         var back = Store.Load();
         Assert.Equal((2, true), (back.Draft!.Step, back.Draft.Choices.Overrides["app.news"] == Choice.Include));
         Assert.All(plan.Lines, l => Assert.False(back.LastScan!.HasChanged(l)));
@@ -489,14 +557,16 @@ public sealed class NextStepTests
 {
     private static readonly DateTimeOffset Now = new(2026, 12, 28, 15, 0, 0, TimeZoneInfo.Local.GetUtcOffset(new DateTime(2026, 12, 28)));
     private static ScanMemory Scan(int suggestions, params string[] unread) => new(Now.AddHours(-1), "", new Dictionary<string, string>(), unread, suggestions);
-    private static NextStep Next(int unfinished = 0, int? draft = null, ScanMemory? last = null) => NextStep.Decide(unfinished, draft, "Competitive Gaming", last, Now, System.Globalization.CultureInfo.InvariantCulture);
+    private static NextStep Next(int unfinished = 0, int? draft = null, ScanMemory? last = null, string? windows = null, bool isOutdated = false) => NextStep.Decide(unfinished, draft, "Competitive Gaming", last, Now, windows, isOutdated, System.Globalization.CultureInfo.InvariantCulture);
 
     [Fact] public void The_first_time_it_offers_the_check() => Assert.Equal((NextStepKind.Scan, "Scan my PC", "What would you like to improve?"), (Next().Kind, Next().Button, Next().Title));
     [Fact] public void An_interruption_comes_before_everything() => Assert.Equal("Review unfinished changes", Next(2, 3, Scan(4)).Button);
     [Fact] public void A_plan_comes_before_a_scan_and_says_where_it_is_from() { var n = Next(draft: 3, last: Scan(4)); Assert.Equal("Continue review", n.Button); Assert.StartsWith("Competitive Gaming, 3 changes selected", n.Text, StringComparison.Ordinal); }
     [Fact] public void A_finished_scan_offers_its_suggestions() => Assert.Equal(("Review suggestions", "1 suggestion for this PC"), (Next(last: Scan(1)).Button, Next(last: Scan(1)).Title));
     [Fact] public void Nothing_to_do_says_so_with_the_time() { var n = Next(last: Scan(0)); Assert.Equal("You're all set for this check", n.Title); Assert.Contains("today at 14:00", n.Text, StringComparison.Ordinal); }
-    [Fact] public void A_scan_with_gaps_is_never_called_clean() { var n = Next(last: Scan(0, "Scheduled tasks: disabled")); Assert.Equal(NextStepKind.Incomplete, n.Kind); Assert.DoesNotContain("all set", n.Title, StringComparison.OrdinalIgnoreCase); }
+    [Fact] public void A_scan_of_another_windows_no_longer_counts() => Assert.Equal((NextStepKind.Scan, "Scan again"), (Next(last: Scan(3), windows: "Windows 11 Pro 26H2").Kind, Next(last: Scan(3), windows: "Windows 11 Pro 26H2").Button));
+    [Fact] public void A_scan_with_gaps_is_never_called_clean() { var n = Next(last: Scan(0, "Scheduled tasks: disabled")); Assert.Equal(NextStepKind.Incomplete, n.Kind); Assert.DoesNotContain("all set", n.Title, StringComparison.OrdinalIgnoreCase); Assert.Contains("Not read: scheduled tasks.", n.Text, StringComparison.Ordinal); }
+    [Fact] public void After_a_change_nothing_to_do_no_longer_counts() => Assert.Equal((NextStepKind.Scan, NextStepKind.Suggestions), (Next(last: Scan(0), isOutdated: true).Kind, Next(last: Scan(2), isOutdated: true).Kind));
 }
 
 public sealed class CleanupRunTests : IDisposable

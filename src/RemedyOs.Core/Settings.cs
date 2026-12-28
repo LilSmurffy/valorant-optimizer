@@ -4,6 +4,8 @@ using System.Text.Json.Serialization;
 namespace RemedyOs.Core;
 
 public enum AppTheme { System, Dark, Light }
+/// <summary>Whether RemedyOS looks for suggestions by itself when it starts. It only ever looks.</summary>
+public enum StartScan { Never, AfterUpdate, Always }
 
 /// <summary>A game the user pointed to, because no launcher lists it.</summary>
 public sealed record AddedGame(string Id, string Name, string Executable)
@@ -40,6 +42,7 @@ public sealed class AppSettings
     public int LookVersion { get; set; }
     /// <summary>No movement in the window, even when Windows allows it.</summary>
     public bool ReduceMotion { get; set; }
+    public StartScan ScanAtStart { get; set; }
     public bool IsMenuOpen { get; set; } = true;
     /// <summary>Advanced tools are unfolded in the menu.</summary>
     public bool IsExpertMenuOpen { get; set; }

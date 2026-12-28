@@ -33,6 +33,9 @@ public sealed record ScanStep(string Area, int Done, int Total);
 /// <summary>Takes stock of this PC. Changes nothing, needs no administrator rights, and sends nothing anywhere.</summary>
 public static class CleanupScanner
 {
+    public const string StoppedBefore = "You stopped the check before it.";
+
+    /// <param name="stop">Ends it after the area that is being read. The result then says what is missing.</param>
     public static async Task<CleanupInventory> ScanAsync(RemedyOsSystem system, SystemContext context, IProgress<ScanStep>? progress, CancellationToken stop)
     {
         var items = system.Manage.Items;
@@ -58,11 +61,12 @@ public static class CleanupScanner
         ];
         for (var i = 0; i < areas.Length; i++)
         {
-            stop.ThrowIfCancellationRequested();
-            progress?.Report(new(areas[i].Text, i, areas.Length));
             var (kind, _, read) = areas[i];
-            try { await Task.Run(read, stop); }
-            catch (Exception e) when (e is not (OutOfMemoryException or OperationCanceledException)) { unread[kind] = e is SwitchedOffException ? e.Message : $"Windows did not answer: {e.Message}"; }
+            // What was read before somebody stopped stays useful, and the rest is a gap that is named
+            if (stop.IsCancellationRequested) { unread[kind] = StoppedBefore; continue; }
+            progress?.Report(new(areas[i].Text, i, areas.Length));
+            try { await Task.Run(read, CancellationToken.None); }
+            catch (Exception e) when (e is not OutOfMemoryException) { unread[kind] = e is SwitchedOffException ? e.Message : $"Windows did not answer: {e.Message}"; }
         }
         progress?.Report(new("Finished", areas.Length, areas.Length));
         return new()

@@ -52,7 +52,8 @@ public sealed record HealthFacts
 /// <summary>Judges what was read. Pure logic, so tests can feed it invented PCs.</summary>
 public static class HealthChecks
 {
-    private const string Security = "Security", Windows = "Windows", Hardware = "Hardware", Own = "RemedyOS";
+    public const string Security = "Security";
+    private const string Windows = "Windows", Hardware = "Hardware", Own = "RemedyOS";
     private const long Gigabyte = 1L << 30;
 
     /// <summary>When the free updates of each Windows 11 version end, for Home and Pro, and for Enterprise and Education. From Microsoft's lifecycle pages, read on 26 December 2026.</summary>

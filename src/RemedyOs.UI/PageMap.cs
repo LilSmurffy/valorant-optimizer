@@ -31,10 +31,12 @@ public static class PageMap
 
     public static IReadOnlyList<PageInfo> All { get; } =
     [
-        new("Dashboard", "Home", "\uE80F", typeof(DashboardPage), Home, "Scan my PC", "What to do next", "Start") { Tab = "Start", OldTitle = "Dashboard" },
+        new("Dashboard", "Home", "\uE80F", typeof(HomePage), Home, "Scan my PC", "What to do next", "Start") { Tab = "Start", OldTitle = "Dashboard" },
+        new("PcDetails", "PC details", "\uE977", typeof(PcDetailsPage), Home, "Processor, graphics and memory", "Specifications", "Live charts", "Battery"),
         new("Health", "PC health", "\uE95E", typeof(HealthPage), Home, "Antivirus, updates and Secure Boot", "Drives, battery and crashes") { OldTitle = "System Health" },
         new("Recommendations", "Recommendations", "\uE82F", typeof(RecommendationsPage), Home, "Advice for this PC"),
 
+        new("Cleanup", "Clean up Windows", "\uEA99", typeof(CleanupPage), Optimize, "Remove bloatware", "Debloat", "Free up Windows", "Presets", "Turn off suggestions") { Tab = "Clean up" },
         new("Optimize", "Everyday settings", "\uE945", typeof(OptimizePage), Optimize, "Balanced, Gaming and other profiles", "Make Windows faster") { OldTitle = "Smart Optimize" },
         new("Privacy", "Privacy & telemetry", "\uE72E", typeof(TweakPage), Optimize, "Reduce telemetry", "Diagnostic data", "Advertising ID", "Suggestions", "Location") { OldTitle = "Privacy" },
         new("Power", "Power", "\uE83F", typeof(PowerPage), Optimize, "Power plans", "Core parking and boost", "Sleep and screen") { OldTitle = "Power Management" },

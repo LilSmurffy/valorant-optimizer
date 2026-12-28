@@ -364,6 +364,9 @@ public sealed class ChangeCoordinator(RemedyOsSystem system, string helperPath)
         return [.. steps.Select(s => results[s.Id])];
     }
 
+    /// <summary>The mark of the last run in the history.</summary>
+    public string? LastGroup => _group;
+
     /// <summary>The helper's side. Only machine-wide steps, and each is checked again by the rules of its kind.</summary>
     public static Task RunBatchHelperAsync(RemedyOsSystem system, BatchRequest request, string channel) => HelperChannel.SendAsync<StepMessage>(channel, async (send, stop) =>
         await BatchRunner.RunAsync(system, request.Steps, await system.DetectAsync(), SettingScope.Machine, send, stop));

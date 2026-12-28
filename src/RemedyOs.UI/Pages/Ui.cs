@@ -85,7 +85,11 @@ internal static class Ui
     /// <summary>Shows exactly what will change, before and after. Returns true only when the user approves.</summary>
     /// <param name="risk">What the user has to accept with a separate tick, or null when nothing is risky.</param>
     /// <param name="problem">Why it cannot be done at all, or null.</param>
-    public static Task<bool> ReviewAsync(FrameworkElement page, string title, IEnumerable<ReviewLine> lines, string footer, string action, string? risk = null, string? problem = null, RestorePointChoice? point = null)
+    public static Task<bool> ReviewAsync(FrameworkElement page, string title, IEnumerable<ReviewLine> lines, string footer, string action, string? risk = null, string? problem = null, RestorePointChoice? point = null) =>
+        ApproveAsync(page, title, lines, footer, action, risk is null ? [] : [("AcceptRisk", risk)], problem, point);
+
+    /// <param name="ticks">Everything the user has to accept with a tick of its own. The button works when all are ticked.</param>
+    public static Task<bool> ApproveAsync(FrameworkElement page, string title, IEnumerable<ReviewLine> lines, string footer, string action, IReadOnlyList<(string Id, string Text)> ticks, string? problem = null, RestorePointChoice? point = null)
     {
         var list = new StackPanel { Spacing = 12 };
         if (problem is not null) list.Children.Add(new InfoBar { IsOpen = true, IsClosable = false, Severity = InfoBarSeverity.Error, Message = problem });
@@ -100,16 +104,18 @@ internal static class Ui
         }
         if (all.Count > most) list.Children.Add(Plain($"and {all.Count - most} more"));
         list.Children.Add(Secondary(footer));
-        var dialog = new ContentDialog { Title = title, PrimaryButtonText = action, IsPrimaryButtonEnabled = problem is null && risk is null };
+        var dialog = new ContentDialog { Title = title, PrimaryButtonText = action, IsPrimaryButtonEnabled = problem is null && ticks.Count == 0 };
         var content = new StackPanel { Spacing = 12 };
         content.Children.Add(new ScrollViewer { Content = list, MaxHeight = 400, Padding = new Thickness(0, 0, 12, 0) });
-        if (risk is not null)
+        var accepts = new List<CheckBox>();
+        foreach (var (id, text) in ticks)
         {
-            var accept = new CheckBox { Content = Plain(risk), IsEnabled = problem is null };
-            AutomationProperties.SetAutomationId(accept, "AcceptRisk");
-            AutomationProperties.SetName(accept, risk);
-            accept.Checked += (_, _) => dialog.IsPrimaryButtonEnabled = true;
+            var accept = new CheckBox { Content = Plain(text), IsEnabled = problem is null };
+            AutomationProperties.SetAutomationId(accept, id);
+            AutomationProperties.SetName(accept, text);
+            accept.Checked += (_, _) => dialog.IsPrimaryButtonEnabled = accepts.All(a => a.IsChecked == true);
             accept.Unchecked += (_, _) => dialog.IsPrimaryButtonEnabled = false;
+            accepts.Add(accept);
             content.Children.Add(accept);
         }
         if (point is not null && problem is null)

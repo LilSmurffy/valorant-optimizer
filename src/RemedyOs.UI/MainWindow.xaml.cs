@@ -161,6 +161,7 @@ public sealed partial class MainWindow : Window
     {
         _items[PageMap.Registry].Visibility = shown ? Visibility.Visible : Visibility.Collapsed;
         if (AdvancedView.IsOn != shown) AdvancedView.IsOn = shown;
+        App.Get<CleanupViewModel>().SetAdvanced();
     }
 
     private void OnAdvancedView(object sender, RoutedEventArgs e) => App.Get<SettingsViewModel>().AdvancedMode = AdvancedView.IsOn;

@@ -19,7 +19,8 @@ public sealed record ScanMemory(DateTimeOffset Time, string Windows, IReadOnlyDi
 
 /// <param name="Step">Which page of the steps the user was on: 0 is the goal, 1 what to keep, 2 the review.</param>
 /// <param name="IsOpen">There is a plan the user has not finished or thrown away.</param>
-public sealed record CleanupDraft(CleanupChoices Choices, bool IsOpen, int Step, string Origin, DateTimeOffset Saved);
+/// <param name="Selected">How many changes it had, for the start page.</param>
+public sealed record CleanupDraft(CleanupChoices Choices, bool IsOpen, int Step, string Origin, int Selected, DateTimeOffset Saved);
 
 public sealed record CleanupMemory
 {
@@ -85,6 +86,12 @@ public sealed class CleanupStore(string folder, TimeProvider clock)
         Write(all);
         return saved;
     }
+
+    /// <summary>Why a name cannot be used, or null.</summary>
+    public static string? RefuseName(string name) { try { CheckName(name); return null; } catch (FormatException e) { return e.Message; } }
+
+    /// <summary>A name that is still free, for a copy.</summary>
+    public string FreeName(string name) { var all = Presets(); return Enumerable.Range(1, MaxPresets + 1).Select(i => i == 1 ? name : $"{name} {i}").First(n => RefuseName(n) is null && all.All(p => !p.Name.Equals(n, StringComparison.CurrentCultureIgnoreCase))); }
 
     public void DeletePreset(string name) => Write([.. Presets().Where(p => !p.Name.Equals(name, StringComparison.CurrentCultureIgnoreCase))]);
 

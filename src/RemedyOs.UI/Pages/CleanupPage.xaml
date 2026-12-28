@@ -1,0 +1,349 @@
+<Page x:Class="RemedyOs.UI.Pages.CleanupPage" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:RemedyOs.UI.ViewModels" xmlns:c="using:RemedyOs.UI.Controls">
+  <Page.Resources>
+    <!-- Everything exact about one line: in the card behind "Show technical details", in the table in the panel beside it -->
+    <DataTemplate x:Key="DetailsTemplate" x:DataType="vm:PlanRow">
+      <StackPanel Spacing="10">
+        <c:FactList Facts="{x:Bind Facts, Mode=OneWay}" />
+        <ComboBox Header="Start type" ItemsSource="{x:Bind Values, Mode=OneWay}" SelectedItem="{x:Bind Value, Mode=TwoWay}" Visibility="{x:Bind HasValues, Mode=OneWay}" MinWidth="180" AutomationProperties.AutomationId="StartType" />
+        <CheckBox Content="Always keep this, whatever I choose" IsChecked="{x:Bind IsPinned, Mode=TwoWay}" AutomationProperties.Name="{x:Bind PinLabel}" AutomationProperties.AutomationId="AlwaysKeep" />
+        <HyperlinkButton Content="Read the source" NavigateUri="{x:Bind Source, Mode=OneWay}" Visibility="{x:Bind HasSource, Mode=OneWay}" Margin="-12,0,0,0" AutomationProperties.Name="{x:Bind SourceLabel, Mode=OneWay}" />
+      </StackPanel>
+    </DataTemplate>
+
+    <DataTemplate x:Key="CardTemplate" x:DataType="vm:PlanRow">
+      <Grid ColumnSpacing="8" Padding="0,10" BorderBrush="{ThemeResource CardBorderBrush}" BorderThickness="0,0,0,1">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="32" /><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+        <CheckBox MinWidth="0" VerticalAlignment="Top" Margin="0,-5,0,0" IsChecked="{x:Bind IsIncluded, Mode=TwoWay}" Visibility="{x:Bind CanSelect, Mode=OneWay}" AutomationProperties.Name="{x:Bind SelectLabel, Mode=OneWay}" AutomationProperties.AutomationId="{x:Bind Id}" />
+        <FontIcon Glyph="{x:Bind StateGlyph, Mode=OneWay}" FontSize="13" VerticalAlignment="Top" HorizontalAlignment="Left" Margin="3,4,0,0" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Visibility="{x:Bind IsLocked, Mode=OneWay}" />
+        <StackPanel Grid.Column="1" Spacing="2">
+          <TextBlock Text="{x:Bind Name, Mode=OneWay}" Style="{StaticResource BodyStrongTextBlockStyle}" TextWrapping="Wrap" />
+          <TextBlock Text="{x:Bind Note, Mode=OneWay}" Visibility="{x:Bind HasNote, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource PulseBrush}" />
+          <TextBlock Text="{x:Bind Does, Mode=OneWay}" TextWrapping="Wrap" Visibility="{x:Bind CanSelect, Mode=OneWay}" />
+          <TextBlock Text="{x:Bind Reason, Mode=OneWay}" Style="{StaticResource Secondary}" Visibility="{x:Bind IsLocked, Mode=OneWay}" />
+          <TextBlock Text="{x:Bind StopsText, Mode=OneWay}" Style="{StaticResource Secondary}" Visibility="{x:Bind CanSelect, Mode=OneWay}" />
+          <StackPanel Orientation="Horizontal" Spacing="6" Visibility="{x:Bind ShowsLoss, Mode=OneWay}">
+            <FontIcon Glyph="&#xE7BA;" FontSize="12" Foreground="{ThemeResource SystemFillColorCautionBrush}" /><TextBlock Text="{x:Bind LossText, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="Wrap" />
+          </StackPanel>
+          <TextBlock Text="{x:Bind PlainDifference, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="Wrap" Visibility="{x:Bind HasPlainDifference, Mode=OneWay}" />
+          <TextBlock Text="{x:Bind WayLine, Mode=OneWay}" Style="{StaticResource Secondary}" Visibility="{x:Bind CanSelect, Mode=OneWay}" />
+        </StackPanel>
+        <StackPanel Grid.Column="2" Spacing="6" HorizontalAlignment="Right">
+          <Border Style="{StaticResource Tag}" HorizontalAlignment="Right"><TextBlock Text="{x:Bind StateText, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" /></Border>
+          <Button Content="Keep" Tag="{x:Bind}" Click="OnKeep" Visibility="{x:Bind CanKeep, Mode=OneWay}" HorizontalAlignment="Right" AutomationProperties.Name="{x:Bind KeepLabel}" />
+        </StackPanel>
+        <StackPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2">
+          <HyperlinkButton Content="{x:Bind DetailsLabel, Mode=OneWay}" Tag="{x:Bind}" Click="OnDetails" Margin="-12,0,0,0" AutomationProperties.Name="{x:Bind DetailsName, Mode=OneWay}" />
+          <ContentControl x:Name="Details" x:Load="{x:Bind IsOpen, Mode=OneWay}" Content="{x:Bind}" ContentTemplate="{StaticResource DetailsTemplate}" HorizontalContentAlignment="Stretch" IsTabStop="False" />
+        </StackPanel>
+      </Grid>
+    </DataTemplate>
+
+    <DataTemplate x:Key="TableTemplate" x:DataType="vm:PlanRow">
+      <Grid ColumnSpacing="10" Padding="0,2" MinHeight="40" BorderBrush="{ThemeResource CardBorderBrush}" BorderThickness="0,0,0,1">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="32" /><ColumnDefinition Width="84" /><ColumnDefinition Width="3*" /><ColumnDefinition Width="2*" /><ColumnDefinition Width="2*" /><ColumnDefinition Width="92" /><ColumnDefinition Width="64" /><ColumnDefinition Width="3*" /><ColumnDefinition Width="110" /></Grid.ColumnDefinitions>
+        <CheckBox MinWidth="0" VerticalAlignment="Center" IsChecked="{x:Bind IsIncluded, Mode=TwoWay}" Visibility="{x:Bind CanSelect, Mode=OneWay}" AutomationProperties.Name="{x:Bind SelectLabel, Mode=OneWay}" AutomationProperties.AutomationId="{x:Bind Id}" />
+        <FontIcon Glyph="{x:Bind StateGlyph, Mode=OneWay}" FontSize="13" HorizontalAlignment="Left" Margin="3,0,0,0" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Visibility="{x:Bind IsLocked, Mode=OneWay}" />
+        <TextBlock Grid.Column="1" Text="{x:Bind Category}" Style="{StaticResource Secondary}" VerticalAlignment="Center" />
+        <HyperlinkButton Grid.Column="2" Tag="{x:Bind}" Click="OnPick" Padding="0" VerticalAlignment="Center" AutomationProperties.Name="{x:Bind DetailsName, Mode=OneWay}">
+          <StackPanel><TextBlock Text="{x:Bind Name, Mode=OneWay}" TextWrapping="Wrap" /><TextBlock Text="{x:Bind Note, Mode=OneWay}" Visibility="{x:Bind HasNote, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource PulseBrush}" TextWrapping="Wrap" /></StackPanel>
+        </HyperlinkButton>
+        <TextBlock Grid.Column="3" Text="{x:Bind Now, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+        <TextBlock Grid.Column="4" Text="{x:Bind Then, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+        <TextBlock Grid.Column="5" Text="{x:Bind WhoText, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="Wrap" VerticalAlignment="Center" />
+        <TextBlock Grid.Column="6" Text="{x:Bind RiskText}" Style="{StaticResource CaptionTextBlockStyle}" VerticalAlignment="Center" />
+        <TextBlock Grid.Column="7" Text="{x:Bind Reason, Mode=OneWay}" Style="{StaticResource Secondary}" MaxLines="3" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+        <TextBlock Grid.Column="8" Text="{x:Bind Way, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="Wrap" VerticalAlignment="Center" />
+      </Grid>
+    </DataTemplate>
+  </Page.Resources>
+
+  <Grid>
+    <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+    <VisualStateManager.VisualStateGroups>
+      <!-- On a wide window the details stand beside the table, otherwise above it -->
+      <VisualStateGroup>
+        <VisualState><VisualState.StateTriggers><AdaptiveTrigger MinWindowWidth="1700" /></VisualState.StateTriggers><VisualState.Setters><Setter Target="Split.DisplayMode" Value="Inline" /></VisualState.Setters></VisualState>
+        <VisualState><VisualState.StateTriggers><AdaptiveTrigger MinWindowWidth="0" /></VisualState.StateTriggers></VisualState>
+      </VisualStateGroup>
+    </VisualStateManager.VisualStateGroups>
+    <SplitView x:Name="Split" PanePlacement="Right" DisplayMode="Overlay" OpenPaneLength="380" IsPaneOpen="{x:Bind Model.HasPicked, Mode=TwoWay}" PaneBackground="{ThemeResource CardBrush}">
+      <SplitView.Pane>
+        <ScrollViewer Padding="20,16" AutomationProperties.AutomationId="DetailsPane">
+          <StackPanel Spacing="10">
+            <Grid ColumnSpacing="8">
+              <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+              <TextBlock Text="{x:Bind Model.Picked.Name, Mode=OneWay}" Style="{StaticResource SubtitleTextBlockStyle}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="Level2" />
+              <Button Grid.Column="1" Style="{StaticResource QuietButton}" VerticalAlignment="Top" Click="OnUnpick" AutomationProperties.Name="Close the details" AutomationProperties.AutomationId="CloseDetails"><FontIcon Glyph="&#xE8BB;" FontSize="12" /></Button>
+            </Grid>
+            <TextBlock Text="{x:Bind Model.Picked.StateText, Mode=OneWay}" Style="{StaticResource Secondary}" />
+            <ComboBox Header="In this plan" SelectedIndex="{x:Bind Model.Picked.ChoiceIndex, Mode=TwoWay}" IsEnabled="{x:Bind Model.Picked.CanSelect, Mode=OneWay, FallbackValue=False}" MinWidth="220" AutomationProperties.AutomationId="PickedChoice">
+              <ComboBoxItem Content="As the preset says" /><ComboBoxItem Content="Keep it" /><ComboBoxItem Content="Include it" />
+            </ComboBox>
+            <ContentControl Content="{x:Bind Model.Picked, Mode=OneWay}" ContentTemplate="{StaticResource DetailsTemplate}" HorizontalContentAlignment="Stretch" IsTabStop="False" />
+          </StackPanel>
+        </ScrollViewer>
+      </SplitView.Pane>
+
+      <ScrollViewer x:Name="Scroll" Style="{StaticResource PageScroll}">
+        <Grid Padding="32,20,32,32">
+        <StackPanel Spacing="14" MaxWidth="{StaticResource PageMaxWidth}">
+          <TextBlock Text="Clean up Windows" Style="{StaticResource PageTitle}" />
+
+          <!-- A run that was cut off comes before everything else -->
+          <StackPanel x:Name="Cut" x:Load="{x:Bind Model.HasUnfinished, Mode=OneWay}" Spacing="12">
+            <InfoBar IsOpen="True" IsClosable="False" Severity="Warning" Title="Your last changes were interrupted" Message="RemedyOS looked at Windows again to see what was done and what was not. Nothing goes on by itself." />
+            <Border Style="{StaticResource Card}">
+              <ItemsRepeater ItemsSource="{x:Bind Model.Found, Mode=OneWay}">
+                <ItemsRepeater.Layout><StackLayout Spacing="10" /></ItemsRepeater.Layout>
+                <ItemsRepeater.ItemTemplate>
+                  <DataTemplate x:DataType="vm:FoundRow">
+                    <Grid ColumnSpacing="12">
+                      <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                      <FontIcon Glyph="{x:Bind Glyph}" FontSize="14" VerticalAlignment="Top" Margin="0,3,0,0" />
+                      <StackPanel Grid.Column="1"><TextBlock Text="{x:Bind Name}" TextWrapping="Wrap" /><TextBlock Text="{x:Bind Text}" Style="{StaticResource Secondary}" /></StackPanel>
+                      <TextBlock Grid.Column="2" Text="{x:Bind State}" Style="{StaticResource CaptionTextBlockStyle}" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsRepeater.ItemTemplate>
+              </ItemsRepeater>
+            </Border>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Button Content="Review what is left" Style="{StaticResource AccentButtonStyle}" Click="OnReviewRest" IsEnabled="{x:Bind Model.HasRest, Mode=OneWay}" AutomationProperties.AutomationId="ReviewRest" />
+              <Button Content="Leave it as it is" Click="OnLeaveRest" AutomationProperties.AutomationId="LeaveRest" />
+              <Button Content="See recent changes" Click="OnHistory" />
+            </StackPanel>
+          </StackPanel>
+
+          <StackPanel x:Name="Path" Spacing="14" Visibility="{x:Bind Model.IsOnTheWay, Mode=OneWay}">
+            <ItemsRepeater ItemsSource="{x:Bind Model.Steps, Mode=OneWay}" AutomationProperties.Name="Steps">
+              <ItemsRepeater.Layout><UniformGridLayout MinItemWidth="200" MinColumnSpacing="8" MinRowSpacing="4" ItemsStretch="Fill" MaximumRowsOrColumns="4" /></ItemsRepeater.Layout>
+              <ItemsRepeater.ItemTemplate>
+                <DataTemplate x:DataType="vm:StepRow">
+                  <Button Style="{StaticResource QuietButton}" Padding="8,6" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Tag="{x:Bind}" Click="OnStep" IsHitTestVisible="{x:Bind CanOpen}" IsTabStop="{x:Bind CanOpen}" AutomationProperties.Name="{x:Bind Label}" AutomationProperties.AutomationId="{x:Bind Id}">
+                    <Grid ColumnSpacing="10" Opacity="{x:Bind Strength}">
+                      <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition /></Grid.ColumnDefinitions>
+                      <Border Width="26" Height="26" CornerRadius="13" Background="{ThemeResource PulseFillBrush}" BorderBrush="{ThemeResource PulseBrush}" BorderThickness="1"><TextBlock Text="{x:Bind Sign}" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
+                      <TextBlock Grid.Column="1" Text="{x:Bind Title}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" FontWeight="{x:Bind Weight}" />
+                    </Grid>
+                  </Button>
+                </DataTemplate>
+              </ItemsRepeater.ItemTemplate>
+            </ItemsRepeater>
+
+            <Border Style="{StaticResource Card}" Visibility="{x:Bind Model.IsScanning, Mode=OneWay}">
+              <Grid ColumnSpacing="16">
+                <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                <StackPanel Spacing="8">
+                  <TextBlock Text="{x:Bind Model.ScanText, Mode=OneWay}" AutomationProperties.AutomationId="ScanText" AutomationProperties.LiveSetting="Polite" />
+                  <ProgressBar Maximum="{x:Bind Model.ScanTotal, Mode=OneWay}" Value="{x:Bind Model.ScanDone, Mode=OneWay}" AutomationProperties.Name="Areas checked" />
+                </StackPanel>
+                <Button Grid.Column="1" Content="Stop" Click="OnStopScan" AutomationProperties.Name="Stop the check" AutomationProperties.AutomationId="StopScan" />
+              </Grid>
+            </Border>
+            <InfoBar IsOpen="{x:Bind Model.HasProblem, Mode=OneWay}" Visibility="{x:Bind Model.HasProblem, Mode=OneWay}" IsClosable="False" Severity="Warning" Title="The list has changed" Message="{x:Bind Model.Problem, Mode=OneWay}" AutomationProperties.AutomationId="PlanProblem" />
+
+            <!-- 1. Choose goal -->
+            <StackPanel x:Name="Goal" x:Load="{x:Bind Model.IsGoal, Mode=OneWay}" Spacing="12">
+              <TextBlock Text="What matters most to you? This only fills in a list. You see every change before it happens, and nothing is changed until you approve it." TextWrapping="Wrap" />
+              <ItemsRepeater ItemsSource="{x:Bind Model.Presets}">
+                <ItemsRepeater.Layout><c:CardGrid MinCardWidth="320" /></ItemsRepeater.Layout>
+                <ItemsRepeater.ItemTemplate>
+                  <DataTemplate x:DataType="vm:PresetRow">
+                    <Border Style="{StaticResource Card}" Padding="14,10">
+                      <RadioButton GroupName="Preset" IsChecked="{x:Bind IsChosen, Mode=TwoWay}" VerticalAlignment="Top" VerticalContentAlignment="Top" HorizontalAlignment="Stretch" AutomationProperties.Name="{x:Bind Label, Mode=OneWay}" AutomationProperties.AutomationId="{x:Bind Id}">
+                        <StackPanel Spacing="4" Margin="4,0,0,4">
+                          <TextBlock Text="{x:Bind Name}" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                          <TextBlock Text="{x:Bind Looks}" TextWrapping="Wrap" />
+                          <TextBlock Text="{x:Bind Keeps}" Style="{StaticResource Secondary}" />
+                          <TextBlock Text="{x:Bind CostsText}" Style="{StaticResource Secondary}" />
+                          <TextBlock Text="{x:Bind Count, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource PulseBrush}" />
+                        </StackPanel>
+                      </RadioButton>
+                    </Border>
+                  </DataTemplate>
+                </ItemsRepeater.ItemTemplate>
+              </ItemsRepeater>
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button Content="Compare presets" Click="OnCompare" IsEnabled="{x:Bind Model.HasPlan, Mode=OneWay}" AutomationProperties.AutomationId="ComparePresets" />
+                <Button Content="Open a preset file" Click="OnImport" AutomationProperties.AutomationId="ImportPreset" />
+              </StackPanel>
+              <StackPanel Spacing="8" Visibility="{x:Bind Model.HasOwnPresets, Mode=OneWay}">
+                <TextBlock Text="Your presets" Style="{StaticResource SectionTitle}" />
+                <ItemsRepeater ItemsSource="{x:Bind Model.OwnPresets, Mode=OneWay}">
+                  <ItemsRepeater.Layout><StackLayout Spacing="8" /></ItemsRepeater.Layout>
+                  <ItemsRepeater.ItemTemplate>
+                    <DataTemplate x:DataType="vm:OwnPresetRow">
+                      <Border Style="{StaticResource Card}" Padding="16,10">
+                        <Grid ColumnSpacing="8">
+                          <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                          <StackPanel><TextBlock Text="{x:Bind Name}" TextWrapping="Wrap" /><TextBlock Text="{x:Bind Detail}" Style="{StaticResource Secondary}" /></StackPanel>
+                          <Button Grid.Column="1" Content="Open" Tag="{x:Bind}" Click="OnOpenPreset" AutomationProperties.Name="{x:Bind OpenLabel}" />
+                          <Button Grid.Column="2" Tag="{x:Bind}" Click="OnMorePreset" AutomationProperties.Name="{x:Bind MoreLabel}"><FontIcon Glyph="&#xE712;" FontSize="14" /></Button>
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsRepeater.ItemTemplate>
+                </ItemsRepeater>
+              </StackPanel>
+            </StackPanel>
+
+            <!-- 2. Choose what to keep -->
+            <StackPanel x:Name="Keep" x:Load="{x:Bind Model.IsKeep, Mode=OneWay}" Spacing="12">
+              <TextBlock Text="What do you use? RemedyOS leaves alone what these need. Remove a tick only when you are sure that you don't use it." TextWrapping="Wrap" />
+              <Button Content="I'm not sure, keep everything" Click="OnKeepAll" AutomationProperties.AutomationId="KeepEverything" />
+              <ItemsRepeater ItemsSource="{x:Bind Model.Keeps}">
+                <ItemsRepeater.Layout><c:CardGrid MinCardWidth="320" /></ItemsRepeater.Layout>
+                <ItemsRepeater.ItemTemplate>
+                  <DataTemplate x:DataType="vm:KeepRow">
+                    <Border Style="{StaticResource Card}" Padding="14,8">
+                      <CheckBox IsChecked="{x:Bind IsKept, Mode=TwoWay}" VerticalContentAlignment="Top" HorizontalAlignment="Stretch" AutomationProperties.Name="{x:Bind Label}" AutomationProperties.AutomationId="{x:Bind Id}">
+                        <StackPanel><TextBlock Text="{x:Bind Name}" TextWrapping="Wrap" /><TextBlock Text="{x:Bind Detail}" Style="{StaticResource Secondary}" /></StackPanel>
+                      </CheckBox>
+                    </Border>
+                  </DataTemplate>
+                </ItemsRepeater.ItemTemplate>
+              </ItemsRepeater>
+            </StackPanel>
+
+            <!-- 3. Review -->
+            <StackPanel x:Name="Review" x:Load="{x:Bind Model.IsReview, Mode=OneWay}" Spacing="12">
+              <StackPanel Spacing="2">
+                <TextBlock Text="{x:Bind Model.Heading, Mode=OneWay}" Style="{StaticResource SubtitleTextBlockStyle}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="Level2" AutomationProperties.AutomationId="PlanHeading" AutomationProperties.LiveSetting="Polite" />
+                <TextBlock Text="{x:Bind Model.Summary, Mode=OneWay}" TextWrapping="Wrap" AutomationProperties.AutomationId="PlanSummary" />
+                <TextBlock Text="{x:Bind Model.Assurance, Mode=OneWay}" Style="{StaticResource Secondary}" Visibility="{x:Bind Model.HasAssurance, Mode=OneWay}" />
+                <TextBlock Text="{x:Bind Model.Compatibility, Mode=OneWay}" Style="{StaticResource Secondary}" AutomationProperties.AutomationId="Compatibility" />
+              </StackPanel>
+              <InfoBar IsOpen="{x:Bind Model.HasCompatibilityNote, Mode=OneWay}" Visibility="{x:Bind Model.HasCompatibilityNote, Mode=OneWay}" IsClosable="False" Severity="Informational" Title="This Windows was not checked" Message="{x:Bind Model.CompatibilityNote, Mode=OneWay}" />
+              <InfoBar IsOpen="{x:Bind Model.HasConflicts, Mode=OneWay}" Visibility="{x:Bind Model.HasConflicts, Mode=OneWay}" IsClosable="False" Severity="Warning" Title="Some choices contradict each other" Message="{x:Bind Model.Conflicts, Mode=OneWay}" AutomationProperties.AutomationId="Conflicts">
+                <InfoBar.ActionButton><Button Content="Keep them" Click="OnSettle" AutomationProperties.AutomationId="Settle" /></InfoBar.ActionButton>
+              </InfoBar>
+              <Border Style="{StaticResource Card}" Padding="14,8" Visibility="{x:Bind Model.HasArea, Mode=OneWay}">
+                <Grid ColumnSpacing="12">
+                  <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                  <TextBlock Text="{x:Bind Model.AreaText, Mode=OneWay}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                  <Button Grid.Column="1" Content="Show everything" Click="OnShowEverything" AutomationProperties.AutomationId="ShowEverything" />
+                </Grid>
+              </Border>
+
+              <Grid ColumnSpacing="8" RowSpacing="8">
+                <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                <TextBox PlaceholderText="Search this list" Text="{x:Bind Model.Search, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" VerticalAlignment="Center" AutomationProperties.Name="Search this list" AutomationProperties.AutomationId="PlanSearch" />
+                <ComboBox Grid.Column="1" x:Name="Filters" ItemsSource="{x:Bind FilterNames}" SelectionChanged="OnFilter" Loaded="OnFiltersLoaded" MinWidth="180" VerticalAlignment="Center" AutomationProperties.Name="Filter" AutomationProperties.AutomationId="PlanFilter" />
+                <CommandBar Grid.Column="2" DefaultLabelPosition="Collapsed" Background="Transparent" OverflowButtonVisibility="Visible" AutomationProperties.AutomationId="PlanCommands">
+                  <AppBarButton Icon="Undo" Label="Undo the last choice" IsEnabled="{x:Bind Model.CanUndo, Mode=OneWay}" Click="OnUndoChoice" AutomationProperties.AutomationId="UndoChoice" />
+                  <AppBarButton Icon="Redo" Label="Redo the choice" IsEnabled="{x:Bind Model.CanRedo, Mode=OneWay}" Click="OnRedoChoice" AutomationProperties.AutomationId="RedoChoice" />
+                  <AppBarButton Label="Save as a preset" Click="OnSavePreset" AutomationProperties.AutomationId="SavePreset"><AppBarButton.Icon><FontIcon Glyph="&#xE74E;" /></AppBarButton.Icon></AppBarButton>
+                  <CommandBar.SecondaryCommands>
+                    <AppBarButton Label="Select all in the list" Click="OnSelectAll" AutomationProperties.AutomationId="SelectAll" />
+                    <AppBarButton Label="Select none in the list" Click="OnSelectNone" AutomationProperties.AutomationId="SelectNone" />
+                    <AppBarButton Label="Back to what the preset says" Click="OnReset" AutomationProperties.AutomationId="ResetPlan" />
+                    <AppBarSeparator />
+                    <AppBarButton Label="Save the list as a web page" Tag="html" Click="OnExport" AutomationProperties.AutomationId="ExportHtml" />
+                    <AppBarButton Label="Save the list as text" Tag="txt" Click="OnExport" AutomationProperties.AutomationId="ExportText" />
+                    <AppBarButton Label="Save the list as JSON" Tag="json" Click="OnExport" AutomationProperties.AutomationId="ExportJson" />
+                    <AppBarSeparator />
+                    <AppBarButton Label="Scan again" Click="OnScan" AutomationProperties.AutomationId="ScanPlan" />
+                  </CommandBar.SecondaryCommands>
+                </CommandBar>
+              </Grid>
+
+              <TextBlock Text="Nothing here matches." Style="{StaticResource Secondary}" Visibility="{x:Bind Model.HasNoRows, Mode=OneWay}" AutomationProperties.AutomationId="NoRows" />
+              <ItemsControl ItemsSource="{x:Bind Model.Sections, Mode=OneWay}" IsTabStop="False" AutomationProperties.AutomationId="PlanSections">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:PlanSection">
+                    <Expander HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Margin="0,0,0,8" IsExpanded="{x:Bind IsOpen, Mode=TwoWay}" AutomationProperties.Name="{x:Bind Label}" AutomationProperties.AutomationId="{x:Bind Id}">
+                      <Expander.Header>
+                        <StackPanel Margin="0,10">
+                          <StackPanel Orientation="Horizontal" Spacing="8"><TextBlock Text="{x:Bind Title}" Style="{StaticResource BodyStrongTextBlockStyle}" /><Border Style="{StaticResource Tag}"><TextBlock Text="{x:Bind Count}" Style="{StaticResource CaptionTextBlockStyle}" /></Border></StackPanel>
+                          <TextBlock Text="{x:Bind Note}" Style="{StaticResource Secondary}" Visibility="{x:Bind HasNote}" />
+                        </StackPanel>
+                      </Expander.Header>
+                      <Grid Margin="0,-12,0,-8">
+                        <ItemsControl x:Name="Cards" x:Load="{x:Bind ShowsCards, Mode=OneWay}" ItemsSource="{x:Bind Rows}" ItemTemplate="{StaticResource CardTemplate}" IsTabStop="False" />
+                        <ScrollViewer x:Name="Table" x:Load="{x:Bind ShowsTable, Mode=OneWay}" HorizontalScrollMode="Auto" HorizontalScrollBarVisibility="Auto" VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled" IsTabStop="False">
+                          <StackPanel MinWidth="940">
+                            <Grid ColumnSpacing="10" Padding="0,8,0,4">
+                              <Grid.ColumnDefinitions><ColumnDefinition Width="32" /><ColumnDefinition Width="84" /><ColumnDefinition Width="3*" /><ColumnDefinition Width="2*" /><ColumnDefinition Width="2*" /><ColumnDefinition Width="92" /><ColumnDefinition Width="64" /><ColumnDefinition Width="3*" /><ColumnDefinition Width="110" /></Grid.ColumnDefinitions>
+                              <TextBlock Grid.Column="1" Text="Category" Style="{StaticResource Secondary}" /><TextBlock Grid.Column="2" Text="Item" Style="{StaticResource Secondary}" /><TextBlock Grid.Column="3" Text="Now" Style="{StaticResource Secondary}" /><TextBlock Grid.Column="4" Text="Then" Style="{StaticResource Secondary}" />
+                              <TextBlock Grid.Column="5" Text="Affects" Style="{StaticResource Secondary}" /><TextBlock Grid.Column="6" Text="Risk" Style="{StaticResource Secondary}" /><TextBlock Grid.Column="7" Text="Reason" Style="{StaticResource Secondary}" /><TextBlock Grid.Column="8" Text="Way back" Style="{StaticResource Secondary}" />
+                            </Grid>
+                            <ItemsControl ItemsSource="{x:Bind Rows}" ItemTemplate="{StaticResource TableTemplate}" IsTabStop="False" />
+                          </StackPanel>
+                        </ScrollViewer>
+                      </Grid>
+                    </Expander>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <InfoBar IsOpen="{x:Bind Model.HasGaps, Mode=OneWay}" Visibility="{x:Bind Model.HasGaps, Mode=OneWay}" IsClosable="False" Severity="Informational" Title="Not everything could be checked" Message="{x:Bind Model.Gaps, Mode=OneWay}" AutomationProperties.AutomationId="Gaps">
+                <InfoBar.ActionButton><Button Content="Scan again" Click="OnScan" AutomationProperties.AutomationId="ScanGaps" /></InfoBar.ActionButton>
+              </InfoBar>
+            </StackPanel>
+
+            <!-- 4. Results -->
+            <StackPanel x:Name="Result" x:Load="{x:Bind Model.IsResults, Mode=OneWay}" Spacing="12">
+              <Border Style="{StaticResource Card}" Visibility="{x:Bind Model.IsRunning, Mode=OneWay}">
+                <Grid ColumnSpacing="16">
+                  <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                  <StackPanel Spacing="8">
+                    <TextBlock Text="{x:Bind Model.RunHeading, Mode=OneWay}" Style="{StaticResource BodyStrongTextBlockStyle}" AutomationProperties.AutomationId="RunHeading" />
+                    <TextBlock Text="{x:Bind Model.RunText, Mode=OneWay}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                    <ProgressBar Maximum="{x:Bind Model.RunTotal, Mode=OneWay}" Value="{x:Bind Model.RunDone, Mode=OneWay}" AutomationProperties.Name="Changes made" />
+                  </StackPanel>
+                  <Button Grid.Column="1" Content="{x:Bind Model.StopText, Mode=OneWay}" Click="OnStopRun" IsEnabled="{x:Bind Model.CanStop, Mode=OneWay}" VerticalAlignment="Center" AutomationProperties.AutomationId="StopRun" />
+                </Grid>
+              </Border>
+              <StackPanel Spacing="12" Visibility="{x:Bind Model.HasResults, Mode=OneWay}">
+                <StackPanel Spacing="2">
+                  <TextBlock Text="{x:Bind Model.ResultTitle, Mode=OneWay}" Style="{StaticResource SubtitleTextBlockStyle}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="Level2" AutomationProperties.AutomationId="ResultTitle" AutomationProperties.LiveSetting="Polite" />
+                  <TextBlock Text="{x:Bind Model.ResultText, Mode=OneWay}" TextWrapping="Wrap" AutomationProperties.AutomationId="ResultText" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Button Content="Undo available changes" Click="OnUndoResults" IsEnabled="{x:Bind Model.CanUndoResults, Mode=OneWay}" AutomationProperties.AutomationId="UndoResults" />
+                  <Button Content="View details" Click="OnHistory" AutomationProperties.AutomationId="ViewDetails" />
+                  <Button Content="Install apps again" Click="OnRecovery" Visibility="{x:Bind Model.HasRemovedApps, Mode=OneWay}" AutomationProperties.AutomationId="InstallAgain" />
+                </StackPanel>
+                <ItemsControl ItemsSource="{x:Bind Model.Results, Mode=OneWay}" IsTabStop="False">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:OutcomeGroup">
+                      <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                        <StackPanel Spacing="8">
+                          <TextBlock Text="{x:Bind Heading}" Style="{StaticResource BodyStrongTextBlockStyle}" AutomationProperties.HeadingLevel="Level3" AutomationProperties.AutomationId="{x:Bind Id}" />
+                          <ItemsControl ItemsSource="{x:Bind Rows}" IsTabStop="False">
+                            <ItemsControl.ItemTemplate>
+                              <DataTemplate x:DataType="vm:OutcomeRow">
+                                <Grid ColumnSpacing="12" Padding="0,4">
+                                  <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition /></Grid.ColumnDefinitions>
+                                  <FontIcon Glyph="{x:Bind Glyph}" FontSize="14" VerticalAlignment="Top" Margin="0,3,0,0" />
+                                  <StackPanel Grid.Column="1"><TextBlock Text="{x:Bind Name}" TextWrapping="Wrap" /><TextBlock Text="{x:Bind Detail}" Style="{StaticResource Secondary}" /></StackPanel>
+                                </Grid>
+                              </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                          </ItemsControl>
+                        </StackPanel>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </StackPanel>
+          </StackPanel>
+        </StackPanel></Grid>
+      </ScrollViewer>
+    </SplitView>
+
+    <Border Grid.Row="1" Background="{ThemeResource CardBrush}" BorderBrush="{ThemeResource CardBorderBrush}" BorderThickness="0,1,0,0" Padding="32,12" Visibility="{x:Bind Model.IsOnTheWay, Mode=OneWay}">
+      <Grid MaxWidth="{StaticResource PageMaxWidth}" ColumnSpacing="12">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <Button Content="Back" Click="OnBack" Visibility="{x:Bind Model.CanGoBack, Mode=OneWay}" AutomationProperties.AutomationId="StepBack" />
+          <Button Content="Save for later" Click="OnSaveForLater" Visibility="{x:Bind Model.HasDraft, Mode=OneWay}" AutomationProperties.AutomationId="SaveForLater" />
+          <Button Content="Discard plan" Click="OnDiscard" Visibility="{x:Bind Model.HasDraft, Mode=OneWay}" AutomationProperties.AutomationId="DiscardPlan" />
+        </StackPanel>
+        <TextBlock Grid.Column="1" Text="{x:Bind Model.FooterText, Mode=OneWay}" Visibility="{x:Bind Model.HasFooterText, Mode=OneWay}" HorizontalAlignment="Right" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" AutomationProperties.AutomationId="FooterText" AutomationProperties.LiveSetting="Polite" />
+        <Button Grid.Column="2" Content="{x:Bind Model.MainText, Mode=OneWay}" IsEnabled="{x:Bind Model.CanMain, Mode=OneWay}" Style="{StaticResource AccentButtonStyle}" MinWidth="180" Click="OnMain" AutomationProperties.AutomationId="MainStep" />
+      </Grid>
+    </Border>
+  </Grid>
+</Page>
