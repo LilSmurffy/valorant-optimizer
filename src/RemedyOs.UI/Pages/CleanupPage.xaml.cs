@@ -163,7 +163,7 @@ public sealed partial class CleanupPage : Page
         var machine = plan.Selected.Where(l => l.IsMachineWide).ToList();
         if (machine.Count > 0) ticks.Add(("AcceptMachineWide", $"I understand that {(machine.Count == 1 ? "this affects" : "these affect")} everybody who uses this PC: {string.Join(", ", machine.Select(l => l.Name))}."));
         var point = RestorePointChoice.For(machine.Count > 0, plan.Selected.Any(l => l.Rule.Risk > RiskLevel.Low));
-        var lines = plan.Selected.Select(l => new ReviewLine(l.Name, [$"{(l.Current.Length > 0 ? l.Current : "Installed")}  \u2192  {l.Proposed}", .. l.Rule.Loses is { } lost ? [$"Lost: {lost}"] : Array.Empty<string>(), $"{PlanLine.NameOf(l.Recovery)}. {l.RecoveryText}"]));
+        var lines = plan.Selected.Select(l => new ReviewLine(l.Name, [.. Model.DescribeChange(l), .. l.Rule.Loses is { } lost ? [$"Lost: {lost}"] : Array.Empty<string>(), $"{PlanLine.NameOf(l.Recovery)}. {l.RecoveryText}"]));
         var after = $"{(plan.NeedsAdministrator ? "Windows asks once for administrator rights." : "No administrator rights needed.")} {plan.Restart switch { RestartNeed.Restart => "Restart Windows afterwards for the full effect.", RestartNeed.SignOut => "Sign out and in afterwards for the full effect.", _ => "No restart needed." }} The original states are saved first.";
         if (await Ui.ApproveAsync(this, $"{plan.Action}?", lines, after, plan.Action, ticks, null, point)) await Model.ApplyAsync(mark, point?.IsWanted == true);
     }

@@ -120,6 +120,10 @@ public sealed partial class CleanupViewModel : ObservableObject
     public bool CanApply => HasPlan && Count > 0 && !HasConflicts && !IsScanning && !IsRunning;
     public bool HasUnfinished => Unfinished is not null;
     public bool IsAdvanced => _settings.AdvancedMode;
+    /// <summary>What a line does, for the last question: a sentence in the guided view, and every value in the advanced one.</summary>
+    public IEnumerable<string> DescribeChange(PlanLine line) => !IsAdvanced ? [_rows[line.Id].Does]
+        : line.Steps.Count > 1 && line.Rule.Kind == CleanupKind.Setting ? line.Steps.Select(s => $"{s.Target[(s.Target.IndexOf('/', StringComparison.Ordinal) + 1)..]}: {s.Current}  \u2192  {s.Proposed}")
+        : [$"{(line.Current.Length > 0 ? line.Current : "Installed")}  \u2192  {line.Proposed}"];
     public bool HasOwnPresets => OwnPresets.Count > 0;
     public bool CanUndo => Editor.CanUndo;
     public bool CanRedo => Editor.CanRedo;

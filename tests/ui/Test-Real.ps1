@@ -103,7 +103,8 @@ try {
     Test-Change 'Privacy: suggestions and tips off' { $suggestionNames | ForEach-Object { Read-Value $suggestions $_ } } (($suggestionNames | ForEach-Object { '0' }) -join '; ') {
         Open-Page 'Privacy'; Switch-Element (Wait-For { Find-Name 'Select Turn off suggestions and tips' 'CheckBox' } 'the tweak'); Open-Dialog (Wait-For { if (Test-Button 'Review') { Find-Id 'Review' } } 'the review button'); Shot 'Real-Privacy'; Approve; Wait-Text 'Applied 1 change'
     } {
-        Expand-Element (Get-Named 'Turn off suggestions and tips*' 'Button'); Open-Dialog (Wait-For { Find-Name 'Restore Turn off suggestions and tips' 'Button' } 'the restore button'); Click-Dialog 'PrimaryButton'; Wait-Text 'Restored 1 change'
+        # What was changed moves to another place in the long list
+        Set-Text (Wait-For { Find-Name 'Search these tweaks' 'Edit' } 'the search') 'suggestions and tips'; Expand-Element (Wait-For { Find-Name 'Turn off suggestions and tips*' 'Button' } 'the tweak'); Open-Dialog (Wait-For { Find-Name 'Restore Turn off suggestions and tips' 'Button' } 'the restore button'); Click-Dialog 'PrimaryButton'; Wait-Text 'Restored 1 change'
     } { for ($i = 0; $i -lt $values.Count; $i++) { if ($values[$i] -eq 'not there') { Remove-ItemProperty $suggestions $suggestionNames[$i] -ErrorAction SilentlyContinue } else { Set-ItemProperty $suggestions $suggestionNames[$i] ([int]$values[$i]) } } }
 
     if (-not (Get-Service RetailDemo -ErrorAction SilentlyContinue)) { '  skip  This Windows has no Retail Demo Service.' } else {

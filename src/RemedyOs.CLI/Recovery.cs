@@ -93,6 +93,16 @@ public static partial class Program
         return Report(parsed, await Coordinator(system).RestoreItemsAsync([item.Id]));
     }
 
+    private static async Task<int> ReinstallAppAsync(ParseResult parsed, RemedyOsSystem system, string name, bool yes)
+    {
+        var removed = system.Manage.Apps.Removed();
+        var app = removed.FirstOrDefault(r => string.Equals(r.FamilyName, name, StringComparison.OrdinalIgnoreCase) || string.Equals(r.Name, name, StringComparison.OrdinalIgnoreCase))
+            ?? throw new InvalidOperationException($"RemedyOS did not remove an app with this name. {(removed.Count == 0 ? "It removed none." : $"It removed: {string.Join(", ", removed.Select(r => r.Name))}.")}");
+        if (!Confirm($"Install {app.Name} again? Its old data does not come back.", yes)) { Console.WriteLine("Nothing was changed."); return Ok; }
+        var back = await system.Manage.Apps.ReinstallAsync(app.FamilyName);
+        return Report(parsed, [new(app.Name, back ? OutcomeKind.Changed : OutcomeKind.Failed, back ? "It is back. Its old data is not." : $"Its files are no longer on this PC. Install it from the Microsoft Store: {AppManager.StorePage(app.FamilyName)}")]);
+    }
+
     private static async Task<int> GoBackAsync(ParseResult parsed, RemedyOsSystem system, FileInfo file, bool yes, bool pointFirst)
     {
         var (differences, missing) = Snapshot.Load(file.FullName).Compare(system.Manage);

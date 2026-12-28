@@ -39,8 +39,12 @@ function Invoke-Look([string]$Name, [string]$Part = 'Look', [string]$Theme = 'Da
     "`n$Name"; $env:REMEDYOS_LOOK = $Name -replace '[^\w]+', '-'
     powershell.exe -NoProfile -ExecutionPolicy Bypass -File $test -Part $Part -Exe $Exe -Screenshots $Screenshots -Theme $Theme; if ($LASTEXITCODE) { $script:Failed++ }
 }
-foreach ($scale in 100, 125, 150, 200) { $answer = [Looks]::Scale($scale); "`nScale ${scale} %: $answer"; if ($answer -eq 'ok') { Start-Sleep 3; Invoke-Look "Scale $scale" } }
+# Windows shows a window of its own to a new account, about privacy, which comes in front of everything and takes the keys
+foreach ($p in Get-Process WWAHost, UserOOBEBroker -ErrorAction SilentlyContinue) { "In the way, and ended: $($p.ProcessName)"; Stop-Process $p -Force -ErrorAction SilentlyContinue }
+foreach ($scale in 100, 125, 150, 175, 200) { $answer = [Looks]::Scale($scale); "`nScale ${scale} %: $answer"; if ($answer -eq 'ok') { Start-Sleep 3; Invoke-Look "Scale $scale" } }
 [void][Looks]::Scale(100); Start-Sleep 2
+# A Full HD screen with 200 % has as much room as a window of 960 x 540 with 100 %. The screens of GitHub do not go beyond 175 %
+$env:REMEDYOS_SIZE = '960x540'; Invoke-Look 'Room of 200'; $env:REMEDYOS_SIZE = ''
 Invoke-Look 'Light' 'Look' 'Light'
 # The same values as Windows Settings, Accessibility, Text size
 $text = 'HKCU:\Software\Microsoft\Accessibility'; if (-not (Test-Path $text)) { [void](New-Item $text -Force) }

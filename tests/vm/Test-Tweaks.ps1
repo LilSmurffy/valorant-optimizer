@@ -63,7 +63,8 @@ $status = @(Get-Status); $open = @($status | Where-Object Condition -EQ 'Availab
 "This PC: $((Get-CimInstance Win32_OperatingSystem).Caption) $([Environment]::OSVersion.Version), $($env:PROCESSOR_ARCHITECTURE). $($status.Count) tweaks: $(($status | Group-Object Condition | ForEach-Object { "$($_.Count) $($_.Name)" }) -join ', ')."
 "  applied here: $(($status | Where-Object Condition -EQ 'Available').Id -join ' ')"
 foreach ($s in $status | Where-Object Condition -EQ 'NotApplicable') { "  not here: $($s.Id): $($s.Reason)" }
-Assert ($open.Count -ge 50) "Only $($open.Count) tweaks can be tried here."; Assert (-not ($status | Where-Object Condition -EQ 'AlreadySet')) "Still set already: $(($status | Where-Object Condition -EQ 'AlreadySet').Id -join ', ')"
+# Windows Server 2022 is older than several of the settings
+Assert ($open.Count -ge $(if ([Environment]::OSVersion.Version.Build -ge 26100) { 50 } else { 45 })) "Only $($open.Count) tweaks can be tried here."; Assert (-not ($status | Where-Object Condition -EQ 'AlreadySet')) "Still set already: $(($status | Where-Object Condition -EQ 'AlreadySet').Id -join ', ')"
 
 # Those that exclude each other need a round of their own
 $rounds = @(); $left = $open

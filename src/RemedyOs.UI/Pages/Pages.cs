@@ -27,7 +27,7 @@ public sealed partial class HomePage : Page
     {
         switch (Model.Next.Kind)
         {
-            case NextStepKind.Suggestions: Model.Cleanup.ShowEverything(); Model.Cleanup.GoTo(CleanupPageStep.Review); App.Window.GoTo("Cleanup"); break;
+            case NextStepKind.Suggestions or NextStepKind.NotReviewed: Model.Cleanup.ShowEverything(); Model.Cleanup.GoTo(CleanupPageStep.Review); App.Window.GoTo("Cleanup"); break;
             case NextStepKind.Unfinished or NextStepKind.ContinueReview: App.Window.GoTo("Cleanup"); break;
             default: OnScan(sender, e); break;
         }

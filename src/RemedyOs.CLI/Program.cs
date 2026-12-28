@@ -40,6 +40,7 @@ public static partial class Program
         var file = new Option<FileInfo?>("--file") { Description = "A version 1 backup file (backups\\state.json)." };
         var itemKind = new Option<ItemKind?>("--kind") { Description = "Together with --target: one service, task, startup app and so on, as 'list Changed' shows it." };
         var itemTarget = new Option<string?>("--target") { Description = "Which one." };
+        var removedApp = new Option<string?>("--app") { Description = "Install one app again that RemedyOS removed, by its name or package family. Works as long as its files are on this PC. Its old data does not come back." };
         var pointFirst = new Option<bool>("--restore-point") { Description = "Make sure Windows has a recent restore point first. Without one, nothing is changed." };
         var since = new Option<DateTime?>("--since") { Description = "Only rounds from this date on." };
         var seconds = new Option<int>("--seconds") { Description = "Length of each run.", DefaultValueFactory = _ => 7 };
@@ -53,7 +54,7 @@ public static partial class Program
         root.Add(Command("status", "Show what Windows is really set to, and advice. Changes nothing.", StatusAsync));
         root.Add(Command("plan", "Dry run: show what would change.", (p, s) => PlanAsync(p, s, p.GetValue(ids), p.GetValue(profile)), ids, profile));
         root.Add(Command("apply", "Apply tweaks, then read them back.", (p, s) => ApplyAsync(p, s, p.GetValue(ids), p.GetValue(profile), p.GetValue(yes), p.GetValue(pointFirst)), ids, profile, yes, pointFirst));
-        root.Add(Command("restore", "Put original settings back.", (p, s) => p.GetValue(itemTarget) is { } one ? RestoreItemAsync(p, s, p.GetValue(itemKind), one, p.GetValue(yes)) : RestoreAsync(p, s, p.GetValue(ids), p.GetValue(all), p.GetValue(yes)), ids, all, itemKind, itemTarget, yes));
+        root.Add(Command("restore", "Put original settings back.", (p, s) => p.GetValue(removedApp) is { } app ? ReinstallAppAsync(p, s, app, p.GetValue(yes)) : p.GetValue(itemTarget) is { } one ? RestoreItemAsync(p, s, p.GetValue(itemKind), one, p.GetValue(yes)) : RestoreAsync(p, s, p.GetValue(ids), p.GetValue(all), p.GetValue(yes)), ids, all, itemKind, itemTarget, removedApp, yes));
         var pair = new Option<string[]>("--compare") { Description = "Two names, to see what one selects and the other does not.", AllowMultipleArgumentsPerToken = true };
         var powerPlan = new Option<string?>("--plan") { Description = "The plan to show, by name or id. Default: the one in use." };
         var otherPlan = new Option<string?>("--compare") { Description = "Show only what is different from this plan." };
@@ -298,7 +299,7 @@ public static partial class Program
     private static async Task<int> RestoreAsync(ParseResult parsed, RemedyOsSystem system, string[]? ids, bool all, bool yes)
     {
         var chosen = Split(ids);
-        if (all == chosen.Length > 0) throw new InvalidOperationException("Use either --all, or --id, or --kind with --target.");
+        if (all == chosen.Length > 0) throw new InvalidOperationException("Use either --all, or --id, or --kind with --target, or --app.");
         if (!Confirm(all ? "Put all original settings back?" : $"Put back {string.Join(", ", chosen)}?", yes)) { Console.WriteLine("Nothing was changed."); return Ok; }
         var outcomes = await Coordinator(system).RestoreAsync(all ? null : chosen);
         if (outcomes.Count == 0 && !parsed.GetValue(AsJson)) { Console.WriteLine("There is nothing to restore."); return Ok; }

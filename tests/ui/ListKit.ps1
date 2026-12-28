@@ -1,6 +1,10 @@
 # What the tests of the list pages share: Services, Startup, Tasks and Apps. Dot-source this file after TestKit.ps1.
 function Search-List([string]$Text) { Set-Text (Wait-For { Find-Id 'ListSearch' } 'ListSearch') $Text; Start-Sleep -Milliseconds 500 }
-function Wait-List([int]$Seconds = 40) { [void](Wait-For { (($c = Find-Id 'ListCount') -and $c.Current.Name -match '\d') -and -not (Find-Name 'Reading' 'ProgressBar') } 'the list' $Seconds) }
+# A list can be empty, which has to last a moment, because it is also empty before Windows answers
+function Wait-List([int]$Seconds = 40) {
+    [void](Wait-For { if (Find-Name 'Reading' 'ProgressBar') { return }; if (($c = Find-Id 'ListCount') -and $c.Current.Name -match '\d') { return $true }
+        if (Find-Name 'Nothing to show.' 'Text') { Start-Sleep 2; [bool]((Find-Name 'Nothing to show.' 'Text') -and -not (Find-Name 'Reading' 'ProgressBar')) } } 'the list' $Seconds)
+}
 # A page can open with a short list of suggestions, which may be empty. The tests want the tab with everything
 function Open-List([string]$Page, [string]$Tab) { Open-Page $Page; Open-Tab $Tab }
 function Open-Tab([string]$Id) { Select-Element (Get-Id "Tab$Id"); Start-Sleep -Milliseconds 400; Wait-List }

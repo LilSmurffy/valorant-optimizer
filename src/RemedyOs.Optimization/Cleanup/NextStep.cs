@@ -1,6 +1,6 @@
 namespace RemedyOs.Optimization.Cleanup;
 
-public enum NextStepKind { Unfinished, ContinueReview, Suggestions, Incomplete, AllSet, Scan }
+public enum NextStepKind { Unfinished, ContinueReview, Suggestions, Incomplete, NotReviewed, AllSet, Scan }
 
 /// <param name="Button">The words on the one large button of the start page.</param>
 public sealed record NextStep(NextStepKind Kind, string Title, string Text, string Button)
@@ -10,7 +10,8 @@ public sealed record NextStep(NextStepKind Kind, string Title, string Text, stri
     /// <param name="draft">The number of changes in a plan that was begun. Null when there is none.</param>
     /// <param name="windows">The Windows of today. When the last scan was of another one, its result no longer counts.</param>
     /// <param name="isOutdated">Something was changed after the last scan, so its result may no longer be right.</param>
-    public static NextStep Decide(int unfinished, int? draft, string origin, ScanMemory? last, DateTimeOffset now, string? windows = null, bool isOutdated = false, IFormatProvider? culture = null)
+    /// <param name="problem">Why the rules are not for this Windows. Nothing is suggested then, which is not the same as nothing to do.</param>
+    public static NextStep Decide(int unfinished, int? draft, string origin, ScanMemory? last, DateTimeOffset now, string? windows = null, bool isOutdated = false, IFormatProvider? culture = null, string? problem = null)
     {
         static string Many(int count, string one, string many) => $"{count} {(count == 1 ? one : many)}";
         if (unfinished > 0) return new(NextStepKind.Unfinished, "Your last changes were interrupted", $"{Many(unfinished, "change was", "changes were")} approved, but RemedyOS stopped before the end. See what was done and what was not.", "Review unfinished changes");
@@ -19,6 +20,7 @@ public sealed record NextStep(NextStepKind Kind, string Title, string Text, stri
         var when = Ago(last.Time, now, culture);
         if (windows is not null && last.Windows != windows) return new(NextStepKind.Scan, "Windows was updated since the last check", $"{when}. Updates can bring settings and apps back.", "Scan again");
         if (isOutdated && last.Suggestions == 0) return new(NextStepKind.Scan, "Something changed since the last check", $"{when}. Look again to see whether there is something to suggest now.", "Scan again");
+        if (problem is not null && last.Suggestions == 0) return new(NextStepKind.NotReviewed, "RemedyOS has no suggestions for this Windows", $"{when}. {problem} You can still look at what was found.", "See what was found");
         // A scan with gaps never says that all is well
         if (last.Unread.Count > 0 && last.Suggestions == 0) return new(NextStepKind.Incomplete, "The last check was not complete", $"{when}. Not read: {string.Join(", ", last.Unread.Select(u => u.Split(':')[0].ToLowerInvariant()))}. In everything else there was nothing to suggest.", "Scan again");
         if (last.Suggestions > 0) return new(NextStepKind.Suggestions, $"{Many(last.Suggestions, "suggestion", "suggestions")} for this PC", $"{when}.{(last.Unread.Count > 0 ? $" {Many(last.Unread.Count, "area", "areas")} could not be read." : "")} You decide about every one.", "Review suggestions");

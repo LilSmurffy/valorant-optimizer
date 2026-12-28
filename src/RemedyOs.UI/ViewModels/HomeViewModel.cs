@@ -69,15 +69,18 @@ public sealed partial class HomeViewModel : ObservableObject
         if (state.Context is not null) { Show(); _ = _health.EnsureAsync(); }
     }
 
-    private NextStep Decide() => NextStep.Decide(Cleanup.Unfinished?.Steps.Count(s => s.Result is null) ?? 0, Cleanup.Draft?.Selected, Cleanup.Draft?.Origin ?? "", Cleanup.LastScan, DateTimeOffset.Now,
-        State.Context is { } context ? WindowsRelease.Identify(context.Hardware.Os).Line : null, Cleanup.IsOutdated);
+    private NextStep Decide()
+    {
+        var windows = State.Context is { } context ? WindowsRelease.Identify(context.Hardware.Os) : null;
+        return NextStep.Decide(Cleanup.Unfinished?.Steps.Count(s => s.Result is null) ?? 0, Cleanup.Draft?.Selected, Cleanup.Draft?.Origin ?? "", Cleanup.LastScan, DateTimeOffset.Now, windows?.Line, Cleanup.IsOutdated, problem: windows?.Problem);
+    }
 
     /// <summary>Called again when the page opens, because the user may have selected something elsewhere.</summary>
     public void Show()
     {
         (Next, IsScanning, IsIdle) = (Decide(), Cleanup.IsScanning, !Cleanup.IsScanning);
         if (IsScanning) Next = new(NextStepKind.Scan, "Looking at your PC", "It takes a few seconds. You can go on using it.", "");
-        CanScanAgain = !IsScanning && Next.Kind is NextStepKind.Suggestions or NextStepKind.ContinueReview;
+        CanScanAgain = !IsScanning && Next.Kind is NextStepKind.Suggestions or NextStepKind.ContinueReview or NextStepKind.NotReviewed;
         ShowGroups();
         if (State.Context is null) return;
         ShowQueues();

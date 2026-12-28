@@ -52,6 +52,25 @@ internal static class CleanupPc
     public static readonly CleanupChoices KeepNothing = new() { NotNeeded = [.. CleanupText.Capabilities] };
 }
 
+public sealed class CleanupListTests
+{
+    [Fact]
+    public void The_list_of_rules_in_the_documentation_is_up_to_date()
+    {
+        var list = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "CLEANUP.md")).ReplaceLineEndings("\n");   // after a change, run build\\New-CleanupList.ps1
+        var rules = CleanupPc.Catalog.Rules;
+        Assert.Contains($"There are {rules.Count} rules, version {CleanupPc.Catalog.Version}, last reviewed on {CleanupPc.Catalog.Reviewed}.", list, StringComparison.Ordinal);
+        Assert.All(rules, r =>
+        {
+            // An app and its startup entry have the same name and package, but not the same consequences
+            var row = Assert.Single(list.Split('\n'), l => l.StartsWith($"| [{r.Title}]({r.Source})", StringComparison.Ordinal) && l.Contains($"| {r.Stops}", StringComparison.Ordinal));
+            Assert.All([r.Tweak is { } id ? $"tweak `{id}`" : $"`{r.Family ?? r.Targets[0]}`", .. r.Keep.Select(k => CleanupText.Describe(k).Name), .. r.Propose.Select(CleanupText.NameOf)], text => Assert.Contains(text, row, StringComparison.Ordinal));
+        });
+        Assert.All(CleanupText.Presets.Where(p => p != CleanupPreset.Custom), p => Assert.Contains($" {CleanupText.NameOf(p)} |", list, StringComparison.Ordinal));
+        foreach (var kind in rules.GroupBy(r => r.Kind)) Assert.Contains($"| {CleanupText.NameOf(kind.Key)} | {kind.Count()} | {string.Join(" | ", CleanupPc.Suggesting.Select(p => $"{kind.Count(r => r.Propose.Contains(p))} + {kind.Count(r => r.Offer.Contains(p))}"))} |", list, StringComparison.Ordinal);
+    }
+}
+
 public sealed class WindowsReleaseTests
 {
     public static TheoryData<string, string, string> Known()
@@ -627,6 +646,24 @@ public sealed class CleanupFileTests : IDisposable
         Assert.Equal((null, null), (Store.Load().Draft, Store.Load().LastScan));
     }
 
+    /// <summary>To write the files again after a change on purpose, run the tests once with REMEDYOS_WRITE_SAMPLES=1.</summary>
+    [Fact]
+    public void The_sample_plans_in_the_documentation_are_what_the_app_writes()
+    {
+        var pc = CleanupPc.Full(CleanupPc.Os(CleanupPc.Release("win11-25h2"), "Core", revision: 7000), laptop: true);
+        // Only a few of the things, as on a real laptop
+        string[] apps = ["app.news", "app.solitaire", "app.clipchamp"], startup = ["start.discord", "start.steam"];
+        pc = pc with { Apps = [.. pc.Apps.Where(a => apps.Any(id => CleanupPc.Catalog.Find(id)!.Targets[0] == a.FamilyName))], Startup = [.. pc.Startup.Where(e => startup.Any(id => CleanupPc.Catalog.Find(id)!.Targets.Contains(e.Name)))], Features = [] };
+        var plan = CleanupPc.Plan(pc, new CleanupChoices { Preset = CleanupPreset.Balanced }.With("app.news", Choice.Include).With("task.maps-toast", Choice.Include).With("start.steam", Choice.Keep));
+        Assert.True(plan.Selected.Count > 5);
+        foreach (var (name, text) in new[] { ("cleanup-plan.html", PlanReport.ToHtml(plan)), ("cleanup-plan.txt", PlanReport.ToText(plan)), ("cleanup-plan.json", PlanReport.ToJson(plan)) })
+        {
+            var file = Path.Combine(Repository.Root, "docs", "examples", name);
+            if (Environment.GetEnvironmentVariable("REMEDYOS_WRITE_SAMPLES") == "1") { Directory.CreateDirectory(Path.GetDirectoryName(file)!); File.WriteAllText(file, text.ReplaceLineEndings("\n")); }
+            Assert.Equal(text.ReplaceLineEndings("\n"), File.ReadAllText(file).ReplaceLineEndings("\n"));
+        }
+    }
+
     [Fact]
     public void Names_of_apps_cannot_smuggle_anything_into_a_report()
     {
@@ -644,7 +681,7 @@ public sealed class NextStepTests
 {
     private static readonly DateTimeOffset Now = new(2026, 12, 28, 15, 0, 0, TimeZoneInfo.Local.GetUtcOffset(new DateTime(2026, 12, 28)));
     private static ScanMemory Scan(int suggestions, params string[] unread) => new(Now.AddHours(-1), "", new Dictionary<string, string>(), unread, suggestions);
-    private static NextStep Next(int unfinished = 0, int? draft = null, ScanMemory? last = null, string? windows = null, bool isOutdated = false) => NextStep.Decide(unfinished, draft, "Competitive Gaming", last, Now, windows, isOutdated, System.Globalization.CultureInfo.InvariantCulture);
+    private static NextStep Next(int unfinished = 0, int? draft = null, ScanMemory? last = null, string? windows = null, bool isOutdated = false, string? problem = null) => NextStep.Decide(unfinished, draft, "Competitive Gaming", last, Now, windows, isOutdated, System.Globalization.CultureInfo.InvariantCulture, problem);
 
     [Fact] public void The_first_time_it_offers_the_check() => Assert.Equal((NextStepKind.Scan, "Scan my PC", "What would you like to improve?"), (Next().Kind, Next().Button, Next().Title));
     [Fact] public void An_interruption_comes_before_everything() => Assert.Equal("Review unfinished changes", Next(2, 3, Scan(4)).Button);
@@ -653,6 +690,7 @@ public sealed class NextStepTests
     [Fact] public void Nothing_to_do_says_so_with_the_time() { var n = Next(last: Scan(0)); Assert.Equal("You're all set for this check", n.Title); Assert.Contains("today at 14:00", n.Text, StringComparison.Ordinal); }
     [Fact] public void A_scan_of_another_windows_no_longer_counts() => Assert.Equal((NextStepKind.Scan, "Scan again"), (Next(last: Scan(3), windows: "Windows 11 Pro 26H2").Kind, Next(last: Scan(3), windows: "Windows 11 Pro 26H2").Button));
     [Fact] public void A_scan_with_gaps_is_never_called_clean() { var n = Next(last: Scan(0, "Scheduled tasks: disabled")); Assert.Equal(NextStepKind.Incomplete, n.Kind); Assert.DoesNotContain("all set", n.Title, StringComparison.OrdinalIgnoreCase); Assert.Contains("Not read: scheduled tasks.", n.Text, StringComparison.Ordinal); }
+    [Fact] public void A_windows_without_rules_is_never_called_all_set() { var n = Next(last: Scan(0), problem: "This is a Windows Server."); Assert.Equal((NextStepKind.NotReviewed, "See what was found"), (n.Kind, n.Button)); Assert.Contains("This is a Windows Server.", n.Text, StringComparison.Ordinal); Assert.DoesNotContain("all set", n.Title, StringComparison.OrdinalIgnoreCase); }
     [Fact] public void After_a_change_nothing_to_do_no_longer_counts() => Assert.Equal((NextStepKind.Scan, NextStepKind.Suggestions), (Next(last: Scan(0), isOutdated: true).Kind, Next(last: Scan(2), isOutdated: true).Kind));
 }
 

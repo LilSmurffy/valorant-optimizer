@@ -240,8 +240,8 @@ public sealed partial class DriversViewModel : ObservableObject
             _search = await Task.Run(Center.Updates.Search);
             Memory = _store.Save(Memory with { LastCheck = DateTimeOffset.UtcNow });
             await ReadAsync();
-            var ready = _verdicts.Count(v => v.Fit is OfferFit.Ready or OfferFit.Wait);
-            CheckText = $"Asked {DateTimeOffset.Now:g}. {(ready > 0 ? $"Windows Update offers {ready} graphics driver{(ready == 1 ? "" : "s")} for this PC." : _search.Status is SourceStatus.Offer or SourceStatus.NoOffer ? "Windows Update has no graphics driver that fits better. That does not say what the makers offer." : _search.Text)}";
+            var (ready, guided) = (_verdicts.Count(v => v.Fit is OfferFit.Ready or OfferFit.Wait), _verdicts.Count(v => v.Fit == OfferFit.Guided));
+            CheckText = $"Asked {DateTimeOffset.Now:g}. {(ready > 0 ? $"Windows Update offers {ready} graphics driver{(ready == 1 ? "" : "s")} for this PC." : guided > 0 ? $"Windows Update offers {(guided == 1 ? "1 graphics driver that needs" : $"{guided} graphics drivers that need")} a look of yours. RemedyOS does not install {(guided == 1 ? "it" : "them")}, and says why below." : _search.Status is SourceStatus.Offer or SourceStatus.NoOffer ? "Windows Update has no graphics driver that fits better. That does not say what the makers offer." : _search.Text)}";
             if (ready > 0) News = "A graphics driver is offered";
         }
         finally { IsChecking = false; }
