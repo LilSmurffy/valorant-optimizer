@@ -1293,16 +1293,19 @@ try {
         $w = $script:App.MainWindowHandle; [WindowShot]::AllKeysUp($w); Expand-Element (Get-Id 'GroupExpert'); Start-Sleep 1; (Get-Id 'GoHome').SetFocus(); Start-Sleep 1
         $down, $up, $enter = 40, 38, 13; $entries = 6 + 1 + $script:Pages['GroupExpert'].Count - 1   # the group itself is one, and Registry tools are only in the advanced view
         $rounds = foreach ($round in 1..26) {
-            $sizes = foreach ($n in 1..($entries - 1)) { [void][WindowShot]::Key($w, $down); Start-Sleep -Milliseconds 60; if ($n -ne 6) { [void][WindowShot]::Key($w, $enter) }; Start-Sleep -Milliseconds 240; $script:App.Refresh(); [int]($script:App.PrivateMemorySize64 / 1MB) }
+            $sizes = foreach ($n in 1..($entries - 1)) { [void][WindowShot]::Key($w, $down); Start-Sleep -Milliseconds 60; if ($n -ne 6) { [void][WindowShot]::Key($w, $enter) }; Start-Sleep -Milliseconds 240; $script:App.Refresh(); [pscustomobject]@{ MB = [int]($script:App.PrivateMemorySize64 / 1MB); Handles = $script:App.HandleCount } }
             if ($round -eq 1) { $script:LastPage = @(Get-All 'ListItem' | Where-Object { $_.Cached.AutomationId -like 'Nav*' -and $_.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Current.IsSelected })[0].Cached.AutomationId }
             foreach ($n in 1..($entries - 1)) { [void][WindowShot]::Key($w, $up); Start-Sleep -Milliseconds 40 }
-            $all = $sizes | Measure-Object -Minimum -Maximum; [pscustomobject]@{ Least = [int]$all.Minimum; Most = [int]$all.Maximum }
+            $all = $sizes.MB | Measure-Object -Minimum -Maximum; $open = $sizes.Handles | Measure-Object -Minimum -Maximum
+            [pscustomobject]@{ Least = [int]$all.Minimum; Most = [int]$all.Maximum; Handles = [int]$open.Minimum; MostHandles = [int]$open.Maximum }
         }
         "        In each round, lowest and highest: $(($rounds | ForEach-Object { "$($_.Least) to $($_.Most)" }) -join ', ') MB. The last page was $($script:LastPage)."
+        "        Handles: $(($rounds | ForEach-Object { "$($_.Handles) to $($_.MostHandles)" }) -join ', ')."
         Assert ($script:LastPage -eq 'NavTools') 'The keys did not go through the whole menu.'
         # RemedyOS cleans up after every tenth page, so there are waves. What stays for good raises the lowest point of every round
         $grown = ($rounds[20..25].Least | Measure-Object -Average).Average - ($rounds[14..19].Least | Measure-Object -Average).Average; "        From rounds 15 to 20 to rounds 21 to 26 the lowest point changed by $([int]$grown) MB."
-        Assert ($grown -lt 30) 'The memory keeps growing.'; Assert (($rounds.Most | Measure-Object -Maximum).Maximum -lt 500) 'It needs more memory than ever before.'
+        $more = ($rounds[20..25].Handles | Measure-Object -Average).Average - ($rounds[14..19].Handles | Measure-Object -Average).Average; "        The lowest number of handles changed by $([int]$more)."
+        Assert ($more -lt 60) 'The handles keep growing.'; Assert ($grown -lt 30) 'The memory keeps growing.'; Assert (($rounds.Most | Measure-Object -Maximum).Maximum -lt 500) 'It needs more memory than ever before.'
     }
     }
     if ($Part -in 'Endurance', 'Endurance2') {
@@ -1311,11 +1314,12 @@ try {
         # Windows waits two seconds before each click, because a window on a hidden desktop cannot get the keyboard focus. So two parts share the pages
         $half = [int]($Part -eq 'Endurance2'); $mine = @(0..($pages.Count - 1) | Where-Object { $_ % 2 -eq $half } | ForEach-Object { $pages[$_] })
         $rounds = foreach ($round in 1..$(if ($env:REMEDYOS_ROUNDS) { [int]$env:REMEDYOS_ROUNDS } else { 4 })) {
-            $sizes = foreach ($page in $mine) { Open-Page $page; $script:App.Refresh(); [int]($script:App.PrivateMemorySize64 / 1MB) }
-            Open-Page 'Dashboard'; Start-Sleep 2; $script:App.Refresh(); $all = $sizes | Measure-Object -Minimum -Maximum
-            [pscustomobject]@{ MB = [int]$all.Minimum; Most = [int]$all.Maximum; Handles = $script:App.HandleCount; Threads = $script:App.Threads.Count }
+            $sizes = foreach ($page in $mine) { Open-Page $page; $script:App.Refresh(); [pscustomobject]@{ MB = [int]($script:App.PrivateMemorySize64 / 1MB); Handles = $script:App.HandleCount } }
+            Open-Page 'Dashboard'; Start-Sleep 2; $script:App.Refresh(); $all = $sizes.MB | Measure-Object -Minimum -Maximum; $open = $sizes.Handles | Measure-Object -Minimum -Maximum
+            [pscustomobject]@{ MB = [int]$all.Minimum; Most = [int]$all.Maximum; Handles = [int]$open.Minimum; MostHandles = [int]$open.Maximum; Threads = $script:App.Threads.Count }
         }
-        Write-Output "        In each round: $(($rounds | ForEach-Object { "$($_.MB) to $($_.Most) MB, $($_.Handles) handles, $($_.Threads) threads" }) -join '; ')"
+        Write-Output "        In each round: $(($rounds | ForEach-Object { "$($_.MB) to $($_.Most) MB, $($_.Handles) to $($_.MostHandles) handles, $($_.Threads) threads" }) -join '; ')"
+        # Pages that were left keep their handles until the next cleanup, so the number goes up and down. What stays for good raises its lowest point
         # Whether memory levels off takes more rounds to see. EnduranceKeys looks at that. It levels off at about 420 MB
         Assert (($rounds.Most | Measure-Object -Maximum).Maximum -lt 500) 'It needs more memory than ever before.'; Assert ($rounds[3].Handles - $rounds[1].Handles -lt 200) 'The handles keep growing.'
     }

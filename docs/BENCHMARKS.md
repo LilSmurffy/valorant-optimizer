@@ -88,7 +88,8 @@ changed with the keyboard, for the others by a build that did it by itself:
 | Settings and Help, 120 changes | 186 MB |
 | App Center and Help, 120 changes | 279 MB |
 
-Nothing was found that stays for good: with a complete cleanup after every second change, Settings and Help stayed between 131 and 145 MB. The number of handles does not grow.
+Nothing was found that stays for good: with a complete cleanup after every second change, Settings and Help stayed between 131 and 145 MB. The number of handles jumps
+between 2,100 and 3,000, but its lowest point in each round stayed between 2,116 and 2,215 from the third round to the last.
 
 A page that was left stays in memory until .NET cleans up, and .NET does not see how large the controls of Windows behind a page are. So 4.1.0 asks it to, after every tenth page, which
 stops the window for 20 to 65 milliseconds. That helps when you move between a few pages: without it, Settings and Help reached 251 MB. It does not lower the level that all pages together
