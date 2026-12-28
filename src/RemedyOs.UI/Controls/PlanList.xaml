@@ -1,0 +1,77 @@
+<UserControl x:Class="RemedyOs.UI.Controls.PlanList" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:RemedyOs.UI.ViewModels" xmlns:c="using:RemedyOs.UI.Controls" IsTabStop="False">
+  <UserControl.Resources>
+    <DataTemplate x:Key="CardTemplate" x:DataType="vm:PlanRow">
+      <Grid ColumnSpacing="8" Padding="0,10" BorderBrush="{ThemeResource CardBorderBrush}" BorderThickness="0,0,0,1">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="32" /><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+        <CheckBox MinWidth="0" VerticalAlignment="Top" Margin="0,-5,0,0" IsChecked="{x:Bind IsIncluded, Mode=TwoWay}" Visibility="{x:Bind CanSelect, Mode=OneWay}" AutomationProperties.Name="{x:Bind SelectLabel, Mode=OneWay}" AutomationProperties.AutomationId="{x:Bind Id}" />
+        <FontIcon Glyph="{x:Bind StateGlyph, Mode=OneWay}" FontSize="13" VerticalAlignment="Top" HorizontalAlignment="Left" Margin="3,4,0,0" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Visibility="{x:Bind IsLocked, Mode=OneWay}" />
+        <StackPanel Grid.Column="1" Spacing="2">
+          <TextBlock Text="{x:Bind Name, Mode=OneWay}" Style="{StaticResource BodyStrongTextBlockStyle}" TextWrapping="Wrap" />
+          <TextBlock Text="{x:Bind Note, Mode=OneWay}" Visibility="{x:Bind HasNote, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource PulseBrush}" />
+          <TextBlock Text="{x:Bind Does, Mode=OneWay}" TextWrapping="Wrap" Visibility="{x:Bind CanSelect, Mode=OneWay}" />
+          <TextBlock Text="{x:Bind Reason, Mode=OneWay}" Style="{StaticResource Secondary}" Visibility="{x:Bind IsLocked, Mode=OneWay}" />
+          <TextBlock Text="{x:Bind StopsText, Mode=OneWay}" Style="{StaticResource Secondary}" Visibility="{x:Bind CanSelect, Mode=OneWay}" />
+          <StackPanel Orientation="Horizontal" Spacing="6" Visibility="{x:Bind ShowsLoss, Mode=OneWay}">
+            <FontIcon Glyph="&#xE7BA;" FontSize="12" Foreground="{ThemeResource SystemFillColorCautionBrush}" /><TextBlock Text="{x:Bind LossText, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="Wrap" />
+          </StackPanel>
+          <TextBlock Text="{x:Bind PlainDifference, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="Wrap" Visibility="{x:Bind HasPlainDifference, Mode=OneWay}" />
+          <TextBlock Text="{x:Bind WayLine, Mode=OneWay}" Style="{StaticResource Secondary}" Visibility="{x:Bind CanSelect, Mode=OneWay}" />
+        </StackPanel>
+        <StackPanel Grid.Column="2" Spacing="6" HorizontalAlignment="Right">
+          <Border Style="{StaticResource Tag}" HorizontalAlignment="Right"><TextBlock Text="{x:Bind StateText, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" /></Border>
+          <Button Content="Keep" Tag="{x:Bind}" Click="OnKeep" Visibility="{x:Bind CanKeep, Mode=OneWay}" HorizontalAlignment="Right" AutomationProperties.Name="{x:Bind KeepLabel}" />
+        </StackPanel>
+        <StackPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2">
+          <HyperlinkButton Content="{x:Bind DetailsLabel, Mode=OneWay}" Tag="{x:Bind}" Click="OnDetails" Margin="-12,0,0,0" AutomationProperties.Name="{x:Bind DetailsName, Mode=OneWay}" />
+          <c:PlanDetails x:Name="Details" x:Load="{x:Bind IsOpen, Mode=OneWay}" Row="{x:Bind}" />
+        </StackPanel>
+      </Grid>
+    </DataTemplate>
+
+    <DataTemplate x:Key="TableTemplate" x:DataType="vm:PlanRow">
+      <Grid ColumnSpacing="10" Padding="0,2" MinHeight="40" BorderBrush="{ThemeResource CardBorderBrush}" BorderThickness="0,0,0,1">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="32" /><ColumnDefinition Width="84" /><ColumnDefinition Width="3*" /><ColumnDefinition Width="2*" /><ColumnDefinition Width="2*" /><ColumnDefinition Width="92" /><ColumnDefinition Width="64" /><ColumnDefinition Width="3*" /><ColumnDefinition Width="110" /></Grid.ColumnDefinitions>
+        <CheckBox MinWidth="0" VerticalAlignment="Center" IsChecked="{x:Bind IsIncluded, Mode=TwoWay}" Visibility="{x:Bind CanSelect, Mode=OneWay}" AutomationProperties.Name="{x:Bind SelectLabel, Mode=OneWay}" AutomationProperties.AutomationId="{x:Bind Id}" />
+        <FontIcon Glyph="{x:Bind StateGlyph, Mode=OneWay}" FontSize="13" HorizontalAlignment="Left" Margin="3,0,0,0" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Visibility="{x:Bind IsLocked, Mode=OneWay}" />
+        <TextBlock Grid.Column="1" Text="{x:Bind Category}" Style="{StaticResource Secondary}" VerticalAlignment="Center" />
+        <HyperlinkButton Grid.Column="2" Tag="{x:Bind}" Click="OnPick" Padding="0" VerticalAlignment="Center" AutomationProperties.Name="{x:Bind DetailsName, Mode=OneWay}">
+          <StackPanel><TextBlock Text="{x:Bind Name, Mode=OneWay}" TextWrapping="Wrap" /><TextBlock Text="{x:Bind Note, Mode=OneWay}" Visibility="{x:Bind HasNote, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource PulseBrush}" TextWrapping="Wrap" /></StackPanel>
+        </HyperlinkButton>
+        <TextBlock Grid.Column="3" Text="{x:Bind Now, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+        <TextBlock Grid.Column="4" Text="{x:Bind Then, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+        <TextBlock Grid.Column="5" Text="{x:Bind WhoText, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="Wrap" VerticalAlignment="Center" />
+        <TextBlock Grid.Column="6" Text="{x:Bind RiskText}" Style="{StaticResource CaptionTextBlockStyle}" VerticalAlignment="Center" />
+        <TextBlock Grid.Column="7" Text="{x:Bind Reason, Mode=OneWay}" Style="{StaticResource Secondary}" MaxLines="3" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+        <TextBlock Grid.Column="8" Text="{x:Bind Way, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="Wrap" VerticalAlignment="Center" />
+      </Grid>
+    </DataTemplate>
+  </UserControl.Resources>
+  <ItemsControl ItemsSource="{x:Bind Sections, Mode=OneWay}" IsTabStop="False" AutomationProperties.AutomationId="PlanSections">
+    <ItemsControl.ItemTemplate>
+      <DataTemplate x:DataType="vm:PlanSection">
+        <Expander HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Margin="0,0,0,8" IsExpanded="{x:Bind IsOpen, Mode=TwoWay}" AutomationProperties.Name="{x:Bind Label}" AutomationProperties.AutomationId="{x:Bind Id}">
+          <Expander.Header>
+            <StackPanel Margin="0,10">
+              <StackPanel Orientation="Horizontal" Spacing="8"><TextBlock Text="{x:Bind Title}" Style="{StaticResource BodyStrongTextBlockStyle}" /><Border Style="{StaticResource Tag}"><TextBlock Text="{x:Bind Count}" Style="{StaticResource CaptionTextBlockStyle}" /></Border></StackPanel>
+              <TextBlock Text="{x:Bind Note}" Style="{StaticResource Secondary}" Visibility="{x:Bind HasNote}" />
+            </StackPanel>
+          </Expander.Header>
+          <Grid Margin="0,-12,0,-8">
+            <ItemsControl x:Name="Cards" x:Load="{x:Bind ShowsCards, Mode=OneWay}" ItemsSource="{x:Bind Rows}" ItemTemplate="{StaticResource CardTemplate}" IsTabStop="False" />
+            <ScrollViewer x:Name="Table" x:Load="{x:Bind ShowsTable, Mode=OneWay}" HorizontalScrollMode="Auto" HorizontalScrollBarVisibility="Auto" VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled" IsTabStop="False">
+              <StackPanel MinWidth="940">
+                <Grid ColumnSpacing="10" Padding="0,8,0,4">
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="32" /><ColumnDefinition Width="84" /><ColumnDefinition Width="3*" /><ColumnDefinition Width="2*" /><ColumnDefinition Width="2*" /><ColumnDefinition Width="92" /><ColumnDefinition Width="64" /><ColumnDefinition Width="3*" /><ColumnDefinition Width="110" /></Grid.ColumnDefinitions>
+                  <TextBlock Grid.Column="1" Text="Category" Style="{StaticResource Secondary}" /><TextBlock Grid.Column="2" Text="Item" Style="{StaticResource Secondary}" /><TextBlock Grid.Column="3" Text="Now" Style="{StaticResource Secondary}" /><TextBlock Grid.Column="4" Text="Then" Style="{StaticResource Secondary}" />
+                  <TextBlock Grid.Column="5" Text="Affects" Style="{StaticResource Secondary}" /><TextBlock Grid.Column="6" Text="Risk" Style="{StaticResource Secondary}" /><TextBlock Grid.Column="7" Text="Reason" Style="{StaticResource Secondary}" /><TextBlock Grid.Column="8" Text="Way back" Style="{StaticResource Secondary}" />
+                </Grid>
+                <ItemsControl ItemsSource="{x:Bind Rows}" ItemTemplate="{StaticResource TableTemplate}" IsTabStop="False" />
+              </StackPanel>
+            </ScrollViewer>
+          </Grid>
+        </Expander>
+      </DataTemplate>
+    </ItemsControl.ItemTemplate>
+  </ItemsControl>
+</UserControl>

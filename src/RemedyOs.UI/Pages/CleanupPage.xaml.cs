@@ -86,9 +86,6 @@ public sealed partial class CleanupPage : Page
     private void OnReset(object sender, RoutedEventArgs e) => Model.Editor.Reset();
     private void OnSelectAll(object sender, RoutedEventArgs e) => Model.IncludeShown(true);
     private void OnSelectNone(object sender, RoutedEventArgs e) => Model.IncludeShown(false);
-    private void OnKeep(object sender, RoutedEventArgs e) => ((PlanRow)((Button)sender).Tag).Choice = Choice.Keep;
-    private void OnDetails(object sender, RoutedEventArgs e) { var row = (PlanRow)((HyperlinkButton)sender).Tag; row.IsOpen = !row.IsOpen; }
-    private void OnPick(object sender, RoutedEventArgs e) => Model.Picked = (PlanRow)((HyperlinkButton)sender).Tag;
     private void OnUnpick(object sender, RoutedEventArgs e) => Model.Picked = null;
     private void OnFiltersLoaded(object sender, RoutedEventArgs e) => ((ComboBox)sender).SelectedIndex = Array.FindIndex(AllFilters, f => f.Filter == Model.Filter);
     private void OnFilter(object sender, SelectionChangedEventArgs e) { if (((ComboBox)sender).SelectedIndex is >= 0 and var i && AllFilters[i].Filter != Model.Filter) Model.SetFilter(AllFilters[i].Filter); }

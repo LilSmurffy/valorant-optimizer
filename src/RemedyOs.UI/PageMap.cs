@@ -38,7 +38,8 @@ public static class PageMap
 
         new("Cleanup", "Clean up Windows", "\uEA99", typeof(CleanupPage), Optimize, "Remove bloatware", "Debloat", "Free up Windows", "Presets", "Turn off suggestions") { Tab = "Clean up" },
         new("Optimize", "Everyday settings", "\uE945", typeof(OptimizePage), Optimize, "Balanced, Gaming and other profiles", "Make Windows faster") { OldTitle = "Smart Optimize" },
-        new("Privacy", "Privacy & telemetry", "\uE72E", typeof(TweakPage), Optimize, "Reduce telemetry", "Diagnostic data", "Advertising ID", "Suggestions", "Location") { OldTitle = "Privacy" },
+        new("Telemetry", "Telemetry & diagnostics", "\uE9D9", typeof(TelemetryPage), Optimize, "Reduce telemetry", "Diagnostic data", "Usage reports of apps", "Advertising ID", "Privacy & telemetry") { Tab = "Telemetry" },
+        new("Privacy", "Privacy", "\uE72E", typeof(TweakPage), Optimize, "Suggestions", "Location", "Camera and microphone", "App permissions"),
         new("Power", "Power", "\uE83F", typeof(PowerPage), Optimize, "Power plans", "Core parking and boost", "Sleep and screen") { OldTitle = "Power Management" },
         new("Personalization", "Personalization", "\uE771", typeof(TweakPage), Optimize, "Start menu and taskbar", "Dark mode", "Animations and transparency"),
         new("WindowsAi", "Windows AI", "\uE99A", typeof(TweakPage), Optimize, "Copilot", "Recall", "Click to Do"),

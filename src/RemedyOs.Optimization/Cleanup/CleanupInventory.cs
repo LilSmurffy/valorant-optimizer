@@ -9,6 +9,13 @@ public sealed record CleanupInventory
 {
     public required WindowsIdentity Windows { get; init; }
     public required int Build { get; init; }
+    /// <summary>For example "Core" (Home), "Professional" or "Enterprise".</summary>
+    public string Edition { get; init; } = "";
+    /// <summary>How much Windows says that it reports.</summary>
+    public DiagnosticLevel Diagnostics { get; init; }
+    /// <summary>Programs with a documented privacy setting, and optional programs of the makers of graphics and PCs.</summary>
+    public IReadOnlyDictionary<string, Version> Programs { get; init; } = new Dictionary<string, Version>();
+    public IReadOnlyList<CompanionApp> Companions { get; init; } = [];
     public bool IsManaged { get; init; }
     public bool IsLaptop { get; init; }
     public DateTimeOffset Time { get; init; }
@@ -49,12 +56,14 @@ public static class CleanupScanner
         IReadOnlyList<TaskEntry> tasks = [];
         IReadOnlyList<FeatureEntry> features = [];
         IReadOnlyList<TweakStatus> settings = [];
+        IReadOnlyList<CompanionApp> companions = [];
+        var diagnostics = DiagnosticLevel.Unknown;
         var unread = new Dictionary<CleanupKind, string>();
         (CleanupKind Kind, string Text, Action Read)[] areas =
         [
             (CleanupKind.App, "Looking at your apps", () => apps = system.Manage.Apps.List()),
             (CleanupKind.Startup, "Looking at what opens when you sign in", () => startup = system.Manage.Startup.List()),
-            (CleanupKind.Setting, "Looking at settings and privacy", () => settings = system.Engine.Audit(context)),
+            (CleanupKind.Setting, "Looking at settings and privacy", () => { settings = system.Engine.Audit(context); diagnostics = DiagnosticState.Ask(); companions = CompanionApps.Find(); }),
             (CleanupKind.Task, "Looking at scheduled tasks", () => tasks = [.. TaskHandler.List().Select(t => t with { IsEnabled = Now(ItemKind.Task, t.Path, State(t.IsEnabled)) == Switch.On })]),
             (CleanupKind.Service, "Looking at services", () => services = [.. ServiceHandler.List().Select(s => s with { StartType = Now(ItemKind.Service, s.Name, s.StartType) })]),
             (CleanupKind.Feature, "Looking at features of Windows", () => features = [.. FeatureHandler.List().Select(f => f with { IsEnabled = Now(ItemKind.Feature, f.Name, State(f.IsEnabled)) == Switch.On })]),
@@ -71,7 +80,7 @@ public static class CleanupScanner
         progress?.Report(new("Finished", areas.Length, areas.Length));
         return new()
         {
-            Windows = WindowsRelease.Identify(context.Hardware.Os), Build = context.Hardware.Os.Build, IsManaged = context.IsManaged, IsLaptop = context.Hardware.IsLaptop, Time = DateTimeOffset.UtcNow,
+            Windows = WindowsRelease.Identify(context.Hardware.Os), Build = context.Hardware.Os.Build, Edition = context.Hardware.Os.Edition, Diagnostics = diagnostics, Programs = context.Programs, Companions = companions, IsManaged = context.IsManaged, IsLaptop = context.Hardware.IsLaptop, Time = DateTimeOffset.UtcNow,
             Apps = apps, Startup = startup, Services = services, Tasks = tasks, Features = features, Settings = settings, Removed = system.Engine.LoadState(SettingScope.User).RemovedApps, Unread = unread,
         };
     }

@@ -1,0 +1,9 @@
+<UserControl x:Class="RemedyOs.UI.Controls.PlanDetails" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:RemedyOs.UI.ViewModels" xmlns:c="using:RemedyOs.UI.Controls" IsTabStop="False">
+  <!-- Everything exact about one line: in the card behind "Show technical details", in the table in the panel beside it -->
+  <StackPanel Spacing="10">
+    <c:FactList Facts="{x:Bind Row.Facts, Mode=OneWay}" />
+    <ComboBox Header="Start type" ItemsSource="{x:Bind Row.Values, Mode=OneWay}" SelectedItem="{x:Bind Row.Value, Mode=TwoWay}" Visibility="{x:Bind Row.HasValues, Mode=OneWay}" MinWidth="180" AutomationProperties.AutomationId="StartType" />
+    <CheckBox Content="Always keep this, whatever I choose" IsChecked="{x:Bind Row.IsPinned, Mode=TwoWay}" AutomationProperties.Name="{x:Bind Row.PinLabel, Mode=OneWay}" AutomationProperties.AutomationId="AlwaysKeep" />
+    <HyperlinkButton Content="Read the source" NavigateUri="{x:Bind Row.Source, Mode=OneWay}" Visibility="{x:Bind Row.HasSource, Mode=OneWay}" Margin="-12,0,0,0" AutomationProperties.Name="{x:Bind Row.SourceLabel, Mode=OneWay}" />
+  </StackPanel>
+</UserControl>

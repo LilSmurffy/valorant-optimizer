@@ -39,7 +39,7 @@ internal static class CleanupPc
             Windows = WindowsRelease.Identify(os), Build = os.Build, IsManaged = managed, IsLaptop = laptop, Time = DateTimeOffset.UtcNow,
             Apps = [.. Rules(CleanupKind.App).Select(r => App(r.Targets[0], r.Title))], Startup = [.. Rules(CleanupKind.Startup).Select(EntryOf)],
             Services = [.. Rules(CleanupKind.Service).Select(r => Service(r.Targets[0], ServiceHandler.Automatic))], Tasks = [.. Rules(CleanupKind.Task).Select(r => Task(r.Targets[0]))],
-            Features = [.. Rules(CleanupKind.Feature).Select(r => new FeatureEntry(r.Targets[0], r.Title, true, null, null))], Settings = new World().Engine.Audit(change?.Invoke(pc) ?? pc),
+            Edition = os.Edition, Diagnostics = DiagnosticLevel.Optional, Programs = pc.Programs, Features = [.. Rules(CleanupKind.Feature).Select(r => new FeatureEntry(r.Targets[0], r.Title, true, null, null))], Settings = new World().Engine.Audit(change?.Invoke(pc) ?? pc),
         };
     }
 
@@ -404,6 +404,93 @@ public sealed class CleanupPlannerTests
             var targets = CleanupPc.Plan(pc, choices with { Preset = preset }).Selected.SelectMany(l => l.Steps).Select(s => s.Target).ToList();
             foreach (var part in new[] { "CLEVO", "NVIDIA", "Intel", "Realtek", "Dolby", "Gaming", "Claude", "GCC", "Vanguard", "XblGameSave" }) Assert.DoesNotContain(targets, t => t.Contains(part, StringComparison.OrdinalIgnoreCase));
         }
+    }
+}
+
+public sealed class TelemetryTests
+{
+    private static CleanupInventory Pc(string? policy = null, DiagnosticLevel says = DiagnosticLevel.Optional, string edition = "Professional", WindowsRelease? release = null, bool managed = false)
+    {
+        var os = CleanupPc.Os(release ?? WindowsRelease.All[^1], edition);
+        var world = new World();
+        if (policy is not null) world.Registry.Write(new(SettingScope.Machine, @"SOFTWARE\Policies\Microsoft\Windows\DataCollection", "AllowTelemetry"), RegistryData.DWord(int.Parse(policy, System.Globalization.CultureInfo.InvariantCulture)));
+        var pc = World.Pc(build: os.Build);
+        return CleanupPc.Full(os, managed) with { Diagnostics = says, Settings = world.Engine.Audit(pc with { Hardware = pc.Hardware with { Os = os }, IsManaged = managed }) };
+    }
+    private static PlanLine Diagnostics(CleanupInventory pc, CleanupPreset preset = CleanupPreset.Balanced) => CleanupPc.Plan(pc, preset).Line("setting.required-diagnostics-only");
+
+    [Theory] [InlineData("Core")] [InlineData("Professional")] [InlineData("Enterprise")] [InlineData("Education")]
+    public void Optional_data_is_offered_to_go_down_to_required_on_every_edition_and_release(string edition)
+    {
+        foreach (var release in WindowsRelease.All)
+        {
+            var line = Diagnostics(Pc(edition: edition, release: release));
+            Assert.Equal((LineState.Selected, "Optional", "Required", SettingScope.Machine), (line.State, line.Current, line.Proposed, line.Scope));
+        }
+    }
+
+    [Theory] [InlineData(CleanupPreset.Balanced, true)] [InlineData(CleanupPreset.Privacy, true)] [InlineData(CleanupPreset.Minimal, true)] [InlineData(CleanupPreset.Essentials, false)] [InlineData(CleanupPreset.Gaming, false)] [InlineData(CleanupPreset.Laptop, false)] [InlineData(CleanupPreset.Custom, false)]
+    public void Only_three_presets_select_it(CleanupPreset preset, bool selected) => Assert.Equal(selected, Diagnostics(Pc(), preset).IsSelected);
+
+    [Fact]
+    public void Nothing_is_offered_when_only_required_data_is_sent()
+    {
+        var line = Diagnostics(Pc(says: DiagnosticLevel.Required));
+        Assert.Equal((LineState.AlreadySet, "Windows already sends only the required data. Chosen in Windows Settings."), (line.State, line.Why));
+    }
+
+    [Theory]
+    [InlineData("0", "Professional", DiagnosticLevel.Required)]   // Off does not exist there
+    [InlineData("0", "Enterprise", DiagnosticLevel.Off)]
+    [InlineData("0", "EnterpriseS", DiagnosticLevel.Off)]
+    [InlineData("1", "Core", DiagnosticLevel.Required)]
+    [InlineData("3", "Education", DiagnosticLevel.Optional)]
+    public void A_policy_is_read_as_this_edition_understands_it(string policy, string edition, DiagnosticLevel expected)
+    {
+        var state = DiagnosticState.Of(Pc(policy, expected, edition));
+        Assert.Equal((expected, "A policy on this PC, set by somebody else"), (state.Level, state.Source));
+    }
+
+    [Fact] public void A_policy_that_does_not_count_yet_says_so() => Assert.Contains("still reports Optional", DiagnosticState.Of(Pc("1")).Note, StringComparison.Ordinal);
+    [Fact] public void A_company_decides_about_its_own_pcs() { var pc = Pc("3", managed: true); Assert.StartsWith("Your company or school manages", DiagnosticState.Of(pc).Source, StringComparison.Ordinal); Assert.Equal(Eligibility.Managed, Diagnostics(pc).Eligibility); }
+
+    [Fact]
+    public void A_plan_about_telemetry_never_touches_anything_else()
+    {
+        foreach (var preset in CleanupText.Presets)
+        {
+            var all = CleanupPc.Plan(CleanupPc.Full(CleanupPc.Newest), new CleanupChoices { Preset = preset, NotNeeded = CleanupPc.KeepNothing.NotNeeded, Overrides = CleanupPc.Catalog.Rules.ToDictionary(r => r.Id, _ => Choice.Include) });
+            var plan = all.Within(Telemetry.Contains);
+            Assert.NotEmpty(plan.Selected);
+            Assert.True(all.Selected.Count > plan.Selected.Count);
+            Assert.All(plan.Selected, l => Assert.Equal((CleanupKind.Setting, null, RecoveryRoute.RestoreSetting), (l.Rule.Kind, l.Rule.Loses, l.Recovery)));
+            Assert.All(BatchRunner.StepsOf(plan), s => Assert.NotNull(s.Tweak));
+            Assert.NotEqual(all.Fingerprint("me"), plan.Fingerprint("me"));
+        }
+    }
+
+    [Fact]
+    public void Every_group_exists_and_a_missing_app_is_not_offered()
+    {
+        Assert.All(Telemetry.Groups, g => Assert.Contains(CleanupPc.Catalog.Rules, r => r.Group == g && Telemetry.Contains(r)));
+        Assert.Equal(Eligibility.NotInstalled, CleanupPc.Plan(Pc(), CleanupPreset.Privacy).Line("setting.vscode-no-usage-data").Eligibility);
+    }
+
+    [Fact]
+    public void Shared_parts_are_shown_and_never_offered()
+    {
+        var pc = CleanupPc.Full(CleanupPc.Newest) with { Services = [CleanupPc.Service("DiagTrack", ServiceHandler.Automatic, true)], Tasks = [CleanupPc.Task(@"\Microsoft\Windows\Feedback\Siuf\DmClient")] };
+        Assert.Equal(["Automatic, running now", "On"], Telemetry.Parts(pc).Select(p => p.State));
+        Assert.DoesNotContain(CleanupPc.Catalog.Rules, r => r.Targets.Any(t => t is "DiagTrack" or "WerSvc" || t.Contains("Compatibility Appraiser", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public void Optional_programs_are_told_from_the_driver()
+    {
+        var found = CompanionApps.Find([("Intel(R) Graphics Software & Drivers", "Intel(R) Corporation", "1.0"), ("Intel® Graphics Software", "Intel Corporation", "26.40"), ("NVIDIA Graphics Driver 621.47", "NVIDIA Corporation", "621.47"), ("NVIDIA app 11.0", "NVIDIA Corporation", "11.0"), ("Armoury Crate", "Somebody else", "1")]);
+        Assert.Equal([("nvidia-app", "11.0"), ("intel-graphics", "26.40")], found.Select(f => (f.Id, f.Version)));
+        Assert.Equal(2, Telemetry.Guides(new Dictionary<string, Version>(), found).Count);
+        Assert.Equal("office", Telemetry.Guides(new Dictionary<string, Version> { [KnownPrograms.Office] = new(16, 0) }, [])[0].Id);
     }
 }
 

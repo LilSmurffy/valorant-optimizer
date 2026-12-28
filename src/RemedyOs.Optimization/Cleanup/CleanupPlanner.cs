@@ -104,10 +104,13 @@ public sealed record PlanLine(CleanupRule Rule, Eligibility Eligibility, string 
 /// <summary>Turns a scan and the choices of a person into the exact list of what would change. Pure logic: it reads and writes nothing.</summary>
 public sealed record CleanupPlan(CleanupInventory Inventory, CleanupChoices Choices, IReadOnlyList<PlanLine> Lines)
 {
-    public IReadOnlyList<PlanLine> Selected { get; } = [.. Lines.Where(l => l.IsSelected)];
+    public IReadOnlyList<PlanLine> Selected => field ??= [.. Lines.Where(l => l.IsSelected)];
     public bool NeedsAdministrator => Selected.Any(l => l.IsMachineWide);
     public bool LosesData => Selected.Any(l => l.LosesData);
     public RestartNeed Restart => Selected.Select(l => l.Restart).DefaultIfEmpty(RestartNeed.None).Max();
+    /// <summary>A plan about one topic only. What does not belong to it is neither listed nor carried out.</summary>
+    public CleanupPlan Within(Func<CleanupRule, bool> belongs) => this with { Lines = [.. Lines.Where(l => belongs(l.Rule))] };
+
     public int Count(LineState state) => Lines.Count(l => l.State == state);
     /// <summary>What the preset shows, whether it can be used here or not.</summary>
     public static bool IsPartOf(CleanupRule rule, CleanupPreset preset) => preset == CleanupPreset.Custom || rule.Propose.Contains(preset) || rule.Offer.Contains(preset);
@@ -304,6 +307,13 @@ public static class CleanupPlanner
             Scope = definition.Scope, Restart = definition.Restart, Current = string.Join(", ", open.Select(s => $"{s.Label}: {s.Current}")), Proposed = string.Join(", ", open.Select(s => $"{s.Label}: {s.Wanted}")),
             Steps = [.. open.Select(s => new PlanStep(null, $"{status.Id}/{s.Label}", s.Current, s.Wanted))],
         };
+        if (status.Id == DiagnosticState.Rule)
+        {
+            // People know the level by its name. The exact value stays in the steps
+            var state = DiagnosticState.Of(pc);
+            found = found with { Current = state.Level.ToString(), Proposed = nameof(DiagnosticLevel.Required) };
+            if (status.Condition is TweakCondition.Available or TweakCondition.ChangedSince && state.IsLow) return found with { Eligibility = Eligibility.AlreadyConfigured, Reason = $"Windows already sends only the required data. {state.Source}." };
+        }
         static string Sentence(string text) => text.Length == 0 ? text : char.ToUpperInvariant(text[0]) + text[1..] + (text.EndsWith('.') ? "" : ".");
         return status.Condition switch
         {

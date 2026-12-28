@@ -43,7 +43,7 @@ public sealed partial class HomePage : Page
     private void OnGroup(object sender, RoutedEventArgs e)
     {
         var group = (HomeGroup)((Button)sender).Tag;
-        Model.Cleanup.OpenArea(group.Title, group.Kinds);
+        Model.Cleanup.OpenArea(char.ToLowerInvariant(group.Title[0]) + group.Title[1..], r => group.Kinds.Contains(r.Kind));
         App.Window.GoTo("Cleanup");
     }
     private void OnOpen(object sender, RoutedEventArgs e) => App.Window.GoTo((string)((Button)sender).Tag);

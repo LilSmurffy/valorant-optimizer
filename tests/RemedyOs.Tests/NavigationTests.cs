@@ -38,7 +38,7 @@ public sealed partial class NavigationTests
 
     /// <summary>What the brief of the new design names as things people type.</summary>
     [Theory]
-    [InlineData("remove bloatware", "Cleanup"), InlineData("update nvidia", "Drivers"), InlineData("stop startup apps", "Startup"), InlineData("reduce telemetry", "Privacy")]
+    [InlineData("remove bloatware", "Cleanup"), InlineData("update nvidia", "Drivers"), InlineData("stop startup apps", "Startup"), InlineData("reduce telemetry", "Telemetry")]
     [InlineData("smart optimize", "Optimize"), InlineData("backup recovery", "Recovery"), InlineData("gaming center", "Games"), InlineData("system health", "Health"), InlineData("change history", "History"), InlineData("dashboard", "Dashboard"), InlineData("about", "About")]
     public void The_search_finds_new_names_old_names_and_tasks(string typed, string page)
     {

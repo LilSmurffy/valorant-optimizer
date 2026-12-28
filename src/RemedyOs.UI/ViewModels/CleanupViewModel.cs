@@ -29,7 +29,9 @@ public sealed partial class CleanupViewModel : ObservableObject
     public AppState State { get; }
     public CleanupStore Store { get; }
     public CleanupEditor Editor { get; }
-    public CleanupPlan? Plan => Editor.Plan;
+    /// <summary>What this review is about. When it is about one topic, nothing else is in it, so that nobody approves something the list does not show.</summary>
+    public CleanupPlan? Plan => Area is null ? Editor.Plan : _areaPlan;
+    private CleanupPlan? _areaPlan;
     public ScanMemory? LastScan => _memory.LastScan;
     public UnfinishedBatch? Unfinished { get; private set; }
 
@@ -61,8 +63,8 @@ public sealed partial class CleanupViewModel : ObservableObject
     public IReadOnlyList<KeepRow> Keeps { get; }
     public string Search { get; set { field = value; ShowList(); } } = "";
     public PlanFilter Filter { get; private set; }
-    /// <summary>Only these kinds are listed, because the user came from a suggestion about them. Null for everything.</summary>
-    public CleanupKind[]? Area { get; private set; }
+    /// <summary>The review is only about these rules, because the user came from a suggestion about them. Null for everything.</summary>
+    public Func<CleanupRule, bool>? Area { get; private set; }
     public bool HasArea => Area is not null;
     public string AreaText { get; private set; } = "";
 
@@ -183,7 +185,7 @@ public sealed partial class CleanupViewModel : ObservableObject
             _before ??= _memory.LastScan;
             _isOutdated = false;
             Editor.Look(found);
-            _memory = _memory with { LastScan = ScanMemory.Of(Plan!) };
+            _memory = _memory with { LastScan = ScanMemory.Of(Editor.Plan!) };
             Remember();
         }
         finally { (IsScanning, _stop) = (false, null); ShowPlan(); }
@@ -208,8 +210,13 @@ public sealed partial class CleanupViewModel : ObservableObject
     public void SetFilter(PlanFilter filter) { Filter = filter; ShowList(); }
 
     /// <summary>Goes straight to one part of the list, from a suggestion on the start page.</summary>
-    public void OpenArea(string text, params CleanupKind[] kinds) { (Area, AreaText, Filter, Search) = (kinds, $"Shown here: {text}", PlanFilter.All, ""); GoTo(CleanupPageStep.Review); }
-    public void ShowEverything() { (Area, AreaText) = (null, ""); ShowPlan(); }
+    public void OpenArea(string text, Func<CleanupRule, bool> belongs)
+    {
+        (Area, AreaText, Filter, Search) = (belongs, $"This review is only about: {text}. Your other choices stay out of it.", PlanFilter.All, "");
+        _areaPlan = Editor.Plan?.Within(belongs);
+        GoTo(CleanupPageStep.Review);
+    }
+    public void ShowEverything() { (Area, _areaPlan, AreaText) = (null, null, ""); ShowPlan(); }
 
     /// <summary>All lines that the list shows now. High impact ones are left out.</summary>
     public void IncludeShown(bool include)
@@ -227,14 +234,14 @@ public sealed partial class CleanupViewModel : ObservableObject
         ShowPlan();
     }
 
-    public void SetAdvanced() { ShowList(); OnPropertyChanged(string.Empty); }
+    public void SetAdvanced() { ShowTelemetry(); ShowList(); OnPropertyChanged(string.Empty); }
 
     /// <summary>The plan is thrown away. What to keep and what to always keep are remembered for the next one.</summary>
     public void Discard()
     {
         Editor.Discard(First);
         _memory = _memory with { Draft = _memory.Draft is { } draft ? draft with { IsOpen = false } : null };
-        (Step, Results, Area, AreaText, Filter, Problem) = (CleanupPageStep.Goal, [], null, "", PlanFilter.All, "");
+        (Step, Results, Area, _areaPlan, AreaText, Filter, Problem) = (CleanupPageStep.Goal, [], null, null, "", PlanFilter.All, "");
         Remember(isOpen: false);
         ShowSteps();
         ShowPlan();
@@ -252,7 +259,7 @@ public sealed partial class CleanupViewModel : ObservableObject
         if (_isLoading) return;
         var open = isOpen ?? _memory.Draft?.IsOpen ?? false;
         if (Step == CleanupPageStep.Results) open = false;
-        _memory = _memory with { Draft = new(Editor.Choices, open, (int)Step, Editor.Choices.Own ?? CleanupText.NameOf(Editor.Choices.Preset), Plan is null ? _memory.Draft?.Selected ?? 0 : Count, DateTimeOffset.UtcNow) };
+        _memory = _memory with { Draft = new(Editor.Choices, open, (int)Step, Editor.Choices.Own ?? CleanupText.NameOf(Editor.Choices.Preset), Editor.Plan?.Selected.Count ?? _memory.Draft?.Selected ?? 0, DateTimeOffset.UtcNow) };
         try { Store.Save(_memory); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { _log.Write($"The plan could not be saved: {e.Message}"); }
         Changed?.Invoke();
@@ -266,10 +273,11 @@ public sealed partial class CleanupViewModel : ObservableObject
 
     private void ShowPlan()
     {
+        _areaPlan = Area is null ? null : Editor.Plan?.Within(Area);
         HasPlan = Plan is not null && !IsScanning;
-        if (Plan is not null)
+        if (Editor.Plan is not null)
         {
-            foreach (var line in Plan.Lines) if (_rows.TryGetValue(line.Id, out var row)) row.Show(line); else _rows[line.Id] = new(line, this);
+            foreach (var line in Editor.Plan.Lines) if (_rows.TryGetValue(line.Id, out var row)) row.Show(line); else _rows[line.Id] = new(line, this);
             foreach (var preset in Presets)
             {
                 var plan = CleanupPlanner.Plan(Editor.Inventory!, Editor.Choices with { Preset = preset.Preset });
@@ -279,6 +287,7 @@ public sealed partial class CleanupViewModel : ObservableObject
         }
         else foreach (var preset in Presets) preset.Show("");
         foreach (var keep in Keeps) keep.Show();
+        ShowTelemetry();
         ShowList();
         OnPropertyChanged(string.Empty);
         Changed?.Invoke();
@@ -287,10 +296,24 @@ public sealed partial class CleanupViewModel : ObservableObject
     /// <summary>The rows that the list shows now. When it has other rows it is a new list, otherwise the same rows tell what is new.</summary>
     private string _shape = "";
 
+    // ---------- Telemetry ----------
+
+    private string _telemetryShape = "";
+    [ObservableProperty] public partial IReadOnlyList<PlanSection> TelemetrySections { get; private set; } = [];
+    public DiagnosticState? Diagnostics => Editor.Inventory is { } pc ? DiagnosticState.Of(pc) : null;
+    public IReadOnlyList<PlanLine> TelemetryLines => [.. (Editor.Plan?.Lines ?? []).Where(l => Telemetry.Contains(l.Rule))];
+
+    private void ShowTelemetry()
+    {
+        var sections = Telemetry.Groups.Select(g => new PlanSection($"Telemetry-{g}", g, NoteOf(g), [.. TelemetryLines.Where(l => l.Rule.Group == g && l.Eligibility is not (Eligibility.NotInstalled or Eligibility.Unsupported)).Select(l => _rows[l.Id])], true, IsAdvanced)).Where(s => s.Rows.Count > 0).ToList();
+        var shape = $"{IsAdvanced}|{string.Join("|", sections.Select(s => $"{s.Id}:{string.Join(",", s.Rows.Select(r => r.Id))}"))}";
+        if (shape != _telemetryShape) (TelemetrySections, _telemetryShape) = (sections, shape);
+    }
+
     private void ShowList()
     {
         if (Plan is not { } plan) { (Sections, _shape) = ([], ""); return; }
-        var lines = CleanupEditor.Show(plan, Filter, Search, _before).Where(l => Area?.Contains(l.Rule.Kind) != false).ToList();
+        var lines = CleanupEditor.Show(plan, Filter, Search, _before).ToList();
         var sections = new List<PlanSection>();
         void Add(string id, string title, string note, IEnumerable<PlanLine> which, bool isOpen) { var rows = which.Select(l => _rows[l.Id]).ToList(); if (rows.Count > 0) sections.Add(new(id, title, note, rows, isOpen, IsAdvanced)); }
         if (Filter == PlanFilter.All && Search.Trim().Length == 0)
@@ -425,7 +448,7 @@ public sealed partial class CleanupViewModel : ObservableObject
 
     private void ShowResults(IReadOnlyList<BatchStep> steps, IReadOnlyList<StepResult> results)
     {
-        var lines = Plan!.Lines.ToDictionary(l => l.Id);
+        var lines = Editor.Plan!.Lines.ToDictionary(l => l.Id);
         // What was changed must look changed now. An app is gone, everything else has its new state
         bool IsReal(BatchStep step) => lines[step.Key] is var line && (step.App is not null ? line.Eligibility == Eligibility.NotInstalled : step.Item is { } item ? State.System.Manage.Items.Read(item.Id) == item.Value : line.Eligibility == Eligibility.AlreadyConfigured);
         var rows = steps.Zip(results).Select(p => (p.First, p.Second, Real: p.Second.Kind != OutcomeKind.Changed || p.Second.Finishes || IsReal(p.First))).ToList();
