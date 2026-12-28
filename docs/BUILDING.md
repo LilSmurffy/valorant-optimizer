@@ -144,7 +144,7 @@ its SHA-256. The helper checks each change against the protected areas itself. N
 
 Publishing always needs the owner.
 
-1. Raise `VersionPrefix` in `Directory.Build.props`, and update `CHANGELOG.md` and `ROADMAP.md`. Replace
+1. Raise `VersionPrefix` in `Directory.Build.props`, or set `VersionSuffix` for a preview, and update `CHANGELOG.md` and `ROADMAP.md`. Replace
    "not released" in the changelog with the date. The text of the release comes from there, and without a date nothing is
    built. `.\build\Get-ReleaseNotes.ps1` shows it.
 2. On GitHub, start **Actions > Prepare a release draft**. It tests, builds x64 and ARM64, tries the installer, signs the
@@ -153,6 +153,8 @@ Publishing always needs the owner.
 3. Download the files of the draft into an empty folder, check them with `.\build\Test-Checksums.ps1 <folder>`, and
    install and start RemedyOS once.
 4. Publish the draft by hand.
+5. Afterwards, set `VersionSuffix` to `dev`, so that no later build looks like the published one, and add the new tag to the older versions in
+   `tests/vm/Test-Upgrade.ps1`. For the next preview, the suffix becomes `alpha.2`.
 
 Going back: delete a draft, or mark a published release as a pre-release, so that it is no longer the latest one. Never
 change the files of a published version. Release a new one instead.
