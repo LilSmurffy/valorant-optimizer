@@ -236,7 +236,7 @@ public sealed partial class GamesViewModel : ObservableObject
         void Tweak(string id, string name, string on, string off, string? settings)
         {
             if (_state.Audit.FirstOrDefault(t => t.Id == id) is not { } tweak) return;
-            if (tweak.Condition == TweakCondition.NotApplicable) { list.Add(new(name, "Not on this PC", tweak.Reason, null, null, null)); return; }
+            if (tweak.Condition == TweakCondition.NotApplicable) { list.Add(new(name, "Not on this PC", tweak.Reason.Length > 0 ? $"{char.ToUpperInvariant(tweak.Reason[0])}{tweak.Reason[1..]}." : "", null, null, null)); return; }
             var isOn = tweak.Condition is TweakCondition.Applied or TweakCondition.AlreadySet;
             list.Add(new(name, isOn ? on : off, tweak.Tweak.Definition.Description, tweak.NeedsWork ? tweak.Id : null, tweak.IsRestorable ? tweak.Id : null, settings));
         }

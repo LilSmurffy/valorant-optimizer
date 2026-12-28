@@ -22,11 +22,11 @@
       <StackPanel Spacing="8" MaxWidth="{StaticResource PageMaxWidth}">
         <TextBlock Text="Everyday settings" Style="{StaticResource PageTitle}" />
         <TextBlock Text="What is this PC mostly for? You see every change before it happens, and each one can be undone." TextWrapping="Wrap" />
-        <ItemsRepeater ItemsSource="{x:Bind Model.Goals, Mode=OneWay}" ItemTemplate="{StaticResource Goal}" Margin="0,4,0,0">
+        <ItemsRepeater TabFocusNavigation="Local" ItemsSource="{x:Bind Model.Goals, Mode=OneWay}" ItemTemplate="{StaticResource Goal}" Margin="0,4,0,0">
           <ItemsRepeater.Layout><c:CardGrid MinCardWidth="260" /></ItemsRepeater.Layout>
         </ItemsRepeater>
         <Expander Header="All profiles" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" AutomationProperties.Name="All profiles" AutomationProperties.AutomationId="AllProfiles">
-          <ItemsRepeater ItemsSource="{x:Bind Model.AllProfiles}" ItemTemplate="{StaticResource Profile}">
+          <ItemsRepeater TabFocusNavigation="Local" ItemsSource="{x:Bind Model.AllProfiles}" ItemTemplate="{StaticResource Profile}">
             <ItemsRepeater.Layout><c:CardGrid MinCardWidth="260" /></ItemsRepeater.Layout>
           </ItemsRepeater>
         </Expander>

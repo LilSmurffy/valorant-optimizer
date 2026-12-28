@@ -11,6 +11,7 @@ public sealed partial class GamesPage : Page
 {
     public GamesViewModel Model { get; } = App.Get<GamesViewModel>();
     public GamesPage() => InitializeComponent();
+    protected override void OnNavigatedFrom(NavigationEventArgs e) => Bindings.StopTracking();
 
     private void OnSearch(object sender, TextChangedEventArgs e) => Model.Search = ((TextBox)sender).Text;
     private void OnPlay(object sender, RoutedEventArgs e) => Ui.Run(() => { Model.Play(Of(sender).Game); return Task.CompletedTask; });

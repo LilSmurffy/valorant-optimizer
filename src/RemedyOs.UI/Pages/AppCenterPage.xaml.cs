@@ -40,6 +40,7 @@ public sealed partial class AppCenterPage : Page
     {
         Model.PropertyChanged -= OnModelChanged;
         Model.Jobs.CollectionChanged -= OnJobsChanged;
+        Bindings.StopTracking();
     }
 
     private void OnJobsChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e) => ShowEmpty();

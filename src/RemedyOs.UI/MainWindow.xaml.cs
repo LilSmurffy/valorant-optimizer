@@ -40,11 +40,16 @@ public sealed partial class MainWindow : Window
             FitToScreen();
             if (Navigation.DisplayMode == NavigationViewDisplayMode.Expanded && !_settings.IsMenuOpen) Navigation.IsPaneOpen = false;
             _isReady = true;
+            if (_isInFront) TakeKeyboard();
             Program.Log.Done();
             if (Program.Log.StoppedAfter is { } step) _state.Notify(NoticeKind.Warning, "The last start did not finish", $"It came as far as: {step}. If this happens again, the start-up log can tell why. You find it in Settings, under Open the log folder.");
         };
         _state.Noticed += ShowNotice;
-        Activated += (_, e) => { if (e.WindowActivationState != WindowActivationState.Deactivated) DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, TakeKeyboard); };
+        Activated += (_, e) =>
+        {
+            _isInFront = e.WindowActivationState != WindowActivationState.Deactivated;
+            if (_isInFront) DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, TakeKeyboard);
+        };
 
         // No live readings while nobody can see them
         VisibilityChanged += (_, e) => App.Get<MonitorService>().IsWindowVisible = e.Visible;
@@ -76,6 +81,7 @@ public sealed partial class MainWindow : Window
     /// Windows can bring the window to the front without giving its content the keyboard, for example when it opened behind another window.
     /// Tab and Ctrl+K would then do nothing until somebody clicks.
     /// </summary>
+    private bool _isInFront;
     private void TakeKeyboard()
     {
         if (Look.IsClosed || Root.XamlRoot?.ContentIsland is not { } island) return;

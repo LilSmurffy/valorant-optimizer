@@ -16,7 +16,7 @@
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
 
-    <TitleBar x:Name="AppTitleBar" Title="RemedyOS" IsBackButtonVisible="True" IsBackButtonEnabled="False" BackRequested="OnBack" IsPaneToggleButtonVisible="True" PaneToggleRequested="OnPaneToggle">
+    <TitleBar x:Name="AppTitleBar" Title="RemedyOS" IsTabStop="False" IsBackButtonVisible="True" IsBackButtonEnabled="False" BackRequested="OnBack" IsPaneToggleButtonVisible="True" PaneToggleRequested="OnPaneToggle">
       <TitleBar.LeftHeader><c:LogoMark Width="22" Height="22" Margin="8,0,0,0" IsSmall="True" IsWorking="{x:Bind _state.IsBusy, Mode=OneWay}" /></TitleBar.LeftHeader>
       <Button x:Name="OpenPalette" Click="OnOpenPalette" MinWidth="120" MaxWidth="380" Width="380" Padding="12,5" HorizontalContentAlignment="Stretch"
               AutomationProperties.Name="Search or run a command" AutomationProperties.AcceleratorKey="Ctrl+K" AutomationProperties.AutomationId="OpenPalette">

@@ -87,7 +87,7 @@
   </UserControl.Resources>
   <StackPanel>
     <TextBlock Text="Nothing left to suggest here." Margin="0,16,0,0" Visibility="{x:Bind Model.HasNothingToDo, Mode=OneWay}" AutomationProperties.AutomationId="NothingToDo" />
-    <ItemsRepeater ItemsSource="{x:Bind Model.Rows, Mode=OneWay}" ItemTemplate="{StaticResource Templates}" />
+    <ItemsRepeater TabFocusNavigation="Local" ItemsSource="{x:Bind Model.Rows, Mode=OneWay}" ItemTemplate="{StaticResource Templates}" />
     <Expander Header="Not for this PC" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Margin="0,12,0,0" Visibility="{x:Bind Model.HasNotForThisPc, Mode=OneWay}">
       <ItemsControl ItemsSource="{x:Bind Model.NotForThisPc, Mode=OneWay}" IsTabStop="False">
         <ItemsControl.ItemTemplate>

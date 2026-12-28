@@ -21,7 +21,7 @@
       <Grid Padding="32,20,32,32">
       <StackPanel Spacing="8" MaxWidth="{StaticResource PageMaxWidth}">
         <TextBlock Text="Displays &amp; tuning" Style="{StaticResource PageTitle}" />
-        <ItemsRepeater ItemsSource="{x:Bind Model.Live.Graphics}">
+        <ItemsRepeater TabFocusNavigation="Local" ItemsSource="{x:Bind Model.Live.Graphics}">
           <ItemsRepeater.Layout><UniformGridLayout MinItemWidth="300" MinItemHeight="170" MinRowSpacing="12" MinColumnSpacing="12" ItemsStretch="Fill" /></ItemsRepeater.Layout>
           <ItemsRepeater.ItemTemplate><DataTemplate x:DataType="vm:MetricViewModel"><c:MetricCard Metric="{x:Bind}" /></DataTemplate></ItemsRepeater.ItemTemplate>
         </ItemsRepeater>

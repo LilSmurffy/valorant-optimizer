@@ -65,4 +65,6 @@ public sealed partial class TweakPage : Page
         LinksTitle.Visibility = LinksAbout.Visibility = text.Links.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         if (id == TweakModels.Explorer) AutomationProperties.SetName(this, "Tweak Explorer");
     }
+
+    protected override void OnNavigatedFrom(NavigationEventArgs e) => Bindings.StopTracking();
 }

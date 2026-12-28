@@ -13,7 +13,7 @@
   The theme to start with.
 #>
 param(
-    [Parameter(Mandatory)][ValidateSet('Pages1', 'Pages2', 'Pages3', 'Basics', 'Home', 'Optimize', 'Benchmark', 'Hardware', 'Sound', 'Displays', 'Devices', 'Tools', 'Network', 'Services', 'Startup', 'Apps', 'AppCenter', 'AppLists', 'AppCollections', 'AppMissing', 'AppClosing', 'Registry', 'Recovery', 'Repair', 'Games', 'Library', 'Covers', 'SessionChoice', 'Measured', 'Files', 'Options', 'FirstPage1', 'FirstPage2', 'FirstPage3', 'Tweaks', 'Detector', 'Lab', 'Diagnostics', 'Profiles', 'Overview', 'Palette', 'RegistrySearch', 'Power', 'PowerCompare', 'Endurance', 'Endurance2', 'Scale', 'Scale2', 'Cleanup', 'CleanupFiles', 'CleanupCut', 'Telemetry', 'Drivers', 'Look', 'Keys', 'AllBenchmarks')][string]$Part,
+    [Parameter(Mandatory)][ValidateSet('Pages1', 'Pages2', 'Pages3', 'Basics', 'Home', 'Optimize', 'Benchmark', 'Hardware', 'Sound', 'Displays', 'Devices', 'Tools', 'Network', 'Services', 'Startup', 'Apps', 'AppCenter', 'AppLists', 'AppCollections', 'AppMissing', 'AppClosing', 'Registry', 'Recovery', 'Repair', 'Games', 'Library', 'Covers', 'SessionChoice', 'Measured', 'Files', 'Options', 'FirstPage1', 'FirstPage2', 'FirstPage3', 'Reach1', 'Reach2', 'Reach3', 'Tweaks', 'Detector', 'Lab', 'Diagnostics', 'Profiles', 'Overview', 'Palette', 'RegistrySearch', 'Power', 'PowerCompare', 'Endurance', 'Endurance2', 'Scale', 'Scale2', 'Cleanup', 'CleanupFiles', 'CleanupCut', 'Telemetry', 'Drivers', 'Look', 'Keys', 'AllBenchmarks')][string]$Part,
     [string]$Exe = (Join-Path $PSScriptRoot '..\..\src\RemedyOs.UI\bin\x64\Release\net10.0-windows10.0.26100.0\win-x64\RemedyOs.exe'),
     [string]$Screenshots,
     [ValidateSet('Dark', 'Light', 'System')][string]$Theme = 'Dark'
@@ -57,7 +57,7 @@ if ($Part -eq 'Home') {
 if ($Part -eq 'SessionChoice') { @('Windows Registry Editor Version 5.00', '', '[HKEY_CURRENT_USER\Software\Microsoft\GameBar]', '"AutoGameModeEnabled"=dword:00000000') | Set-Content (Join-Path $script:Data 'sandbox.reg') }
 
 # A PC on which RemedyOS never changed anything, and Windows shows its usual tips. With an interrupted batch, one of two changes was made
-if ($Part -like 'Cleanup*' -or $Part -in 'Telemetry', 'Look', 'Keys') {
+if ($Part -like 'Cleanup*' -or $Part -like 'Reach*' -or $Part -in 'Telemetry', 'Look', 'Keys') {
     $made = [int]($Part -ne 'CleanupCut'); $explorer = 'HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion'
     @('Windows Registry Editor Version 5.00', '', '[HKEY_LOCAL_MACHINE\SOFTWARE\RemedyOs]', '"State"=-', '"State.previous"=-', '', '[HKEY_CURRENT_USER\Software\RemedyOs]', '"State"=-', '"State.previous"=-', '',
         "[$explorer\ContentDeliveryManager]", "`"RotatingLockScreenOverlayEnabled`"=dword:0000000$made", "`"SubscribedContent-338387Enabled`"=dword:0000000$made", '', "[$explorer\Explorer\Advanced]", '"ShowSyncProviderNotifications"=dword:00000001', '',
@@ -880,7 +880,7 @@ try {
         Stop-App; Start-App (Resolve-Path $Exe).Path; Wait-TextOf 'HealthSummary' '*Looked at *' 40
     }
     }
-    if ($Part -like 'Cleanup*' -or $Part -in 'Telemetry', 'Look', 'Keys') {
+    if ($Part -like 'Cleanup*' -or $Part -like 'Reach*' -or $Part -in 'Telemetry', 'Look', 'Keys') {
     $tips = 'Plan-setting.no-lock-screen-tips'; $messages = 'Plan-setting.no-explorer-ads'
     function Get-Selected { if ((Get-TextOf 'FooterText') -match '^(\d+) change') { [int]$Matches[1] } else { 0 } }
     function Test-On([string]$Id) { (Wait-For { Find-Id $Id } $Id).GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Current.ToggleState -eq 'On' }
@@ -915,6 +915,7 @@ try {
     }
     Step 'The choices stay on other pages and in the advanced view' {
         $all = Get-Selected; Open-Page 'Apps'; Open-Page 'Cleanup'; [void](Wait-For { (Get-Selected) -eq $all } 'the same number'); Switch-Element (Get-Id 'AdvancedView'); [void](Wait-For { Get-Setting 'AdvancedMode' } 'the advanced view'); Start-Sleep 1; Shot '6-Review-Advanced'
+        $columns = @(Get-All 'Text' | Where-Object { $_.Cached.Name -in 'Affects', 'Only you', 'Everybody on this PC' -and -not $_.Current.IsOffscreen } | ForEach-Object { [int]$_.Current.BoundingRectangle.Left } | Sort-Object -Unique); Assert ($columns.Count -and $columns[-1] - $columns[0] -le 2) "The columns of the table are not below each other: $($columns -join ', ')"
         Assert ((Get-Selected) -eq $all) 'The other view selected something else.'; Search-Plan 'messages from OneDrive'; Assert (-not (Test-On $messages)) 'The other view forgot a choice.'; Search-Plan ''
         Switch-Element (Get-Id 'AdvancedView'); [void](Wait-For { -not (Get-Setting 'AdvancedMode') } 'the guided view'); Start-Sleep 1; Assert ((Get-Selected) -eq $all) 'Going back selected something else.'
     }
@@ -1018,6 +1019,56 @@ try {
         if ((Get-Selected) -gt 0) { Open-Dialog (Get-Id 'MainStep'); $wrong += @(Test-Fit 'Approve'); Click-Dialog 'CloseButton' }
         foreach ($page in 'Telemetry', 'Drivers', 'Games', 'Health', 'Settings', 'Services') { Open-Page $page; Start-Sleep 2; $wrong += @(Test-Fit $page) }
         Assert (-not $wrong) "Outside of the window: $($wrong -join '; ')"
+    }
+    }
+    # Walks around every page with Tab, like somebody without a mouse. What can be used must be reached, and has to say what it is
+    if ($Part -like 'Reach*') {
+    $script:Focused = [Windows.Automation.PropertyCondition]::new($script:Ae::HasKeyboardFocusProperty, $true)
+    function Get-Name($Element) { $c = $Element.Current; "$($c.ControlType.ProgrammaticName -replace '^ControlType\.') '$(if ($c.Name.Length -gt 60) { $c.Name.Substring(0, 60) } else { $c.Name })' $($c.AutomationId)".Trim() }
+    function Get-Key($Element) { try { $Element.GetRuntimeId() -join '.' } catch { '' } }
+    # One key, and then what has the focus. Windows needs a moment to pass it on
+    function Send-Key([int]$Key, [string]$From) {
+        if (-not [WindowShot]::Key($script:App.MainWindowHandle, $Key)) { throw 'No part of the window has the keyboard.' }
+        foreach ($n in 1..12) { Start-Sleep -Milliseconds 25; $e = $script:Root.FindFirst($script:Tree::Descendants, $script:Focused); if ($e -and (Get-Key $e) -ne $From) { return $e } }; $e
+    }
+    # Inside of these, the arrow keys move, and Tab only visits one entry
+    function Test-InList($Element) {
+        $walk = [Windows.Automation.TreeWalker]::ControlViewWalker; $e = $Element
+        foreach ($n in 1..14) { if (-not $e -or $e -eq $script:Root) { return $false }; if ($e.Current.ControlType.ProgrammaticName -match '\.(List|ListItem|Tab|TabItem|Tree|TreeItem|DataGrid|DataItem|Menu|MenuItem|Spinner|ScrollBar)$') { return $true }; $e = $walk.GetParent($e) }
+        $false
+    }
+    function Test-Reach([string]$Page) {
+        $seen = [ordered]@{}; $nameless = @(); $e = $null; $first = $null
+        foreach ($n in 1..600) {
+            $e = Send-Key 9 $(if ($e) { Get-Key $e } else { '' }); if (-not $e) { continue }
+            $key = Get-Key $e; if (-not $key) { continue }
+            if (-not $first) { $first = $key } elseif ($key -eq $first) { break }
+            if (-not $seen.Contains($key)) { try { $seen[$key] = Get-Name $e; if (-not $e.Current.Name) { $nameless += "$Page`: $($seen[$key]), class $($e.Current.ClassName)" } } catch { } }
+        }
+        $script:Stops += $seen.Count; if ($script:Shots) { "$Page, $($seen.Count) stops", ($seen.Values | ForEach-Object { "  $_" }), '' | Out-File -Encoding utf8 -Append (Join-Path $script:Shots "$Part.txt") }
+        $wanted = [Windows.Automation.AndCondition]::new([Windows.Automation.PropertyCondition]::new($script:Ae::IsKeyboardFocusableProperty, $true), [Windows.Automation.PropertyCondition]::new($script:Ae::IsEnabledProperty, $true))
+        foreach ($x in $script:Root.FindAll($script:Tree::Descendants, $wanted)) {
+            try { $type = $x.Current.ControlType.ProgrammaticName -replace '^ControlType\.'; if ($type -notin 'Button', 'CheckBox', 'Hyperlink', 'Edit', 'ComboBox', 'Slider', 'RadioButton', 'SplitButton' -or $seen.Contains((Get-Key $x)) -or $x.Current.BoundingRectangle.IsEmpty -or (Test-InList $x)) { continue }; "$Page`: not reached: $(Get-Name $x)" } catch { }
+        }
+        $nameless | Select-Object -Unique
+        if ($n -ge 600) { "$Page`: Tab did not come back to the start" }
+    }
+    # The goals are one choice, and there people also expect the arrow keys
+    function Test-Arrows {
+        $goals = @(Get-All 'RadioButton' | Where-Object { $_.Current.AutomationId -like 'Preset*' }).Count; $e = $null
+        foreach ($n in 1..80) { $e = Send-Key 9 $(if ($e) { Get-Key $e } else { '' }); if ($e -and $e.Current.AutomationId -like 'Preset*') { break } }
+        $been = @{ $e.Current.AutomationId = 1 }
+        foreach ($key in (@(0x27, 0x28, 0x25) * $goals)) { $e = Send-Key $key (Get-Key $e); if ($e -and $e.Current.AutomationId -like 'Preset*') { $been[$e.Current.AutomationId] = 1 } }
+        if ($been.Count -lt $goals) { "Goals: the arrow keys reached $($been.Count) of $goals`: $(@($been.Keys) -join ', ')" }
+        if ($script:Shots) { "Goals, by arrow keys: $(@($been.Keys) -join ', ')" | Out-File -Encoding utf8 -Append (Join-Path $script:Shots "$Part.txt") }
+    }
+    Step 'Tab reaches everything that can be used, on every third page, and each stop has a name' {
+        [WindowShot]::AllKeysUp($script:App.MainWindowHandle); $script:Stops = 0; $third = [int]($Part -replace '\D') - 1; $pages = @(Get-PageIds | Where-Object { $_ -ne 'Registry' }); $wrong = @()
+        for ($i = $third; $i -lt $pages.Count; $i += 3) { Open-Page $pages[$i]; Start-Sleep 2; $wrong += @(Test-Reach $pages[$i]) }
+        if ($third -eq 1) { Open-Goals; $wrong += @(Test-Arrows); Next-Step 'Choose what to keep'; $wrong += @(Test-Reach 'Keep') }
+        if ($third -eq 2) { Open-Goals; Next-Step 'Choose what to keep'; Next-Step '*'; [void](Wait-For { Find-Id 'PlanHeading' } 'the review'); $wrong += @(Test-Reach 'Review'); Switch-Element (Get-Id 'AdvancedView'); [void](Wait-For { Get-Setting 'AdvancedMode' } 'the advanced view'); Start-Sleep 1; $wrong += @(Test-Reach 'Review-Advanced') }
+        if ($third -eq 0) { Switch-Element (Get-Id 'AdvancedView'); [void](Wait-For { Get-Setting 'AdvancedMode' } 'the advanced view'); Open-Page 'Registry'; Start-Sleep 2; $wrong += @(Test-Reach 'Registry') }
+        Assert (-not $wrong) ($wrong -join "`n        "); "        $($script:Stops) stops."
     }
     }
     # With real keys, for which the window has to be in front. So this part is not in the normal run, and only for a PC that nobody uses

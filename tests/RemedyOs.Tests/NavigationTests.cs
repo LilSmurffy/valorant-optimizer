@@ -47,6 +47,27 @@ public sealed partial class NavigationTests
         Assert.Empty(titles.Skip(2).Except(Pages.Select(p => p.Title)));
     }
 
+    /// <summary>Such a list is one stop for the Tab key unless it says otherwise, and then nobody gets to its second row without a mouse.</summary>
+    [Fact]
+    public void Tab_goes_through_every_list_of_the_window()
+    {
+        var lists = Xaml().SelectMany(f => Regex.Matches(File.ReadAllText(f), "<ItemsRepeater[ >][^>]*>?").Select(m => (File: Path.GetFileName(f), Tag: m.Value))).ToList();
+        Assert.True(lists.Count > 10);
+        Assert.DoesNotContain(lists, l => !l.Tag.Contains("TabFocusNavigation=\"Local\"", StringComparison.Ordinal));
+    }
+
+    /// <summary>The data lives longer than the page. A page that goes on listening to it would stay in memory.</summary>
+    [Fact]
+    public void Every_page_stops_listening_when_it_is_left()
+    {
+        var pages = Xaml().Where(f => Path.GetDirectoryName(f)!.EndsWith("Pages", StringComparison.Ordinal) && File.ReadAllText(f).Contains("{x:Bind", StringComparison.Ordinal)).Select(f => Path.GetFileNameWithoutExtension(f)).Where(n => n != "ListPage").ToList();
+        var code = Directory.GetFiles(Path.Combine(Repository.Root, @"src\RemedyOs.UI\Pages"), "*.cs").SelectMany(f => Regex.Split(File.ReadAllText(f), @"(?m)^(?=public sealed partial class )")).ToList();
+        Assert.True(pages.Count > 25);
+        Assert.DoesNotContain(pages, p => !code.Any(c => c.StartsWith($"public sealed partial class {p} ", StringComparison.Ordinal) && c.Contains("Bindings.StopTracking()", StringComparison.Ordinal)));
+    }
+
+    private static IEnumerable<string> Xaml() => Directory.GetFiles(Path.Combine(Repository.Root, @"src\RemedyOs.UI"), "*.xaml", SearchOption.AllDirectories).Where(f => !f.Contains(@"\obj\", StringComparison.Ordinal) && !f.Contains(@"\bin\", StringComparison.Ordinal));
+
     /// <summary>What the brief of the new design names as things people type.</summary>
     [Theory]
     [InlineData("remove bloatware", "Cleanup"), InlineData("update nvidia", "Drivers"), InlineData("stop startup apps", "Startup"), InlineData("reduce telemetry", "Telemetry")]

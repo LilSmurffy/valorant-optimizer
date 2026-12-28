@@ -1,5 +1,6 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Navigation;
 using RemedyOs.UI.ViewModels;
 
 namespace RemedyOs.UI.Pages;
@@ -8,6 +9,7 @@ public sealed partial class DetectorPage : Page
 {
     public DetectorViewModel Model { get; } = App.Get<DetectorViewModel>();
     public DetectorPage() => InitializeComponent();
+    protected override void OnNavigatedFrom(NavigationEventArgs e) => Bindings.StopTracking();
 
     internal static bool Not(bool value) => !value;
     internal static Visibility HasText(string text) => text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;

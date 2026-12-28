@@ -1,6 +1,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Navigation;
 using RemedyOs.Management;
 using RemedyOs.UI.ViewModels;
 
@@ -10,6 +11,7 @@ public sealed partial class PowerPage : Page
 {
     public PowerViewModel Model { get; } = App.Get<PowerViewModel>();
     public PowerPage() => InitializeComponent();
+    protected override void OnNavigatedFrom(NavigationEventArgs e) => Bindings.StopTracking();
 
     /// <summary>Headers are not something to click or to stop at with the Tab key.</summary>
     private void OnContainer(ListViewBase sender, ContainerContentChangingEventArgs e)

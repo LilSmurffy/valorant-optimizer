@@ -33,7 +33,7 @@
           <StackPanel Spacing="8" Visibility="{x:Bind Model.HasGuides, Mode=OneWay}">
             <TextBlock Text="Programs with a switch of their own" Style="{StaticResource SectionTitle}" />
             <TextBlock Text="RemedyOS cannot read or change these. Opening a page changes nothing by itself." Style="{StaticResource Secondary}" />
-            <ItemsRepeater ItemsSource="{x:Bind Model.Guides, Mode=OneWay}">
+            <ItemsRepeater TabFocusNavigation="Local" ItemsSource="{x:Bind Model.Guides, Mode=OneWay}">
               <ItemsRepeater.Layout><StackLayout Spacing="8" /></ItemsRepeater.Layout>
               <ItemsRepeater.ItemTemplate>
                 <DataTemplate x:DataType="o:GuidedApp">

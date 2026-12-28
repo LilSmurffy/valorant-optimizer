@@ -2,6 +2,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Navigation;
 using RemedyOs.Benchmark;
 using RemedyOs.Diagnostics;
 using RemedyOs.UI.Controls;
@@ -15,6 +16,7 @@ public sealed partial class BenchmarkPage : Page
     public SnapshotsViewModel Lab { get; } = App.Get<SnapshotsViewModel>();
     private static GamesViewModel Games => App.Get<GamesViewModel>();
     public BenchmarkPage() => InitializeComponent();
+    protected override void OnNavigatedFrom(NavigationEventArgs e) => Bindings.StopTracking();
 
     internal static Visibility HasText(string text) => text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
     internal static Visibility IsThere(ChartData? data) => data is null ? Visibility.Collapsed : Visibility.Visible;

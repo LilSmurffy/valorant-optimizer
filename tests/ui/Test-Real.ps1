@@ -134,12 +134,12 @@ try {
     }
     Step 'Games: a gaming profile can be put together' {
         Open-Page 'Games'; Open-Dialog { Find-Name "Set up gaming profile for $gameName" 'Button' }
-        $script:HasChoice = [bool](Get-All 'CheckBox' (Get-Id 'Dialog') | Where-Object { $_.Cached.Name -like '*graphics card*' }); Click-Dialog 'CloseButton'
+        $script:HasChoice = [bool](Get-All 'CheckBox' (Get-Id 'Dialog') | Where-Object { $_.Cached.Name -like '*fast graphics card*' }); Click-Dialog 'CloseButton'
         if (-not $script:HasChoice) { '        This PC has no choice of graphics cards, so there is nothing that a session with only this setting could switch on.' }
     }
     if ($script:HasChoice) { Test-Change 'Games: a session, then the settings go back by themselves' { Read-Value $graphics $game } 'GpuPreference=2;' {
         Open-Page 'Games'; Open-Dialog { Find-Name "Set up gaming profile for $gameName" 'Button' }
-        foreach ($b in @(Get-All 'CheckBox' (Get-Id 'Dialog'))) { $on = $b.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Current.ToggleState -eq 'On'; if ($on -ne ($b.Cached.Name -like '*graphics card*')) { Switch-Element $b } }
+        foreach ($b in @(Get-All 'CheckBox' (Get-Id 'Dialog'))) { $on = $b.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Current.ToggleState -eq 'On'; if ($on -ne ($b.Cached.Name -like '*fast graphics card*')) { Switch-Element $b } }
         Click-Dialog 'PrimaryButton'; Open-Dialog { Find-Name "* profile: $gameName" 'Button' }
         # Only the preference of our own program may change here. Anything else belongs to the owner of this PC
         $lines = @(Get-All 'Text' (Get-Id 'Dialog') | ForEach-Object { $_.Cached.Name -split "`r?`n" } | Where-Object { $_ -match [char]0x2192 }); $script:Lines = $lines -join '; '

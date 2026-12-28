@@ -17,7 +17,7 @@
         <VisualState><VisualState.StateTriggers><AdaptiveTrigger MinWindowWidth="0" /></VisualState.StateTriggers></VisualState>
       </VisualStateGroup>
     </VisualStateManager.VisualStateGroups>
-    <SplitView x:Name="Split" PanePlacement="Right" DisplayMode="Overlay" OpenPaneLength="380" IsPaneOpen="{x:Bind Model.HasPicked, Mode=TwoWay}" PaneBackground="{ThemeResource CardBrush}">
+    <SplitView x:Name="Split" IsTabStop="False" PanePlacement="Right" DisplayMode="Overlay" OpenPaneLength="380" IsPaneOpen="{x:Bind Model.HasPicked, Mode=TwoWay}" PaneBackground="{ThemeResource CardBrush}">
       <SplitView.Pane>
         <ScrollViewer Padding="20,16" AutomationProperties.AutomationId="DetailsPane">
           <StackPanel Spacing="10">
@@ -44,7 +44,7 @@
           <StackPanel x:Name="Cut" x:Load="{x:Bind Model.HasUnfinished, Mode=OneWay}" Spacing="12">
             <InfoBar IsOpen="True" IsClosable="False" Severity="Warning" Title="Your last changes were interrupted" Message="RemedyOS looked at Windows again to see what was done and what was not. Nothing goes on by itself." />
             <Border Style="{StaticResource Card}">
-              <ItemsRepeater ItemsSource="{x:Bind Model.Found, Mode=OneWay}">
+              <ItemsRepeater TabFocusNavigation="Local" ItemsSource="{x:Bind Model.Found, Mode=OneWay}">
                 <ItemsRepeater.Layout><StackLayout Spacing="10" /></ItemsRepeater.Layout>
                 <ItemsRepeater.ItemTemplate>
                   <DataTemplate x:DataType="vm:FoundRow">
@@ -66,7 +66,7 @@
           </StackPanel>
 
           <StackPanel x:Name="Path" Spacing="14" Visibility="{x:Bind Model.IsOnTheWay, Mode=OneWay}">
-            <ItemsRepeater ItemsSource="{x:Bind Model.Steps, Mode=OneWay}" AutomationProperties.Name="Steps">
+            <ItemsRepeater TabFocusNavigation="Local" ItemsSource="{x:Bind Model.Steps, Mode=OneWay}" AutomationProperties.Name="Steps">
               <ItemsRepeater.Layout><UniformGridLayout MinItemWidth="200" MinColumnSpacing="8" MinRowSpacing="4" ItemsStretch="Fill" MaximumRowsOrColumns="4" /></ItemsRepeater.Layout>
               <ItemsRepeater.ItemTemplate>
                 <DataTemplate x:DataType="vm:StepRow">
@@ -94,7 +94,7 @@
             <!-- 1. Choose goal -->
             <StackPanel x:Name="Goal" x:Load="{x:Bind Model.IsGoal, Mode=OneWay}" Spacing="12">
               <TextBlock Text="What matters most to you? This only fills in a list. You see every change before it happens, and nothing is changed until you approve it." TextWrapping="Wrap" />
-              <ItemsRepeater ItemsSource="{x:Bind Model.Presets}">
+              <ItemsRepeater TabFocusNavigation="Local" XYFocusKeyboardNavigation="Enabled" ItemsSource="{x:Bind Model.Presets}">
                 <ItemsRepeater.Layout><c:CardGrid MinCardWidth="320" /></ItemsRepeater.Layout>
                 <ItemsRepeater.ItemTemplate>
                   <DataTemplate x:DataType="vm:PresetRow">
@@ -118,7 +118,7 @@
               </StackPanel>
               <StackPanel Spacing="8" Visibility="{x:Bind Model.HasOwnPresets, Mode=OneWay}">
                 <TextBlock Text="Your presets" Style="{StaticResource SectionTitle}" />
-                <ItemsRepeater ItemsSource="{x:Bind Model.OwnPresets, Mode=OneWay}">
+                <ItemsRepeater TabFocusNavigation="Local" ItemsSource="{x:Bind Model.OwnPresets, Mode=OneWay}">
                   <ItemsRepeater.Layout><StackLayout Spacing="8" /></ItemsRepeater.Layout>
                   <ItemsRepeater.ItemTemplate>
                     <DataTemplate x:DataType="vm:OwnPresetRow">
@@ -140,7 +140,7 @@
             <StackPanel x:Name="Keep" x:Load="{x:Bind Model.IsKeep, Mode=OneWay}" Spacing="12">
               <TextBlock Text="What do you use? RemedyOS leaves alone what these need. Remove a tick only when you are sure that you don't use it." TextWrapping="Wrap" />
               <Button Content="I'm not sure, keep everything" Click="OnKeepAll" AutomationProperties.AutomationId="KeepEverything" />
-              <ItemsRepeater ItemsSource="{x:Bind Model.Keeps}">
+              <ItemsRepeater TabFocusNavigation="Local" ItemsSource="{x:Bind Model.Keeps}">
                 <ItemsRepeater.Layout><c:CardGrid MinCardWidth="320" /></ItemsRepeater.Layout>
                 <ItemsRepeater.ItemTemplate>
                   <DataTemplate x:DataType="vm:KeepRow">

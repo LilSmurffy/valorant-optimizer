@@ -60,7 +60,7 @@
         </Grid>
       </Border>
 
-      <ItemsRepeater ItemsSource="{x:Bind Model.Groups, Mode=OneWay}" Visibility="{x:Bind Model.HasGroups, Mode=OneWay}">
+      <ItemsRepeater TabFocusNavigation="Local" ItemsSource="{x:Bind Model.Groups, Mode=OneWay}" Visibility="{x:Bind Model.HasGroups, Mode=OneWay}">
         <ItemsRepeater.Layout><c:CardGrid /></ItemsRepeater.Layout>
         <ItemsRepeater.ItemTemplate>
           <DataTemplate x:DataType="vm:HomeGroup">
@@ -83,7 +83,7 @@
         </ItemsRepeater.ItemTemplate>
       </ItemsRepeater>
 
-      <ItemsRepeater ItemsSource="{x:Bind Shortcuts}">
+      <ItemsRepeater TabFocusNavigation="Local" ItemsSource="{x:Bind Shortcuts}">
         <ItemsRepeater.Layout><c:CardGrid MinCardWidth="225" MostColumns="4" /></ItemsRepeater.Layout>
         <ItemsRepeater.ItemTemplate>
           <DataTemplate x:DataType="vm:Shortcut">
@@ -105,13 +105,13 @@
           <Border Style="{StaticResource Card}" Padding="16,16,8,8" Visibility="{x:Bind Model.HasWaiting, Mode=OneWay}">
             <StackPanel Spacing="6">
               <TextBlock Text="Waiting for you" Style="{StaticResource BodyStrongTextBlockStyle}" AutomationProperties.HeadingLevel="Level2" />
-              <ItemsRepeater ItemsSource="{x:Bind Model.Waiting, Mode=OneWay}" ItemTemplate="{StaticResource PendingTemplate}" Margin="-8,0,0,0" />
+              <ItemsRepeater TabFocusNavigation="Local" ItemsSource="{x:Bind Model.Waiting, Mode=OneWay}" ItemTemplate="{StaticResource PendingTemplate}" Margin="-8,0,0,0" />
             </StackPanel>
           </Border>
           <Border Style="{StaticResource Card}" Padding="16,16,8,8" Visibility="{x:Bind Model.HasNotes, Mode=OneWay}">
             <StackPanel Spacing="6">
               <TextBlock Text="Good to know" Style="{StaticResource BodyStrongTextBlockStyle}" AutomationProperties.HeadingLevel="Level2" />
-              <ItemsRepeater ItemsSource="{x:Bind Model.Notes, Mode=OneWay}" ItemTemplate="{StaticResource PendingTemplate}" Margin="-8,0,0,0" />
+              <ItemsRepeater TabFocusNavigation="Local" ItemsSource="{x:Bind Model.Notes, Mode=OneWay}" ItemTemplate="{StaticResource PendingTemplate}" Margin="-8,0,0,0" />
             </StackPanel>
           </Border>
         </StackPanel>

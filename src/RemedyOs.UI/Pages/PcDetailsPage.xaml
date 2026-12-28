@@ -16,7 +16,7 @@
             <TextBlock Text="In this PC" Style="{StaticResource BodyStrongTextBlockStyle}" AutomationProperties.HeadingLevel="Level2" />
             <Grid>
               <c:Skeleton Rows="4" IsActive="{x:Bind Model.IsReading, Mode=OneWay}" />
-              <ItemsRepeater ItemsSource="{x:Bind Model.Parts, Mode=OneWay}">
+              <ItemsRepeater TabFocusNavigation="Local" ItemsSource="{x:Bind Model.Parts, Mode=OneWay}">
                 <ItemsRepeater.Layout><UniformGridLayout MinItemWidth="250" MinItemHeight="40" MinRowSpacing="8" MinColumnSpacing="16" ItemsStretch="Fill" /></ItemsRepeater.Layout>
                 <ItemsRepeater.ItemTemplate>
                   <DataTemplate x:DataType="vm:Part">
@@ -33,7 +33,7 @@
         </Border>
 
       <TextBlock Text="Right now" Style="{StaticResource SectionTitle}" />
-      <ItemsRepeater ItemsSource="{x:Bind Model.Live.All}">
+      <ItemsRepeater TabFocusNavigation="Local" ItemsSource="{x:Bind Model.Live.All}">
         <ItemsRepeater.Layout><UniformGridLayout MinItemWidth="270" MinItemHeight="156" MinRowSpacing="12" MinColumnSpacing="12" ItemsStretch="Fill" /></ItemsRepeater.Layout>
         <ItemsRepeater.ItemTemplate>
           <DataTemplate x:DataType="vm:MetricViewModel"><c:MetricCard Metric="{x:Bind}" /></DataTemplate>

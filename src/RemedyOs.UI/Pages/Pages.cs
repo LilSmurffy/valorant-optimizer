@@ -66,6 +66,7 @@ public sealed partial class OptimizePage : Page
     public OptimizeViewModel Model { get; } = App.Get<OptimizeViewModel>();
 
     public OptimizePage() => InitializeComponent();
+    protected override void OnNavigatedFrom(NavigationEventArgs e) => Bindings.StopTracking();
 
     private void OnShowAll(object sender, RoutedEventArgs e) => Model.ShowAll();
 
@@ -84,6 +85,7 @@ public sealed partial class RecoveryPage : Page
     private readonly AppState _state = App.Get<AppState>();
     public RecoveryViewModel Model { get; } = App.Get<RecoveryViewModel>();
     public RecoveryPage() => InitializeComponent();
+    protected override void OnNavigatedFrom(NavigationEventArgs e) => Bindings.StopTracking();
     private void OnImport(object sender, RoutedEventArgs e) => Ui.Run(() => _state.ImportLegacyAsync());
     protected override void OnNavigatedTo(NavigationEventArgs e) => Ui.Run(Model.LoadAsync);
     private void OnExport(object sender, RoutedEventArgs e) => Ui.Run(() => Model.ExportAsync());
@@ -146,6 +148,7 @@ public sealed partial class SettingsPage : Page
 {
     public SettingsViewModel Model { get; } = App.Get<SettingsViewModel>();
     public SettingsPage() => InitializeComponent();
+    protected override void OnNavigatedFrom(NavigationEventArgs e) => Bindings.StopTracking();
     private void OnOpenLogs(object sender, RoutedEventArgs e) => Ui.Run(() => { Model.OpenLogs(); return Task.CompletedTask; });
     private void OnCheckUpdates(object sender, RoutedEventArgs e) => Ui.Run(() => Model.CheckUpdatesAsync(quiet: false));
 }
@@ -155,12 +158,14 @@ public sealed partial class AboutPage : Page
     public SettingsViewModel Model { get; } = App.Get<SettingsViewModel>();
     public IReadOnlyList<Fact> Moved { get; } = [.. PageMap.All.Where(p => p.OldTitle is not null).Select(p => new Fact(p.OldTitle!, p.Place == PageMap.Bottom ? p.Title : $"{p.Place}, {p.Tab}"))];
     public AboutPage() => InitializeComponent();
+    protected override void OnNavigatedFrom(NavigationEventArgs e) => Bindings.StopTracking();
 }
 
 public sealed partial class HistoryPage : Page
 {
     public ChangeHistoryViewModel Model { get; } = App.Get<ChangeHistoryViewModel>();
     public HistoryPage() => InitializeComponent();
+    protected override void OnNavigatedFrom(NavigationEventArgs e) => Bindings.StopTracking();
 
     private void OnUndo(object sender, RoutedEventArgs e) => Ui.Run(() => Ui.UndoAsync(this, Model.State, ((HistoryRow)((Button)sender).Tag).Run));
     private void OnRedo(object sender, RoutedEventArgs e) => Ui.Run(() => Ui.ApplyAsync(this, Model.State, ((HistoryRow)((Button)sender).Tag).Run.Redo));

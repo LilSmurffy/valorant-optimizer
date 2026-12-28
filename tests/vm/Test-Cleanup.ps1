@@ -27,7 +27,9 @@ function Get-Everything {
     foreach ($f in Get-WindowsOptionalFeature -Online) { $all["feature $($f.FeatureName)"] = "$($f.State)" }
     foreach ($key in 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run', 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Run',
         'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run', 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run', 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run32') {
-        if ($k = Get-Item $key -ErrorAction SilentlyContinue) { foreach ($n in $k.GetValueNames()) { $all["startup $key\$n"] = @($k.GetValue($n)) -join ' ' } } }
+        if ($k = Get-Item $key -ErrorAction SilentlyContinue) { foreach ($n in $k.GetValueNames()) {
+            # No value and this one both mean "on". Windows writes it when somebody switches a program on again
+            $text = @($k.GetValue($n)) -join ' '; if ($key -notlike '*StartupApproved*' -or $text -notmatch '^[26]( 0)+$') { $all["startup $key\$n"] = $text } } } }
     $all
 }
 # Windows writes down who changed the start mode of a service. RemedyOS runs as the signed-in user here, so what the system itself did is not from RemedyOS
@@ -40,6 +42,7 @@ function Test-ByWindows([string]$Service) {
 wevtutil.exe set-log Microsoft-Windows-TaskScheduler/Operational /enabled:true
 function Test-TaskByWindows([string]$Task) {
     $last = Get-WinEvent -FilterHashtable @{ LogName = 'Microsoft-Windows-TaskScheduler/Operational'; Id = 106, 140, 141, 142; StartTime = $started } -ErrorAction SilentlyContinue | Where-Object { $_.Properties[0].Value -eq $Task } | Sort-Object TimeCreated | Select-Object -Last 1
+    if (-not $last) { $script:Log = @(Get-WinEvent -FilterHashtable @{ LogName = 'Microsoft-Windows-TaskScheduler/Operational'; StartTime = $started } -ErrorAction SilentlyContinue | Where-Object { "$($_.Message)" -like "*$Task*" } | Select-Object -First 6 | ForEach-Object { "$($_.TimeCreated.ToString('HH:mm:ss')) $($_.Id) $(@($_.Properties | ForEach-Object Value) -join ' | ')" }); Write-Host "        Windows' log about $Task`: $(if ($script:Log) { $script:Log -join '; ' } else { 'nothing' })" }
     $who = if ($last) { "$($last.Properties[1].Value)" } else { '' }
     if ($who -match '^(S-1-5-18|.*\\SYSTEM|.*\$)$') { $script:ByWindows[$Task] = "changed by $who"; $true } else { $false }
 }
@@ -52,7 +55,8 @@ function Get-Touched($Lines) {
         'Setting' { $settings | Where-Object Rule -EQ $l.Id | ForEach-Object { "value $($_.Path)\$($_.Name)" } }
         'Service' { $l.Steps | ForEach-Object { "service $($_.Target)" } }
         'Task' { $l.Steps | ForEach-Object { "task $($_.Target)" } }
-        'Feature' { $l.Steps | ForEach-Object { "feature $($_.Target)" } }
+        # The service of Work Folders is a part of the feature, and comes and goes with it
+        'Feature' { $l.Steps | ForEach-Object { "feature $($_.Target)" }; if ($l.Id -eq 'feature.work-folders') { 'service workfolderssvc' } }
         'App' { $l.Steps | ForEach-Object { "app $($_.Target)" } }
         'Startup' { 'startup *' } } }
 }
@@ -78,7 +82,12 @@ Step 'Without RemedyOS: Windows changes the start mode of BITS by itself, so it 
     $modes = @(Get-Bits); $job = Start-BitsTransfer -Source 'https://www.microsoft.com/robots.txt' -Destination (Join-Path $env:RUNNER_TEMP 'bits.txt') -Asynchronous -Suspended; Start-Sleep 3; $modes += Get-Bits; Remove-BitsTransfer $job; Start-Sleep 3; $modes += Get-Bits
     "        first $($modes[0]), with a job that waits $($modes[1]), without it $($modes[2])"
 }
-$before = Get-Everything; "  $($before.Count) states of Windows are compared before and after."
+# Windows finishes a few things of its own when somebody asks for its features, tasks and apps for the first time
+Step 'Without RemedyOS: what Windows changes by itself between two looks' {
+    $first = Get-Everything; Start-Sleep 30; $script:Before = Get-Everything
+    $own = @(@($first.Keys) + @($script:Before.Keys) | Sort-Object -Unique | Where-Object { $first[$_] -ne $script:Before[$_] }); "        $(if ($own) { Show $own $first $script:Before } else { 'nothing' })"
+}
+$before = $script:Before; "  $($before.Count) states of Windows are compared before and after."
 Step 'A scan and a list only read' {
     $script:Plan = Get-Plan $base; $p = $script:Plan; $now = Get-Everything; $different = Compare-Everything $before $now; Assert (-not $different) "Different after a scan: $(Show $different $before $now)"
     "        $($p.Windows), $($p.Standing). $($p.Problem)"; foreach ($n in $p.Unread.PSObject.Properties) { "        not read: $($n.Name): $($n.Value)" }
@@ -125,7 +134,7 @@ Step 'A second scan finds nothing of it again' {
 Step 'Everything goes back' {
     [void](Invoke-Cli $Cli @('restore', '--all', '--yes')); $now = Get-Everything
     # A feature of Windows that waits for a restart says so
-    $left = @(Compare-Everything $before $now | Where-Object { -not ($_ -like 'feature *' -and "$($now[$_])" -eq @{ Enabled = 'EnablePending'; Disabled = 'DisablePending' }["$($before[$_])"]) -and -not ($_ -like 'startup *StartupApproved*' -and -not $before[$_] -and "$($now[$_])" -match '^[26]( 0)+$') })
+    $left = @(Compare-Everything $before $now | Where-Object { -not ($_ -like 'feature *' -and "$($now[$_])" -eq @{ Enabled = 'EnablePending'; Disabled = 'DisablePending' }["$($before[$_])"]) })
     Assert (-not $left) "$($left.Count) did not go back: $(Show $left $before $now)"
 }
 Step 'A cleanup that is cut off is noticed, and goes back as well' {

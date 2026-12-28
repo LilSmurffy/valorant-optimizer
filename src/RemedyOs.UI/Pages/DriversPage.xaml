@@ -88,7 +88,7 @@
         <!-- What belongs to the driver, and what is optional -->
         <StackPanel x:Name="ComponentsView" Spacing="12" Visibility="Collapsed">
           <TextBlock Text="What do you use? Parts that you need stay marked to keep." />
-          <ItemsRepeater ItemsSource="{x:Bind Model.Needs}">
+          <ItemsRepeater TabFocusNavigation="Local" ItemsSource="{x:Bind Model.Needs}">
             <ItemsRepeater.Layout><c:CardGrid MinCardWidth="300" /></ItemsRepeater.Layout>
             <ItemsRepeater.ItemTemplate>
               <DataTemplate x:DataType="vm:NeedRow">
@@ -132,7 +132,7 @@
         <!-- Five ways to use the chip -->
         <StackPanel x:Name="OptimizeView" Spacing="12" Visibility="Collapsed">
           <TextBlock Text="Choose what matters most to you. None of these touches the driver itself, and nothing changes before you have reviewed it." TextWrapping="Wrap" />
-          <ItemsRepeater ItemsSource="{x:Bind Model.Profiles, Mode=OneWay}">
+          <ItemsRepeater TabFocusNavigation="Local" ItemsSource="{x:Bind Model.Profiles, Mode=OneWay}">
             <ItemsRepeater.Layout><c:CardGrid MinCardWidth="260" /></ItemsRepeater.Layout>
             <ItemsRepeater.ItemTemplate>
               <DataTemplate x:DataType="vm:DriverProfileRow">

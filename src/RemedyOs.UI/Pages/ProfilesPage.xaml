@@ -48,7 +48,7 @@
           </Border>
           <TextBlock Text="Compare" Style="{StaticResource SectionTitle}" />
           <ComboBox ItemsSource="{x:Bind Model.Rows}" SelectedItem="{x:Bind Model.Other, Mode=TwoWay}" DisplayMemberPath="Name" PlaceholderText="Choose another profile" MinWidth="260" AutomationProperties.Name="Compare with" AutomationProperties.AutomationId="CompareWith" />
-          <ItemsRepeater ItemsSource="{x:Bind Model.Compared, Mode=OneWay}">
+          <ItemsRepeater TabFocusNavigation="Local" ItemsSource="{x:Bind Model.Compared, Mode=OneWay}">
             <ItemsRepeater.Layout><UniformGridLayout MinItemWidth="260" MinRowSpacing="12" MinColumnSpacing="12" ItemsStretch="Fill" /></ItemsRepeater.Layout>
             <ItemsRepeater.ItemTemplate>
               <DataTemplate x:DataType="vm:ComparedPart">
