@@ -1451,6 +1451,46 @@
       "registry": [
         { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "LaunchTo", "kind": "DWord", "value": "1" }
       ]
+    },
+    {
+      "id": "edge-required-data",
+      "name": "Edge sends only required diagnostic data",
+      "description": "Microsoft Edge no longer sends optional data about how you use it and which websites you visit.",
+      "technical": "The Edge policy DiagnosticData = 1, for everybody on this PC. Level 1 is what Edge needs to stay safe and up to date.",
+      "disadvantages": "Edge says that some settings are managed, and you cannot change this one in Edge while it is on.",
+      "category": "Privacy",
+      "references": ["https://learn.microsoft.com/en-us/deployedge/microsoft-edge-browser-policies/diagnosticdata"],
+      "requires": ["edge122"],
+      "profiles": [],
+      "risk": "Low",
+      "expectedBenefit": "Privacy only. Does not change performance. Data that was sent before is not deleted.",
+      "evidence": "Documented",
+      "evidenceNote": "Microsoft documents this policy for Edge 122 and newer. Off (0) is not recommended by Microsoft, so RemedyOS does not offer it.",
+      "tested": "Sandbox",
+      "requiresAdministrator": true,
+      "registry": [
+        { "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Edge", "name": "DiagnosticData", "kind": "DWord", "value": "1", "accept": ["0"] }
+      ]
+    },
+    {
+      "id": "vscode-no-usage-data",
+      "name": "Visual Studio Code sends no usage data",
+      "description": "Visual Studio Code still reports crashes and errors, but no longer how you use it.",
+      "technical": "The Visual Studio Code policy TelemetryLevel = error, for everybody on this PC.",
+      "disadvantages": "You cannot change this one in Visual Studio Code while it is on. Extensions of other makers may still send data of their own.",
+      "category": "Privacy",
+      "references": ["https://code.visualstudio.com/docs/enterprise/telemetry", "https://code.visualstudio.com/docs/enterprise/policies"],
+      "requires": ["vscode199"],
+      "profiles": [],
+      "risk": "Low",
+      "expectedBenefit": "Privacy only. Does not change performance.",
+      "evidence": "Documented",
+      "evidenceNote": "Microsoft documents this policy for Visual Studio Code 1.99 and newer.",
+      "tested": "Sandbox",
+      "requiresAdministrator": true,
+      "registry": [
+        { "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\VSCode", "name": "TelemetryLevel", "kind": "String", "value": "error", "accept": ["crash", "off"] }
+      ]
     }
   ]
 }

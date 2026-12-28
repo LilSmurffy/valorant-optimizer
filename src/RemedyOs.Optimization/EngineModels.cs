@@ -35,9 +35,14 @@ public sealed record SettingState(string Label, string Current, string Wanted, b
 public sealed record TweakStatus(TweakInstance Tweak, TweakCondition Condition, string Reason, IReadOnlyList<SettingState> Settings)
 {
     public string Id => Tweak.Id;
+    /// <summary>What stands in the way when it is not applicable.</summary>
+    public Obstacle Obstacle { get; init; }
     public bool IsRestorable => Condition is TweakCondition.Applied or TweakCondition.ChangedSince or TweakCondition.Interrupted;
     public bool NeedsWork => Condition is TweakCondition.Available or TweakCondition.ChangedSince or TweakCondition.Interrupted;
 }
+
+/// <summary>What one setting was when the user looked at it.</summary>
+public sealed record ReviewedSetting(string Label, string Current);
 
 public sealed record PlanProblem(string Id, string Message);
 

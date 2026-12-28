@@ -120,7 +120,9 @@ public static class HardwareDetector
         if (key?.GetValue("DisplayVersion") is string version) name += " " + version;
         return new OsInfo(name, build, key?.GetValue("UBR") as int? ?? 0, RuntimeInformation.OSArchitecture.ToString().ToLowerInvariant())
         {
-            Edition = key?.GetValue("EditionID") as string ?? "",
+            Edition = key?.GetValue("EditionID") as string ?? "", DisplayVersion = key?.GetValue("DisplayVersion") as string ?? "",
+            // "Client" on every Windows for PCs. The product name is a translated text and no proof
+            IsServer = key?.GetValue("InstallationType") is string kind && kind.StartsWith("Server", StringComparison.OrdinalIgnoreCase),
             IsInsider = Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\WindowsSelfHost\Applicability", "BranchName", null) is string { Length: > 0 }
                 || Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\WindowsSelfHost\UI\Selection", "UIBranch", null) is string { Length: > 0 },
         };

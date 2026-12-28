@@ -206,6 +206,13 @@ public sealed class AppManager(IAppPackages packages, StateStore state, IChangeL
         return outcomes;
     }
 
+    /// <summary>Notes a removal that was cut off before it could be written down. Removes nothing.</summary>
+    public void NoteRemoved(string familyName, string name)
+    {
+        if (Removed().Any(r => r.FamilyName.Equals(familyName, StringComparison.OrdinalIgnoreCase)) || packages.List().Any(a => a.FamilyName.Equals(familyName, StringComparison.OrdinalIgnoreCase))) return;
+        Record("Remove app", name, true, "Removed for you. RemedyOS was interrupted before it could note this.", s => s.RemovedApps.Add(new(familyName, name, clock.GetUtcNow())));
+    }
+
     /// <summary>False means the files are gone, so it has to be installed from <see cref="StorePage"/>.</summary>
     public async Task<bool> ReinstallAsync(string familyName)
     {

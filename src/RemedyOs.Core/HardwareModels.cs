@@ -56,6 +56,11 @@ public sealed record OsInfo(string Name, int Build, int Revision, string Archite
     public string Edition { get; init; } = "";
     /// <summary>Microsoft sends preview builds only to PCs that share optional diagnostic data.</summary>
     public bool IsInsider { get; init; }
+    /// <summary>For example "24H2". Empty when Windows does not say.</summary>
+    public string DisplayVersion { get; init; } = "";
+    public bool IsServer { get; init; }
+    /// <summary>The long-term editions keep the features they were released with, and have fewer apps.</summary>
+    public bool IsLongTerm => Edition is "EnterpriseS" or "EnterpriseSN" or "IoTEnterpriseS";
     public bool IsArm => Architecture.Equals("arm64", StringComparison.OrdinalIgnoreCase);
     public bool IsEnterprise => Edition.StartsWith("Enterprise", StringComparison.OrdinalIgnoreCase) || Edition.StartsWith("Education", StringComparison.OrdinalIgnoreCase) || Edition.StartsWith("IoTEnterprise", StringComparison.OrdinalIgnoreCase);
 }
@@ -118,6 +123,8 @@ public sealed record SystemContext(HardwareProfile Hardware, IReadOnlyList<Detec
     /// <summary>A company or school decides about its settings.</summary>
     public bool IsManaged { get; init; }
     public bool OnBattery { get; init; }
+    /// <summary>Installed programs with a privacy setting of their own, by the ids of KnownPrograms, and their version.</summary>
+    public IReadOnlyDictionary<string, Version> Programs { get; init; } = new Dictionary<string, Version>();
     /// <summary>Null when Windows does not say.</summary>
     public bool? AntivirusOn { get; init; }
     /// <summary>Off means Windows never asks, and every program an administrator starts has full rights.</summary>

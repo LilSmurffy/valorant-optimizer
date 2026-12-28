@@ -5,6 +5,7 @@ using RemedyOs.Gaming;
 using RemedyOs.Hardware;
 using RemedyOs.Management;
 using RemedyOs.Optimization;
+using RemedyOs.Optimization.Cleanup;
 using RemedyOs.Recovery;
 using RemedyOs.Security;
 
@@ -91,6 +92,8 @@ public static partial class Program
         var request = new Option<FileInfo>("--request") { Required = true };
         var hash = new Option<string>("--sha256") { Required = true };
         worker.Add(Command("items", "", (p, s) => Task.FromResult(Report(p, ItemRequest.Load(p.GetValue(request)!.FullName, p.GetValue(hash)!).Run(s.Manage.Items))), request, hash));
+        var pipe = new Option<string>("--channel") { Required = true };
+        worker.Add(Command("batch", "", async (p, s) => { await ChangeCoordinator.RunBatchHelperAsync(s, BatchRequest.Load(p.GetValue(request)!.FullName, p.GetValue(hash)!), p.GetValue(pipe)!); return Ok; }, request, hash, pipe));
         worker.Add(Command("restore-point", "", (p, s) => Task.FromResult(Report(p, [s.CreateRestorePoint()]))));
 
         var startOver = new Option<bool>("--start-over");

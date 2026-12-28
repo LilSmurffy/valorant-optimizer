@@ -39,7 +39,7 @@ and changes only what you approve. Every change is checked, and every setting ca
 - **Privacy, Windows AI, Personalization:** settings that Microsoft documents.
 
 **Advanced and Recovery**
-- **Tweak Explorer:** all [71 tweaks](docs/TWEAKS.md) with benefit, disadvantages, risk, evidence and source.
+- **Tweak Explorer:** all [73 tweaks](docs/TWEAKS.md) with benefit, disadvantages, risk, evidence and source.
 - **Bad Tweak Detector:** 33 checks for settings that do harm or nothing, such as leftovers of tweaking tools.
 - **Windows Tools:** lets Windows check and repair its own files, and opens 30 tools that are hard to find.
 - **Backup & Recovery:** original values are saved before the first change and are never overwritten. Restore one thing or all. The

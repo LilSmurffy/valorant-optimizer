@@ -2,6 +2,7 @@ using RemedyOs.Core;
 using RemedyOs.Gaming;
 using RemedyOs.Hardware;
 using RemedyOs.Management;
+using RemedyOs.Optimization.Cleanup;
 using RemedyOs.Recovery;
 using RemedyOs.Security;
 
@@ -17,6 +18,15 @@ public sealed class RemedyOsSystem
     public ManagementSystem Manage { get; }
     private readonly StateStore _machine, _user;
     private readonly IChangeLock _lock;
+
+    /// <summary>A made-up PC, for tests. Its registry, services, tasks and apps are all in memory.</summary>
+    internal RemedyOsSystem(IRegistry registry, IPowerPlans power, IReadOnlyDictionary<ItemKind, IItemHandler> handlers, IAppPackages apps)
+    {
+        (IsSandbox, Efficiency, Registry, Power, _lock) = (true, new PretendEfficiencyMode(), new GuardedRegistry(registry), power, new NoChangeLock());
+        (_machine, _user) = (new(Registry, SettingScope.Machine), new(Registry, SettingScope.User));
+        Engine = new OptimizationEngine(Catalog.LoadBuiltIn(), Registry, Power, _machine, _user, _lock, TimeProvider.System);
+        Manage = new ManagementSystem(new ItemEngine(handlers, _machine, _user, _lock, TimeProvider.System), new AppManager(apps, _user, _lock, TimeProvider.System), Registry, power);
+    }
 
     /// <summary>The plan Windows is really using. In the sandbox that is not the plan the sandbox pretends to use.</summary>
     public string RealPlanName { get { var real = new WindowsPowerPlans(); return real.NameOf(real.GetActive()); } }
@@ -172,7 +182,7 @@ public sealed class RemedyOsSystem
             var state = Engine.LoadState(scope);
             count += state.Baseline.Count + state.Items.Count + (state.Power is null ? 0 : 1);
             foreach (var b in state.Baseline) if (ProtectedSettings.Find(b.Address) is { } area) problems.Add(new($"{b.Address} cannot go back by itself", $"It belongs to {area}, which RemedyOS does not touch. It was: {b.Original?.ToString() ?? "not there"}."));
-            foreach (var a in state.Applied.Where(a => a.State == TweakState.Pending)) problems.Add(new($"A change was interrupted: {a.Id}", "Restore it, or apply it again, on the page Smart Optimize."));
+            foreach (var a in state.Applied.Where(a => a.State == TweakState.Pending)) problems.Add(new($"A change was interrupted: {a.Id}", "Restore it, or apply it again, on the page Everyday settings."));
             if (state.Power is { } power && !Power.Exists(power.SourcePlan))
                 problems.Add(new("Your own power plan was deleted", $"Restoring will use {(Power.Exists(power.OriginalPlan) ? $"\"{Power.NameOf(power.OriginalPlan)}\"" : "Balanced")} instead. If you saved it as a file, import it."));
         }
@@ -190,9 +200,11 @@ public sealed class RemedyOsSystem
         var signedIn = Task.Run(Elevation.IsSignedInUser);
         var antivirus = Task.Run(AntivirusStatus.IsOn);
         var managed = Task.Run(ManagedPc.IsManaged);
+        var known = Task.Run(KnownPrograms.Find);
         return new SystemContext(await hardware, await games)
         {
             IsSignedInUser = await signedIn, IsManaged = await managed, ProtectsChoices = ManagedPc.ProtectsChoices(), AntivirusOn = await antivirus, UserAccountControlOn = Elevation.IsPromptOn, OnBattery = SystemMonitor.ReadBattery() is { PluggedIn: false },
+            Programs = await known,
         };
     }
 }
@@ -306,6 +318,66 @@ public sealed class ChangeCoordinator(RemedyOsSystem system, string helperPath)
         if (CanChangeMachine) outcomes.AddRange(await Task.Run(() => items.Restore(ids, SettingScope.Machine)));
         else outcomes.AddRange(await RunRequestAsync(new(null, [.. machine.Select(m => m.Id)]), ItemEngine.ActionRestore, machine.Select(m => m.Label)));
         return outcomes;
+    }
+
+    /// <summary>
+    /// Carries out an approved list as one step of the history: with one administrator prompt, everything that can go back first, and uninstalls last.
+    /// Every step is noted before it begins, so that an interruption leaves no doubt.
+    /// </summary>
+    /// <param name="journal">Null for putting things back, which can simply be done again.</param>
+    /// <param name="stop">Ends it after the step that is running.</param>
+    public async Task<IReadOnlyList<StepResult>> RunBatchAsync(IReadOnlyList<BatchStep> steps, SystemContext context, CleanupJournal? journal, Action<StepMessage>? progress, CancellationToken stop)
+    {
+        if (steps.Count == 0) return [];
+        if (steps.Count > BatchRequest.MaxSteps) throw new InvalidOperationException($"{steps.Count} changes at once are too many. The limit is {BatchRequest.MaxSteps}.");
+        _group = system.BeginGroup();
+        RequireRecords(steps.Select(s => s.Scope).Distinct());
+        var results = new Dictionary<string, StepResult>();
+        void Take(StepMessage message)
+        {
+            journal?.Note(message);
+            if (message.Result is { } result) results[message.Id] = result;
+            progress?.Invoke(message);
+        }
+        void Skip(IEnumerable<BatchStep> which, OutcomeKind kind, string why) { foreach (var s in which.Where(s => !results.ContainsKey(s.Id)).ToList()) Take(new(s.Id, new(s.Id, kind, why))); }
+
+        journal?.Begin(_group, steps);
+        var (reversible, removals) = (steps.Where(s => s.App is null).ToList(), steps.Where(s => s.App is not null).ToList());
+        await Task.Run(() => BatchRunner.RunAsync(system, reversible, context, SettingScope.User, Take, stop), CancellationToken.None);
+        Announce(results.Values.Select(r => new TweakOutcome(r.Id, r.Kind, r.Detail)));
+        var machine = reversible.Where(s => s.Scope == SettingScope.Machine).ToList();
+        var isAllowed = true;
+        if (machine.Count > 0 && CanChangeMachine) await Task.Run(() => BatchRunner.RunAsync(system, machine, context, SettingScope.Machine, Take, stop), CancellationToken.None);
+        else if (machine.Count > 0 && stop.IsCancellationRequested) Skip(machine, OutcomeKind.Skipped, BatchRunner.Stopped);
+        else if (machine.Count > 0)
+        {
+            var (file, hash) = new BatchRequest(context.Hardware.Os.Build, machine).Save(ProductInfo.UserDataFolder);
+            try { isAllowed = await HelperChannel.ListenAsync<StepMessage>(helperPath, channel => ["worker", "batch", "--request", file, "--sha256", hash, "--channel", channel, "--group", _group], Take, stop); }
+            catch (InvalidOperationException e) { Skip(machine, OutcomeKind.Failed, e.Message); }
+            finally { File.Delete(file); }
+            Skip(machine, isAllowed ? OutcomeKind.Failed : OutcomeKind.Skipped, isAllowed ? "The administrator helper ended before it could say what became of this." : Declined);
+        }
+        // Somebody who says no to Windows does not expect that programs disappear right after it
+        if (!isAllowed) Skip(removals, OutcomeKind.Skipped, "Not started, because administrator rights were declined.");
+        else await Task.Run(() => BatchRunner.RunAsync(system, removals, context, SettingScope.User, Take, stop), CancellationToken.None);
+        journal?.Close();
+        return [.. steps.Select(s => results[s.Id])];
+    }
+
+    /// <summary>The helper's side. Only machine-wide steps, and each is checked again by the rules of its kind.</summary>
+    public static Task RunBatchHelperAsync(RemedyOsSystem system, BatchRequest request, string channel) => HelperChannel.SendAsync<StepMessage>(channel, async (send, stop) =>
+        await BatchRunner.RunAsync(system, request.Steps, await system.DetectAsync(), SettingScope.Machine, send, stop));
+
+    /// <summary>The steps that put back what one run of the history changed, as far as it still stands.</summary>
+    public IReadOnlyList<BatchStep> UndoSteps(IEnumerable<string> tweaks, IEnumerable<ItemId> items)
+    {
+        var machine = system.Engine.LoadState(SettingScope.Machine);
+        var changed = system.Manage.Items.Changed();
+        return
+        [
+            .. tweaks.Select(id => new BatchStep(id, system.Engine.Catalog.Tweaks.FirstOrDefault(t => t.Id == id.Split('@')[0])?.Name ?? id, machine.FindApplied(id) is null && !machine.Baseline.Exists(b => b.TweakId == id) ? SettingScope.User : SettingScope.Machine) { Tweak = id, IsUndo = true }),
+            .. items.Select(id => changed.FirstOrDefault(c => c.Id.Equals(id))).Where(c => c is not null).Select(c => new BatchStep(c!.Id.ToString(), c.Label, c.Scope) { Item = new(c.Id.Kind, c.Id.Target, c.Original, c.Label), IsUndo = true }),
+        ];
     }
 
     public async Task<TweakOutcome> CreateRestorePointAsync()

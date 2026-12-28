@@ -17,6 +17,10 @@ public sealed class ManagementSystem
     /// <summary>The registry values that belong in a snapshot: those the tweaks can change.</summary>
     public IReadOnlyList<(RegistryAddress Address, string Label)> Watched { get; init; } = [];
 
+    /// <summary>For tests, with parts that are made up.</summary>
+    internal ManagementSystem(ItemEngine items, AppManager apps, IRegistry registry, IPowerPlans power) =>
+        (Items, Apps, Startup, Power, Registry) = (items, apps, new StartupHandler(registry), power, new RegistryBrowser(null, null));
+
     /// <param name="overlay">The registry in memory, in the sandbox only.</param>
     /// <param name="power">Already in memory in the sandbox, like the registry.</param>
     public ManagementSystem(IRegistry registry, OverlayRegistry? overlay, IPowerPlans power, StateStore machine, StateStore user, IChangeLock changeLock, TimeProvider clock)

@@ -6,7 +6,7 @@ What was looked at for RemedyOS 4, and what became of it. The settings that are 
 | | Count |
 |---|---|
 | Looked at | 138 |
-| In the app as a tweak | 71 |
+| In the app as a tweak | 73 |
 | Left out | 67 |
 
 ## How the evidence is sorted
