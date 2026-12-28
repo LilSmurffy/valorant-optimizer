@@ -66,7 +66,7 @@ public sealed partial class MainWindow : Window
 
     /// <summary>
     /// A page that was left is still in memory until .NET cleans up. .NET sees only its own few megabytes and not the controls of Windows behind them,
-    /// so it waits far too long: after 120 page changes that was 250 MB instead of 180. Cleaning up stops the window for 20 to 65 milliseconds, so it
+    /// so it waits far too long: 120 changes between two pages took 250 MB instead of 180. Cleaning up stops the window for 20 to 65 milliseconds, so it
     /// happens only after every tenth page, and a moment later, when the new page has come to rest.
     /// </summary>
     private void TidyUpSoon()

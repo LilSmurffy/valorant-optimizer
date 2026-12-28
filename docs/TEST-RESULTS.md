@@ -28,8 +28,8 @@ Which releases of Windows that covers, and which not, is in [WINDOWS-COMPATIBILI
 | --- | --- | --- |
 | Build with all warnings as errors | `dotnet build RemedyOs.slnx -c Release` | No warning and no error, x64 and ARM64 |
 | Unit tests | `dotnet test --project tests/RemedyOs.Tests -c Release` | 1,393 tests, all passed |
-| Window tests on the laptop | `.\tests\ui\Run-Tests.ps1` | 286 steps in 58 parts, all passed, 17 minutes |
-| Window tests on the three virtual PCs | the same, in [real.yml](../.github/workflows/real.yml) | All passed: 286 steps on Windows 11, and 278 on each server, where nothing can be cleaned up |
+| Window tests on the laptop | `.\tests\ui\Run-Tests.ps1` | 286 steps in 58 parts, all passed, 17 minutes. The part that watches memory over 520 page changes was added after that, and passed as well |
+| Window tests on the three virtual PCs | the same, in [real.yml](../.github/workflows/real.yml) | All passed: 286 steps on Windows 11, and 278 on each server, where nothing can be cleaned up. The newest run, with the part about memory, is in the checks of the pull request |
 | All 289 apps of the list exist in the catalog of Windows Package Manager | [catalog.yml](../.github/workflows/catalog.yml) | All, on x64 and ARM64 |
 | Tests of Valorant Optimizer | `.\legacy\tests\Run-Tests.ps1` | All passed |
 | Installers for x64 and ARM64, read and unpacked, not installed | `.\tests\Test-Installer.ps1 -Msi <file>` | Passed: every file is the same as in the portable version, one shortcut, nothing else |
@@ -97,7 +97,7 @@ without such an entry in the log counts as a fault.
 | Without a mouse, only the first row of several lists could be reached, and only the first of the seven goals chosen. A test now walks through every page with Tab | Laptop |
 | With Graphics drivers as the first page, RemedyOS did not start | Laptop |
 | The columns of the advanced list did not line up | Pictures |
-| Memory went up with every page that was opened, to 430 MB after 250 of them. 21 pages went on listening after they were left, and .NET cleaned up too rarely. Better, but not solved while a screen reader or a test reads the window: [measured](BENCHMARKS.md#remedyos-itself) | Endurance test |
+| Memory rose with every page. 21 pages went on listening after they were left, and .NET cleaned up too rarely. Few pages now need less, and all pages together level off at about 420 MB: [measured](BENCHMARKS.md#remedyos-itself) | Endurance test |
 | The same message was stacked when a button was pressed again | Pictures |
 
 ## Not tested

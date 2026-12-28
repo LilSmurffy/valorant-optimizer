@@ -79,22 +79,20 @@ Windows 11 26H2, on an invisible desktop, while the PC was hardly used otherwise
 **Not the same Home:** the one of 4.0 showed live readings, and was complete with the first of them. The new one says what needs a look, and the
 live readings are on PC details. That is why it needs less, and not because the readings got cheaper.
 
-**Memory while pages are changed.** A page that was left stays in memory until .NET cleans up, and .NET does not see how large the controls of Windows behind a page are. So
-4.1.0 asks it to, after every tenth page. That takes 20 to 65 milliseconds. Private memory of a build that changed its pages by itself, on this laptop:
+**Memory while pages are changed.** It rises for a while and then levels off, so what matters is how high. Private memory on this laptop. For the first row the pages were
+changed with the keyboard, for the others by a build that did it by itself:
 
-| Pages in turns | Without that | With it |
-| --- | --- | --- |
-| Settings and Help, 120 changes | 142 MB, then rising to 251 MB | 143 MB, and 171 to 186 MB from the 14th change on |
-| 18 pages, 9 times each | not measured | 196 MB, then 235 to 261 MB |
-| The other 17 pages, 9 times each | not measured | 214 MB, then 246 to 312 MB, and 335 MB at the end |
-| App Center and Help, 120 changes | not measured | 166 MB, and 231 to 279 MB from the 10th change on |
+| Pages in turns | Highest |
+| --- | --- |
+| The 20 pages of the menu, 26 times, 520 changes | 422 MB, reached after 18 rounds. The lowest point of a round went from 149 over 360 to about 420 MB |
+| Settings and Help, 120 changes | 186 MB |
+| App Center and Help, 120 changes | 279 MB |
 
-The 17 pages looked as if something stays. Measured again in smaller groups and one by one, 100 to 130 changes each, they levelled out between 170 and 280 MB. With a complete
-cleanup after every second change, the first pair stayed between 131 and 145 MB. The number of handles does not grow either.
+Nothing was found that stays for good: with a complete cleanup after every second change, Settings and Help stayed between 131 and 145 MB. The number of handles does not grow.
 
-**It still rises while another program reads the window,** as a screen reader or the window tests do. With every page opened eleven times, in two halves of 17 and 18 pages, it went from 291 MB
-after the second round to 377 MB after the last one, and from 311 to 384 MB. Without the cleanup it was 311 to 412 MB and 308 to 435 MB. One page alone, or
-the pages of Home, level off even then. It takes many different ones, most of all those with long lists. The cause is not known yet.
+A page that was left stays in memory until .NET cleans up, and .NET does not see how large the controls of Windows behind a page are. So 4.1.0 asks it to, after every tenth page, which
+stops the window for 20 to 65 milliseconds. That helps when you move between a few pages: without it, Settings and Help reached 251 MB. It does not lower the level that all pages together
+reach, which is about 425 MB either way.
 
 The program files were in Windows' cache for these starts. The first start after switching on the PC takes longer and
 was not measured. Measure it yourself with [tests/ui/Measure-App.ps1](../tests/ui/Measure-App.ps1).
