@@ -1295,7 +1295,7 @@ try {
     }
     }
     if ($Part -eq 'EnduranceKeys') {
-    # Memory rises for some 400 page changes and then levels off, see docs/BENCHMARKS.md. So only many rounds tell whether something stays for good
+    # With the old memory manager of Windows it rose over all rounds, to about 415 MB, and with the segment heap it levels off after a few, see docs/BENCHMARKS.md. Only many rounds tell the two apart
     Step 'The pages of the menu are opened 26 times with the keyboard only, and memory levels off' {
         $w = $script:App.MainWindowHandle; [WindowShot]::AllKeysUp($w); Expand-Element (Get-Id 'GroupExpert'); Start-Sleep 1; (Get-Id 'GoHome').SetFocus(); Start-Sleep 1
         $down, $up, $enter = 40, 38, 13; $entries = 6 + 1 + $script:Pages['GroupExpert'].Count - 1   # the group itself is one, and Registry tools are only in the advanced view
@@ -1314,7 +1314,7 @@ try {
         $more = ($rounds[14..25].Handles | Measure-Object -Average).Average - ($rounds[3..13].Handles | Measure-Object -Average).Average; "        From rounds 4 to 14 to rounds 15 to 26 the lowest number of handles changed by $([int]$more)."
         "        Handles other than events: $($rounds.Others -join ', ')."
         # The first number has the events in it, which swing by hundreds. So its limit is wide, and still less than one event for each page
-        Assert ($more -lt 150) 'The events keep growing.'; Assert ($rounds[25].Others - $rounds[3].Others -lt 40) 'The handles keep growing.'; Assert ($grown -lt 30) 'The memory keeps growing.'; Assert (($rounds.Most | Measure-Object -Maximum).Maximum -lt 500) 'It needs more memory than ever before.'
+        Assert ($more -lt 150) 'The events keep growing.'; Assert ($rounds[25].Others - $rounds[3].Others -lt 40) 'The handles keep growing.'; Assert ($grown -lt 20) 'The memory keeps growing.'; Assert (($rounds.Most | Measure-Object -Maximum).Maximum -lt 400) 'It needs more memory than ever before.'
     }
     }
     if ($Part -in 'Endurance', 'Endurance2') {
@@ -1331,7 +1331,7 @@ try {
         # Pages that were left keep events until the next cleanup, and their number swings by hundreds without a trend, also over 14 rounds. All other kinds stay within 20
         Write-Output "        Handles other than events: $($rounds.Others -join ', ')."
         # Whether memory levels off takes more rounds to see. EnduranceKeys looks at that, without a program that reads the window. With one, as here, it goes up slowly: docs/BENCHMARKS.md
-        Assert (($rounds.Most | Measure-Object -Maximum).Maximum -lt 500) 'It needs more memory than ever before.'; Assert ($rounds[3].Others - $rounds[1].Others -lt 40) 'The handles keep growing.'
+        Assert (($rounds.Most | Measure-Object -Maximum).Maximum -lt 400) 'It needs more memory than ever before.'; Assert ($rounds[3].Others - $rounds[1].Others -lt 40) 'The handles keep growing.'
     }
     }
 }

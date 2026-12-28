@@ -1,3 +1,4 @@
+using System.Xml.Linq;
 using RemedyOs.Benchmark;
 using RemedyOs.Core;
 using RemedyOs.Management;
@@ -295,4 +296,19 @@ public sealed class StartupLogTests : IDisposable
         new FileLog(_folder).Write($@"Could not open {Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)}\x");
         Assert.EndsWith(@"Could not open %USERPROFILE%\x", File.ReadAllLines(Path.Combine(_folder, "remedyos.log"))[^1], StringComparison.Ordinal);
     }
+}
+
+/// <summary>What Windows reads from the file of the window's program before it starts it.</summary>
+public sealed class ManifestTests
+{
+    private static readonly XDocument Manifest = XDocument.Load(Path.Combine(Repository.Root, @"src\RemedyOs.UI\app.manifest"));
+
+    [Fact]
+    public void The_window_runs_without_administrator_rights() =>
+        Assert.Equal("asInvoker", (string?)Manifest.Descendants(XName.Get("requestedExecutionLevel", "urn:schemas-microsoft-com:asm.v3")).Single().Attribute("level"));
+
+    /// <summary>With a wrong namespace Windows ignores the line without a word, and memory rises as before.</summary>
+    [Fact]
+    public void The_window_uses_the_memory_manager_that_gives_free_memory_back() =>
+        Assert.Equal("SegmentHeap", Manifest.Descendants(XName.Get("heapType", "http://schemas.microsoft.com/SMI/2020/WindowsSettings")).Single().Value);
 }
