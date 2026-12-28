@@ -1094,7 +1094,10 @@ try {
     Step 'From Home over the scan to the review with nothing but the keyboard' {
         [void](Wait-For { Set-Front } 'the window in front')
         Step-To 'NextStep'; Shot 'Keys-Focus'; Send ' '; Wait-TextOf 'NextTitle' $scanned 90
-        Send '^k'; [void](Wait-For { (Get-Focus).AutomationId -eq 'PaletteBox' } 'the palette with Ctrl+K'); Send 'clean up windows'; Start-Sleep -Milliseconds 500; Send '{ENTER}'; [void](Wait-For { ($b = Find-Id 'MainStep') -and $b.Current.IsEnabled } 'the goals' 60)
+        # The scan takes a while, and Windows' own page can come back meanwhile. Only then the keys are pressed again
+        [void](Wait-For { Set-Front } 'the window in front after the scan'); Send '^k'; $others = @()
+        foreach ($n in 1..40) { $f = Get-Focus; if ($f.AutomationId -eq 'PaletteBox') { break }; if ($f.ProcessId -ne $script:App.Id) { $others += (Get-Process -Id $f.ProcessId -ErrorAction SilentlyContinue).ProcessName; if (Set-Front) { Send '^k' } }; Start-Sleep -Milliseconds 250 }
+        Assert ((Get-Focus).AutomationId -eq 'PaletteBox') "Ctrl+K did not open the search. The focus is on '$((Get-Focus).Name)' of $((Get-Process -Id (Get-Focus).ProcessId).ProcessName)$(if ($others) { ', and these had it meanwhile: ' + (($others | Select-Object -Unique) -join ', ') })."; Send 'clean up windows'; Start-Sleep -Milliseconds 500; Send '{ENTER}'; [void](Wait-For { ($b = Find-Id 'MainStep') -and $b.Current.IsEnabled } 'the goals' 60)
         Step-To 'Preset*'; Send '{DOWN}'; Start-Sleep -Milliseconds 300; Assert ((Get-Focus).AutomationId -like 'Preset*') 'The arrow left the goals.'; Step-To 'MainStep'; Send ' '; [void](Wait-For { Find-Id 'KeepGamePass' } 'what to keep')
         Step-To 'KeepBluetooth'; $was = Test-On 'KeepBluetooth'; Send ' '; Assert ((Test-On 'KeepBluetooth') -ne $was) 'Space did not change the tick.'; Send ' '; Step-To 'MainStep'; Send ' '; [void](Wait-For { Find-Id 'PlanHeading' } 'the review'); if ($isServer) { Assert-Untouched; return }; Step-To 'Plan-*'; Shot 'Keys-Review'
         Step-To 'MainStep'; Send ' '; [void](Wait-For { Find-Id 'Dialog' } 'the question'); Shot 'Keys-Approve'; Send '{ESC}'; [void](Wait-For { -not (Find-Id 'Dialog') } 'Escape to close it'); Assert ((Get-Focus).AutomationId -eq 'MainStep') "The focus went to '$((Get-Focus).Name)' and not back."

@@ -93,7 +93,8 @@ The 17 pages looked as if something stays. Measured again in smaller groups and 
 cleanup after every second change, the first pair stayed between 131 and 145 MB. The number of handles does not grow either.
 
 **It still rises while another program reads the window,** as a screen reader or the window tests do. With every page opened eleven times, in two halves of 17 and 18 pages, it went from 291 MB
-after the second round to 377 MB after the last one, and from 311 to 384 MB. Without the cleanup it was 311 to 412 MB and 308 to 435 MB. The cause is not known yet.
+after the second round to 377 MB after the last one, and from 311 to 384 MB. Without the cleanup it was 311 to 412 MB and 308 to 435 MB. One page alone, or
+the pages of Home, level off even then. It takes many different ones, most of all those with long lists. The cause is not known yet.
 
 The program files were in Windows' cache for these starts. The first start after switching on the PC takes longer and
 was not measured. Measure it yourself with [tests/ui/Measure-App.ps1](../tests/ui/Measure-App.ps1).
