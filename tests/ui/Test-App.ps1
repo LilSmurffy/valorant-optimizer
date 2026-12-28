@@ -326,10 +326,11 @@ try {
     }
     Step 'Storage page: measures a folder, goes in and up' {
         Set-Text (Wait-For { Find-Id 'Folder' } 'Folder') $files; Invoke-Element (Get-Id 'FolderMeasure'); Wait-TextOf 'FolderText' '4.0 MB in total*'
-        $texts = Get-Texts; Assert (($texts -contains '3.0 MB') -and ($texts -contains '1.0 MB')) 'Wrong sizes.'
+        # The sentence above the list comes first, and a slow PC draws the list a moment later
+        [void](Get-Sure { $texts = Get-Texts; ($texts -contains '3.0 MB') -and ($texts -contains '1.0 MB') } 'the right sizes, 3.0 MB and 1.0 MB')
         Invoke-Element (Wait-For { Find-Name 'Big' 'Button' } 'the Open button'); Wait-TextOf 'FolderText' '3.0 MB in total*'
         Invoke-Element (Get-Id 'FolderUp'); Wait-TextOf 'FolderText' '4.0 MB in total*'
-        Invoke-Element (Get-Id 'LargeFiles'); Wait-TextOf 'FolderText' 'The * largest files*'; Assert ((Get-Texts) -contains '3.0 MB') 'The largest file is missing.'; Move-Page 100; Shot 'Storage-Large'
+        Invoke-Element (Get-Id 'LargeFiles'); Wait-TextOf 'FolderText' 'The * largest files*'; [void](Get-Sure { (Get-Texts) -contains '3.0 MB' } 'the largest file, with 3.0 MB'); Move-Page 100; Shot 'Storage-Large'
         Set-Text (Wait-For { Find-Id 'Folder' } 'Folder') 'Z:\nothing here'; Invoke-Element (Get-Id 'FolderMeasure'); Wait-Text 'There is no such folder'
     }
     }
@@ -485,7 +486,7 @@ try {
     Step 'Registry: search, filter, and keys that cannot be changed' {
         function Open-More([string]$Id) { $more = Get-Id 'MoreButton'; Invoke-Element $more; $item = Wait-For { Find-Id $Id } $Id; Open-Dialog $item }
         Set-Text (Wait-For { Find-Id 'RegPath' } 'RegPath') 'HKCU\Control Panel\Desktop'; Invoke-Element (Get-Id 'RegGo'); [void](Wait-For { Find-Name 'WallPaper, *' 'ListItem' } 'the values')
-        Set-Text (Wait-For { Find-Id 'RegFilter' } 'RegFilter') 'WallpaperStyle'; [void](Wait-For { -not (Find-Name 'CursorBlinkRate, *' 'ListItem') } 'the filter'); Assert ([bool](Find-Name 'WallpaperStyle, *' 'ListItem')) 'The filter hides too much.'
+        Set-Text (Wait-For { Find-Id 'RegFilter' } 'RegFilter') 'WallpaperStyle'; [void](Get-Sure { $names = @(Get-All 'ListItem' | ForEach-Object { $_.Cached.Name }); ($names -like 'WallpaperStyle, *') -and -not ($names -like 'CursorBlinkRate, *') } 'the filter to show WallpaperStyle and hide CursorBlinkRate')
         Open-More 'RegSearch'; Set-Text (Wait-For { Find-Id 'RegSearchBox' } 'RegSearchBox') 'CursorBlinkRate'; Click-Dialog 'PrimaryButton'; Wait-TextOf 'RegSearchText' '1 result* for "CursorBlinkRate"*'; Shot 'Registry-Search'; Invoke-Element (Get-Id 'RegSearchClose')
         Set-Text (Wait-For { Find-Id 'RegPath' } 'RegPath') 'HKLM\SOFTWARE\Microsoft\Windows Defender'; Invoke-Element (Get-Id 'RegGo'); Wait-TextOf 'RegNote' '*does not change it*'; Assert (-not (Test-Button 'RegNewValue')) 'Defender could be changed.'
         Set-Text (Wait-For { Find-Id 'RegPath' } 'RegPath') 'HKLM\No\Such\Key'; Invoke-Element (Get-Id 'RegGo'); Wait-Text 'There is no such key'
@@ -744,7 +745,7 @@ try {
     Step 'Privacy: choose, review, apply' {
         Open-Page 'Privacy'; $box = Find-Optional 'Select *' 'CheckBox'
         if ($box) { Switch-Element $box; Open-Dialog (Wait-For { if (Test-Button 'Review') { Find-Id 'Review' } } 'the review button'); if (Find-Id 'AcceptRisk') { Approve-Risk } else { Click-Dialog 'PrimaryButton' }; Wait-Text 'Applied 1 change'; Choose-Filter 'Set by RemedyOS'; Wait-Text 'Applied by RemedyOS' } else { '        Not tried here: on this PC there was nothing to choose.' }
-        Shot 'Privacy'; Wait-Text 'App permissions'; Assert ([bool](Find-Name 'Open the settings for Camera' 'Button')) 'No way to the camera settings.'; Move-Page 100; Shot 'Privacy-Permissions'
+        Shot 'Privacy'; Wait-Text 'App permissions'; [void](Get-Sure { Find-Name 'Open the settings for Camera' 'Button' } 'the way to the camera settings'); Move-Page 100; Shot 'Privacy-Permissions'
     }
     }
     if ($Part -eq 'Detector') {
@@ -1257,7 +1258,7 @@ try {
     if ($Part -eq 'AppCollections') {
     Open-Page 'AppCenter'
     Step 'App Center: a collection is selected, changed and put back, and an own one saved and deleted' {
-        Open-Tab 'Collections'; [void](Wait-For { Find-Name 'Select all of Competitive Gaming' 'Button' } 'the collections'); foreach ($name in 'Essentials', 'Competitive Gaming', 'Creator', 'Developer', 'Privacy') { Assert ([bool](Find-Name "Select all of $name" 'Button')) "$name is missing." }
+        Open-Tab 'Collections'; [void](Wait-For { Find-Name 'Select all of Competitive Gaming' 'Button' } 'the collections'); foreach ($name in 'Essentials', 'Competitive Gaming', 'Creator', 'Developer', 'Privacy') { [void](Get-Sure { Find-Name "Select all of $name" 'Button' } "the collection $name") }
         Shot 'AppCenter-Collections'; Invoke-Element (Get-Named 'Select all of Essentials' 'Button'); [void](Wait-For { (Get-TextOf 'AppReview') -match '\(([1-9]\d*)\)' } 'the selection'); $count = [int]([regex]::Match((Get-TextOf 'AppReview'), '\d+').Value)
         Open-Dialog (Get-Id 'AppSaveCollection'); Set-Text (Wait-For { Find-Id 'CollectionName' } 'the name') 'My PC'; Click-Dialog 'PrimaryButton'; [void](Wait-For { Find-Name 'Select all of My PC' 'Button' } 'the new collection')
         Invoke-Element (Get-Named 'More for Essentials' 'Button'); Open-Dialog (Wait-For { Find-Id 'CollectionEdit' } 'Edit'); Switch-Element @(Get-All 'CheckBox' (Find-Id 'Dialog'))[0]; Shot 'AppCenter-Edit'; Click-Dialog 'PrimaryButton'; Wait-Text "$($count - 1) apps"; Wait-Text 'Changed by you'
