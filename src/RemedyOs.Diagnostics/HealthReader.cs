@@ -28,11 +28,19 @@ public static class HealthReader
         {
             Now = DateTimeOffset.Now, Os = context.Hardware.Os, AntivirusOn = context.AntivirusOn, UserAccountControlOn = context.UserAccountControlOn, MemoryIntegrityOn = context.Hardware.Virtualization.MemoryIntegrity,
             FirewallOn = IsGood(Firewall) ?? ReadFirewall(), AutomaticUpdatesOn = IsGood(AutomaticUpdates), UpdatesPausedUntil = ReadPause(), SecureBootOn = Read(@"SYSTEM\CurrentControlSet\Control\SecureBoot\State", "UEFISecureBootEnabled") is int on ? on == 1 : null, HasTpm2 = ReadTpm(),
-            RestartPending = Exists(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending") || Exists(@"SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired"),
+            RestartPending = PcConditions.IsRestartPending(),
             Running = TimeSpan.FromMilliseconds(Environment.TickCount64), Devices = await devices, Drives = await drives, Volumes = StorageTools.Volumes(), TrimOn = StorageTools.IsTrimOn(),
             HasBattery = context.Hardware.HasBattery, Battery = ReadBattery(), Problems = await problems, RestorePointsOn = RestorePoints.IsProtectionOn(),
-            SavedOriginals = (await backup).Originals, BackupProblems = (await backup).Problems.Count, ChangedSince = system.FindDrift(audit).Count,
+            SavedOriginals = (await backup).Originals, BackupProblems = (await backup).Problems.Count, ChangedSince = system.FindDrift(audit).Count, GameBarMissing = !context.Hardware.Os.IsServer && IsGameBarMissing(),
         };
+    }
+
+    /// <summary>Only where Windows would call it. A PC without it and without captures has no problem.</summary>
+    private static bool IsGameBarMissing()
+    {
+        static bool IsOff(string key, string name) { using var k = Registry.CurrentUser.OpenSubKey(key); return k?.GetValue(name) is 0; }
+        if (IsOff(@"System\GameConfigStore", "GameDVR_Enabled") || IsOff(@"Software\Microsoft\Windows\CurrentVersion\GameDVR", "AppCaptureEnabled")) return false;
+        return WindowsAppPackages.IsMissing("Microsoft.XboxGamingOverlay_8wekyb3d8bbwe");
     }
 
     private static T? Try<T>(Func<T> read) where T : class
@@ -83,5 +91,4 @@ public static class HealthReader
     }
 
     private static object? Read(string key, string name) { using var k = Registry.LocalMachine.OpenSubKey(key); return k?.GetValue(name); }
-    private static bool Exists(string key) { using var k = Registry.LocalMachine.OpenSubKey(key); return k is not null; }
 }

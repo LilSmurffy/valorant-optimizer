@@ -2,7 +2,7 @@
 
 Made from the catalog in the app by `build\New-TweakList.ps1`. Do not edit it by hand.
 
-There are 71. None of them makes a promise. Class **A** means that the maker documents what the setting does, which is no
+There are 73. None of them makes a promise. Class **A** means that the maker documents what the setting does, which is no
 proof of more speed. Class **B** means that a benefit was measured and can be repeated. Class **C** means that it depends
 on the PC, or that nobody has shown one. What was looked at and left out is in [TWEAK-CATALOG.md](TWEAK-CATALOG.md).
 
@@ -678,6 +678,32 @@ File Explorer shows no banners of sync providers. Microsoft has used them to off
 - **Risk:** Low · **Profiles:** Privacy · tested on a virtual PC with a real Windows, in the sandbox and simulated
 - **Source:** [support.microsoft.com](https://support.microsoft.com/en-us/windows/file-explorer-in-windows-ef370130-1cca-9dc5-e0df-2f7416fe1cb1)
 - **Id:** `no-explorer-ads`
+
+### Edge sends only required diagnostic data
+
+Microsoft Edge no longer sends optional data about how you use it and which websites you visit.
+
+- **How:** The Edge policy DiagnosticData = 1, for everybody on this PC. Level 1 is what Edge needs to stay safe and up to date.
+- **Expect:** Privacy only. Does not change performance. Data that was sent before is not deleted.
+- **Downside:** Edge says that some settings are managed, and you cannot change this one in Edge while it is on.
+- **Evidence:** A, documented. Microsoft documents this policy for Edge 122 and newer. Off (0) is not recommended by Microsoft, so RemedyOS does not offer it.
+- **Risk:** Low · **Profiles:** none, choose it yourself · needs administrator rights · tested in the sandbox and simulated
+- **Only for:** Microsoft Edge 122 or newer
+- **Source:** [learn.microsoft.com](https://learn.microsoft.com/en-us/deployedge/microsoft-edge-browser-policies/diagnosticdata)
+- **Id:** `edge-required-data`
+
+### Visual Studio Code sends no usage data
+
+Visual Studio Code still reports crashes and errors, but no longer how you use it.
+
+- **How:** The Visual Studio Code policy TelemetryLevel = error, for everybody on this PC.
+- **Expect:** Privacy only. Does not change performance.
+- **Downside:** You cannot change this one in Visual Studio Code while it is on. Extensions of other makers may still send data of their own.
+- **Evidence:** A, documented. Microsoft documents this policy for Visual Studio Code 1.99 and newer.
+- **Risk:** Low · **Profiles:** none, choose it yourself · needs administrator rights · tested in the sandbox and simulated
+- **Only for:** Visual Studio Code 1.99 or newer
+- **Source:** [code.visualstudio.com (1)](https://code.visualstudio.com/docs/enterprise/telemetry), [code.visualstudio.com (2)](https://code.visualstudio.com/docs/enterprise/policies)
+- **Id:** `vscode-no-usage-data`
 
 ## Windows AI
 

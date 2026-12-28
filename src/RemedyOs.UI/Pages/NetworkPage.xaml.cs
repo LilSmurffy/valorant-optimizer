@@ -12,7 +12,7 @@ public sealed partial class NetworkPage : Page
     public NetworkViewModel Model { get; } = App.Get<NetworkViewModel>();
     public NetworkPage() => InitializeComponent();
     protected override void OnNavigatedTo(NavigationEventArgs e) { App.Get<MonitorService>().Want(this, true); Ui.Run(Model.LoadAsync); }
-    protected override void OnNavigatedFrom(NavigationEventArgs e) => App.Get<MonitorService>().Want(this, false);
+    protected override void OnNavigatedFrom(NavigationEventArgs e) { App.Get<MonitorService>().Want(this, false); Bindings.StopTracking(); }
     private void OnPing(object sender, RoutedEventArgs e) => Ui.Run(Model.PingAsync);
     private void OnCompareDns(object sender, RoutedEventArgs e) => Ui.Run(Model.CompareDnsAsync);
     internal static Visibility Shown(object? value) => value is null ? Visibility.Collapsed : Visibility.Visible;

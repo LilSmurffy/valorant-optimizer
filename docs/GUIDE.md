@@ -1,7 +1,8 @@
 # User guide
 
 What each page of RemedyOS does, and what to do when something does not work. Undoing has a guide of its own:
-[Undo and recover](RECOVERY.md). All tweaks with their risk and evidence are in [TWEAKS.md](TWEAKS.md).
+[Undo and recover](RECOVERY.md). All tweaks with their risk and evidence are in [TWEAKS.md](TWEAKS.md), and all rules of the
+cleanup in [CLEANUP.md](CLEANUP.md).
 
 ## Install, update, remove
 
@@ -29,7 +30,7 @@ Get-FileHash .\RemedyOs-*
 
 If Windows warns about the file or does not let it start, read [When Windows blocks RemedyOS](#when-windows-blocks-remedyos).
 
-**Before you remove RemedyOS:** settings that you changed with it stay changed. To put them back, open **Backup & Recovery** and
+**Before you remove RemedyOS:** settings that you changed with it stay changed. To put them back, open **History & undo > Restore & backups** and
 press Restore everything first. The saved originals stay on the PC either way, so you can install RemedyOS again later and
 still go back. These are left behind:
 
@@ -42,36 +43,139 @@ Administrators can install without questions with `msiexec /i RemedyOs-<version>
 ## First steps
 
 1. Start RemedyOS normally, not as administrator. It changes nothing by itself.
-2. Look at **Home**, **System Health** and **Recommendations**. They list things that often bring more than any tweak, such as a
-   screen that runs below its refresh rate.
-3. Open **Smart Optimize** and choose a profile. Only tweaks that fit your PC are selected. The Review button shows each value now
-   and afterwards. Nothing changes before you confirm there.
-4. Windows asks for administrator rights only if a change needs them.
-5. RemedyOS reads every value back and tells you what worked. To undo, press Restore next to a tweak.
+2. Press **Scan my PC** on Home. It takes a few seconds and only reads.
+3. Press **Review suggestions**. You see each change with what it is now, what may stop working, and the way back. Remove the tick from
+   everything you want to keep.
+4. Press the button at the bottom, for example **Apply 3 changes**. A last question names each of them again. Nothing happens before you
+   agree there. Windows asks for administrator rights only if a change needs them.
+5. RemedyOS looks at Windows again and shows a result for every change. To go back, press **Undo available changes**, or open **History & undo**
+   whenever you like.
 
 To look around without any risk, start it with `RemedyOs.exe --sandbox`. Changes then happen in memory only.
 
-**Keyboard:** Ctrl+K finds pages, tweaks and actions, and is often the fastest way. Tab, arrow keys and Enter work everywhere.
+**Guided or advanced?** The switch **Advanced view** is on top of every page. The guided view says what something means. The advanced one adds
+exact values, names of services and fine controls. Both show the same list, and switching changes nothing on your PC.
+
+**Keyboard:** Ctrl+K finds pages, settings and actions, and is often the fastest way. The names of earlier versions work there too. Tab, arrow
+keys, Space and Enter work everywhere, and Alt+Left goes back.
 
 ## The pages
 
-The pictures show the sandbox mode, which changes nothing in Windows.
+The pictures show the sandbox mode on a virtual PC. It changes nothing in Windows.
 
-The menu has five groups that open and close: **This PC**, **Performance**, **Windows**, **Advanced** and **Recovery**. RemedyOS remembers
-which of them you left open. On a narrow window the menu shows symbols only.
+The menu has six places: **Home**, **Optimize**, **Apps**, **Gaming**, **Drivers** and **History & undo**. Their pages are the tabs on top. **Advanced tools**
+opens and closes, and holds what you rarely need. On a narrow window the menu shows symbols only. Coming from version 4.0? The page **Help** lists
+[where every page went](MIGRATION.md#where-the-pages-are-now).
 
 ### Home
 
-What is in this PC, what is pending, the last changes with an Undo button, and live readings. "Not available" means that Windows does not
-provide the value. The processor temperature is always missing, because reading it needs a kernel driver, and RemedyOS installs none.
+One large button with the next useful step: scan, review what was found, go on with a plan you began, or see what was interrupted. Below it are up to three
+groups of suggestions, four ways to begin something, what to look at in PC health, and your last change with an Undo button.
 
-![Home on a virtual PC](images/dashboard.png)
+![Home after a scan](images/home.png)
 
-### App Center
+- **PC details:** what is in the PC, and live readings. "Not available" means that Windows does not provide the value. The processor temperature
+  is always missing, because reading it needs a kernel driver, and RemedyOS installs none.
+- **PC health:** protection, updates, drives, devices and crashes. The most important point comes first, and what is fine is folded away. When several
+  devices report the same thing, they are one entry with their number. There is no score, because adding up unlike things would say nothing.
+- **Recommendations:** advice that fits the hardware that was found, such as a screen that runs below its refresh rate. Each says why, and can be hidden.
+
+### Optimize
+
+#### Clean up Windows
+
+Four steps: choose a goal, say what you use, review, results. Every rule behind it is in [CLEANUP.md](CLEANUP.md), and
+[this is a saved list](examples/cleanup-plan.txt) of an invented laptop.
+
+![Choosing a goal for the cleanup](images/cleanup-goal.png)
+
+| Goal | For |
+| --- | --- |
+| Safe Essentials | Turns off suggestions and advertisements, and stops game launchers from opening by themselves. Uninstalls nothing |
+| Balanced | The same, required diagnostic data only, and suggests optional apps |
+| Competitive Gaming | Suggests promotional apps, stops chat programs and launchers at sign-in. Keeps games, anti-cheat, sound and the controls of your PC's maker |
+| Laptop | Keeps cooling, battery limits, hotkeys, display switching, touchpad and power tools |
+| Privacy | Turns off optional diagnostic data, personalization and usage reports of apps |
+| Minimal / Advanced | The longest list. What has a larger effect is not ticked, so you decide one by one |
+| Custom | Starts empty |
+
+- **What do you use?** Everything that you keep ticked here is left alone together with the parts it needs, for example Game Pass, Bluetooth, printing
+  or VPN. If you are not sure, keep it.
+- **The labels:** *Selected* is in the plan. *Suggested* is only an idea until you tick it. *Already set* needs nothing. *Keep* is held back by
+  something you use. *Needs review* has a larger effect. *Unavailable* does not exist here, is protected, or was not checked on your Windows.
+
+![The review of a cleanup](images/cleanup-review.png)
+
+- **The advanced view** shows the same list as a table, with the value now and the value then. "Show technical details" names the service, the task or the registry
+  value. Your choices stay when you switch.
+
+![The same review in the advanced view](images/cleanup-table.png)
+
+- **Nothing happens before the last question.** It names every change once more, what stops working, and what can be put back.
+
+![The last question before a cleanup](images/cleanup-approve.png)
+
+- **Apps are never ticked for you.** They are uninstalled for your account only. Other accounts, and accounts that are made later, still have them. Data
+  that an app stored on this PC can be gone for good, so that needs a tick of its own.
+- **Save your choices** as a preset, export it, or open one from somebody else. A preset only fills the list. The list itself can be saved as a web page,
+  text or JSON, without the names of your account and PC.
+- **When something changed meanwhile,** RemedyOS notices, does nothing, and shows the list again. When it was cut off in the middle, Home says so at the next
+  start, and [you decide how to go on](RECOVERY.md#a-cleanup-was-interrupted).
+- **Which Windows?** The rules were written for six releases, from Windows 10 22H2 to Windows 11 26H2. On any other Windows, RemedyOS shows what it finds and
+  selects nothing. [What was really tested on which](WINDOWS-COMPATIBILITY.md)
+
+#### Everyday settings
+
+Profiles of settings that make Windows faster, quieter or longer-lasting. This page uninstalls nothing.
+
+| Profile | For |
+| --- | --- |
+| Balanced | Everyday use. Few changes |
+| Gaming | Adds the power and graphics settings for games |
+| Competitive | Gaming, plus an even mouse and fewer programs in the background |
+| Performance | Gaming, plus settings that use more power and do not suit every PC. Called Aggressive up to version 3 |
+| Battery Saver | Longer time on battery. The PC is slower while it is not plugged in |
+| Privacy | Sends less to Microsoft and to advertisers |
+| Minimal | Fewer things on the screen and in the background. For PCs with little memory, or for quiet |
+| Custom | Your own choice |
+
+![A profile of everyday settings](images/optimize.png)
+
+Every tweak shows its risk, its disadvantages, and how well its benefit is supported. **A** means that the maker documents what it does,
+**B** that a benefit was measured, and **C** that it depends on the PC or that nobody has shown a gain. Tweaks above low risk need
+an extra tick. All tweaks are in **Tweak Explorer**, and your own profiles in **Profile Manager**, both under Advanced tools.
+
+#### Telemetry & diagnostics
+
+What Windows sends now, who decided that, and what you can turn down in Windows, Edge, Visual Studio Code and others. A review that starts here only holds
+settings of this page. RemedyOS does not switch off update, security or licence services, and blocks no addresses. Windows is not silent
+afterwards, and nothing that was sent before is erased. Programs with a switch of their own, such as Office, are listed with the way to it.
+
+![What Windows sends, and who decided that](images/telemetry.png)
+
+#### Privacy, Personalization, Windows AI
+
+Settings that Microsoft documents. They make nothing faster. Some are policies, so Windows Settings may then say that
+your organization manages an option. That is normal, and goes away when you restore the setting. If a real policy already decides about something,
+or a company looks after the PC, RemedyOS says so and leaves it alone. The widgets of Windows 11 can only be switched off by you, in Windows
+Settings > Personalization > Taskbar, because current versions refuse that change from every program.
+
+#### Power
+
+Every setting of every power plan, for charger and battery, with what is traded for what. Make a copy first and try things there. Each
+setting can be put back alone. "Hidden settings" shows what Windows itself does not show; leave those alone unless you know them.
+
+![Power plans with their settings](images/power.png)
+
+### Apps
+
+#### App Center
 
 Finds, installs, updates and removes apps with **Windows Package Manager**, the package manager that Microsoft delivers with Windows as "App
 Installer". RemedyOS only tells it which package you chose. It never downloads an installer itself, passes no options to it, and never skips
 the check of its hash.
+
+![App Center with apps to choose from](images/app-center.png)
 
 | Tab | What it is for |
 | --- | --- |
@@ -99,118 +203,27 @@ you press Check now, or each time you open the page if you choose that.
 **"Windows Package Manager is not on this PC":** the button opens App Installer in the Microsoft Store. Everything else in RemedyOS works without
 it. On a new Windows account, the first app that another program installs only for you can take two minutes to show up here.
 
-### System Health, Recommendations
+#### Installed apps
 
-Protection, updates, drives, devices and crashes, one fact at a time. There is no score, because adding up unlike things would say nothing.
-Recommendations come from the hardware that was found, say why, and can be hidden.
+Five lists: apps that are suggested for removal, apps you installed yourself, extras of Windows, tools that your hardware needs, and desktop programs. Select an
+app to see its publisher and what needs it. Parts that Windows, security or other apps need cannot be selected. Most Store apps can be installed again from
+**Restore & backups**. Remove desktop programs in Windows Settings.
 
-### Displays & Graphics
+### Gaming
 
-Every screen with its resolution, refresh rate, scale, HDR and connection, every graphics chip with its driver and the page of its maker, the
-graphics settings of Windows, shader caches, and a guide to undervolting. A screen that runs below its refresh rate is the most
-common thing to find here. RemedyOS never installs drivers and never changes clocks, voltages, fans or temperature limits.
+![A game with a gaming profile](images/games.png)
 
-### Sound
+RemedyOS never changes a game's files, memory or anti-cheat, and never touches its graphics quality.
 
-Volume and mute of each device change right away, like in the taskbar. The page also shows which devices Windows uses, their formats and how
-often sound is handed over. Enhancements and formats stay in Windows, and the buttons open the right page there.
+- **Games:** the games of ten launchers. **Play** opens the launcher of the game, as its own shortcut does. A game is missing, or RemedyOS
+  does not know its program file? Press **Add a game** and choose its program.
+- **Set up gaming profile:** what may change while this game runs, such as the power plan or slower background programs. **Play with profile** then shows
+  what it would switch on, asks, and puts your own settings back when the game exits. If the PC was switched off meanwhile, the page offers to do that.
+- **Measure frames,** in the menu of a running game: average, slowest frames and hitches, from Windows' own events. Needs administrator rights.
+- **Benchmarks:** compares this PC with itself before and after a change, runs single tests, and holds the recordings, analysis and statistics of your games,
+  with the real VALORANT FPS from the game's own log files. Compare the same game mode only, and RemedyOS says when the conditions were not the same.
 
-### Devices
-
-Processor cores and their kinds, cards, USB and Bluetooth. **Measure for 3 seconds** shows how much time interrupts take on each thread. Much of it
-can make sound crackle and games stutter. RemedyOS moves no interrupts and writes no MSI values: drivers choose those themselves, and
-wrong ones can stop Windows from starting.
-
-### Firmware & Security
-
-Mainboard, BIOS version with a link to its maker, Secure Boot, TPM, Memory Integrity, Smart App Control and the state of Windows Update. The page only
-reads. It explains what each of them does for you, and how to enter the setup of the PC.
-
-### Smart Optimize
-
-![A profile and the facts about one tweak](images/optimize.png)
-
-| Profile | For |
-| --- | --- |
-| Balanced | Everyday use. Few changes |
-| Gaming | Adds the power and graphics settings for games |
-| Competitive | Gaming, plus an even mouse and fewer programs in the background |
-| Performance | Gaming, plus settings that use more power and do not suit every PC. Called Aggressive up to version 3 |
-| Battery Saver | Longer time on battery. The PC is slower while it is not plugged in |
-| Privacy | Sends less to Microsoft and to advertisers |
-| Minimal | Fewer things on the screen and in the background. For PCs with little memory, or for quiet |
-| Custom | Your own choice |
-
-Every tweak shows its risk, its disadvantages, and how well its benefit is supported. **A** means that the maker documents what it does,
-**B** that a benefit was measured, and **C** that it depends on the PC or that nobody has shown a gain. Tweaks above low risk need
-an extra tick. All tweaks are in **Tweak Explorer**, and your own profiles in **Profile Manager**.
-
-![A tweak with everything that is known about it](images/tweaks.png)
-
-### Gaming Center
-
-RemedyOS never changes a game's files, memory or anti-cheat. The page has four tabs.
-
-![What a session switches on for one game](images/games.png)
-
-- **Library:** games of Steam, Epic Games, Riot, Battle.net, the EA app, Ubisoft Connect, the Xbox app, Minecraft and Roblox. **Play** opens the
-  launcher of the game, as its own shortcut does. A game is missing, or RemedyOS "does not know which program file is the game"? Press
-  Add a game and choose its program.
-- **Start session:** switches on what you chose for this game, waits for it, and puts your own settings back when it
-  ends. It can also use another power plan and slow down background programs that you pick. If the PC was switched off meanwhile, the page
-  offers to put things back.
-- **Recordings and Analysis:** choose Measure frames in the menu of a running game. It shows average, slowest frames and hitches, from Windows' own
-  events. Needs administrator rights. Compare two recordings, and RemedyOS says when the conditions were not the same.
-- **Statistics:** all measurements of a game over time, and your real VALORANT FPS from the game's own log files. Compare the same
-  game mode only.
-- **Use the fast graphics card:** the same choice as in Windows Settings > System > Display > Graphics.
-
-### CPU & Memory
-
-What the processor and the power plan are really set to, which programs use the most, and the page file.
-
-### Power Management
-
-Every setting of every power plan, for charger and battery, with what is traded for what. Make a copy first and try things there. Each
-setting can be put back alone. "Hidden settings" shows what Windows itself does not show; leave those alone unless you know them.
-
-### Network
-
-Delay, jitter and lost packets to an address of your choice, DNS for each adapter, and a comparison of DNS servers. Test your router
-first: if that is bad already, the problem is in your home. No setting here promises a lower ping.
-
-### Storage
-
-Drive health, large files, and cleaning up. Nothing is ticked for you. **Deleted files do not come back,** this is
-the one page where undoing is impossible. Windows' own temporary files are left to Windows Settings.
-
-### Apps & Debloat, Services, Startup Manager, Scheduled Tasks, Windows Features
-
-Remove apps, and switch off what starts by itself. Select something to see its publisher, its file, how risky it is, and what needs it.
-Parts that Windows, security or anti-cheat need are protected. You can get most Store apps back with Install again on the page Backup &
-Recovery. Remove classic programs in Windows Settings.
-
-![A changed service, next to a protected one](images/services.png)
-
-In Startup Manager, the filter **Worth a look** shows what used much memory or processor time. "Maker" marks services of your PC's maker. Those that
-control fans and temperature are protected.
-
-### Privacy, Windows AI, Personalization
-
-Settings that Microsoft documents. They make nothing faster. Some are policies, so Windows Settings may then say that
-your organization manages an option. That is normal, and goes away when you restore the setting. If a real policy already decides about something,
-or a company looks after the PC, RemedyOS says so and leaves it alone. The widgets of Windows 11 can only be switched off by you, in Windows
-Settings > Personalization > Taskbar, because current versions refuse that change from every program.
-
-### Bad Tweak Detector
-
-Looks for settings that do harm or nothing at all: leftovers of tweaking tools, advice from old forums, broken services, startup entries
-that lead nowhere. It only looks. Switch on **Allow corrections** to get a button where a correction is certain and can be undone. "Worth a look"
-means unusual, not wrong.
-
-### Benchmark Lab
-
-Compares this PC with itself, before and after a change:
+To compare before and after:
 
 1. Close games and other programs, and use the same power source.
 2. Press **Take a snapshot**, with three rounds or more.
@@ -221,32 +234,66 @@ a real game does. How it works: [BENCHMARKS.md](BENCHMARKS.md). The snapshots in
 
 ![Two invented snapshots compared](images/benchmark.png)
 
-### System Diagnostics
+### Drivers
 
-What Windows itself wrote down when something went wrong: blue screens, crashes, drive errors, slow starts. **Save a report** writes one text file
-for somebody who helps you, without the names of your account and PC. It is sent nowhere. Read it before you give it away.
+#### Graphics drivers
 
-### Windows Tools
+Which driver each graphics chip uses, and where a new one officially comes from: Windows Update, the maker of the PC, and the maker of the chip.
 
-**Check and repair Windows** runs the four steps that Microsoft describes, with the real progress and what Windows answered. Go from top to
-bottom, and stop when a check finds nothing. They help with crashes, failing updates and parts that do not open. They do not make a healthy PC
-faster. Below that, 30 tools of Windows can be searched and opened, from Device Manager to Reliability Monitor.
+![Graphics chips and their official sources](images/drivers.png)
 
-### Backup & Recovery, Change History
+1. **Check for driver updates** asks Windows Update, and nobody else. Windows sends Microsoft the hardware IDs for that, as in every search for updates.
+2. When Windows Update has a driver that fits exactly, **Review this driver** shows old and new version, which chips get it, the download size, the licence terms
+   and whether a restart is needed. You approve exactly this one driver, and Windows Update installs it.
+3. For everything else, RemedyOS opens the official page, and you run the installer of the maker yourself.
 
-Everything that takes you back: saved originals, snapshots, recovery files and restore points. How to use each of them is in
-[Undo and recover](RECOVERY.md). Change History shows every click with all its parts, and what something else changed since.
+- **For a laptop, the page of its maker comes first.** Its drivers know the hotkeys, the display switching and the cooling of that model.
+- **RemedyOS never calls a driver up to date,** because no single source knows everything. If everything works, you can leave it.
+- No cleanup, profile or preset ever contains a driver. RemedyOS installs none while a game runs, on battery, or when a restart is pending.
+- **Something is wrong afterwards?** [How to go back to the driver from before](RECOVERY.md#after-a-new-graphics-driver).
+- **Components** lists the optional parts of a driver package, such as an overlay or HDMI sound, and what is lost without them. **Optimize** has five
+  goals, for example low delay or a quiet laptop. Both lead to a review or to the right page. Neither touches the driver.
 
-![Backup and recovery](images/recovery.png)
+Not every step could be tried on real graphics cards: [what was tested](TEST-RESULTS.md).
 
-### Registry Tools
+#### Displays & tuning
 
-Hidden until you switch on advanced mode in Settings. Security, update and anti-cheat areas are read only.
+Every screen with its resolution, refresh rate, scale, HDR and connection, the graphics settings of Windows, shader caches, and a guide to undervolting. A
+screen that runs below its refresh rate is the most common thing to find here. RemedyOS never changes clocks, voltages, fans or temperature limits.
 
-### Settings
+### History & undo
 
-Theme, accent color, less movement, refresh time, start page, advanced mode, log and the update check. The check at the start is off until you switch
-it on. It asks GitHub for the newest version number, and downloads nothing.
+Everything that takes you back. **Recent changes** lists every action with all its parts, and what something else changed since. **Restore & backups**
+holds the saved originals, snapshots, recovery files, restore points, and removed apps that can be installed again. How to use each of them is in
+[Undo and recover](RECOVERY.md).
+
+![Restore and backups](images/recovery.png)
+
+### Advanced tools
+
+| Page | What it is for |
+| --- | --- |
+| Services, Startup apps, Scheduled tasks, Windows features | Switch things off one by one. Select something to see its publisher, its file, how risky it is, and what needs it. What Windows, security or anti-cheat need is protected. In Startup apps, **Worth a look** shows what used much memory or processor time |
+| Tweak Explorer | All [73 tweaks](TWEAKS.md) with benefit, disadvantages, risk, evidence and source |
+| Profile Manager | Your own profiles of everyday settings: compare, export, import |
+| CPU & memory | What the processor and the power plan are really set to, which programs use the most, and the page file |
+| Devices | Processor cores and their kinds, cards, USB and Bluetooth. **Measure for 3 seconds** shows how much time interrupts take on each thread. Much of it can make sound crackle and games stutter. RemedyOS moves no interrupts and writes no MSI values, because wrong ones can stop Windows from starting |
+| Sound | Volume and mute change right away, like in the taskbar. Also which devices Windows uses, and their formats |
+| Storage | Drive health, large files, and cleaning up. Nothing is ticked for you. **Deleted files do not come back,** and this is the one page where undoing is impossible |
+| Network | Delay, jitter and lost packets, DNS for each adapter, and a comparison of DNS servers. Test your router first: if that is bad already, the problem is in your home. No setting here promises a lower ping |
+| Firmware & security | BIOS version with a link to its maker, Secure Boot, TPM, Memory Integrity, Smart App Control. It only reads, and explains what each of them does for you |
+| Bad Tweak Detector | Looks for settings that do harm or nothing: leftovers of tweaking tools, advice from old forums, broken services. It only looks. Switch on **Allow corrections** to get a button where a correction is certain and can be undone |
+| System diagnostics | What Windows wrote down when something went wrong. **Save a report** writes one text file for somebody who helps you, without the names of your account and PC. It is sent nowhere. Read it before you give it away |
+| Windows tools | The four steps that Microsoft describes to check and repair Windows, with the real progress. Go from top to bottom, and stop when a check finds nothing. They do not make a healthy PC faster. Below that, 30 tools of Windows can be searched and opened |
+| Registry tools | Only in the advanced view. Security, update and anti-cheat areas are read only |
+
+![A changed service, next to a protected one](images/services.png)
+
+### Settings, Help
+
+Theme, accent color, less movement, refresh time, start page, advanced view, log and the update check. These checks are all off until you switch them on:
+for a new version of RemedyOS at the start, for suggestions at the start, and once a week for graphics drivers. None of them changes or downloads anything,
+and nothing runs while RemedyOS is closed.
 
 ## What goes online
 
@@ -258,6 +305,8 @@ RemedyOS works without the internet. These are all the times it uses it:
 | You switched on the Microsoft Store there | The Microsoft Store | The region of the PC too |
 | You press Check now in Settings, or switched on the check at the start | GitHub | Your address. The answer is only a version number |
 | You test the connection or compare DNS servers | The address and the DNS servers you see on the page | Your address and the test name that was looked up |
+| You press Check for driver updates, or switched on the weekly check | Windows Update, which is a part of Windows | The hardware IDs of your devices, as in every search for updates. RemedyOS adds nothing |
+| You approve one driver | Windows Update downloads exactly that one | The same as for updates |
 | You repair the store of system files | Windows asks Windows Update for good copies | The same as for updates |
 | You click a link | Your browser opens it | |
 
@@ -271,9 +320,13 @@ installer version with `cd "$env:ProgramFiles\RemedyOs"`.
 | Command | What it does |
 | --- | --- |
 | `status` | What Windows is set to, and advice. Changes nothing |
+| `cleanup --preset Balanced` | Shows what a cleanup would change. `--without Teams,Vpn` says what you do not use, `--include` and `--keep` decide about single rules, `--export list.html` saves the list |
+| `cleanup --preset Balanced --apply` | Makes the changes, after asking. For scripts, `--approve <code>` agrees to exactly the list with this code. It fails when anything changed meanwhile |
+| `drivers --check` | The graphics chips, their drivers, and what Windows Update offers. Installs nothing |
 | `plan --profile Gaming` | Shows what a profile would change |
 | `apply --profile Gaming` | Changes it, after asking |
 | `restore --all` | Puts every original back |
+| `restore --app <name>` | Installs an app again that RemedyOS removed |
 | `check` | Checks that every original can go back |
 | `health`, `advice`, `problems` | Health, recommendations, and what Windows recorded about crashes |
 | `scan` | The Bad Tweak Detector. Only looks |
@@ -294,7 +347,7 @@ Add `--sandbox` to try a command in memory, and `--json` for output that scripts
 
 | Problem | What to do |
 | --- | --- |
-| A game or program behaves strangely after a change | Restore the last change. Change History shows what it was |
+| A game or program behaves strangely after a change | Undo the last change under **History & undo** |
 | A tweak says "Changed since" | Windows, a driver or another tool set the value again. Apply it again, or restore it |
 | A setting jumps back after each start | Tools of laptop makers often set their own power plan. Decide which of the two is in charge |
 | "Saved originals are damaged" | RemedyOS changes nothing until you repair the record: [how](RECOVERY.md#saved-originals-are-damaged) |

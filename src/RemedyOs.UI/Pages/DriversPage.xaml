@@ -1,0 +1,183 @@
+<Page x:Class="RemedyOs.UI.Pages.DriversPage" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:RemedyOs.UI.ViewModels" xmlns:c="using:RemedyOs.UI.Controls">
+  <Grid>
+    <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+    <ScrollViewer Style="{StaticResource PageScroll}">
+      <Grid Padding="32,20,32,32">
+      <StackPanel Spacing="12" MaxWidth="{StaticResource PageMaxWidth}">
+        <StackPanel Spacing="4">
+          <TextBlock Text="Graphics drivers" Style="{StaticResource PageTitle}" />
+          <TextBlock Text="See which driver each graphics chip uses and where a new one officially comes from. A driver is only installed when you review and approve exactly that one." TextWrapping="Wrap" />
+        </StackPanel>
+        <InfoBar IsOpen="{x:Bind Model.IsPretend}" Visibility="{x:Bind Model.IsPretend}" IsClosable="False" Severity="Informational" Message="These graphics chips and offers are made up for the sandbox. They say nothing about this PC." AutomationProperties.AutomationId="PretendChips" />
+        <SelectorBar x:Name="Views" SelectionChanged="OnView" Margin="-12,0,0,0" AutomationProperties.Name="View" AutomationProperties.AutomationId="DriverViews">
+          <SelectorBarItem Text="Drivers" IsSelected="True" AutomationProperties.AutomationId="ViewDrivers" />
+          <SelectorBarItem Text="Components" AutomationProperties.AutomationId="ViewComponents" />
+          <SelectorBarItem Text="Optimize" AutomationProperties.AutomationId="ViewOptimize" />
+        </SelectorBar>
+        <ProgressBar IsIndeterminate="True" Visibility="{x:Bind Reading(Model.IsReady), Mode=OneWay}" AutomationProperties.Name="Reading the graphics chips" />
+
+        <!-- Which driver is there, and who offers another one -->
+        <StackPanel x:Name="DriversView" Spacing="12">
+          <Border Style="{StaticResource Card}" Visibility="{x:Bind Model.HasRun, Mode=OneWay}" AutomationProperties.AutomationId="DriverRun">
+            <Grid ColumnSpacing="12">
+              <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition /></Grid.ColumnDefinitions>
+              <FontIcon Glyph="{x:Bind Model.RunGlyph, Mode=OneWay}" FontSize="18" VerticalAlignment="Top" Margin="0,2,0,0" />
+              <StackPanel Grid.Column="1" Spacing="6">
+                <TextBlock Text="{x:Bind Model.RunTitle, Mode=OneWay}" Style="{StaticResource BodyStrongTextBlockStyle}" TextWrapping="Wrap" AutomationProperties.AutomationId="RunTitle" AutomationProperties.LiveSetting="Polite" />
+                <TextBlock Text="{x:Bind Model.RunText, Mode=OneWay}" TextWrapping="Wrap" AutomationProperties.AutomationId="DriverRunText" />
+                <StackPanel Spacing="6" Visibility="{x:Bind Model.CanGoBack, Mode=OneWay}">
+                  <TextBlock Text="{x:Bind Model.RunBefore, Mode=OneWay}" Style="{StaticResource Secondary}" IsTextSelectionEnabled="True" AutomationProperties.AutomationId="DriverBefore" />
+                  <Button Content="Open Device Manager" Tag="devmgmt.msc" Click="OnOpen" AutomationProperties.AutomationId="OpenDeviceManager" />
+                </StackPanel>
+              </StackPanel>
+            </Grid>
+          </Border>
+
+          <Border Style="{StaticResource Card}">
+            <Grid ColumnSpacing="16">
+              <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+              <StackPanel Spacing="4">
+                <TextBlock Text="{x:Bind Model.CheckText, Mode=OneWay}" TextWrapping="Wrap" AutomationProperties.AutomationId="CheckText" AutomationProperties.LiveSetting="Polite" />
+                <TextBlock Text="Windows sends Microsoft the hardware IDs of your devices for this, as in every search for updates. RemedyOS adds nothing, and asks nobody else." Style="{StaticResource Secondary}" />
+                <ProgressBar IsIndeterminate="True" Visibility="{x:Bind Model.IsChecking, Mode=OneWay}" AutomationProperties.Name="Asking Windows Update" />
+                <StackPanel Spacing="4" Visibility="{x:Bind Model.IsInstalling, Mode=OneWay}">
+                  <TextBlock Text="{x:Bind Model.StageText, Mode=OneWay}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" AutomationProperties.AutomationId="DriverStage" />
+                  <ProgressBar IsIndeterminate="True" AutomationProperties.Name="Installing the driver" />
+                </StackPanel>
+              </StackPanel>
+              <Button Grid.Column="1" Content="Check for driver updates" Style="{StaticResource AccentButtonStyle}" VerticalAlignment="Center" IsEnabled="{x:Bind Model.CanCheck, Mode=OneWay}" Click="OnCheck" AutomationProperties.AutomationId="CheckDrivers" />
+            </Grid>
+          </Border>
+
+          <TextBlock Text="Windows lists no graphics chip." Visibility="{x:Bind Model.HasNoAdapters, Mode=OneWay}" AutomationProperties.AutomationId="NoAdapters" />
+          <ItemsControl ItemsSource="{x:Bind Model.Adapters, Mode=OneWay}" IsTabStop="False" AutomationProperties.AutomationId="Adapters">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:AdapterCard">
+                <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                  <StackPanel Spacing="10">
+                    <Grid ColumnSpacing="12">
+                      <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                      <FontIcon Glyph="&#xF211;" FontSize="18" Foreground="{ThemeResource PulseBrush}" />
+                      <StackPanel Grid.Column="1">
+                        <TextBlock Text="{x:Bind Name}" Style="{StaticResource BodyStrongTextBlockStyle}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="Level2" />
+                        <TextBlock Text="{x:Bind State}" Style="{StaticResource Secondary}" />
+                      </StackPanel>
+                      <Border Grid.Column="2" Style="{StaticResource Tag}" VerticalAlignment="Center"><TextBlock Text="{x:Bind Tag}" Style="{StaticResource CaptionTextBlockStyle}" /></Border>
+                    </Grid>
+                    <c:FactList Facts="{x:Bind Facts}" />
+                    <ItemsControl ItemsSource="{x:Bind Sources}" Visibility="{x:Bind HasSources}" IsTabStop="False">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:SourceRow">
+                          <Grid ColumnSpacing="12" Padding="0,10" BorderBrush="{ThemeResource CardBorderBrush}" BorderThickness="0,1,0,0">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="120" /><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                            <Border Style="{StaticResource Tag}" HorizontalAlignment="Left" VerticalAlignment="Top"><TextBlock Text="{x:Bind Badge}" Style="{StaticResource CaptionTextBlockStyle}" /></Border>
+                            <StackPanel Grid.Column="1"><TextBlock Text="{x:Bind State}" TextWrapping="Wrap" AutomationProperties.AutomationId="{x:Bind Id}" /><TextBlock Text="{x:Bind Text}" Style="{StaticResource Secondary}" /></StackPanel>
+                            <Button Grid.Column="2" Content="{x:Bind Action}" Tag="{x:Bind}" Visibility="{x:Bind HasAction}" Click="OnSource" VerticalAlignment="Center" AutomationProperties.Name="{x:Bind ActionLabel}" />
+                          </Grid>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Text="RemedyOS never calls a driver up to date, because no single source knows everything. A newer driver is not always the better one: if everything works, you can leave it." Style="{StaticResource Secondary}" />
+        </StackPanel>
+
+        <!-- What belongs to the driver, and what is optional -->
+        <StackPanel x:Name="ComponentsView" Spacing="12" Visibility="Collapsed">
+          <TextBlock Text="What do you use? Parts that you need stay marked to keep." />
+          <ItemsRepeater TabFocusNavigation="Local" ItemsSource="{x:Bind Model.Needs}">
+            <ItemsRepeater.Layout><c:CardGrid MinCardWidth="300" /></ItemsRepeater.Layout>
+            <ItemsRepeater.ItemTemplate>
+              <DataTemplate x:DataType="vm:NeedRow">
+                <CheckBox IsChecked="{x:Bind IsNeeded, Mode=TwoWay}" AutomationProperties.Name="{x:Bind Name}" AutomationProperties.AutomationId="{x:Bind Id}"><TextBlock Text="{x:Bind Name}" TextWrapping="Wrap" /></CheckBox>
+              </DataTemplate>
+            </ItemsRepeater.ItemTemplate>
+          </ItemsRepeater>
+          <ItemsControl ItemsSource="{x:Bind Model.Components, Mode=OneWay}" IsTabStop="False" AutomationProperties.AutomationId="Components">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:ComponentGroup">
+                <StackPanel Spacing="8" Margin="0,0,0,12">
+                  <TextBlock Text="{x:Bind Name}" Style="{StaticResource SectionTitle}" />
+                  <Border Style="{StaticResource Card}" Padding="16,4">
+                    <ItemsControl ItemsSource="{x:Bind Rows}" IsTabStop="False">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ComponentRow">
+                          <Grid ColumnSpacing="12" Padding="0,10">
+                            <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                            <StackPanel Spacing="2">
+                              <TextBlock Text="{x:Bind Part.Title}" Style="{StaticResource BodyStrongTextBlockStyle}" TextWrapping="Wrap" />
+                              <TextBlock Text="{x:Bind Part.What}" TextWrapping="Wrap" />
+                              <TextBlock Text="{x:Bind LostText}" Style="{StaticResource Secondary}" />
+                              <TextBlock Text="{x:Bind Part.Way}" Style="{StaticResource Secondary}" />
+                              <TextBlock Text="{x:Bind BackingText}" Style="{StaticResource Secondary}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Spacing="8" HorizontalAlignment="Right">
+                              <Border Style="{StaticResource Tag}" HorizontalAlignment="Right"><TextBlock Text="{x:Bind AdviceText}" Style="{StaticResource CaptionTextBlockStyle}" /></Border>
+                              <Button Content="{x:Bind Part.LinkText}" Tag="{x:Bind Part.Link}" Visibility="{x:Bind HasLink}" Click="OnOpen" HorizontalAlignment="Right" AutomationProperties.Name="{x:Bind LinkLabel}" />
+                            </StackPanel>
+                          </Grid>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </Border>
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+
+        <!-- Five ways to use the chip -->
+        <StackPanel x:Name="OptimizeView" Spacing="12" Visibility="Collapsed">
+          <TextBlock Text="Choose what matters most to you. None of these touches the driver itself, and nothing changes before you have reviewed it." TextWrapping="Wrap" />
+          <ItemsRepeater TabFocusNavigation="Local" ItemsSource="{x:Bind Model.Profiles, Mode=OneWay}">
+            <ItemsRepeater.Layout><c:CardGrid MinCardWidth="260" /></ItemsRepeater.Layout>
+            <ItemsRepeater.ItemTemplate>
+              <DataTemplate x:DataType="vm:DriverProfileRow">
+                <Border Style="{StaticResource Card}" Padding="14,10">
+                  <RadioButton GroupName="DriverProfile" IsChecked="{x:Bind IsChosen, Mode=TwoWay}" VerticalAlignment="Top" VerticalContentAlignment="Top" HorizontalAlignment="Stretch" AutomationProperties.Name="{x:Bind Label}" AutomationProperties.AutomationId="{x:Bind Id}">
+                    <StackPanel Spacing="4" Margin="4,0,0,4"><TextBlock Text="{x:Bind Name}" Style="{StaticResource BodyStrongTextBlockStyle}" /><TextBlock Text="{x:Bind Text}" TextWrapping="Wrap" Style="{StaticResource Secondary}" /></StackPanel>
+                  </RadioButton>
+                </Border>
+              </DataTemplate>
+            </ItemsRepeater.ItemTemplate>
+          </ItemsRepeater>
+          <TextBlock Text="Nothing to do for this one on this PC." Visibility="{x:Bind None(Model.Steps), Mode=OneWay}" AutomationProperties.AutomationId="NoSteps" />
+          <ItemsControl ItemsSource="{x:Bind Model.Steps, Mode=OneWay}" IsTabStop="False" AutomationProperties.AutomationId="DriverSteps">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:DriverStepRow">
+                <Border Style="{StaticResource Card}" Margin="0,0,0,8" Padding="16,10">
+                  <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="28" /><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                    <CheckBox MinWidth="0" VerticalAlignment="Top" IsChecked="{x:Bind IsSelected, Mode=TwoWay}" Visibility="{x:Bind CanSelect}" AutomationProperties.Name="{x:Bind Label}" AutomationProperties.AutomationId="{x:Bind Id}" />
+                    <FontIcon Glyph="{x:Bind Glyph}" FontSize="14" VerticalAlignment="Top" Margin="2,6,0,0" Visibility="{x:Bind IsNoChoice}" />
+                    <StackPanel Grid.Column="1" Spacing="2">
+                      <TextBlock Text="{x:Bind Step.Title}" Style="{StaticResource BodyStrongTextBlockStyle}" TextWrapping="Wrap" />
+                      <TextBlock Text="{x:Bind Change}" TextWrapping="Wrap" />
+                      <TextBlock Text="{x:Bind Step.Effect}" Style="{StaticResource Secondary}" />
+                      <TextBlock Text="{x:Bind BackText}" Style="{StaticResource Secondary}" Visibility="{x:Bind HasBack}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Spacing="8">
+                      <Border Style="{StaticResource Tag}" HorizontalAlignment="Right"><TextBlock Text="{x:Bind Tag}" Style="{StaticResource CaptionTextBlockStyle}" /></Border>
+                      <Button Content="{x:Bind Step.LinkText}" Tag="{x:Bind Step.Link}" Visibility="{x:Bind HasLink}" Click="OnOpen" HorizontalAlignment="Right" AutomationProperties.Name="{x:Bind LinkLabel}" />
+                    </StackPanel>
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <HyperlinkButton Content="Compare before and after on the Benchmarks page" Click="OnBenchmark" Margin="-12,0,0,0" AutomationProperties.AutomationId="CompareBenchmarks" />
+        </StackPanel>
+      </StackPanel></Grid>
+    </ScrollViewer>
+    <Border x:Name="Footer" Grid.Row="1" Visibility="Collapsed" Background="{ThemeResource CardBrush}" BorderBrush="{ThemeResource CardBorderBrush}" BorderThickness="0,1,0,0" Padding="32,12">
+      <Grid MaxWidth="{StaticResource PageMaxWidth}" ColumnSpacing="12">
+        <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+        <TextBlock Text="{x:Bind Model.FooterText, Mode=OneWay}" HorizontalAlignment="Right" VerticalAlignment="Center" AutomationProperties.AutomationId="DriverFooter" AutomationProperties.LiveSetting="Polite" />
+        <Button Grid.Column="1" Content="{x:Bind Model.ReviewText, Mode=OneWay}" IsEnabled="{x:Bind Model.CanReview, Mode=OneWay}" Style="{StaticResource AccentButtonStyle}" MinWidth="180" Click="OnReview" AutomationProperties.AutomationId="ReviewDriverSteps" />
+      </Grid>
+    </Border>
+  </Grid>
+</Page>

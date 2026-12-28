@@ -9,6 +9,7 @@ public sealed partial class DiagnosticsPage : Page
 {
     public DiagnosticsViewModel Model { get; } = App.Get<DiagnosticsViewModel>();
     public DiagnosticsPage() => InitializeComponent();
+    protected override void OnNavigatedFrom(NavigationEventArgs e) => Bindings.StopTracking();
     protected override void OnNavigatedTo(NavigationEventArgs e) { if (!Model.HasLoaded) Ui.Run(Model.LoadAsync); }
     private void OnReload(object sender, RoutedEventArgs e) => Ui.Run(Model.LoadAsync);
     private void OnReport(object sender, RoutedEventArgs e) => Ui.Run(Model.SaveReportAsync);

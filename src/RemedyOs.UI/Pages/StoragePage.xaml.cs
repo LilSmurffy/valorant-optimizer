@@ -9,6 +9,7 @@ public sealed partial class StoragePage : Page
 {
     public StorageViewModel Model { get; } = App.Get<StorageViewModel>();
     public StoragePage() => InitializeComponent();
+    protected override void OnNavigatedFrom(NavigationEventArgs e) => Bindings.StopTracking();
     protected override void OnNavigatedTo(NavigationEventArgs e) => Ui.Run(Model.LoadAsync);
 
     private void OnClean(object sender, RoutedEventArgs e) => Ui.Run(async () =>

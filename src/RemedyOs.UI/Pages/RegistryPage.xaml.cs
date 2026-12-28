@@ -15,6 +15,7 @@ public sealed partial class RegistryPage : Page
 {
     public RegistryViewModel Model { get; } = App.Get<RegistryViewModel>();
     public RegistryPage() => InitializeComponent();
+    protected override void OnNavigatedFrom(NavigationEventArgs e) => Bindings.StopTracking();
     protected override void OnNavigatedTo(NavigationEventArgs e) => Ui.Run(Model.ReloadAsync);
 
     private RegistryValueRow? Selected => ValueList.SelectedItem as RegistryValueRow;

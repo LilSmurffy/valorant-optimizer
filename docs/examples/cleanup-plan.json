@@ -1,0 +1,184 @@
+{
+  "Format": "RemedyOS cleanup plan",
+  "Schema": 1,
+  "Windows": "Windows 11 Home 25H2 \u00B7 Build 26200.7000 \u00B7 x64",
+  "Rules": "1.0",
+  "Preset": "Balanced",
+  "Changes": [
+    {
+      "Rule": "app.news",
+      "Kind": "App",
+      "Item": "Microsoft News",
+      "Current": "Installed",
+      "Proposed": "Uninstalled",
+      "Scope": "User",
+      "Stops": "Microsoft News is gone for your account. Nothing else in Windows needs it.",
+      "DataLoss": null,
+      "Recovery": "Reinstall"
+    },
+    {
+      "Rule": "start.discord",
+      "Kind": "Startup",
+      "Item": "Discord",
+      "Current": "Enabled",
+      "Proposed": "Disabled",
+      "Scope": "User",
+      "Stops": "This stops the app opening automatically. You can still open it yourself. You get no messages and calls until you open it.",
+      "DataLoss": null,
+      "Recovery": "Restore previous setting"
+    },
+    {
+      "Rule": "task.maps-toast",
+      "Kind": "Task",
+      "Item": "Maps notifications",
+      "Current": "Enabled",
+      "Proposed": "Disabled",
+      "Scope": "Machine",
+      "Stops": "The Maps app shows no messages by itself.",
+      "DataLoss": null,
+      "Recovery": "Restore previous setting"
+    },
+    {
+      "Rule": "setting.no-windows-suggestions",
+      "Kind": "Setting",
+      "Item": "Turn off suggestions and tips",
+      "Current": "SilentInstalledAppsEnabled: not set, SystemPaneSuggestionsEnabled: not set, SoftLandingEnabled: not set, SubscribedContent-310093Enabled: not set, SubscribedContent-338388Enabled: not set, SubscribedContent-338389Enabled: not set, SubscribedContent-338393Enabled: not set, SubscribedContent-353694Enabled: not set, SubscribedContent-353696Enabled: not set",
+      "Proposed": "SilentInstalledAppsEnabled: 0, SystemPaneSuggestionsEnabled: 0, SoftLandingEnabled: 0, SubscribedContent-310093Enabled: 0, SubscribedContent-338388Enabled: 0, SubscribedContent-338389Enabled: 0, SubscribedContent-338393Enabled: 0, SubscribedContent-353694Enabled: 0, SubscribedContent-353696Enabled: 0",
+      "Scope": "User",
+      "Stops": "New features of Windows are no longer pointed out to you.",
+      "DataLoss": null,
+      "Recovery": "Restore previous setting"
+    },
+    {
+      "Rule": "setting.no-setup-reminders",
+      "Kind": "Setting",
+      "Item": "No reminders to finish setting up",
+      "Current": "ScoobeSystemSettingEnabled: not set",
+      "Proposed": "ScoobeSystemSettingEnabled: 0",
+      "Scope": "User",
+      "Stops": "None known.",
+      "DataLoss": null,
+      "Recovery": "Restore previous setting"
+    },
+    {
+      "Rule": "setting.no-lock-screen-tips",
+      "Kind": "Setting",
+      "Item": "No tips on the lock screen",
+      "Current": "RotatingLockScreenOverlayEnabled: not set, SubscribedContent-338387Enabled: not set",
+      "Proposed": "RotatingLockScreenOverlayEnabled: 0, SubscribedContent-338387Enabled: 0",
+      "Scope": "User",
+      "Stops": "None known.",
+      "DataLoss": null,
+      "Recovery": "Restore previous setting"
+    },
+    {
+      "Rule": "setting.no-start-tips",
+      "Kind": "Setting",
+      "Item": "Keep Start free of tips and account messages",
+      "Current": "Start_IrisRecommendations: not set, Start_AccountNotifications: not set",
+      "Proposed": "Start_IrisRecommendations: 0, Start_AccountNotifications: 0",
+      "Scope": "User",
+      "Stops": "Start no longer warns when the backup of your account is not complete.",
+      "DataLoss": null,
+      "Recovery": "Restore previous setting"
+    },
+    {
+      "Rule": "setting.no-explorer-ads",
+      "Kind": "Setting",
+      "Item": "No messages from OneDrive in File Explorer",
+      "Current": "ShowSyncProviderNotifications: not set",
+      "Proposed": "ShowSyncProviderNotifications: 0",
+      "Scope": "User",
+      "Stops": "Useful messages of OneDrive or another sync provider do not appear there either. Their own icon still shows them.",
+      "DataLoss": null,
+      "Recovery": "Restore previous setting"
+    },
+    {
+      "Rule": "setting.no-search-highlights",
+      "Kind": "Setting",
+      "Item": "No daily pictures and news in search",
+      "Current": "EnableDynamicContentInWSB: not set",
+      "Proposed": "EnableDynamicContentInWSB: 0",
+      "Scope": "Machine",
+      "Stops": "None known.",
+      "DataLoss": null,
+      "Recovery": "Restore previous setting"
+    },
+    {
+      "Rule": "setting.no-feedback-requests",
+      "Kind": "Setting",
+      "Item": "Stop feedback requests",
+      "Current": "NumberOfSIUFInPeriod: not set, PeriodInNanoSeconds: not set",
+      "Proposed": "NumberOfSIUFInPeriod: 0, PeriodInNanoSeconds: 0",
+      "Scope": "User",
+      "Stops": "None known.",
+      "DataLoss": null,
+      "Recovery": "Restore previous setting"
+    },
+    {
+      "Rule": "setting.no-advertising-id",
+      "Kind": "Setting",
+      "Item": "Turn off the advertising ID",
+      "Current": "Enabled: not set",
+      "Proposed": "Enabled: 0",
+      "Scope": "User",
+      "Stops": "Advertisements stay, they are only less personal.",
+      "DataLoss": null,
+      "Recovery": "Restore previous setting"
+    },
+    {
+      "Rule": "setting.no-tailored-experiences",
+      "Kind": "Setting",
+      "Item": "Turn off tailored experiences",
+      "Current": "TailoredExperiencesWithDiagnosticDataEnabled: not set",
+      "Proposed": "TailoredExperiencesWithDiagnosticDataEnabled: 0",
+      "Scope": "User",
+      "Stops": "None known.",
+      "DataLoss": null,
+      "Recovery": "Restore previous setting"
+    },
+    {
+      "Rule": "setting.required-diagnostics-only",
+      "Kind": "Setting",
+      "Item": "Send only required diagnostic data",
+      "Current": "Optional",
+      "Proposed": "Required",
+      "Scope": "Machine",
+      "Stops": "The Windows Insider Program is not possible, and Microsoft gets less detail when something breaks.",
+      "DataLoss": null,
+      "Recovery": "Restore previous setting"
+    }
+  ],
+  "Kept": [
+    {
+      "Rule": "app.clipchamp",
+      "Item": "Microsoft Clipchamp",
+      "Why": "You keep: Recording and streaming."
+    },
+    {
+      "Rule": "start.steam",
+      "Item": "Steam",
+      "Why": "You chose to keep it."
+    },
+    {
+      "Rule": "service.spooler",
+      "Item": "Spooler",
+      "Why": "You keep: Printing and scanning."
+    },
+    {
+      "Rule": "task.xbox-save",
+      "Item": "Xbox cloud saves",
+      "Why": "You keep: Game Pass and Xbox."
+    },
+    {
+      "Rule": "setting.no-online-speech",
+      "Item": "Turn off online speech recognition",
+      "Why": "You keep: Accessibility."
+    },
+    {
+      "Rule": "setting.no-background-apps",
+      "Item": "Stop Store apps in the background",
+      "Why": "You keep: Apps from the Microsoft Store."
+    }
+  ]
+}

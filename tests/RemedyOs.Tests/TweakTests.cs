@@ -10,7 +10,7 @@ public class EveryTweakTests
     internal static SystemContext Everything()
     {
         var pc = World.Laptop;
-        return pc with { Hardware = pc.Hardware with { Os = new OsInfo("Windows 11", 26200, 1, "x64") { Edition = "Enterprise" }, Scheduling = new(true, false) } };
+        return pc with { Hardware = pc.Hardware with { Os = new OsInfo("Windows 11", 26200, 1, "x64") { Edition = "Enterprise" }, Scheduling = new(true, false) }, Programs = new Dictionary<string, Version> { [RemedyOs.Management.KnownPrograms.Edge] = new(140, 0), [RemedyOs.Management.KnownPrograms.VsCode] = new(1, 110) } };
     }
 
     public static TheoryData<string> Ids => [.. Catalog.LoadBuiltIn().Tweaks.Select(t => t.Id)];

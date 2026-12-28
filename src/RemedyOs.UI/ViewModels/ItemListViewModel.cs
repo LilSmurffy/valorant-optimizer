@@ -18,9 +18,36 @@ public sealed record ItemRow(string Key, string Name, string Detail, string Stat
     public object? Source { get; init; }
     public long? Bytes { get; init; }
 
+    /// <summary>What it belongs to, where a list is sorted by that.</summary>
+    public string Group { get; init; } = "";
+    /// <summary>A line of its own above a group. It cannot be selected.</summary>
+    public bool IsHeading { get; init; }
+    public bool IsItem => !IsHeading;
+    public static ItemRow Heading(string group) => new($"heading:{group}", group, "", "", "") { IsHeading = true, CanChange = false };
+
+    /// <summary>The state with what it means, where the bare word could be mistaken for something else.</summary>
+    public string StateLabel { get => field ?? State; init; }
+    public bool HasStateLabel => StateLabel.Length > 0;
+    /// <summary>Protected, so there is a lock instead of a box to tick.</summary>
+    public bool IsLocked => !CanChange && HasNote && !IsHeading;
+    public ItemChoice Choice { get; init; } = new();
+    /// <summary>The row says in words what happens to it, keep or select for removal, instead of with a box to tick.</summary>
+    public bool AsksToKeep { get; init; }
+    public bool HasChoice => AsksToKeep && CanChange;
+    public string KeepLabel => $"Keep {Name}";
+    public string RemoveLabel => $"Select {Name} for removal";
+
     public bool Matches(string text) => Name.Contains(text, StringComparison.CurrentCultureIgnoreCase) || Key.Contains(text, StringComparison.OrdinalIgnoreCase) || Detail.Contains(text, StringComparison.CurrentCultureIgnoreCase) || More.Contains(text, StringComparison.CurrentCultureIgnoreCase);
     // What a screen reader says for the row
     public override string ToString() => $"{Name}, {State}{(HasNote ? $", {Note}" : "")}";
+}
+
+public sealed partial class ItemChoice : ObservableObject
+{
+    public bool IsSelected { get; private set; }
+    public bool IsKept => !IsSelected;
+    /// <summary>Always tells the screen, because a click has already changed how the button looks.</summary>
+    public void Show(bool isSelected) { IsSelected = isSelected; OnPropertyChanged(nameof(IsSelected)); OnPropertyChanged(nameof(IsKept)); }
 }
 
 public sealed record ListFilter(string Name, Func<ItemRow, bool> Shows);
@@ -34,6 +61,12 @@ public sealed record ListSource(string Id, string Title, string Intro, Func<IRea
 {
     /// <summary>Adds what takes longer to find out, after the list is on screen.</summary>
     public Func<IReadOnlyList<ItemRow>, IReadOnlyList<ItemRow>>? Later { get; init; }
+    /// <summary>Only shown in the advanced view.</summary>
+    public bool IsAdvanced { get; init; }
+    public bool IsGrouped { get; init; }
+    public string EmptyText { get; init; } = "Nothing to show.";
+    /// <summary>What stands where the buttons would be while nothing is selected.</summary>
+    public string Hint { get; init; } = "Select an item to see what you can do with it";
 }
 
 public sealed partial class ItemListViewModel : ObservableObject
@@ -70,7 +103,9 @@ public sealed partial class ItemListViewModel : ObservableObject
         (IsLoading, IsFirstLoad) = (true, !_all.ContainsKey(source.Id));
         var turn = _reads[source.Id] = _reads.GetValueOrDefault(source.Id) + 1;
         bool IsNewest() => _reads[source.Id] == turn;   // an older reading may end last, and would show how things were before a change
-        try { var read = await Task.Run(source.Read); if (!IsNewest()) return; _all[source.Id] = read; if (source == Current) EmptyText = "Nothing to show."; }
+        await State.ReadyAsync();   // suggestions depend on the PC, and this can be the page RemedyOS starts with
+        if (!IsNewest()) return;
+        try { var read = await Task.Run(source.Read); if (!IsNewest()) return; _all[source.Id] = read; if (source == Current) EmptyText = source.EmptyText; }
         catch (SwitchedOffException e) { if (!IsNewest()) return; _all[source.Id] = []; if (source == Current) EmptyText = e.Message; }
         finally { if (source == Current && IsNewest()) (IsLoading, IsFirstLoad) = (false, false); }
         if (source == Current) Filter();
@@ -87,7 +122,8 @@ public sealed partial class ItemListViewModel : ObservableObject
         var all = _all.GetValueOrDefault(Current.Id) ?? [];
         var filter = Current.Filters[Math.Min(FilterIndex, Current.Filters.Count - 1)];
         // A list, because the list view needs to look things up by number
-        Rows = all.Where(r => filter.Shows(r) && (Search.Trim().Length == 0 || r.Matches(Search.Trim()))).ToList();
-        Summary = all.Count == 0 ? "" : Rows.Count == all.Count ? $"{all.Count}" : $"{Rows.Count} of {all.Count}";
+        var found = all.Where(r => filter.Shows(r) && (Search.Trim().Length == 0 || r.Matches(Search.Trim()))).ToList();
+        Rows = Current.IsGrouped ? found.GroupBy(r => r.Group).SelectMany(g => g.Prepend(ItemRow.Heading(g.Key))).ToList() : found;
+        Summary = all.Count == 0 ? "" : found.Count == all.Count ? $"{all.Count}" : $"{found.Count} of {all.Count}";
     }
 }

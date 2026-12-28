@@ -1,0 +1,137 @@
+<Page x:Class="RemedyOs.UI.Pages.HomePage" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:RemedyOs.UI.ViewModels" xmlns:c="using:RemedyOs.UI.Controls">
+  <Page.Resources>
+    <DataTemplate x:Key="PendingTemplate" x:DataType="vm:Pending">
+      <Button Style="{StaticResource QuietButton}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Tag="{x:Bind Page}" Click="OnOpen" AutomationProperties.Name="{x:Bind Label}" AutomationProperties.AutomationId="{x:Bind ButtonId}">
+        <Grid ColumnSpacing="12">
+          <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+          <FontIcon Glyph="{x:Bind Glyph}" FontSize="15" VerticalAlignment="Top" Margin="0,3,0,0" Foreground="{ThemeResource PulseBrush}" />
+          <StackPanel Grid.Column="1"><TextBlock Text="{x:Bind Title}" TextWrapping="Wrap" /><TextBlock Text="{x:Bind Detail}" Style="{StaticResource Secondary}" /></StackPanel>
+          <FontIcon Grid.Column="2" Glyph="&#xE76C;" FontSize="10" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+        </Grid>
+      </Button>
+    </DataTemplate>
+  </Page.Resources>
+  <ScrollViewer Style="{StaticResource PageScroll}">
+    <Grid Padding="32,20,32,32">
+    <VisualStateManager.VisualStateGroups>
+      <VisualStateGroup>
+        <VisualState><VisualState.StateTriggers><AdaptiveTrigger MinWindowWidth="1000" /></VisualState.StateTriggers></VisualState>
+        <VisualState>
+          <VisualState.StateTriggers><AdaptiveTrigger MinWindowWidth="0" /></VisualState.StateTriggers>
+          <VisualState.Setters>
+            <Setter Target="Mark.Visibility" Value="Collapsed" />
+            <Setter Target="Waits.(Grid.ColumnSpan)" Value="2" />
+            <Setter Target="Undoing.(Grid.Row)" Value="1" /><Setter Target="Undoing.(Grid.Column)" Value="0" /><Setter Target="Undoing.(Grid.ColumnSpan)" Value="2" />
+          </VisualState.Setters>
+        </VisualState>
+      </VisualStateGroup>
+    </VisualStateManager.VisualStateGroups>
+    <StackPanel Spacing="16" MaxWidth="{StaticResource PageMaxWidth}">
+      <!-- What leaves the PC without protection. It is no suggestion, so it stands apart -->
+      <InfoBar IsOpen="{x:Bind Model.HasAlert, Mode=OneWay}" Visibility="{x:Bind Model.HasAlert, Mode=OneWay}" IsClosable="False" Severity="Warning" Title="{x:Bind Model.AlertTitle, Mode=OneWay}" Message="{x:Bind Model.AlertText, Mode=OneWay}" AutomationProperties.AutomationId="SecurityAlert">
+        <InfoBar.ActionButton><Button Content="Open PC health" Tag="Health" Click="OnOpen" AutomationProperties.AutomationId="OpenAlert" /></InfoBar.ActionButton>
+      </InfoBar>
+
+      <Border Style="{StaticResource Card}" Padding="28,24">
+        <Grid ColumnSpacing="28">
+          <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition /></Grid.ColumnDefinitions>
+          <c:LogoMark x:Name="Mark" Width="96" Height="96" VerticalAlignment="Center" IsWorking="{x:Bind Model.IsScanning, Mode=OneWay}" />
+          <StackPanel Grid.Column="1" Spacing="6" VerticalAlignment="Center">
+            <TextBlock Text="{x:Bind Model.Next.Title, Mode=OneWay}" Style="{StaticResource PageTitle}" TextWrapping="Wrap" AutomationProperties.AutomationId="NextTitle" AutomationProperties.LiveSetting="Polite" />
+            <TextBlock Text="{x:Bind Model.Next.Text, Mode=OneWay}" TextWrapping="Wrap" AutomationProperties.AutomationId="NextText" />
+            <StackPanel Visibility="{x:Bind Model.IsScanning, Mode=OneWay}" Spacing="6" Margin="0,8,0,0" MaxWidth="560" HorizontalAlignment="Left">
+              <ProgressBar Maximum="{x:Bind Model.Cleanup.ScanTotal, Mode=OneWay}" Value="{x:Bind Model.Cleanup.ScanDone, Mode=OneWay}" MinWidth="320" AutomationProperties.Name="Areas checked" />
+              <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                <TextBlock Text="{x:Bind Model.Cleanup.ScanText, Mode=OneWay}" Style="{StaticResource Secondary}" VerticalAlignment="Center" AutomationProperties.AutomationId="ScanText" AutomationProperties.LiveSetting="Polite" />
+                <Button Grid.Column="1" Content="Stop" Click="OnStop" AutomationProperties.AutomationId="StopScan" AutomationProperties.Name="Stop the check" />
+              </Grid>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,10,0,2" Visibility="{x:Bind Model.IsIdle, Mode=OneWay}">
+              <Button x:Name="NextButton" Content="{x:Bind Model.Next.Button, Mode=OneWay}" Style="{StaticResource AccentButtonStyle}" MinWidth="190" MinHeight="40" Click="OnNext" AutomationProperties.AutomationId="NextStep" />
+              <Button Content="Scan again" MinHeight="40" Click="OnScan" Visibility="{x:Bind Model.CanScanAgain, Mode=OneWay}" AutomationProperties.AutomationId="ScanAgain" />
+              <Button Style="{StaticResource QuietButton}" MinHeight="40" Tag="History" Click="OnOpen" AutomationProperties.Name="Undo changes" AutomationProperties.AutomationId="OpenHistory"><StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE7A7;" FontSize="14" /><TextBlock Text="Undo changes" /></StackPanel></Button>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <FontIcon Glyph="&#xE72E;" FontSize="12" Foreground="{ThemeResource SystemFillColorSuccessBrush}" />
+              <TextBlock Text="This checks your PC locally. Nothing changes until you approve it." Style="{StaticResource Secondary}" AutomationProperties.AutomationId="Assurance" />
+            </StackPanel>
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <ItemsRepeater TabFocusNavigation="Local" ItemsSource="{x:Bind Model.Groups, Mode=OneWay}" Visibility="{x:Bind Model.HasGroups, Mode=OneWay}">
+        <ItemsRepeater.Layout><c:CardGrid /></ItemsRepeater.Layout>
+        <ItemsRepeater.ItemTemplate>
+          <DataTemplate x:DataType="vm:HomeGroup">
+            <Border Style="{StaticResource Card}">
+              <Grid RowSpacing="8">
+                <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                <Grid ColumnSpacing="10">
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition /></Grid.ColumnDefinitions>
+                  <FontIcon Glyph="{x:Bind Glyph}" FontSize="16" VerticalAlignment="Top" Margin="0,3,0,0" Foreground="{ThemeResource PulseBrush}" />
+                  <TextBlock Grid.Column="1" Text="{x:Bind Title}" Style="{StaticResource BodyStrongTextBlockStyle}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="Level2" />
+                </Grid>
+                <StackPanel Grid.Row="1" Spacing="4">
+                  <TextBlock Text="{x:Bind Text}" Style="{StaticResource Secondary}" />
+                  <TextBlock Text="{x:Bind Names}" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="Wrap" />
+                </StackPanel>
+                <Button Grid.Row="2" Content="{x:Bind Button}" Tag="{x:Bind}" Click="OnGroup" AutomationProperties.Name="{x:Bind ButtonName}" AutomationProperties.AutomationId="{x:Bind ButtonId}" />
+              </Grid>
+            </Border>
+          </DataTemplate>
+        </ItemsRepeater.ItemTemplate>
+      </ItemsRepeater>
+
+      <ItemsRepeater TabFocusNavigation="Local" ItemsSource="{x:Bind Shortcuts}">
+        <ItemsRepeater.Layout><c:CardGrid MinCardWidth="225" MostColumns="4" /></ItemsRepeater.Layout>
+        <ItemsRepeater.ItemTemplate>
+          <DataTemplate x:DataType="vm:Shortcut">
+            <Button Style="{StaticResource CardButton}" VerticalAlignment="Stretch" Tag="{x:Bind Page}" Click="OnOpen" AutomationProperties.Name="{x:Bind Title}" AutomationProperties.HelpText="{x:Bind Detail}" AutomationProperties.AutomationId="{x:Bind ButtonId}">
+              <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition /></Grid.ColumnDefinitions>
+                <FontIcon Glyph="{x:Bind Glyph}" FontSize="18" Foreground="{ThemeResource PulseBrush}" />
+                <StackPanel Grid.Column="1"><TextBlock Text="{x:Bind Title}" Style="{StaticResource BodyStrongTextBlockStyle}" TextWrapping="Wrap" /><TextBlock Text="{x:Bind Detail}" Style="{StaticResource Secondary}" /></StackPanel>
+              </Grid>
+            </Button>
+          </DataTemplate>
+        </ItemsRepeater.ItemTemplate>
+      </ItemsRepeater>
+
+      <Grid ColumnSpacing="12" RowSpacing="12">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="3*" /><ColumnDefinition Width="2*" /></Grid.ColumnDefinitions>
+        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+        <StackPanel x:Name="Waits" Spacing="12">
+          <Border Style="{StaticResource Card}" Padding="16,16,8,8" Visibility="{x:Bind Model.HasWaiting, Mode=OneWay}">
+            <StackPanel Spacing="6">
+              <TextBlock Text="Waiting for you" Style="{StaticResource BodyStrongTextBlockStyle}" AutomationProperties.HeadingLevel="Level2" />
+              <ItemsRepeater TabFocusNavigation="Local" ItemsSource="{x:Bind Model.Waiting, Mode=OneWay}" ItemTemplate="{StaticResource PendingTemplate}" Margin="-8,0,0,0" />
+            </StackPanel>
+          </Border>
+          <Border Style="{StaticResource Card}" Padding="16,16,8,8" Visibility="{x:Bind Model.HasNotes, Mode=OneWay}">
+            <StackPanel Spacing="6">
+              <TextBlock Text="Good to know" Style="{StaticResource BodyStrongTextBlockStyle}" AutomationProperties.HeadingLevel="Level2" />
+              <ItemsRepeater TabFocusNavigation="Local" ItemsSource="{x:Bind Model.Notes, Mode=OneWay}" ItemTemplate="{StaticResource PendingTemplate}" Margin="-8,0,0,0" />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+        <Border x:Name="Undoing" Grid.Column="1" Style="{StaticResource Card}" VerticalAlignment="Top">
+          <StackPanel Spacing="8">
+            <TextBlock Text="Last change" Style="{StaticResource BodyStrongTextBlockStyle}" AutomationProperties.HeadingLevel="Level2" />
+            <TextBlock Text="RemedyOS has not changed anything yet. What you change is listed here, with a button to undo it." Style="{StaticResource Secondary}" Visibility="{x:Bind Model.HasNoRecent, Mode=OneWay}" />
+            <Grid ColumnSpacing="10" MinHeight="36" Visibility="{x:Bind Model.HasRecent, Mode=OneWay}">
+              <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+              <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="{x:Bind Model.Recent.Title, Mode=OneWay}" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" AutomationProperties.AutomationId="RecentTitle" />
+                <TextBlock Text="{x:Bind Model.Recent.Time, Mode=OneWay}" Style="{StaticResource Secondary}" />
+              </StackPanel>
+              <Button Grid.Column="1" Content="Undo" Click="OnUndo" Visibility="{x:Bind Model.Recent.CanUndo, Mode=OneWay, FallbackValue=Collapsed}" VerticalAlignment="Center" AutomationProperties.Name="{x:Bind Model.Recent.UndoLabel, Mode=OneWay}" AutomationProperties.AutomationId="UndoRecent" />
+              <Button Grid.Column="1" Content="Do again" Click="OnRedo" Visibility="{x:Bind Model.Recent.OnlyRedo, Mode=OneWay, FallbackValue=Collapsed}" VerticalAlignment="Center" AutomationProperties.Name="{x:Bind Model.Recent.RedoLabel, Mode=OneWay}" AutomationProperties.AutomationId="RedoRecent" />
+            </Grid>
+            <HyperlinkButton Content="See all changes" Tag="History" Click="OnLink" Margin="-12,0,0,-6" AutomationProperties.AutomationId="SeeHistory" />
+          </StackPanel>
+        </Border>
+      </Grid>
+    </StackPanel></Grid>
+  </ScrollViewer>
+</Page>

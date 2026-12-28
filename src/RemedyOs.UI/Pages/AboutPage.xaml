@@ -2,11 +2,24 @@
   <ScrollViewer Style="{StaticResource PageScroll}">
     <Grid Padding="32,20,32,32">
     <StackPanel Spacing="12" MaxWidth="{StaticResource PageMaxWidth}">
-      <TextBlock Text="About" Style="{StaticResource PageTitle}" />
+      <TextBlock Text="Help" Style="{StaticResource PageTitle}" />
+      <Border Style="{StaticResource Card}">
+        <StackPanel Spacing="8">
+          <TextBlock Text="How it works" FontWeight="SemiBold" AutomationProperties.HeadingLevel="Level2" />
+          <TextBlock TextWrapping="Wrap" Text="1. Scan. RemedyOS reads what Windows, your apps and your drivers look like. A scan changes nothing." />
+          <TextBlock TextWrapping="Wrap" Text="2. Choose what to keep. Suggestions come with a reason, and you can say no to each one." />
+          <TextBlock TextWrapping="Wrap" Text="3. Review. You see every change before it happens: what it is now, what it becomes, and what may stop working." />
+          <TextBlock TextWrapping="Wrap" Text="4. Undo. History &amp; undo lists everything RemedyOS did and puts back what can be put back." />
+          <TextBlock TextWrapping="Wrap" Text="Looking for something? Press Ctrl+K and type what you want to do, such as &quot;stop startup apps&quot;. The names from earlier versions still work there." Style="{StaticResource Secondary}" />
+        </StackPanel>
+      </Border>
+      <Expander Header="Where the pages of earlier versions are now" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" AutomationProperties.AutomationId="MovedPages">
+        <c:FactList Facts="{x:Bind Moved}" />
+      </Expander>
       <Border Style="{StaticResource Card}">
         <Grid ColumnSpacing="20">
           <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition /></Grid.ColumnDefinitions>
-          <Image Source="ms-appx:///Assets/RemedyOs-256.png" Width="72" Height="72" VerticalAlignment="Top" AutomationProperties.Name="RemedyOS logo" />
+          <c:LogoMark x:Name="Logo" Width="72" Height="72" VerticalAlignment="Top" />
           <StackPanel Grid.Column="1" Spacing="4">
             <TextBlock Text="{x:Bind Model.VersionText}" Style="{StaticResource SubtitleTextBlockStyle}" AutomationProperties.AutomationId="AboutVersion" />
             <TextBlock Text="{x:Bind Model.Tagline}" Style="{StaticResource Secondary}" />
@@ -22,7 +35,7 @@
       <TextBlock Text="What RemedyOS does not do" Style="{StaticResource SectionTitle}" />
       <Border Style="{StaticResource Card}">
         <StackPanel Spacing="8">
-          <TextBlock TextWrapping="Wrap" Text="No telemetry, no account, no advertisements and no background service. RemedyOS goes online only for things you start: connection and DNS tests, the update check, and links." />
+          <TextBlock TextWrapping="Wrap" Text="No telemetry, no account, no advertisements and no background service. RemedyOS goes online only for things you start or switch on: the App Center, the check for graphics drivers, connection and DNS tests, the check for a new version, some repairs of Windows, and links." />
           <TextBlock TextWrapping="Wrap" Text="It never switches off or weakens Microsoft Defender, the firewall, Windows Update, Secure Boot, TPM, Memory Integrity, User Account Control, driver signature checks or anti-cheat programs." />
           <TextBlock TextWrapping="Wrap" Text="It promises no FPS. Settings say what they are documented to do, and you can measure your own PC before and after." />
         </StackPanel>

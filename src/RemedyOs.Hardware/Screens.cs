@@ -8,7 +8,11 @@ public enum HdrState { Unknown, NotSupported, Off, On }
 /// <param name="Device">Windows' name of the output, such as \\.\DISPLAY1. Connects it with <see cref="Core.DisplayInfo"/>.</param>
 /// <param name="Name">What the screen calls itself. Empty for many screens of laptops.</param>
 /// <param name="Scale">100 means that nothing is enlarged. Null when Windows does not say.</param>
-public sealed record ScreenDetails(string Device, string Name, string Connection, bool IsBuiltIn, double RefreshHz, int? Scale, HdrState Hdr, int? BitsPerColor);
+public sealed record ScreenDetails(string Device, string Name, string Connection, bool IsBuiltIn, double RefreshHz, int? Scale, HdrState Hdr, int? BitsPerColor)
+{
+    /// <summary>The identity of the graphics chip that drives it, as Device Manager knows it. Empty when Windows does not say.</summary>
+    public string AdapterId { get; init; } = "";
+}
 
 /// <summary>What Windows says about every screen in use. Reads only: resolution, refresh rate and HDR are changed in Windows Settings.</summary>
 public static class Screens
@@ -35,10 +39,16 @@ public static class Screens
             var device = Text(source, Header, 32);
             var technology = BitConverter.ToUInt32(target, Header + 4);
             var (hdr, bits) = ReadHdr(path.AsSpan(at + 20, 8), BitConverter.ToUInt32(path, at + 28));
-            list.Add(new(device, Text(target, Header + 16, 64), Connection(technology), IsInternal(technology), per == 0 ? 0 : (double)count / per, scales.TryGetValue(device, out var scale) ? scale : null, hdr, bits));
+            list.Add(new(device, Text(target, Header + 16, 64), Connection(technology), IsInternal(technology), per == 0 ? 0 : (double)count / per, scales.TryGetValue(device, out var scale) ? scale : null, hdr, bits) { AdapterId = DeviceOf(path.AsSpan(at + 20, 8)) ?? "" });
         }
         return list;
     }
+
+    /// <summary>The identity of the device behind a graphics adapter, from the number that Windows gives the adapter until the next start.</summary>
+    internal static string? DeviceOf(ReadOnlySpan<byte> adapter) => Ask(4, adapter, 0, Header + 256) is { } packet ? InstanceId(Text(packet, Header, 128)) : null;
+
+    /// <summary>\\?\PCI#VEN_10DE&amp;DEV_28E0#4&amp;1#{guid} is the device PCI\VEN_10DE&amp;DEV_28E0\4&amp;1.</summary>
+    internal static string? InstanceId(string path) => path.StartsWith(@"\\?\", StringComparison.Ordinal) && path.LastIndexOf('#') is > 4 and var end ? path[4..end].Replace('#', '\\').ToUpperInvariant() : null;
 
     private static byte[]? Ask(uint what, ReadOnlySpan<byte> adapter, uint id, int size)
     {

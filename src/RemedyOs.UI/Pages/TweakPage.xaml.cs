@@ -20,7 +20,7 @@ public sealed partial class TweakPage : Page
             "Which apps may use the text and picture models of Windows is decided there.", ("Privacy & security", "ms-settings:privacy")),
         "Personalization" => new("How Start, the taskbar and windows look and react. Matters of taste, not of speed.",
             "Colors, backgrounds and the lock screen have their own pages in Windows.", ("Colors", "ms-settings:personalization-colors"), ("Start", "ms-settings:personalization-start"), ("Taskbar", "ms-settings:taskbar"), ("Visual effects", "ms-settings:easeofaccess-visualeffects")),
-        _ => new("Every tweak RemedyOS knows, with what it does, what it costs, and how well its benefit is supported. The letter says it in short: A is documented by the maker, B was measured, C depends on the PC.", ""),
+        _ => new("Every tweak RemedyOS knows, with what it does, what it costs, and how well its benefit is supported.", ""),
     };
 
     public TweakListViewModel Model { get; private set; } = null!;
@@ -65,4 +65,6 @@ public sealed partial class TweakPage : Page
         LinksTitle.Visibility = LinksAbout.Visibility = text.Links.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         if (id == TweakModels.Explorer) AutomationProperties.SetName(this, "Tweak Explorer");
     }
+
+    protected override void OnNavigatedFrom(NavigationEventArgs e) => Bindings.StopTracking();
 }

@@ -4,6 +4,8 @@ using System.Text.Json.Serialization;
 namespace RemedyOs.Core;
 
 public enum AppTheme { System, Dark, Light }
+/// <summary>Whether RemedyOS looks for suggestions by itself when it starts. It only ever looks.</summary>
+public enum StartScan { Never, AfterUpdate, Always }
 
 /// <summary>A game the user pointed to, because no launcher lists it.</summary>
 public sealed record AddedGame(string Id, string Name, string Executable)
@@ -32,17 +34,23 @@ public sealed class GameSession
 
 public sealed class AppSettings
 {
+    public const int CurrentLook = 1;
     public AppTheme Theme { get; set; } = AppTheme.System;
     /// <summary>A name from <see cref="Accents"/>.</summary>
     public string Accent { get; set; } = Accents.Default;
+    /// <summary>Which look of the app these settings know. A file from before 4.1 has none.</summary>
+    public int LookVersion { get; set; }
     /// <summary>No movement in the window, even when Windows allows it.</summary>
     public bool ReduceMotion { get; set; }
+    public StartScan ScanAtStart { get; set; }
+    /// <summary>Asks Windows Update once a week for graphics drivers. It only tells.</summary>
+    public bool CheckDriversWeekly { get; set; }
     public bool IsMenuOpen { get; set; } = true;
-    /// <summary>The parts of the menu that the user closed.</summary>
-    public List<string> ClosedGroups { get; set; } = [];
+    /// <summary>Advanced tools are unfolded in the menu.</summary>
+    public bool IsExpertMenuOpen { get; set; }
     public int RefreshSeconds { get; set; } = 2;
     public bool LoggingEnabled { get; set; } = true;
-    /// <summary>Shows the registry page.</summary>
+    /// <summary>The advanced view: exact values, names and fine controls, and the registry page. It never changes a selection or anything in Windows.</summary>
     public bool AdvancedMode { get; set; }
     public string StartPage { get; set; } = "Dashboard";
     /// <summary>Off by default: RemedyOs goes online only when asked to.</summary>
@@ -77,7 +85,7 @@ public sealed class SettingsStore(string folder)
             var settings = WholeFile.Read(_file) is { } text ? JsonSerializer.Deserialize<AppSettings>(text, Json) ?? new() : new();
             return Check(settings);
         }
-        catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException) { return new(); }
+        catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException) { return Check(new()); }
     }
 
     private static AppSettings Check(AppSettings settings)
@@ -85,6 +93,9 @@ public sealed class SettingsStore(string folder)
         settings.RefreshSeconds = Math.Clamp(settings.RefreshSeconds, 1, 30);
         settings.StartPage ??= "Dashboard";
         if (settings.Accent != Accents.Windows && (settings.Accent is null || !Accents.Presets.ContainsKey(settings.Accent))) settings.Accent = Accents.Default;
+        // The new look came with a new default color. Who had the old default gets the new one once, and can choose again
+        if (settings.LookVersion < AppSettings.CurrentLook && settings.Accent == Accents.OldDefault) settings.Accent = Accents.Default;
+        settings.LookVersion = Math.Max(settings.LookVersion, AppSettings.CurrentLook);
         settings.Games ??= [];
         settings.GameProfiles ??= [];
         settings.RegistryBookmarks ??= [];
@@ -93,7 +104,6 @@ public sealed class SettingsStore(string folder)
         foreach (var session in settings.GameSessions.Values.Where(s => s is not null)) session.Quiet ??= [];
         foreach (var id in settings.GameSessions.Where(s => s.Value is null).Select(s => s.Key).ToList()) settings.GameSessions.Remove(id);
         settings.HiddenAdvice ??= [];
-        settings.ClosedGroups ??= [];
         return settings;
     }
 

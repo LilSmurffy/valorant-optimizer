@@ -9,6 +9,7 @@ public sealed partial class TweakTemplates : DataTemplateSelector
 {
     public DataTemplate? Header { get; set; }
     public DataTemplate? Tweak { get; set; }
-    protected override DataTemplate? SelectTemplateCore(object item) => item is TweakHeader ? Header : Tweak;
+    public DataTemplate? Fold { get; set; }
+    protected override DataTemplate? SelectTemplateCore(object item) => item switch { TweakHeader => Header, TweakFold => Fold, _ => Tweak };
     protected override DataTemplate? SelectTemplateCore(object item, DependencyObject container) => SelectTemplateCore(item);
 }

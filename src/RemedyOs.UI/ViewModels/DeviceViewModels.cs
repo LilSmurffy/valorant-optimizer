@@ -213,7 +213,7 @@ public sealed record SecurityRow(string Title, string Detail, HealthState State,
 
 public sealed partial class FirmwareViewModel(HealthViewModel health) : ObservableObject
 {
-    // The checks of System Health that belong here, and where Windows itself changes them
+    // The checks of PC health that belong here, and where Windows itself changes them
     private static readonly (string Id, string? Target)[] Shown =
     [
         ("secure-boot", "windowsdefender://devicesecurity"), ("tpm", "windowsdefender://devicesecurity"), ("memory-integrity", "windowsdefender://coreisolation"),

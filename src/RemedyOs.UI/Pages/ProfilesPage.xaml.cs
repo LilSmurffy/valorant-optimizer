@@ -1,6 +1,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Navigation;
 using RemedyOs.Optimization;
 using RemedyOs.UI.ViewModels;
 
@@ -10,6 +11,7 @@ public sealed partial class ProfilesPage : Page
 {
     public ProfileManagerViewModel Model { get; } = App.Get<ProfileManagerViewModel>();
     public ProfilesPage() => InitializeComponent();
+    protected override void OnNavigatedFrom(NavigationEventArgs e) => Bindings.StopTracking();
 
     private void OnNew(object sender, RoutedEventArgs e) => Ui.Run(async () =>
     {

@@ -3,7 +3,7 @@
     <Grid MaxWidth="{StaticResource PageMaxWidth}" RowSpacing="12">
       <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
       <StackPanel>
-        <TextBlock Text="Change History" Style="{StaticResource PageTitle}" />
+        <TextBlock Text="Recent changes" Style="{StaticResource PageTitle}" />
         <TextBlock Text="Every change that RemedyOS made or tried, with what each part of it did. It stays on this PC." Style="{StaticResource Secondary}" />
       </StackPanel>
 

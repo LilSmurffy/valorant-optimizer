@@ -14,8 +14,10 @@ function Complete-Test { if ($script:Failed) { "`n$($script:Failed) steps failed
 
 # Runs the command line tool of RemedyOS. Returns what it wrote as an object, and keeps the exit code in $script:Code
 function Invoke-Cli([string]$Exe, [string[]]$Options) {
+    # Windows PowerShell takes every line that a program writes as an error for an error of its own, and would stop here
+    $ErrorActionPreference = 'Continue'
     $text = (& $Exe @Options '--json' 2>&1 | ForEach-Object { "$_" }) -join "`n"; $script:Code = $LASTEXITCODE
-    $start = $text.IndexOfAny([char[]]'[{'); if ($start -lt 0) { throw "remedyos-cli $($Options -join ' ') ended with $($script:Code) and wrote: $text" }
+    $ErrorActionPreference = 'Stop'; $start = $text.IndexOfAny([char[]]'[{'); if ($start -lt 0) { throw "remedyos-cli $($Options -join ' ') ended with $($script:Code) and wrote: $text" }
     # Windows PowerShell hands a list on as one object, so it is taken apart here
     foreach ($item in (ConvertFrom-Json $text.Substring($start))) { $item }
 }

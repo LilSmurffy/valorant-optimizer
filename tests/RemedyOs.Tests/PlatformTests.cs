@@ -111,6 +111,15 @@ public class RealPowerPlanTests
 public class DetectionTests
 {
     [Fact]
+    public void Every_place_names_the_same_oldest_Windows()
+    {
+        var oldest = new WindowsRange().MinBuild;
+        (string File, string Pattern)[] places = [("Directory.Build.props", @"<SupportedOSPlatformVersion>10\.0\.(\d+)\."), (@"src\RemedyOs.UI\RemedyOs.UI.csproj", @"<TargetPlatformMinVersion>10\.0\.(\d+)\."), (@"build\installer\Package.wxs", @"WINDOWSBUILD &gt;= (\d+)")];
+        foreach (var (file, pattern) in places)
+            Assert.Equal($"{file}: {oldest}", $"{file}: {System.Text.RegularExpressions.Regex.Match(File.ReadAllText(Path.Combine(Repository.Root, file)), pattern).Groups[1].Value}");
+    }
+
+    [Fact]
     public void This_pc_is_detected()
     {
         var pc = HardwareDetector.Detect();

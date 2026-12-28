@@ -68,6 +68,9 @@ public sealed partial class ToastHost : UserControl
             _timers.Add(timer);
             timer.Start();
         }
+        // Pressing the same button again brings the same message. Once is enough
+        toast.Tag = notice;
+        foreach (var same in _stack.Children.OfType<Border>().Where(b => notice.Equals(b.Tag)).ToList()) _stack.Children.Remove(same);
         while (_stack.Children.Count >= Most) _stack.Children.RemoveAt(0);
         _stack.Children.Add(toast);
         Look.Enter(toast, x: 24, y: 0);

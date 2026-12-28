@@ -2,6 +2,8 @@ using RemedyOs.Core;
 using RemedyOs.Gaming;
 using RemedyOs.Hardware;
 using RemedyOs.Management;
+using RemedyOs.Optimization.Cleanup;
+using RemedyOs.Optimization.Drivers;
 using RemedyOs.Recovery;
 using RemedyOs.Security;
 
@@ -18,10 +20,24 @@ public sealed class RemedyOsSystem
     private readonly StateStore _machine, _user;
     private readonly IChangeLock _lock;
 
+    /// <summary>A made-up PC, for tests. Its registry, services, tasks and apps are all in memory.</summary>
+    internal RemedyOsSystem(IRegistry registry, IPowerPlans power, IReadOnlyDictionary<ItemKind, IItemHandler> handlers, IAppPackages apps)
+    {
+        (IsSandbox, Efficiency, Registry, Power, _lock) = (true, new PretendEfficiencyMode(), new GuardedRegistry(registry), power, new NoChangeLock());
+        (_machine, _user) = (new(Registry, SettingScope.Machine), new(Registry, SettingScope.User));
+        Engine = new OptimizationEngine(Catalog.LoadBuiltIn(), Registry, Power, _machine, _user, _lock, TimeProvider.System);
+        Manage = new ManagementSystem(new ItemEngine(handlers, _machine, _user, _lock, TimeProvider.System), new AppManager(apps, _user, _lock, TimeProvider.System), Registry, power);
+    }
+
     /// <summary>The plan Windows is really using. In the sandbox that is not the plan the sandbox pretends to use.</summary>
     public string RealPlanName { get { var real = new WindowsPowerPlans(); return real.NameOf(real.GetActive()); } }
 
     public IEfficiencyMode Efficiency { get; }
+    /// <summary>Looked at when somebody first asks for it, because most people never do.</summary>
+    public Drivers.DriverCenter Drivers => _drivers ??= new(IsSandbox, SettingsStore.FolderFor(IsSandbox));
+    private Drivers.DriverCenter? _drivers;
+    /// <summary>For tests.</summary>
+    internal void UsePretendDrivers(Drivers.PretendDrivers pretend) => _drivers = new(pretend);
 
     public RemedyOsSystem(bool sandbox)
     {
@@ -78,6 +94,10 @@ public sealed class RemedyOsSystem
 
     /// <summary>So that the result can still be read when the window was closed meanwhile.</summary>
     internal void LogRepair(RepairResult result) => Log(ChangeCoordinator.ActionRepair, WindowsRepair.Info(result.Step).Title, $"{result.Text} (code 0x{result.Code:X}, {TimeSpan.FromSeconds(result.Seconds):h\\:mm\\:ss})", SettingScope.Machine, result.Outcome is not (RepairOutcome.Failed or RepairOutcome.NotRepairable));
+
+    /// <summary>So that the result can still be read when the window was closed meanwhile.</summary>
+    internal void LogDriver(string title, Drivers.DriverResult result) =>
+        Log(ChangeCoordinator.ActionDriver, title, $"{result.Text}{string.Concat(result.Adapters.Select(a => $" {a.Name}: {a.Before} \u2192 {a.After}. {a.Text}"))}", SettingScope.Machine, result.Outcome is Optimization.Drivers.DriverOutcome.Verified or Optimization.Drivers.DriverOutcome.PendingRestart);
 
     // ---------- Recovery files ----------
 
@@ -172,7 +192,7 @@ public sealed class RemedyOsSystem
             var state = Engine.LoadState(scope);
             count += state.Baseline.Count + state.Items.Count + (state.Power is null ? 0 : 1);
             foreach (var b in state.Baseline) if (ProtectedSettings.Find(b.Address) is { } area) problems.Add(new($"{b.Address} cannot go back by itself", $"It belongs to {area}, which RemedyOS does not touch. It was: {b.Original?.ToString() ?? "not there"}."));
-            foreach (var a in state.Applied.Where(a => a.State == TweakState.Pending)) problems.Add(new($"A change was interrupted: {a.Id}", "Restore it, or apply it again, on the page Smart Optimize."));
+            foreach (var a in state.Applied.Where(a => a.State == TweakState.Pending)) problems.Add(new($"A change was interrupted: {a.Id}", "Restore it, or apply it again, on the page Everyday settings."));
             if (state.Power is { } power && !Power.Exists(power.SourcePlan))
                 problems.Add(new("Your own power plan was deleted", $"Restoring will use {(Power.Exists(power.OriginalPlan) ? $"\"{Power.NameOf(power.OriginalPlan)}\"" : "Balanced")} instead. If you saved it as a file, import it."));
         }
@@ -190,9 +210,11 @@ public sealed class RemedyOsSystem
         var signedIn = Task.Run(Elevation.IsSignedInUser);
         var antivirus = Task.Run(AntivirusStatus.IsOn);
         var managed = Task.Run(ManagedPc.IsManaged);
+        var known = Task.Run(KnownPrograms.Find);
         return new SystemContext(await hardware, await games)
         {
             IsSignedInUser = await signedIn, IsManaged = await managed, ProtectsChoices = ManagedPc.ProtectsChoices(), AntivirusOn = await antivirus, UserAccountControlOn = Elevation.IsPromptOn, OnBattery = SystemMonitor.ReadBattery() is { PluggedIn: false },
+            Programs = await known,
         };
     }
 }
@@ -219,7 +241,7 @@ public sealed record BackupReport(int Originals, IReadOnlyList<BackupProblem> Pr
 /// </summary>
 public sealed class ChangeCoordinator(RemedyOsSystem system, string helperPath)
 {
-    public const string RestorePoint = "Restore point", ActionImport = "Import", ActionPlan = "Power plan", ActionRepair = "Windows repair";
+    public const string RestorePoint = "Restore point", ActionImport = "Import", ActionPlan = "Power plan", ActionRepair = "Windows repair", ActionDriver = "Graphics driver";
     public const string Declined = "Administrator rights were declined. Nothing machine-wide was changed.";
 
     public bool CanChangeMachine => system.IsSandbox || Elevation.IsAdministrator;
@@ -308,6 +330,69 @@ public sealed class ChangeCoordinator(RemedyOsSystem system, string helperPath)
         return outcomes;
     }
 
+    /// <summary>
+    /// Carries out an approved list as one step of the history: with one administrator prompt, everything that can go back first, and uninstalls last.
+    /// Every step is noted before it begins, so that an interruption leaves no doubt.
+    /// </summary>
+    /// <param name="journal">Null for putting things back, which can simply be done again.</param>
+    /// <param name="stop">Ends it after the step that is running.</param>
+    public async Task<IReadOnlyList<StepResult>> RunBatchAsync(IReadOnlyList<BatchStep> steps, SystemContext context, CleanupJournal? journal, Action<StepMessage>? progress, CancellationToken stop)
+    {
+        if (steps.Count == 0) return [];
+        if (steps.Count > BatchRequest.MaxSteps) throw new InvalidOperationException($"{steps.Count} changes at once are too many. The limit is {BatchRequest.MaxSteps}.");
+        _group = system.BeginGroup();
+        RequireRecords(steps.Select(s => s.Scope).Distinct());
+        var results = new Dictionary<string, StepResult>();
+        void Take(StepMessage message)
+        {
+            journal?.Note(message);
+            if (message.Result is { } result) results[message.Id] = result;
+            progress?.Invoke(message);
+        }
+        void Skip(IEnumerable<BatchStep> which, OutcomeKind kind, string why) { foreach (var s in which.Where(s => !results.ContainsKey(s.Id)).ToList()) Take(new(s.Id, new(s.Id, kind, why))); }
+
+        journal?.Begin(_group, steps);
+        var (reversible, removals) = (steps.Where(s => s.App is null).ToList(), steps.Where(s => s.App is not null).ToList());
+        await Task.Run(() => BatchRunner.RunAsync(system, reversible, context, SettingScope.User, Take, stop), CancellationToken.None);
+        Announce(results.Values.Select(r => new TweakOutcome(r.Id, r.Kind, r.Detail)));
+        var machine = reversible.Where(s => s.Scope == SettingScope.Machine).ToList();
+        var isAllowed = true;
+        if (machine.Count > 0 && CanChangeMachine) await Task.Run(() => BatchRunner.RunAsync(system, machine, context, SettingScope.Machine, Take, stop), CancellationToken.None);
+        else if (machine.Count > 0 && stop.IsCancellationRequested) Skip(machine, OutcomeKind.Skipped, BatchRunner.Stopped);
+        else if (machine.Count > 0)
+        {
+            var (file, hash) = new BatchRequest(context.Hardware.Os.Build, machine).Save(ProductInfo.UserDataFolder);
+            try { isAllowed = await HelperChannel.ListenAsync<StepMessage>(helperPath, channel => ["worker", "batch", "--request", file, "--sha256", hash, "--channel", channel, "--group", _group], Take, stop); }
+            catch (InvalidOperationException e) { Skip(machine, OutcomeKind.Failed, e.Message); }
+            finally { File.Delete(file); }
+            Skip(machine, isAllowed ? OutcomeKind.Failed : OutcomeKind.Skipped, isAllowed ? "The administrator helper ended before it could say what became of this." : Declined);
+        }
+        // Somebody who says no to Windows does not expect that programs disappear right after it
+        if (!isAllowed) Skip(removals, OutcomeKind.Skipped, "Not started, because administrator rights were declined.");
+        else await Task.Run(() => BatchRunner.RunAsync(system, removals, context, SettingScope.User, Take, stop), CancellationToken.None);
+        journal?.Close();
+        return [.. steps.Select(s => results[s.Id])];
+    }
+
+    /// <summary>The mark of the last run in the history.</summary>
+    public string? LastGroup => _group;
+
+    /// <summary>The helper's side. Only machine-wide steps, and each is checked again by the rules of its kind.</summary>
+    public static Task RunBatchHelperAsync(RemedyOsSystem system, BatchRequest request, string channel) => HelperChannel.SendAsync<StepMessage>(channel, async (send, stop) =>
+        await BatchRunner.RunAsync(system, request.Steps, await system.DetectAsync(), SettingScope.Machine, send, stop));
+
+    /// <summary>The steps that put back what one run of the history changed, as far as it still stands.</summary>
+    public IReadOnlyList<BatchStep> UndoSteps(IEnumerable<string> tweaks, IEnumerable<ItemId> items)
+    {
+        var machine = system.Engine.LoadState(SettingScope.Machine);
+        var changed = system.Manage.Items.Changed();
+        return
+        [
+            .. tweaks.Select(id => new BatchStep(id, system.Engine.Catalog.Tweaks.FirstOrDefault(t => t.Id == id.Split('@')[0])?.Name ?? id, machine.FindApplied(id) is null && !machine.Baseline.Exists(b => b.TweakId == id) ? SettingScope.User : SettingScope.Machine) { Tweak = id, IsUndo = true }),
+            .. items.Select(id => changed.FirstOrDefault(c => c.Id.Equals(id))).Where(c => c is not null).Select(c => new BatchStep(c!.Id.ToString(), c.Label, c.Scope) { Item = new(c.Id.Kind, c.Id.Target, c.Original, c.Label), IsUndo = true }),
+        ];
+    }
+
     public async Task<TweakOutcome> CreateRestorePointAsync()
     {
         if (CanChangeMachine) return await Task.Run(system.CreateRestorePoint);
@@ -343,6 +428,59 @@ public sealed class ChangeCoordinator(RemedyOsSystem system, string helperPath)
         try { result = await WindowsRepair.RunAsync(step, progress, WindowsRepair.Info(step).CanStop ? stop : CancellationToken.None); }
         catch (Exception e) when (e is System.ComponentModel.Win32Exception or DllNotFoundException or EntryPointNotFoundException or IOException or InvalidOperationException) { result = new(step, RepairOutcome.Failed, e.HResult, 0, $"Windows could not start this. {e.Message}", ""); }
         system.LogRepair(result);
+        send(new(null, result));
+    });
+
+    private sealed record DriverMessage(DriverStage? Stage, DriverResult? Result);
+
+    /// <summary>
+    /// Lets Windows Update install one graphics driver that the user approved. It is a transaction of its own and never part of a preset or a batch.
+    /// Always in the helper, so that it ends well when this window is closed or loses its picture for a moment.
+    /// </summary>
+    public async Task<DriverResult> InstallDriverAsync(OfferVerdict verdict, bool acceptsLicense, DriverStore store, SystemContext context, Action<DriverStage>? progress, CancellationToken stop)
+    {
+        if (verdict.Fit != OfferFit.Ready) throw new InvalidOperationException("Only an offer that is ready can be installed.");
+        if (!system.Drivers.CanInstall) return new(DriverOutcome.Stopped, "Not available in the sandbox: Windows Update would install a real driver. Nothing was started.", false, []);
+        var approval = DriverApproval.For(verdict, acceptsLicense);
+        // What was there before is written down before anything starts
+        var run = new DriverRun(DateTimeOffset.UtcNow, verdict.Offer.Title, verdict.Offer.Version!.ToString(), "Windows Update", [.. verdict.Affected.Select(DriverIdentity.Of)], new(DriverOutcome.Started, "", false, []));
+        store.Note(run);
+        DriverResult? result = null;
+        if (system.IsSandbox)
+        {
+            system.BeginGroup();
+            result = await Task.Run(() => DriverInstaller.Run(approval, system.Drivers.Updates, system.Drivers.Read, () => system.Drivers.Look(context), s => progress?.Invoke(s), stop), CancellationToken.None);
+            system.LogDriver(verdict.Offer.Title, result);
+        }
+        else
+        {
+            var (file, hash) = DriverRequest.Save(approval, ProductInfo.UserDataFolder);
+            try
+            {
+                var isAllowed = await HelperChannel.ListenAsync<DriverMessage>(helperPath, channel => ["worker", "driver", "--request", file, "--sha256", hash, "--channel", channel, "--group", system.BeginGroup()], message =>
+                {
+                    if (message.Stage is { } stage) progress?.Invoke(stage);
+                    result = message.Result ?? result;
+                }, stop);
+                if (!isAllowed) result = new(DriverOutcome.Declined, "Administrator rights were declined. Nothing was started.", false, []);
+            }
+            catch (InvalidOperationException e) { result = new(DriverOutcome.Failed, e.Message, false, []); }
+            finally { File.Delete(file); }
+        }
+        // Without an answer the note stays open, and the next look at the devices decides
+        result ??= new(DriverOutcome.Started, "The administrator helper ended before it could say what happened. RemedyOS looks at the drivers again.", false, []);
+        store.Note(run with { Result = result });
+        return result;
+    }
+
+    /// <summary>The helper's side. It gets a number of an update and nothing else, and finds everything out again by itself.</summary>
+    public static Task RunDriverHelperAsync(RemedyOsSystem system, DriverApproval approval, string channel) => HelperChannel.SendAsync<DriverMessage>(channel, async (send, stop) =>
+    {
+        var context = await system.DetectAsync();
+        DriverResult result;
+        try { result = DriverInstaller.Run(approval, system.Drivers.Updates, system.Drivers.Read, () => system.Drivers.Look(context), s => send(new(s, null)), stop); }
+        catch (Exception e) when (e is System.Runtime.InteropServices.COMException or InvalidOperationException or IOException) { result = new(DriverOutcome.Failed, $"Windows Update could not be used: {e.Message}", false, []); }
+        system.LogDriver($"Update {approval.UpdateId:D}", result);
         send(new(null, result));
     });
 

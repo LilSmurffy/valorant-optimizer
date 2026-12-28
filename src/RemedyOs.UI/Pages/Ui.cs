@@ -46,13 +46,14 @@ internal static class Ui
     /// Returns true only when the main button was chosen. WinUI allows one dialog at a time and throws on a second,
     /// which a screen reader or a quick double press can ask for; that second request counts as "no".
     /// </summary>
-    public static async Task<bool> AskAsync(FrameworkElement page, ContentDialog dialog)
+    /// <param name="mainFirst">Enter chooses the main button. Only where that changes nothing yet.</param>
+    public static async Task<bool> AskAsync(FrameworkElement page, ContentDialog dialog, bool mainFirst = false)
     {
         if (_dialogIsOpen) return false;
         _dialogIsOpen = true;
         try
         {
-            (dialog.XamlRoot, dialog.RequestedTheme, dialog.CloseButtonText, dialog.DefaultButton) = (page.XamlRoot, page.ActualTheme, "Cancel", ContentDialogButton.Close);
+            (dialog.XamlRoot, dialog.RequestedTheme, dialog.CloseButtonText, dialog.DefaultButton) = (page.XamlRoot, page.ActualTheme, "Cancel", mainFirst ? ContentDialogButton.Primary : ContentDialogButton.Close);
             AutomationProperties.SetAutomationId(dialog, "Dialog");
             return await dialog.ShowAsync() == ContentDialogResult.Primary;
         }
@@ -85,7 +86,11 @@ internal static class Ui
     /// <summary>Shows exactly what will change, before and after. Returns true only when the user approves.</summary>
     /// <param name="risk">What the user has to accept with a separate tick, or null when nothing is risky.</param>
     /// <param name="problem">Why it cannot be done at all, or null.</param>
-    public static Task<bool> ReviewAsync(FrameworkElement page, string title, IEnumerable<ReviewLine> lines, string footer, string action, string? risk = null, string? problem = null, RestorePointChoice? point = null)
+    public static Task<bool> ReviewAsync(FrameworkElement page, string title, IEnumerable<ReviewLine> lines, string footer, string action, string? risk = null, string? problem = null, RestorePointChoice? point = null) =>
+        ApproveAsync(page, title, lines, footer, action, risk is null ? [] : [("AcceptRisk", risk)], problem, point);
+
+    /// <param name="ticks">Everything the user has to accept with a tick of its own. The button works when all are ticked.</param>
+    public static Task<bool> ApproveAsync(FrameworkElement page, string title, IEnumerable<ReviewLine> lines, string footer, string action, IReadOnlyList<(string Id, string Text)> ticks, string? problem = null, RestorePointChoice? point = null)
     {
         var list = new StackPanel { Spacing = 12 };
         if (problem is not null) list.Children.Add(new InfoBar { IsOpen = true, IsClosable = false, Severity = InfoBarSeverity.Error, Message = problem });
@@ -100,16 +105,18 @@ internal static class Ui
         }
         if (all.Count > most) list.Children.Add(Plain($"and {all.Count - most} more"));
         list.Children.Add(Secondary(footer));
-        var dialog = new ContentDialog { Title = title, PrimaryButtonText = action, IsPrimaryButtonEnabled = problem is null && risk is null };
+        var dialog = new ContentDialog { Title = title, PrimaryButtonText = action, IsPrimaryButtonEnabled = problem is null && ticks.Count == 0 };
         var content = new StackPanel { Spacing = 12 };
         content.Children.Add(new ScrollViewer { Content = list, MaxHeight = 400, Padding = new Thickness(0, 0, 12, 0) });
-        if (risk is not null)
+        var accepts = new List<CheckBox>();
+        foreach (var (id, text) in ticks)
         {
-            var accept = new CheckBox { Content = Plain(risk), IsEnabled = problem is null };
-            AutomationProperties.SetAutomationId(accept, "AcceptRisk");
-            AutomationProperties.SetName(accept, risk);
-            accept.Checked += (_, _) => dialog.IsPrimaryButtonEnabled = true;
+            var accept = new CheckBox { Content = Plain(text), IsEnabled = problem is null };
+            AutomationProperties.SetAutomationId(accept, id);
+            AutomationProperties.SetName(accept, text);
+            accept.Checked += (_, _) => dialog.IsPrimaryButtonEnabled = accepts.All(a => a.IsChecked == true);
             accept.Unchecked += (_, _) => dialog.IsPrimaryButtonEnabled = false;
+            accepts.Add(accept);
             content.Children.Add(accept);
         }
         if (point is not null && problem is null)
@@ -129,9 +136,9 @@ internal static class Ui
     public static Task<bool> ConfirmAsync(FrameworkElement page, string title, string text, string action) =>
         AskAsync(page, new ContentDialog { Title = title, Content = Plain(text), PrimaryButtonText = action });
 
-    /// <summary>A dialog with something to fill in.</summary>
-    public static Task<bool> FillInAsync(FrameworkElement page, string title, UIElement content, string action) =>
-        AskAsync(page, new ContentDialog { Title = title, Content = content, PrimaryButtonText = action });
+    /// <summary>A dialog with something to fill in. What changes Windows is reviewed after it, so its main button comes first.</summary>
+    public static Task<bool> FillInAsync(FrameworkElement page, string title, UIElement content, string action, bool mainFirst = true) =>
+        AskAsync(page, new ContentDialog { Title = title, Content = content, PrimaryButtonText = action }, mainFirst);
 
     /// <summary>A dialog that only shows something.</summary>
     public static async Task ShowAsync(FrameworkElement page, string title, UIElement content)
@@ -243,7 +250,7 @@ internal static class Ui
         var machine = work.Any(w => items.ScopeOf(w.Change) == SettingScope.Machine);
         var lines = work.Select(w => new ReviewLine(w.Change.Label, $"{Show(w.Change.Kind, w.Now, w.Change.Target)}  →  {Show(w.Change.Kind, w.Change.Value, w.Change.Target)}")).Concat(refused.Select(r => new ReviewLine(r.Change.Label, $"Left out. {r.Problem}")));
         var point = RestorePointChoice.For(machine, risk is not null);
-        if (!await ReviewAsync(page, title, lines, $"{footer}{(footer.Length > 0 ? "\n" : "")}{(machine ? "Windows may ask for administrator rights." : "No administrator rights needed.")} The original states are saved first, and you can put them back on the Backup & Recovery page.", "Change", risk, point: point)) return false;
+        if (!await ReviewAsync(page, title, lines, $"{footer}{(footer.Length > 0 ? "\n" : "")}{(machine ? "Windows may ask for administrator rights." : "No administrator rights needed.")} The original states are saved first, and you can put them back on the Restore & backups page.", "Change", risk, point: point)) return false;
         await state.ApplyItemsAsync([.. work.Select(w => w.Change)], point?.IsWanted == true);
         return true;
     }
@@ -261,7 +268,17 @@ internal static class Ui
     // ---------- Windows ----------
 
     /// <summary>Opens a page of Windows Settings, a folder or a web page that RemedyOs itself chose.</summary>
-    public static void Open(string target) => Process.Start(new ProcessStartInfo(target) { UseShellExecute = true })?.Dispose();
+    public static void Open(string target)
+    {
+        try { Process.Start(new ProcessStartInfo(target) { UseShellExecute = true })?.Dispose(); }
+        catch (Exception e) when (e is System.ComponentModel.Win32Exception or FileNotFoundException or InvalidOperationException)
+        {
+            // The way by hand still works when a link does not
+            var place = WindowsPlaces.Of(target);
+            App.Get<FileLog>().Write($"{target} did not open: {e.Message}");
+            App.Get<AppState>().Notify(NoticeKind.Error, $"Windows could not open {place.Name}", place.Way == target ? e.Message : $"You can get there by hand: {place.Way}");
+        }
+    }
 
     /// <summary>Opens the folder of a file with the file selected.</summary>
     public static void ShowInExplorer(string file)

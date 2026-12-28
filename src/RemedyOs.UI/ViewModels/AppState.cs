@@ -31,6 +31,10 @@ public sealed partial class AppState(RemedyOsSystem system, ChangeCoordinator ch
 
     public void Notify(NoticeKind kind, string title, string message) => Noticed?.Invoke(new(kind, title, message));
 
+    private readonly TaskCompletionSource _ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    /// <summary>Ends when this PC was read for the first time.</summary>
+    public Task ReadyAsync() => _ready.Task;
+
     public Task LoadAsync() => RunAsync("Could not read this PC", async () =>
     {
         Context = await system.DetectAsync(settings.Games, settings.GamePrograms);
@@ -41,6 +45,7 @@ public sealed partial class AppState(RemedyOsSystem system, ChangeCoordinator ch
     {
         if (Context is not { } context) return;
         Audit = await Task.Run(() => system.Engine.Audit(context));
+        _ready.TrySetResult();
         Refreshed?.Invoke();
         Settled?.Invoke();
     }
@@ -58,7 +63,7 @@ public sealed partial class AppState(RemedyOsSystem system, ChangeCoordinator ch
     }
 
     /// <summary>False when the user wanted a restore point and Windows has none. Nothing may be changed then.</summary>
-    private async Task<bool> HasRestorePointAsync(bool isWanted)
+    public async Task<bool> HasRestorePointAsync(bool isWanted)
     {
         if (!isWanted || await changes.EnsureRestorePointAsync() is not { } why) return true;
         log.Write($"Nothing was changed, because there is no restore point: {why}");
@@ -84,10 +89,9 @@ public sealed partial class AppState(RemedyOsSystem system, ChangeCoordinator ch
     /// <summary>Puts back what one step of the history changed, as far as it still stands.</summary>
     public Task UndoAsync(Run run) => RunAsync("Could not undo", async () =>
     {
-        var outcomes = new List<TweakOutcome>();
-        if (run.Undo.Count > 0) outcomes.AddRange(await changes.RestoreAsync(run.Undo));
-        if (run.UndoItems.Count > 0) outcomes.AddRange(await changes.RestoreItemsAsync(run.UndoItems));
-        await ReportAsync("Undone", "Your original settings are back.", outcomes);
+        if (Context is not { } context) return;
+        var results = await changes.RunBatchAsync(changes.UndoSteps(run.Undo, run.UndoItems), context, null, null, CancellationToken.None);
+        await ReportAsync("Undone", "Your original settings are back.", [.. results.Select(r => new TweakOutcome(r.Id, r.Kind, r.Detail))]);
     });
 
     public Task ImportLegacyAsync() => RunAsync("Could not import", async () =>

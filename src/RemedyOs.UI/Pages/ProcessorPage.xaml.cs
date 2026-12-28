@@ -13,7 +13,7 @@ public sealed partial class ProcessorPage : Page
     public ProcessorPage() => InitializeComponent();
 
     protected override void OnNavigatedTo(NavigationEventArgs e) { App.Get<MonitorService>().Want(this, true); Ui.Run(Model.MeasureAsync); }
-    protected override void OnNavigatedFrom(NavigationEventArgs e) => App.Get<MonitorService>().Want(this, false);
+    protected override void OnNavigatedFrom(NavigationEventArgs e) { App.Get<MonitorService>().Want(this, false); Bindings.StopTracking(); }
 
     private void OnOptimize(object sender, RoutedEventArgs e) => App.Window.GoTo("Optimize");
     private void OnPower(object sender, RoutedEventArgs e) => App.Window.GoTo("Power");

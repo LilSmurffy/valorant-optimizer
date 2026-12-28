@@ -33,6 +33,21 @@ public static class WindowShot {
     Rect r; GetWindowRect(w, out r);
     using (Bitmap b = new Bitmap(r.R - r.L, r.B - r.T)) { using (Graphics g = Graphics.FromImage(b)) { IntPtr dc = g.GetHdc(); PrintWindow(w, dc, 2); g.ReleaseHdc(dc); }
       using (Bitmap c = b.Clone(new Rectangle(8, 1, b.Width - 16, b.Height - 9), b.PixelFormat)) c.Save(file); } }
+  [DllImport("user32.dll")] static extern int GetDpiForWindow(IntPtr w);
+  public static int Dpi(IntPtr w) { return GetDpiForWindow(w); }
+  // Keys for the window itself, also when it is on a desktop that nobody sees. SendKeys needs the window in front of the user
+  [StructLayout(LayoutKind.Sequential)] struct Input { public int Size, Flags; public IntPtr Active, Focus, Capture, Menu, Move, Caret; public Rect Place; }
+  [DllImport("user32.dll")] static extern bool GetGUIThreadInfo(uint thread, ref Input info);
+  [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr w, out uint process);
+  [DllImport("user32.dll")] static extern bool AttachThreadInput(uint a, uint b, bool on);
+  [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
+  [DllImport("user32.dll")] static extern bool SetKeyboardState(byte[] keys);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr w, System.Text.StringBuilder name, int size);
+  public static IntPtr Focus(IntPtr top) { uint p; Input i = new Input(); i.Size = Marshal.SizeOf(typeof(Input)); GetGUIThreadInfo(GetWindowThreadProcessId(top, out p), ref i); return i.Focus; }
+  public static string FocusName(IntPtr top) { IntPtr w = Focus(top); if (w == IntPtr.Zero) return "no window"; System.Text.StringBuilder s = new System.Text.StringBuilder(200); GetClassName(w, s, 200); return s.ToString(); }
+  // Somebody who types while the test starts would leave Shift or Ctrl down for it
+  public static void AllKeysUp(IntPtr top) { uint p, t = GetWindowThreadProcessId(top, out p), me = GetCurrentThreadId(); AttachThreadInput(me, t, true); SetKeyboardState(new byte[256]); AttachThreadInput(me, t, false); }
+  public static bool Key(IntPtr top, int key) { IntPtr w = Focus(top); if (w == IntPtr.Zero) return false; int more = key >= 0x21 && key <= 0x28 ? 1 << 24 : 0; PostMessage(w, 0x100, (IntPtr)key, (IntPtr)(1 | more)); PostMessage(w, 0x101, (IntPtr)key, (IntPtr)unchecked((int)0xC0000001 | more)); return true; }
   public static void Size(IntPtr w, int width, int height) { Rect r; GetWindowRect(w, out r); MoveWindow(w, r.L, r.T, width, height, true); }
 }
 '@
@@ -82,7 +97,27 @@ function Select-Element($Element) { $Element.GetCurrentPattern([Windows.Automati
 function Switch-Element($Element) { $Element.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Toggle() }
 function Collapse-Element($Element) { $Element.GetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern).Collapse() }
 function Expand-Element($Element) { $Element.GetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern).Expand() }
-function Open-Page([string]$Name) { Select-Element (Wait-For { Find-Id "Nav$Name" } "the $Name menu item"); Start-Sleep -Milliseconds 400 }
+# Every page and the entry of the menu it belongs to. A unit test compares this with the app
+$script:Pages = [ordered]@{
+    GoHome = 'Dashboard', 'PcDetails', 'Health', 'Recommendations'
+    GoOptimize = 'Cleanup', 'Optimize', 'Telemetry', 'Privacy', 'Power', 'Personalization', 'WindowsAi'
+    GoApps = 'AppCenter', 'Apps'
+    GoGaming = 'Games', 'Benchmark'
+    GoDrivers = 'Drivers', 'Graphics'
+    GoUndo = 'History', 'Recovery'
+    GroupExpert = 'Services', 'Startup', 'Tasks', 'Features', 'Tweaks', 'Profiles', 'Processor', 'Devices', 'Sound', 'Storage', 'Network', 'Firmware', 'Detector', 'Diagnostics', 'Tools', 'Registry'
+    Bottom = 'Settings', 'About'
+}
+function Get-PageIds { $script:Pages.Values | ForEach-Object { $_ } }
+# An entry of an open box. The menu can have an entry with the same name, for example Storage
+function Find-InBox([string]$Name) { Get-All 'ListItem' | Where-Object { $_.Cached.Name -eq $Name -and $_.Current.AutomationId -notmatch '^(Nav|Go|Group)' } | Select-Object -First 1 }
+function Open-Page([string]$Name) {
+    if (-not (Find-Id "Nav$Name")) {
+        $place = foreach ($p in $script:Pages.Keys) { if ($script:Pages[$p] -contains $Name) { $p } }
+        if ($place -eq 'GroupExpert') { Expand-Element (Get-Id $place) } elseif ($place -like 'Go*') { Select-Element (Get-Id $place) }
+    }
+    Select-Element (Wait-For { Find-Id "Nav$Name" } "the entry of the page $Name"); Start-Sleep -Milliseconds 400
+}
 function Save-Shot([string]$File) { $script:App.Refresh(); [WindowShot]::Unminimize($script:App.MainWindowHandle); [WindowShot]::Save($script:App.MainWindowHandle, $File) }
 # Types a path into the file dialog of Windows, which belongs to the RemedyOs process but is a window of its own
 function Select-File([string]$Path) {

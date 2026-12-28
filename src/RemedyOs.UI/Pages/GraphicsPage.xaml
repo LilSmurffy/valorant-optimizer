@@ -20,8 +20,8 @@
     <ScrollViewer Style="{StaticResource PageScroll}">
       <Grid Padding="32,20,32,32">
       <StackPanel Spacing="8" MaxWidth="{StaticResource PageMaxWidth}">
-        <TextBlock Text="Displays &amp; Graphics" Style="{StaticResource PageTitle}" />
-        <ItemsRepeater ItemsSource="{x:Bind Model.Live.Graphics}">
+        <TextBlock Text="Displays &amp; tuning" Style="{StaticResource PageTitle}" />
+        <ItemsRepeater TabFocusNavigation="Local" ItemsSource="{x:Bind Model.Live.Graphics}">
           <ItemsRepeater.Layout><UniformGridLayout MinItemWidth="300" MinItemHeight="170" MinRowSpacing="12" MinColumnSpacing="12" ItemsStretch="Fill" /></ItemsRepeater.Layout>
           <ItemsRepeater.ItemTemplate><DataTemplate x:DataType="vm:MetricViewModel"><c:MetricCard Metric="{x:Bind}" /></DataTemplate></ItemsRepeater.ItemTemplate>
         </ItemsRepeater>
@@ -30,7 +30,8 @@
         <ItemsControl ItemsSource="{x:Bind Model.Screens, Mode=OneWay}" ItemTemplate="{StaticResource HardwareCard}" IsTabStop="False" AutomationProperties.AutomationId="Screens" />
         <Button Content="Windows display settings" Click="OnDisplay" AutomationProperties.AutomationId="OpenDisplay" />
         <TextBlock Text="Graphics chips and drivers" Style="{StaticResource SectionTitle}" />
-        <TextBlock Text="RemedyOS does not install graphics drivers. Windows Update and the makers below do. For a laptop, its own maker may offer a version that was tested with it." Style="{StaticResource Secondary}" />
+        <TextBlock Text="Updates, optional parts and profiles for your graphics chips have a page of their own." Style="{StaticResource Secondary}" />
+        <Button Content="Open graphics drivers" Click="OnDrivers" AutomationProperties.AutomationId="OpenDrivers" />
         <ItemsControl ItemsSource="{x:Bind Model.Cards, Mode=OneWay}" ItemTemplate="{StaticResource HardwareCard}" IsTabStop="False" AutomationProperties.AutomationId="Chips" />
         <c:AdviceList Advice="{x:Bind Model.Advice, Mode=OneWay}" />
 
@@ -48,7 +49,7 @@
           <StackPanel Spacing="8">
             <TextBlock TextWrapping="Wrap" Text="Undervolting gives the graphics card a little less voltage for the same clock. It then runs cooler and quieter, and laptops can hold a higher clock for longer. RemedyOS only explains it. It never changes a voltage, clock, fan or temperature limit." />
             <TextBlock TextWrapping="Wrap" Text="1. Use the tool of the maker: AMD Software for Radeon cards. For NVIDIA cards most people use MSI Afterburner. Many laptops block it." />
-            <TextBlock TextWrapping="Wrap" Text="2. Measure one game first in the Gaming Center, and write down the clock and temperature." />
+            <TextBlock TextWrapping="Wrap" Text="2. Measure one game first on the Games page, and write down the clock and temperature." />
             <TextBlock TextWrapping="Wrap" Text="3. Lower the voltage in steps of 25 mV at the clock the card normally reaches. Play for at least half an hour after each step." />
             <TextBlock TextWrapping="Wrap" Text="4. Flickering, a black screen or a crashed game means that it is too low. Go back two steps." />
             <TextBlock TextWrapping="Wrap" Text="5. Let the tool load the values at startup only after a week without problems. Every chip is different, so do not copy values from other people." />

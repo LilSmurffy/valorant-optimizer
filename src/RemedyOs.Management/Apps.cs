@@ -143,6 +143,9 @@ public sealed class WindowsAppPackages : IAppPackages
         return list;
     }
 
+    /// <summary>True only when Windows answers that this user does not have the app. No answer is no proof.</summary>
+    public static bool IsMissing(string familyName) => Safe<bool?>(() => !new PackageManager().FindPackagesForUser("", familyName).Any(), null) == true;
+
     /// <summary>The name people know for an installed app, or null.</summary>
     public static string? NameOf(string familyName) => Safe(() => new PackageManager().FindPackagesForUser("", familyName).Select(NameOf).FirstOrDefault(), null);
 
@@ -204,6 +207,13 @@ public sealed class AppManager(IAppPackages packages, StateStore state, IChangeL
             outcomes.Add(new(app?.Name ?? family, refusal is null ? OutcomeKind.Changed : OutcomeKind.Failed, refusal ?? detail));
         }
         return outcomes;
+    }
+
+    /// <summary>Notes a removal that was cut off before it could be written down. Removes nothing.</summary>
+    public void NoteRemoved(string familyName, string name)
+    {
+        if (Removed().Any(r => r.FamilyName.Equals(familyName, StringComparison.OrdinalIgnoreCase)) || packages.List().Any(a => a.FamilyName.Equals(familyName, StringComparison.OrdinalIgnoreCase))) return;
+        Record("Remove app", name, true, "Removed for you. RemedyOS was interrupted before it could note this.", s => s.RemovedApps.Add(new(familyName, name, clock.GetUtcNow())));
     }
 
     /// <summary>False means the files are gone, so it has to be installed from <see cref="StorePage"/>.</summary>

@@ -136,7 +136,7 @@ public static class StorageTools
         var root = Path.GetPathRoot(Environment.SystemDirectory)!;
         var list = new List<WindowsFile>();
         void Add(string name, string title, string why) { var file = new FileInfo(Path.Combine(root, name)); try { if (file.Exists) list.Add(new(title, file.Length, why)); } catch (IOException) { } }
-        Add("pagefile.sys", "Page file", "Room for memory that is promised but rarely used. The CPU & Memory page shows how much of it is in use.");
+        Add("pagefile.sys", "Page file", "Room for memory that is promised but rarely used. The CPU & memory page shows how much of it is in use.");
         Add("hiberfil.sys", "Hibernation file", "Needed for Hibernate and for Fast Startup.");
         Add("swapfile.sys", "Swap file", "Used for sleeping Store apps. It stays small.");
         if (Directory.Exists(Path.Combine(root, "Windows.old"))) list.Add(new("Previous version of Windows", SizeOf(Path.Combine(root, "Windows.old")) is > 0 and var bytes ? bytes : null, "Lets you go back to it. Windows removes it by itself 10 days after an update, and Windows Settings can do so earlier."));

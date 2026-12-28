@@ -266,7 +266,7 @@ public static class Detector
         const int many = 9;
         if (f.Power.List() is { Count: >= many } plans)
             yield return new("many-plans", FindingArea.Power, Confidence.WorthALook, $"There are {plans.Count} power plans", string.Join(", ", plans.Select(p => p.Name).Take(12)),
-                "Every tweaking tool brings its own. Only one counts at a time, so the others only make it hard to see which one is right.", "Look at the plans on the Power Management page, and remove those you do not know in the Control Panel > Power Options.", "None. RemedyOS cannot bring back a plan that it did not make.")
+                "Every tweaking tool brings its own. Only one counts at a time, so the others only make it hard to see which one is right.", "Look at the plans on the Power page, and remove those you do not know in the Control Panel > Power Options.", "None. RemedyOS cannot bring back a plan that it did not make.")
             { NoRepair = "RemedyOS only removes plans that it made.", Page = "Power" };
     }
 
@@ -428,7 +428,7 @@ public static class Detector
 
     private static Finding? Drift(ScanFacts f) => f.Drift.Count == 0 ? null
         : new("drift", FindingArea.Conflicts, Confidence.WorthALook, "Something else changes the same settings as RemedyOS", string.Join(", ", f.Drift.Distinct().Take(12)),
-            "These are no longer as RemedyOS left them. Two tools that change the same things undo each other's work, and in the end nobody knows what is set.", "Decide which tool looks after these settings. The Change History page shows each one and can put the original back.", "None.")
+            "These are no longer as RemedyOS left them. Two tools that change the same things undo each other's work, and in the end nobody knows what is set.", "Decide which tool looks after these settings. The Recent changes page shows each one and can put the original back.", "None.")
         { NoRepair = "Only you can say which one is right.", Page = "History" };
 }
 
@@ -449,7 +449,7 @@ public static class FindingText
         yield return ("Why it matters", f.Why);
         yield return ("Advice", f.Advice);
         yield return ("Side effects", f.SideEffects);
-        yield return f.CanRepair ? ("Way back", "RemedyOS saves the original first. You can put it back on the Backup & Recovery page.") : ("By hand", f.NoRepair ?? "RemedyOS cannot correct this.");
+        yield return f.CanRepair ? ("Way back", "RemedyOS saves the original first. You can put it back on the Restore & backups page.") : ("By hand", f.NoRepair ?? "RemedyOS cannot correct this.");
         yield return ("Applies to", f.Versions);
         yield return ("Evidence", f.Source ?? "No page of Microsoft about this value was found.");
     }

@@ -16,7 +16,8 @@ public sealed record GameSetting(string Name, string State, string Detail, strin
     public bool CanOpen => Settings is not null;
     public string ApplyLabel => $"Set: {Name}";
     public string RestoreLabel => $"Restore: {Name}";
-    public string OpenLabel => $"Open Windows Settings: {Name}";
+    public string OpenText => Settings is null ? "" : WindowsPlaces.Of(Settings).Action;
+    public string OpenLabel => $"{OpenText}: {Name}";
 }
 
 /// <summary>One measurement in the list of earlier ones.</summary>
@@ -47,7 +48,7 @@ public sealed record PairRow(RunValue Value)
     public string Label => $"{Name}: {Before}, then {After}, {Difference}, {Meaning}";
 }
 
-public sealed class GameViewModel(DetectedGame game, TweakStatus? gpu, bool isAdded, bool wasChosen, GameRun? last)
+public sealed class GameViewModel(DetectedGame game, TweakStatus? gpu, bool isAdded, bool wasChosen, GameRun? last, string? profile, bool profilePlays)
 {
     public DetectedGame Game => game;
     public string Name => game.Name;
@@ -63,13 +64,20 @@ public sealed class GameViewModel(DetectedGame game, TweakStatus? gpu, bool isAd
     public bool HasProcess => game.Process is { Length: > 0 };
     /// <summary>False when every entry of the menu would be hidden.</summary>
     public bool HasMenu => HasProcess || CanApply || CanRestore || IsAdded || CanChooseProgram;
-    public string Detail => game.Note ?? gpu?.Condition switch
+    /// <summary>Only what the user has chosen is a profile. Before that, the card offers to set one up.</summary>
+    public bool HasProfile => HasProcess && profile is not null;
+    public bool NeedsProfile => HasProcess && profile is null;
+    public string ProfileText => profile is null ? "" : $"Switches on {profile}";
+    public string AfterText => "Temporary: your own settings return when the game exits";
+    public string Summary => Graphics(game, gpu) is { Length: > 0 } graphics ? $"{game.Source}  ·  {graphics}" : game.Source;
+    /// <summary>One short remark. What a launcher does differently is a longer story, and stands in the details.</summary>
+    public static string Graphics(DetectedGame game, TweakStatus? gpu) => gpu?.Condition switch
     {
         TweakCondition.Applied => "Runs on the fast graphics card (set by RemedyOS)",
         TweakCondition.AlreadySet => "Runs on the fast graphics card",
         TweakCondition.ChangedSince or TweakCondition.Interrupted => "The graphics preference was changed since RemedyOS set it",
         TweakCondition.Available => "Windows decides which graphics card it uses",
-        _ => game.Executable is null ? "RemedyOS does not know where its program is" : "This PC has one graphics chip, so there is nothing to choose",
+        _ => game.Executable is null && game.Process is null ? "Its program is not known yet" : "",
     };
     public GameCover? Cover => game.Cover;
     public bool CanPlay => game.Launch is not null;
@@ -77,8 +85,10 @@ public sealed class GameViewModel(DetectedGame game, TweakStatus? gpu, bool isAd
     public string PlayLabel => game.Launch is not { } launch ? Name : launch.OpensLauncherOnly ? $"Open {launch.Through} for {Name}" : $"Play {Name} through {launch.Through}";
     public string ApplyLabel => $"Use the fast graphics card for {Name}";
     public string RestoreLabel => $"Restore the graphics preference of {Name}";
-    public string SessionLabel => $"Start a session for {Name}";
-    public string ProfileLabel => $"Choose session settings for {Name}";
+    public string WithProfileText => profilePlays ? "Play with profile" : "Switch on profile";
+    public string WithProfileLabel => $"{WithProfileText}: {Name}";
+    public string SetUpLabel => $"Set up gaming profile for {Name}";
+    public string ProfileLabel => $"Change gaming profile of {Name}";
     public string MeasureLabel => $"Measure the frames of {Name}";
     public string ProgramLabel => $"Choose the program of {Name}";
     public string AboutLabel => $"About {Name}";
@@ -167,7 +177,7 @@ public sealed partial class GamesViewModel : ObservableObject
 
     private void Refresh()
     {
-        _allGames = [.. _state.Context!.Games.Select(g => new GameViewModel(g, _state.Audit.FirstOrDefault(t => t.Tweak.Game?.Id == g.Id), _settings.Games.Exists(a => a.Id == g.Id), _settings.GamePrograms.ContainsKey(g.Id), LastRun(g)))];
+        _allGames = [.. _state.Context!.Games.Select(g => new GameViewModel(g, _state.Audit.FirstOrDefault(t => t.Tweak.Game?.Id == g.Id), _settings.Games.Exists(a => a.Id == g.Id), _settings.GamePrograms.ContainsKey(g.Id), LastRun(g), ProfileOf(g), g.Launch is not null && SessionOf(g).Play))];
         Filter();
         ShowFps();
         Settings = ReadSettings(_state.Context);
@@ -226,7 +236,7 @@ public sealed partial class GamesViewModel : ObservableObject
         void Tweak(string id, string name, string on, string off, string? settings)
         {
             if (_state.Audit.FirstOrDefault(t => t.Id == id) is not { } tweak) return;
-            if (tweak.Condition == TweakCondition.NotApplicable) { list.Add(new(name, "Not on this PC", tweak.Reason, null, null, null)); return; }
+            if (tweak.Condition == TweakCondition.NotApplicable) { list.Add(new(name, "Not on this PC", tweak.Reason.Length > 0 ? $"{char.ToUpperInvariant(tweak.Reason[0])}{tweak.Reason[1..]}." : "", null, null, null)); return; }
             var isOn = tweak.Condition is TweakCondition.Applied or TweakCondition.AlreadySet;
             list.Add(new(name, isOn ? on : off, tweak.Tweak.Definition.Description, tweak.NeedsWork ? tweak.Id : null, tweak.IsRestorable ? tweak.Id : null, settings));
         }
@@ -281,7 +291,7 @@ public sealed partial class GamesViewModel : ObservableObject
         [
             new("Found through", game.Source), new("Folder", game.InstallFolder ?? "Windows keeps it to itself"), new("Program", game.Executable ?? (game.Process is { } name ? $"{name}.exe" : "not known yet")),
             new("How it starts", game.Launch is { } launch ? launch.OpensLauncherOnly ? $"RemedyOS opens {launch.Through}, and you press Play there" : $"Through {launch.Through}. RemedyOS adds no options of its own" : "RemedyOS knows no sure way. Use its launcher"),
-            new("Graphics card", new GameViewModel(game, GraphicsOf(game), false, false, null).Detail), new("A session switches on", changes.Concat(extras).ToList() is { Count: > 0 } list ? string.Join(", ", list) : "nothing, because everything chosen is already in use"),
+            new("Graphics card", GameViewModel.Graphics(game, GraphicsOf(game)) is { Length: > 0 } graphics ? graphics : game.Executable is null ? "Windows decides, because RemedyOS does not know where its program is" : "This PC has one graphics chip, so there is nothing to choose"), new(_settings.GameProfiles.ContainsKey(game.Id) ? "The gaming profile switches on" : "A new gaming profile would switch on", changes.Concat(extras).ToList() is { Count: > 0 } list ? string.Join(", ", list) : "nothing, because everything chosen is already in use"),
             new("Measured", LastRun(game) is { } last ? $"{last.Frames.AverageFps:0} FPS on average, 1% low {last.Frames.OnePercentLow:0} FPS, on {last.Time.ToLocalTime():g}" : "not yet"),
         ];
     }
@@ -324,6 +334,19 @@ public sealed partial class GamesViewModel : ObservableObject
         return [.. (_settings.GameProfiles.TryGetValue(game.Id, out var saved) ? saved : _state.System.Engine.SelectProfile(Profile.Gaming, _state.Context!)).Where(possible.Contains)];
     }
 
+    /// <summary>What the user has chosen for this game, in a few words, or null when that is nothing.</summary>
+    private string? ProfileOf(DetectedGame game)
+    {
+        if (!_settings.GameProfiles.ContainsKey(game.Id)) return null;
+        var (settings, session) = (SessionIds(game).Count, SessionOf(game));
+        string[] parts = [.. settings > 0 ? [$"{settings} setting{(settings == 1 ? "" : "s")}"] : Array.Empty<string>(), .. session.Plan is not null ? ["a power plan"] : Array.Empty<string>(),
+            .. session.Quiet.Length > 0 ? [$"efficiency mode for {session.Quiet.Length} program{(session.Quiet.Length == 1 ? "" : "s")}"] : Array.Empty<string>(), .. session.Measure ? ["a measurement"] : Array.Empty<string>()];
+        return parts.Length == 0 ? null : string.Join(", ", parts);
+    }
+
+    /// <summary>The Benchmarks page starts with the recordings, once.</summary>
+    public bool OpensRecordings { get; set; }
+
     public GameSession SessionOf(DetectedGame game) => _settings.GameSessions.GetValueOrDefault(game.Id) ?? new();
     private SessionExtras ExtrasOf(DetectedGame game) { var session = SessionOf(game); return new(session.Plan, [.. session.Quiet.Where(q => !IsGame(q))]); }
     /// <summary>A game is never held back, also not another one than the one that is played.</summary>
@@ -334,6 +357,8 @@ public sealed partial class GamesViewModel : ObservableObject
         _settings.GameProfiles[game.Id] = [.. ids];
         _settings.GameSessions[game.Id] = session;
         _store.Save(_settings);
+        if (_state.Context is not null) Refresh();
+        _state.Notify(NoticeKind.Info, "Gaming profile saved", ProfileOf(game) is { } profile ? $"For {game.Name}: {profile}. Nothing is switched on yet." : $"It is empty, so {game.Name} just starts as always.");
     }
 
     public IReadOnlyList<TweakStatus> SessionChanges(DetectedGame game) => _state.Changes.SessionChanges(SessionIds(game), _state.Context!, ExtrasOf(game));
@@ -355,7 +380,7 @@ public sealed partial class GamesViewModel : ObservableObject
     private async Task RunSessionAsync(DetectedGame game)
     {
         using var stop = _stopSession = new CancellationTokenSource();
-        (IsSessionRunning, HasLeftover, SessionTitle, SessionText) = (true, false, $"Session for {game.Name}", "Preparing");
+        (IsSessionRunning, HasLeftover, SessionTitle, SessionText) = (true, false, $"Gaming profile of {game.Name}", "Preparing");
         IReadOnlyList<TweakOutcome> outcomes = [];
         var session = SessionOf(game);
         _sessionText = string.Join(", ", SessionChanges(game).Select(t => t.Tweak.Name).Concat(SessionExtrasOf(game).Select(x => $"{x.Name}: {x.Detail}")));

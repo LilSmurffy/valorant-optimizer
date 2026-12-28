@@ -52,7 +52,7 @@ public static class Advice
         var memory = pc.Memory.TotalBytes / Gigabyte;
         if (memory is > 0 and <= 8)
         {
-            list.Add(new(AdviceLevel.Suggestion, "Keep the background small", "Widgets and a browser that starts by itself use memory that a game could have. Look through the Startup Manager as well.")
+            list.Add(new(AdviceLevel.Suggestion, "Keep the background small", "Widgets and a browser that starts by itself use memory that a game could have. Look through the Startup apps as well.")
             { Id = "low-memory-background", Because = $"{memory} GB of memory", Tweaks = ["no-widgets", "no-edge-background"], Page = "Startup" });
             list.Add(new(AdviceLevel.Suggestion, "More memory helps more than any setting", "Many games of today ask for 16 GB. With less, Windows moves data to the drive while you play, and that stutters.") { Id = "low-memory-upgrade", Because = $"{memory} GB of memory", Page = "Processor" });
         }

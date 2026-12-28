@@ -1,0 +1,118 @@
+RemedyOS cleanup plan
+Windows 11 Home 25H2 · Build 26200.7000 · x64
+Preset: Balanced
+This is a list to read. Nothing was changed by making it.
+
+Uninstall 1 app for your account · Turn off 1 startup entry · Change 10 settings · Turn off 1 scheduled task.
+
+Uninstall: Microsoft News
+  Now:        Installed
+  Then:       Uninstalled
+  For:        Only you
+  What stops: Microsoft News is gone for your account. Nothing else in Windows needs it.
+  Data lost:  Its settings and data on this PC.
+  Way back:   Reinstall. Install it again from the Microsoft Store. Its data on this PC does not come back.
+
+Turn off at sign-in: Discord
+  Now:        Enabled
+  Then:       Disabled
+  For:        Only you
+  What stops: This stops the app opening automatically. You can still open it yourself. You get no messages and calls until you open it.
+  Data lost:  Nothing.
+  Way back:   Restore previous setting. RemedyOS puts the previous state back.
+
+Turn off task: Maps notifications
+  Now:        Enabled
+  Then:       Disabled
+  For:        Everybody on this PC
+  What stops: The Maps app shows no messages by itself.
+  Data lost:  Nothing.
+  Way back:   Restore previous setting. RemedyOS puts the previous state back.
+
+Change setting: Turn off suggestions and tips
+  Now:        SilentInstalledAppsEnabled: not set, SystemPaneSuggestionsEnabled: not set, SoftLandingEnabled: not set, SubscribedContent-310093Enabled: not set, SubscribedContent-338388Enabled: not set, SubscribedContent-338389Enabled: not set, SubscribedContent-338393Enabled: not set, SubscribedContent-353694Enabled: not set, SubscribedContent-353696Enabled: not set
+  Then:       SilentInstalledAppsEnabled: 0, SystemPaneSuggestionsEnabled: 0, SoftLandingEnabled: 0, SubscribedContent-310093Enabled: 0, SubscribedContent-338388Enabled: 0, SubscribedContent-338389Enabled: 0, SubscribedContent-338393Enabled: 0, SubscribedContent-353694Enabled: 0, SubscribedContent-353696Enabled: 0
+  For:        Only you
+  What stops: New features of Windows are no longer pointed out to you.
+  Data lost:  Nothing.
+  Way back:   Restore previous setting. RemedyOS puts the previous state back.
+
+Change setting: No reminders to finish setting up
+  Now:        ScoobeSystemSettingEnabled: not set
+  Then:       ScoobeSystemSettingEnabled: 0
+  For:        Only you
+  What stops: None known.
+  Data lost:  Nothing.
+  Way back:   Restore previous setting. RemedyOS puts the previous state back.
+
+Change setting: No tips on the lock screen
+  Now:        RotatingLockScreenOverlayEnabled: not set, SubscribedContent-338387Enabled: not set
+  Then:       RotatingLockScreenOverlayEnabled: 0, SubscribedContent-338387Enabled: 0
+  For:        Only you
+  What stops: None known.
+  Data lost:  Nothing.
+  Way back:   Restore previous setting. RemedyOS puts the previous state back.
+
+Change setting: Keep Start free of tips and account messages
+  Now:        Start_IrisRecommendations: not set, Start_AccountNotifications: not set
+  Then:       Start_IrisRecommendations: 0, Start_AccountNotifications: 0
+  For:        Only you
+  What stops: Start no longer warns when the backup of your account is not complete.
+  Data lost:  Nothing.
+  Way back:   Restore previous setting. RemedyOS puts the previous state back.
+
+Change setting: No messages from OneDrive in File Explorer
+  Now:        ShowSyncProviderNotifications: not set
+  Then:       ShowSyncProviderNotifications: 0
+  For:        Only you
+  What stops: Useful messages of OneDrive or another sync provider do not appear there either. Their own icon still shows them.
+  Data lost:  Nothing.
+  Way back:   Restore previous setting. RemedyOS puts the previous state back.
+
+Change setting: No daily pictures and news in search
+  Now:        EnableDynamicContentInWSB: not set
+  Then:       EnableDynamicContentInWSB: 0
+  For:        Everybody on this PC
+  What stops: None known.
+  Data lost:  Nothing.
+  Way back:   Restore previous setting. RemedyOS puts the previous state back.
+
+Change setting: Stop feedback requests
+  Now:        NumberOfSIUFInPeriod: not set, PeriodInNanoSeconds: not set
+  Then:       NumberOfSIUFInPeriod: 0, PeriodInNanoSeconds: 0
+  For:        Only you
+  What stops: None known.
+  Data lost:  Nothing.
+  Way back:   Restore previous setting. RemedyOS puts the previous state back.
+
+Change setting: Turn off the advertising ID
+  Now:        Enabled: not set
+  Then:       Enabled: 0
+  For:        Only you
+  What stops: Advertisements stay, they are only less personal.
+  Data lost:  Nothing.
+  Way back:   Restore previous setting. RemedyOS puts the previous state back.
+
+Change setting: Turn off tailored experiences
+  Now:        TailoredExperiencesWithDiagnosticDataEnabled: not set
+  Then:       TailoredExperiencesWithDiagnosticDataEnabled: 0
+  For:        Only you
+  What stops: None known.
+  Data lost:  Nothing.
+  Way back:   Restore previous setting. RemedyOS puts the previous state back.
+
+Change setting: Send only required diagnostic data
+  Now:        Optional
+  Then:       Required
+  For:        Everybody on this PC
+  What stops: The Windows Insider Program is not possible, and Microsoft gets less detail when something breaks.
+  Data lost:  Nothing.
+  Way back:   Restore previous setting. RemedyOS puts the previous state back.
+
+Kept
+  Microsoft Clipchamp: You keep: Recording and streaming.
+  Steam: You chose to keep it.
+  Spooler: You keep: Printing and scanning.
+  Xbox cloud saves: You keep: Game Pass and Xbox.
+  Turn off online speech recognition: You keep: Accessibility.
+  Stop Store apps in the background: You keep: Apps from the Microsoft Store.

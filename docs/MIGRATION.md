@@ -1,8 +1,76 @@
 # Migration
 
+## From 4.0 to 4.1
+
+Install version 4.1.0 over 4.0.0, or extract the portable ZIP into a new folder. Nothing has to be exported first. Saved originals, profiles, recovery
+files, preferences and all commands of 4.0 stay as they are. 4.1 adds files next to them, and 4.0 ignores those when you go back.
+
+What is different:
+
+- The pages have new places, as the next table shows. Your start page and the names you know from 4.0 still work, also in Ctrl+K.
+- 4.0 never installed drivers. 4.1 can let Windows Update install **one graphics driver that you approved by itself**. Nothing else in RemedyOS leads there.
+- Removing apps, services and startup entries one by one works as before. The cleanup is an extra page that makes one list of all of them.
+
+### Where the pages are now
+
+No page was taken away. The same table is in the app, on the page Help.
+
+| Page in 4.0 | Now called | Place in the menu |
+| --- | --- | --- |
+| Home | Home | Home > Start |
+| Home, details of the PC and live readings | PC details | Home |
+| System Health | PC health | Home |
+| Recommendations | Recommendations | Home |
+| | **Clean up Windows** (new) | Optimize > Clean up |
+| Smart Optimize | Everyday settings | Optimize |
+| | **Telemetry & diagnostics** (new) | Optimize > Telemetry |
+| Privacy | Privacy | Optimize |
+| Power Management | Power | Optimize |
+| Personalization | Personalization | Optimize |
+| Windows AI | Windows AI | Optimize |
+| App Center | App Center | Apps |
+| Apps & Debloat | Installed apps | Apps |
+| Gaming Center, Library and sessions | Games | Gaming |
+| Gaming Center, Recordings, Analysis and Statistics | Benchmarks, with tabs of the same names | Gaming |
+| Benchmark Lab | Benchmarks | Gaming |
+| | **Graphics drivers** (new) | Drivers |
+| Displays & Graphics | Displays & tuning | Drivers |
+| Change History | Recent changes | History & undo |
+| Backup & Recovery | Restore & backups | History & undo |
+| Services | Services | Advanced tools |
+| Startup Manager | Startup apps | Advanced tools |
+| Scheduled Tasks | Scheduled tasks | Advanced tools |
+| Windows Features | Windows features | Advanced tools |
+| Tweak Explorer | Tweak Explorer | Advanced tools |
+| Profile Manager | Profile Manager | Advanced tools |
+| CPU & Memory | CPU & memory | Advanced tools |
+| Devices | Devices | Advanced tools |
+| Sound | Sound | Advanced tools |
+| Storage | Storage | Advanced tools |
+| Network | Network | Advanced tools |
+| Firmware & Security | Firmware & security | Advanced tools |
+| Bad Tweak Detector | Bad Tweak Detector | Advanced tools |
+| System Diagnostics | System diagnostics | Advanced tools |
+| Windows Tools | Windows tools | Advanced tools |
+| Registry Tools | Registry tools | Advanced tools, in the advanced view |
+| Settings | Settings | Below the menu |
+| About | Help | Below the menu |
+
+### What it looked like, and what it looks like now
+
+Both from the running app in the sandbox, 4.0.0 on the left and 4.1.0 on the right.
+
+| 4.0.0 | 4.1.0 |
+| --- | --- |
+| Home ![Home of 4.0](images/4.0/dashboard.png) | Home ![Home now](images/home.png) |
+| Smart Optimize ![Smart Optimize of 4.0](images/4.0/optimize.png) | Clean up Windows, which is new ![The review of a cleanup](images/cleanup-review.png) |
+| Gaming Center ![Gaming Center of 4.0](images/4.0/games.png) | Games ![Games now](images/games.png) |
+| Backup & Recovery ![Backup and Recovery of 4.0](images/4.0/recovery.png) | Restore & backups ![Restore and backups now](images/recovery.png) |
+| Services ![Services of 4.0](images/4.0/services.png) | Services ![Services now](images/services.png) |
+
 ## From RemedyOS 3, or a preview of 4
 
-Install version 4.0.0 over the older version, or extract the portable ZIP into a new folder. Nothing has to be exported first.
+Install the newest version over the older version, or extract the portable ZIP into a new folder. Nothing has to be exported first.
 
 4.0.0-alpha.1 does not notice by itself that 4.0.0 is there, because its check for updates only compares the numbers. Get it from the
 [newest release](https://github.com/LilSmurffy/valorant-optimizer/releases/latest).
@@ -65,7 +133,7 @@ Its saved originals are the only record of how Windows was set up, so these rule
 - The old "Valorant Optimizer" power plan is adopted, not duplicated. Restoring returns to the plan that was
   active before Valorant Optimizer, then removes the copy.
 
-Do it by hand with `remedyos-cli import-legacy`, or **Backup & Recovery > Import** in the app. For a version 1 backup file:
+Do it by hand with `remedyos-cli import-legacy`, or **History & undo > Restore & backups > Import** in the app. For a version 1 backup file:
 `remedyos-cli import-legacy --file <path to state.json>`. Because a file can be edited by anyone, only the registry
 values that Valorant Optimizer really used are accepted from it, and its power plan only counts if it has one of the names
 Valorant Optimizer gave it ("Valorant Optimizer", or "Valorant G6KF" in 1.0.0).

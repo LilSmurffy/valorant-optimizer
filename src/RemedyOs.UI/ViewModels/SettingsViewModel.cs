@@ -45,6 +45,20 @@ public sealed partial class SettingsViewModel(AppSettings settings, SettingsStor
         set { if (value is null || value.Name == settings.Accent) return; settings.Accent = value.Name; App.Window.ApplyAccent(); Save(); }
     }
 
+    /// <summary>It counts from the next start.</summary>
+    public int ScanAtStartIndex
+    {
+        get => (int)settings.ScanAtStart;
+        set { if (value < 0 || value == ScanAtStartIndex) return; settings.ScanAtStart = (StartScan)value; Save(); }
+    }
+
+    /// <summary>It counts from the next start.</summary>
+    public bool CheckDriversWeekly
+    {
+        get => settings.CheckDriversWeekly;
+        set { if (value == settings.CheckDriversWeekly) return; settings.CheckDriversWeekly = value; Save(); }
+    }
+
     public bool ReduceMotion
     {
         get => settings.ReduceMotion;
@@ -69,7 +83,7 @@ public sealed partial class SettingsViewModel(AppSettings settings, SettingsStor
         set { if (value == settings.AdvancedMode) return; settings.AdvancedMode = value; App.Window.ShowAdvanced(value); Save(); }
     }
 
-    public IReadOnlyList<PageInfo> StartPages { get; } = [.. PageMap.All.Where(p => p.Id != PageMap.Advanced)];
+    public IReadOnlyList<PageInfo> StartPages { get; } = [.. PageMap.All.Where(p => p.Id != PageMap.Registry)];
     public PageInfo StartPage
     {
         get => StartPages.FirstOrDefault(p => p.Id == settings.StartPage) ?? StartPages[0];

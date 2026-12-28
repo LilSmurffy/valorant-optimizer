@@ -1,4 +1,5 @@
 using RemedyOs.Core;
+using RemedyOs.Management;
 using RemedyOs.Recovery;
 
 namespace RemedyOs.Optimization;
@@ -57,11 +58,11 @@ public sealed class OptimizationEngine(
 
     private TweakStatus Inspect(TweakInstance tweak, StateDocument state, Guid plan)
     {
-        if (tweak.Fit.Fit == Fit.NotApplicable) return new(tweak, TweakCondition.NotApplicable, tweak.Fit.Reason, []);
+        if (tweak.Fit.Fit == Fit.NotApplicable) return new(tweak, TweakCondition.NotApplicable, tweak.Fit.Reason, []) { Obstacle = tweak.Fit.Obstacle };
         // What RemedyOs has set stays in view, so that it can go back
-        if (state.FindApplied(tweak.Id) is null && tweak.Definition.Policies.Any(p => p.Decides(registry.Read(p.Address)))) return new(tweak, TweakCondition.NotApplicable, "a policy on this PC already decides this for everybody, so your own setting would do nothing", []);
+        if (state.FindApplied(tweak.Id) is null && tweak.Definition.Policies.Any(p => p.Decides(registry.Read(p.Address)))) return new(tweak, TweakCondition.NotApplicable, "a policy on this PC already decides this for everybody, so your own setting would do nothing", []) { Obstacle = Obstacle.Managed };
         var settings = ReadSettings(tweak, plan, state);
-        if (settings.Count == 0) return new(tweak, TweakCondition.NotApplicable, "this Windows version does not have the setting", []);
+        if (settings.Count == 0) return new(tweak, TweakCondition.NotApplicable, "this Windows version does not have the setting", []) { Obstacle = Obstacle.Unsupported };
         var ok = settings.All(s => s.Ok);
         var condition = state.FindApplied(tweak.Id)?.State switch
         {
@@ -130,7 +131,8 @@ public sealed class OptimizationEngine(
     // ---------- Applying ----------
 
     /// <summary>Applies the given tweaks that belong to one scope. Others are ignored, so both scopes can get the same list.</summary>
-    public IReadOnlyList<TweakOutcome> Apply(IEnumerable<string> ids, SystemContext context, SettingScope scope)
+    /// <param name="reviewed">What the settings of a tweak were when the user looked at them. A tweak with other settings by now is left alone.</param>
+    public IReadOnlyList<TweakOutcome> Apply(IEnumerable<string> ids, SystemContext context, SettingScope scope, IReadOnlyDictionary<string, IReadOnlyList<ReviewedSetting>>? reviewed = null)
     {
         using var held = changeLock.Take();
         var plan = Plan(ids, context);
@@ -148,6 +150,7 @@ public sealed class OptimizationEngine(
         foreach (var status in work)
         {
             var tweak = status.Tweak;
+            if (reviewed?.GetValueOrDefault(tweak.Id) is { } then && FindOutdated(then, status.Settings) is { } other) { Finish(new(tweak.Id, OutcomeKind.Skipped, other), ActionApply); continue; }
             var wasApplied = state.FindApplied(tweak.Id) is not null;
             var undo = new Stack<Action>();
             var replacedPlan = Guid.Empty;
@@ -180,6 +183,14 @@ public sealed class OptimizationEngine(
             state.Log(clock.GetUtcNow(), action, outcome.Id, outcome.Kind == OutcomeKind.Changed, outcome.Detail);
             store.Save(state);
         }
+    }
+
+    private static string? FindOutdated(IReadOnlyList<ReviewedSetting> then, IReadOnlyList<SettingState> now)
+    {
+        foreach (var setting in now.Where(s => !s.Ok))
+            if (then.FirstOrDefault(t => t.Label == setting.Label) is not { } was) return ExpectedState.Explain("fine", $"{setting.Label} {setting.Current}");
+            else if (was.Current != setting.Current) return ExpectedState.Explain($"{was.Label} {was.Current}", setting.Current);
+        return null;
     }
 
     /// <summary>Runs undo steps newest first. Steps left on the stack mean something could not be put back.</summary>

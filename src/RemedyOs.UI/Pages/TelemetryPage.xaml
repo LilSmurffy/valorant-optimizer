@@ -1,0 +1,80 @@
+<Page x:Class="RemedyOs.UI.Pages.TelemetryPage" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:RemedyOs.UI.ViewModels" xmlns:o="using:RemedyOs.Optimization.Cleanup" xmlns:c="using:RemedyOs.UI.Controls">
+  <Grid>
+    <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+    <ScrollViewer Style="{StaticResource PageScroll}">
+      <Grid Padding="32,20,32,32">
+      <StackPanel Spacing="12" MaxWidth="{StaticResource PageMaxWidth}">
+        <StackPanel Spacing="4">
+          <TextBlock Text="Telemetry &amp; diagnostics" Style="{StaticResource PageTitle}" />
+          <TextBlock Text="What Windows and your apps report to their makers, and what you can turn down. RemedyOS itself reports nothing." TextWrapping="Wrap" />
+        </StackPanel>
+
+        <Border Style="{StaticResource Card}" Visibility="{x:Bind Model.Cleanup.IsScanning, Mode=OneWay}">
+          <StackPanel Spacing="8"><TextBlock Text="{x:Bind Model.Cleanup.ScanText, Mode=OneWay}" AutomationProperties.LiveSetting="Polite" /><ProgressBar Maximum="{x:Bind Model.Cleanup.ScanTotal, Mode=OneWay}" Value="{x:Bind Model.Cleanup.ScanDone, Mode=OneWay}" AutomationProperties.Name="Areas checked" /></StackPanel>
+        </Border>
+
+        <StackPanel Spacing="12" Visibility="{x:Bind Model.IsReady, Mode=OneWay}">
+          <Border Style="{StaticResource Card}">
+            <StackPanel Spacing="6">
+              <TextBlock Text="Windows diagnostics" Style="{StaticResource Secondary}" />
+              <TextBlock Text="{x:Bind Model.LevelText, Mode=OneWay}" Style="{StaticResource SubtitleTextBlockStyle}" AutomationProperties.HeadingLevel="Level2" AutomationProperties.AutomationId="DiagnosticLevel" />
+              <TextBlock Text="{x:Bind Model.SourceText, Mode=OneWay}" TextWrapping="Wrap" AutomationProperties.AutomationId="DiagnosticSource" />
+              <TextBlock Text="{x:Bind Model.LevelNote, Mode=OneWay}" Style="{StaticResource Secondary}" />
+              <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
+                <Button Content="Open diagnostics in Windows Settings" Tag="ms-settings:privacy-feedback" Click="OnOpenLink" AutomationProperties.AutomationId="OpenDiagnostics" />
+                <Button Content="See what was sent before" Tag="https://account.microsoft.com/privacy" Click="OnOpenLink" AutomationProperties.AutomationId="OpenPrivacyDashboard" />
+              </StackPanel>
+            </StackPanel>
+          </Border>
+          <TextBlock Text="{x:Bind Model.CountText, Mode=OneWay}" Style="{StaticResource Secondary}" AutomationProperties.AutomationId="TelemetryCount" AutomationProperties.LiveSetting="Polite" />
+
+          <c:PlanList Sections="{x:Bind Model.Cleanup.TelemetrySections, Mode=OneWay}" />
+
+          <StackPanel Spacing="8" Visibility="{x:Bind Model.HasGuides, Mode=OneWay}">
+            <TextBlock Text="Programs with a switch of their own" Style="{StaticResource SectionTitle}" />
+            <TextBlock Text="RemedyOS cannot read or change these. Opening a page changes nothing by itself." Style="{StaticResource Secondary}" />
+            <ItemsRepeater TabFocusNavigation="Local" ItemsSource="{x:Bind Model.Guides, Mode=OneWay}">
+              <ItemsRepeater.Layout><StackLayout Spacing="8" /></ItemsRepeater.Layout>
+              <ItemsRepeater.ItemTemplate>
+                <DataTemplate x:DataType="o:GuidedApp">
+                  <Border Style="{StaticResource Card}" Padding="16,10">
+                    <Grid ColumnSpacing="12">
+                      <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                      <StackPanel><TextBlock Text="{x:Bind Name}" /><TextBlock Text="{x:Bind Way}" Style="{StaticResource Secondary}" /></StackPanel>
+                      <Button Grid.Column="1" Content="Open its page" Tag="{x:Bind Page}" Click="OnOpenLink" AutomationProperties.Name="{x:Bind Name}" />
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsRepeater.ItemTemplate>
+            </ItemsRepeater>
+          </StackPanel>
+
+          <Expander HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" AutomationProperties.AutomationId="DiagnosticParts" AutomationProperties.Name="Parts of Windows that take part">
+            <Expander.Header>
+              <StackPanel Margin="0,10"><TextBlock Text="Parts of Windows that take part" Style="{StaticResource BodyStrongTextBlockStyle}" /><TextBlock Text="Only to look at. Windows Update and support need them too, and a service that runs does not show that something is being sent." Style="{StaticResource Secondary}" /></StackPanel>
+            </Expander.Header>
+            <ItemsControl ItemsSource="{x:Bind Model.Parts, Mode=OneWay}" IsTabStop="False">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="o:DiagnosticPart">
+                  <Grid ColumnSpacing="12" Padding="0,6">
+                    <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                    <StackPanel><TextBlock Text="{x:Bind Name}" TextWrapping="Wrap" /><TextBlock Text="{x:Bind Purpose}" Style="{StaticResource Secondary}" /></StackPanel>
+                    <StackPanel Grid.Column="1"><TextBlock Text="{x:Bind State}" Style="{StaticResource CaptionTextBlockStyle}" HorizontalAlignment="Right" /><TextBlock Text="{x:Bind Kind}" Style="{StaticResource Secondary}" HorizontalAlignment="Right" /></StackPanel>
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </Expander>
+          <TextBlock Text="Turning these down does not make Windows silent. Updates, activation, the Store and security still talk to Microsoft." Style="{StaticResource Secondary}" />
+        </StackPanel>
+      </StackPanel></Grid>
+    </ScrollViewer>
+    <Border Grid.Row="1" Background="{ThemeResource CardBrush}" BorderBrush="{ThemeResource CardBorderBrush}" BorderThickness="0,1,0,0" Padding="32,12">
+      <Grid MaxWidth="{StaticResource PageMaxWidth}" ColumnSpacing="12">
+        <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+        <TextBlock Text="{x:Bind Model.FooterText, Mode=OneWay}" HorizontalAlignment="Right" VerticalAlignment="Center" AutomationProperties.AutomationId="TelemetryFooter" AutomationProperties.LiveSetting="Polite" />
+        <Button Grid.Column="1" Content="{x:Bind Model.ReviewText, Mode=OneWay}" IsEnabled="{x:Bind Model.CanReview, Mode=OneWay}" Style="{StaticResource AccentButtonStyle}" MinWidth="180" Click="OnReview" AutomationProperties.AutomationId="ReviewTelemetry" />
+      </Grid>
+    </Border>
+  </Grid>
+</Page>

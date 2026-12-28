@@ -40,7 +40,8 @@ function Open-Dialog($Button) {
     foreach ($try in 1..5) {
         # On a slow PC the dialog may only come up now, and the button behind it can no longer be pressed
         try { Invoke-Element $(if ($Button -is [scriptblock]) { Wait-For $Button 'the button' } else { $Button }) } catch { if (Find-Id 'Dialog') { return }; if ($try -eq 5) { throw }; Start-Sleep -Milliseconds 500; continue }
-        foreach ($wait in 1..10) { if (Find-Id 'Dialog') { return }; Start-Sleep -Milliseconds 100 }
+        # The dialog is there before its text and its ticks are, which shows on a slow PC. Its buttons are the last part
+        foreach ($wait in 1..10) { if ($d = Find-Id 'Dialog') { foreach ($more in 1..20) { if ((Find-Id 'CloseButton' $d) -or (Find-Id 'PrimaryButton' $d)) { break }; Start-Sleep -Milliseconds 100 }; Start-Sleep -Milliseconds 200; return }; Start-Sleep -Milliseconds 100 }
     }
     throw 'The dialog did not open.'
 }

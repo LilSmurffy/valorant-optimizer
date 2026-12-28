@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <InternalsVisibleTo Include="RemedyOs.Tests" />
+    <InternalsVisibleTo Include="RemedyOs.Optimization" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\RemedyOs.Core\RemedyOs.Core.csproj" />

@@ -15,7 +15,7 @@
         <Grid ColumnSpacing="8">
           <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
           <TextBlock Text="Devices" Style="{StaticResource PageTitle}" />
-          <Button Grid.Column="1" Content="Look again" Click="OnReload" VerticalAlignment="Center" AutomationProperties.AutomationId="DevicesReload" />
+          <Button Grid.Column="1" Content="Scan devices again" Click="OnReload" VerticalAlignment="Center" AutomationProperties.AutomationId="DevicesReload" />
           <Button Grid.Column="2" Content="Windows device settings" Click="OnSettings" VerticalAlignment="Center" AutomationProperties.AutomationId="OpenDevices" />
         </Grid>
         <TextBlock Text="What is built in and connected, as Windows reports it. This page only reads. RemedyOS does not move interrupts to other cores and does not write MSI values or registers of controllers: drivers choose them, and a wrong value can keep a PC from starting." Style="{StaticResource Secondary}" />

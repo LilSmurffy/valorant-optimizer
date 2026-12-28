@@ -24,7 +24,7 @@ public sealed record ComparedPart(string Title, IReadOnlyList<string> Names)
     public string Text => Names.Count == 0 ? "Nothing" : string.Join("\n", Names);
 }
 
-/// <summary>The profiles of RemedyOs and those of the user. A profile only selects: every change is reviewed on Smart Optimize.</summary>
+/// <summary>The profiles of RemedyOs and those of the user. A profile only selects: every change is reviewed on Everyday settings.</summary>
 public sealed partial class ProfileManagerViewModel : ObservableObject
 {
     private readonly AppState _state;
@@ -145,6 +145,6 @@ public sealed partial class ProfileManagerViewModel : ObservableObject
         foreach (var (game, ids) in profile.GameProfiles) _settings.GameProfiles[game] = ids;
         if (profile.GameProfiles.Count > 0) _settingsStore.Save(_settings);
         Pick(saved.Name);
-        _state.Notify(NoticeKind.Info, "Profile added. Nothing has changed yet", $"\"{saved.Name}\" has {saved.Tweaks.Length} tweaks.{(unknown > 0 ? $" {unknown} are unknown to this version and were left out." : "")} Open it on Smart Optimize to use it.");
+        _state.Notify(NoticeKind.Info, "Profile added. Nothing has changed yet", $"\"{saved.Name}\" has {saved.Tweaks.Length} tweaks.{(unknown > 0 ? $" {unknown} are unknown to this version and were left out." : "")} Open it on Everyday settings to use it.");
     });
 }

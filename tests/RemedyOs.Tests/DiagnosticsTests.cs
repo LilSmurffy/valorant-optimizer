@@ -26,6 +26,16 @@ public class HealthTests
     }
 
     [Fact]
+    public void A_missing_Game_Bar_is_named_with_the_official_way_back_and_nothing_is_rewritten()
+    {
+        var check = Check(Good with { GameBarMissing = true }, "game-bar");
+        Assert.Equal(HealthState.Attention, check.State);
+        Assert.Contains("ms-gamingoverlay", check.Detail, StringComparison.Ordinal);
+        Assert.Equal("Microsoft Store", WindowsPlaces.Of(check.Settings!).Name);
+        Assert.DoesNotContain(HealthChecks.Judge(Good), c => c.Id == "game-bar");
+    }
+
+    [Fact]
     public void What_windows_does_not_say_is_unknown_and_never_fine()
     {
         var silent = new HealthFacts { Now = Now, Os = Good.Os, HasBattery = true };
@@ -49,7 +59,7 @@ public class HealthTests
         { "version", HealthState.Unknown, f => f with { Os = f.Os with { Build = 27000 } } },
         { "restart", HealthState.Attention, f => f with { RestartPending = true } },
         { "running", HealthState.Attention, f => f with { Running = TimeSpan.FromDays(20) } },
-        { "devices", HealthState.Attention, f => f with { Devices = [new("Camera", 10)] } },
+        { "devices-code10", HealthState.Attention, f => f with { Devices = [new("Camera", 10)] } },
         { "drives", HealthState.Problem, f => f with { Drives = [f.Drives![0] with { Health = "Unhealthy" }] } },
         { "drives", HealthState.Problem, f => f with { Drives = [f.Drives![0] with { WearPercent = 95 }] } },
         { "space", HealthState.Problem, f => f with { Volumes = [f.Volumes[0] with { FreeBytes = 1L << 30 }] } },
@@ -69,6 +79,41 @@ public class HealthTests
 
     [Theory, MemberData(nameof(Cases))]
     public void Each_fact_is_judged(string id, HealthState expected, Func<HealthFacts, HealthFacts> change) => Assert.Equal(expected, Check(change(Good), id).State);
+
+    /// <summary>Fourteen devices with the same code are one finding with the real number, and one with a code of its own stays visible.</summary>
+    [Fact]
+    public void Devices_with_the_same_code_are_one_finding_that_names_no_cause()
+    {
+        var found = HealthChecks.Open(HealthChecks.Judge(Good with { Devices = [.. Enumerable.Range(1, 14).Select(i => new DeviceProblem($"Device {i}", 32)), new("Camera", 43)] }));
+        Assert.Equal(["Camera reports a problem", "Several devices report the same issue"], found.Select(c => c.Title));
+        Assert.StartsWith("14 devices. ", found[1].Detail, StringComparison.Ordinal);
+        Assert.Equal(14, found[1].Raw.Count);
+        Assert.All(found, c => { Assert.Contains("The code does not say why", c.Unsure!, StringComparison.Ordinal); Assert.DoesNotContain("because", c.Detail.Replace("because it reported problems", "", StringComparison.Ordinal), StringComparison.Ordinal); });
+    }
+
+    [Fact]
+    public void What_can_cost_files_or_leaves_the_pc_open_comes_first()
+    {
+        var bad = Good with { MemoryIntegrityOn = false, UserAccountControlOn = false, AntivirusOn = false, AutomaticUpdatesOn = false, Drives = [Good.Drives![0] with { Health = "Unhealthy" }], Devices = [new("Camera", 10)], ChangedSince = 1 };
+        var open = HealthChecks.Open(HealthChecks.Judge(bad));
+        Assert.Equal(["drives", "antivirus", "updates", "uac", "memory-integrity", "devices-code10", "drift"], open.Select(c => c.Id));
+        Assert.Equal(["antivirus", "updates", "uac"], open.Where(HealthChecks.IsUrgent).Select(c => c.Id));
+        Assert.All(open, c => Assert.Contains(c.Group, HealthChecks.Groups));
+        Assert.Empty(HealthChecks.Open(HealthChecks.Judge(Good)));
+    }
+
+    /// <summary>Every link in the code has a name and a way by hand, so no button says only "Windows Settings".</summary>
+    [Fact]
+    public void Every_place_in_windows_has_a_name()
+    {
+        var root = AppContext.BaseDirectory;
+        while (!File.Exists(Path.Combine(root, "RemedyOs.slnx")) && Path.GetDirectoryName(root) is { } up) root = up;
+        var files = Directory.EnumerateFiles(Path.Combine(root, "src"), "*.*", SearchOption.AllDirectories).Where(f => Path.GetExtension(f) is ".cs" or ".xaml" or ".json" && !f.Contains(@"\obj\", StringComparison.Ordinal) && !f.Contains(@"\bin\", StringComparison.Ordinal));
+        var links = files.SelectMany(f => System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(f), "\"((?:ms-settings:|windowsdefender:|shell:)[^\"{]*|[A-Za-z]+\\.(?:cpl|msc))\"").Select(m => m.Groups[1].Value)).Where(l => !l.StartsWith("shell:AppsFolder\\", StringComparison.Ordinal) && l != "ms-settings:").Distinct().ToList();
+        Assert.True(links.Count > 30);
+        Assert.All(links, l => Assert.True(WindowsPlaces.Of(l).Name is not "Windows Settings" && WindowsPlaces.Of(l).Way != l, $"{l} has no name"));
+        Assert.Equal("Task Manager", WindowsPlaces.Of(@"C:\Windows\System32\Taskmgr.exe").Name);
+    }
 
     [Fact]
     public async Task This_pc_can_be_looked_at_without_changing_anything()

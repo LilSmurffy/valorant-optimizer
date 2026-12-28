@@ -14,10 +14,40 @@ public sealed record ItemId(ItemKind Kind, string Target)
     public override string ToString() => $"{Kind}:{Target}";
 }
 
+/// <summary>What a person would call it, instead of where Windows keeps it.</summary>
+public static class ItemNames
+{
+    /// <summary>"RtkAudUService" for "machine\RtkAudUService". Registry entries keep their whole path, because whoever changed one has seen that path.</summary>
+    public static string Of(ItemId id)
+    {
+        var parts = id.Target.Split('\\', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length < 2) return id.Target;
+        return id.Kind switch
+        {
+            ItemKind.Startup when parts[0] == "app" => Family(parts[1]),
+            ItemKind.Startup when parts[0].StartsWith("folder", StringComparison.Ordinal) => Path.GetFileNameWithoutExtension(parts[^1]),
+            ItemKind.Startup or ItemKind.Task => parts[^1],
+            _ => id.Target,
+        };
+    }
+
+    /// <summary>"SpotifyMusic" for "SpotifyAB.SpotifyMusic_zpdnekdrzrea0".</summary>
+    private static string Family(string family) => family.Split('_')[0] is var name && name.IndexOf('.') is > 0 and var dot && dot < name.Length - 1 ? name[(dot + 1)..] : name;
+}
+
 /// <param name="Value">The wanted state as text. Null means it should not exist.</param>
 public sealed record ItemChange(ItemKind Kind, string Target, string? Value, string Label)
 {
+    /// <summary>What it was when the user looked at it. When it is something else by now, nothing is written. Null means that it does not matter.</summary>
+    public ExpectedState? Expected { get; init; }
     [JsonIgnore] public ItemId Id => new(Kind, Target);
+}
+
+/// <param name="Value">Null when it did not exist.</param>
+public sealed record ExpectedState(string? Value)
+{
+    public const string Outdated = "Left alone, because something else changed it after you reviewed it";
+    public static string Explain(string was, string now) => $"{Outdated}: it was {was}, and now it is {now}.";
 }
 
 public enum WriteResult { Done, AfterRestart }
@@ -191,6 +221,7 @@ public sealed class ItemEngine(IReadOnlyDictionary<ItemKind, IItemHandler> handl
                 state.Items.RemoveAll(i => IsThis(i) && i.Original == change.Value);
                 return Finish(OutcomeKind.AlreadyFine, "Windows already has this state.");
             }
+            if (change.Expected is { } expected && before != expected.Value) return Finish(OutcomeKind.Skipped, ExpectedState.Explain(Show(expected.Value), Show(before)));
             if (byTweak is not null)
             {
                 // The tweak looks after one part of the text only. From now on the whole value goes back

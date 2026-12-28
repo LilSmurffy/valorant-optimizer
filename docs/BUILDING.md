@@ -15,19 +15,21 @@ dotnet build RemedyOs.slnx -c Release
 | Command | What it does | Time |
 | --- | --- | --- |
 | `dotnet test --project tests/RemedyOs.Tests -c Release` | Engine, recovery, rules, detection, import. Uses made-up PCs and in-memory settings | 10 s |
-| `.\tests\ui\Run-Tests.ps1` | Uses every page of the real app, in the sandbox. Runs on invisible desktops, so you can keep using the PC. `-Tests Apps,Games` runs only some parts, `-AtOnce 3` as many at the same time | 16 min |
+| `.\tests\ui\Run-Tests.ps1` | Uses every page of the real app, in the sandbox. Runs on invisible desktops, so you can keep using the PC. `-Tests Apps,Games` runs only some parts, `-AtOnce 3` as many at the same time, `-Share 1/3` the first third for several PCs that share the work | 16 min |
 | `.\build\Test-Signatures.ps1 -Path <folder>` | Files of other companies still carry the signature of their maker, and which ones have none | 10 s |
 | `remedyos-cli.exe apps validate` | Compares every app in the list with Windows Package Manager. Goes online, installs nothing | 1 min |
-| `.\tests\ui\Run-Tests.ps1 -Tests AllBenchmarks` | Presses "Run all tests" in the Benchmark Lab. Puts full load on the processor and the graphics chips, so not while a game runs | 2 min |
+| `.\tests\ui\Run-Tests.ps1 -Tests AllBenchmarks` | Presses "Run all tests" on the page Benchmarks. Puts full load on the processor and the graphics chips, so not while a game runs | 2 min |
 | `.\tests\ui\Test-Frames.ps1` | Checks the frame times against a program with a known pace. Needs an administrator terminal | 15 s |
 | `.\tests\Test-Installer.ps1 -Msi <file>` | Reads and unpacks an installer, and compares every file with the build. Installs nothing | 10 s |
 | `.\tests\Test-Docs.ps1` | Links between the documents | 1 s |
 | `.\legacy\tests\Run-Tests.ps1` | The old PowerShell version | 2 s |
 
 None of these changes a Windows setting. The interface tests read every setting that a tweak can change before and after, to
-make sure of that. They keep their files in a folder of their own through the variable `REMEDYOS_SANDBOX_FOLDER`, which
+make sure of that. On a Windows Server they expect that the cleanup offers nothing. `-Tests Rehearsal` goes through the presses of `Test-Real.ps1`, `-Tests Look` checks that
+nothing sticks out of the window, and the parts `Pages1` to `Pages3` that everything has a name and can be reached with the keyboard. They keep their files in a folder of their own through the variable `REMEDYOS_SANDBOX_FOLDER`, which
 only the sandbox looks at. If that folder has a file `sandbox.reg`, the sandbox starts with these registry values, in memory.
-That is how damaged backups are tried out. The one trace a test leaves: Windows remembers the last folder used in a file
+That is how damaged backups are tried out. A file `sandbox-drivers.json` does the same with graphics chips and offers of Windows Update, and `cleanup-journal.json` with a
+cleanup that was cut off. The one trace a test leaves: Windows remembers the last folder used in a file
 window.
 
 ### On a real Windows
@@ -46,8 +48,9 @@ Because of that, the script refuses to run in one, and asks a Windows service fo
 that saved originals, preferences and startup entries are as before. GitHub does this on a PC that is thrown away
 afterwards. Add `-Newer <file>` with an installer of a higher version to test an update too.
 
-The scripts in `tests/vm` go further. They apply every tweak that fits, end RemedyOS in the middle of a change, install, update and remove apps,
-repair Windows, update from published older versions, and switch Smart App Control on. **They refuse to run anywhere but on the
+The scripts in `tests/vm` go further. They apply every tweak that fits, clean Windows up and compare thousands of states before and after, end RemedyOS in the middle of
+a change, install, update and remove apps, repair Windows, update from published older versions, and switch Smart App Control on. `Test-Look.ps1` changes the scale, text size,
+contrast and animations of Windows, and uses the app with real keys. **They refuse to run anywhere but on the
 throwaway PCs of GitHub,** where the workflow *Real changes on throwaway PCs* starts them.
 
 If PowerShell refuses to run a script, start it with `powershell -ExecutionPolicy Bypass -File <script>`.
@@ -87,7 +90,9 @@ The order is then: build, sign and time-stamp the programs, pack them, sign the 
 then the statement about the build origin. If one signature is missing or has another name, nothing is published. The installer then no longer
 stops on PCs with Smart App Control.
 
-After changing `catalog.json`, run `.\build\New-TweakList.ps1`. It writes [TWEAKS.md](TWEAKS.md), and a unit test compares them.
+After changing `catalog.json`, run `.\build\New-TweakList.ps1`. It writes [TWEAKS.md](TWEAKS.md), and a unit test compares them. The same with `cleanup.json`,
+`.\build\New-CleanupList.ps1` and [CLEANUP.md](CLEANUP.md). The plans in [examples](examples/cleanup-plan.txt) are written by the unit tests when the variable
+`REMEDYOS_WRITE_SAMPLES` is 1.
 
 ## GitHub workflows
 
@@ -95,10 +100,10 @@ After changing `catalog.json`, run `.\build\New-TweakList.ps1`. It writes [TWEAK
 | --- | --- | --- |
 | [Build and test](../.github/workflows/build.yml) | On each push and pull request | Unit and legacy tests, links, packages for x64 and ARM64. Then it installs, starts, repairs and removes them on new PCs |
 | [App catalog](../.github/workflows/catalog.yml) | Every week, by hand, and when the App Center changes | Compares all apps in the list with Windows Package Manager, on x64 and ARM64 |
-| [Real changes on throwaway PCs](../.github/workflows/real.yml) | By hand, and on branches called `test/…` | The scripts in `tests/vm`, and all window tests |
+| [Real changes on throwaway PCs](../.github/workflows/real.yml) | By hand, and on branches called `test/…` | The scripts in `tests/vm`, and all window tests, shared between three PCs each, on Windows Server 2025, Server 2022 and Windows 11 on ARM64. Keeps the pictures for a week |
 | [Prepare a release draft](../.github/workflows/release.yml) | Only by hand | Tests and packages for x64 and ARM64, signs if that is set up, then a *draft* of a release |
 
-GitHub's x64 PCs run Windows Server 2025, and the ARM64 ones Windows 11 Enterprise. There is no x64 PC with Windows 11.
+GitHub's x64 PCs run Windows Server 2025 or 2022, and the ARM64 ones Windows 11 Enterprise 25H2. There is no x64 PC with Windows 11.
 
 When the app crashes in a window test, the output names a memory dump in the temporary folder. It can hold private things of that PC, so
 look at it there and do not share it. With `-Screenshots`, a failed step also leaves a picture.
@@ -125,7 +130,7 @@ How they work together is in [ARCHITECTURE.md](ARCHITECTURE.md).
 | `RemedyOs.Recovery` | Saved originals, history, import and export |
 | `RemedyOs.Management` | Services, tasks, startup, features, apps, network, storage, page file, snapshots, restore points, Windows' own tools and repairs |
 | `RemedyOs.Packages` | App Center: `apps.json`, Windows Package Manager, the queue, lists of apps |
-| `RemedyOs.Optimization` | `catalog.json`, rules, the engine, profiles, game sessions |
+| `RemedyOs.Optimization` | `catalog.json`, rules, the engine, profiles, game sessions. `Cleanup` with `cleanup.json`, planner, batch and journal. `Drivers` with the search, the judge and the transaction |
 | `RemedyOs.Diagnostics` | Health, recommendations, Bad Tweak Detector, snapshots of measurements, crashes |
 | `RemedyOs.Benchmark` | Synthetic tests, frame times, comparisons |
 | `RemedyOs.CLI` | `remedyos-cli.exe`, which is also the helper with administrator rights |

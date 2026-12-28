@@ -121,7 +121,7 @@ public sealed partial class GraphicsViewModel : TweakListViewModel
         var pc = State.Context!.Hardware;
         Cards = [.. pc.Gpus.Select(g => new HardwareCard(g.Name, "\uE964", g.IsIntegrated switch { true => "In the processor", false => "Card of its own", _ => "" },
         [
-            new("Driver", $"{g.DriverVersion}{(g.Vendor == Vendor.Nvidia && NvidiaName(g.DriverVersion) is { } name ? $" (NVIDIA calls it {name})" : "")}{(g.DriverDate is { } d ? $" from {d:d}" : "")}"),
+            new("Driver", $"{g.DriverVersion}{(g.Vendor == Vendor.Nvidia && DisplayAdapter.NvidiaVersion(g.DriverVersion) is { } name ? $" (NVIDIA calls it {name})" : "")}{(g.DriverDate is { } d ? $" from {d:d}" : "")}"),
             new("Memory", g.IsIntegrated == true ? "Uses the memory of the PC" : g.MemoryBytes is { } bytes ? $"{bytes / 1073741824.0:0.#} GB of its own" : "Windows does not say"),
         ]) { Page = OfficialPages.ForGraphics(g.Vendor) })];
         GameText = pc.HasHybridGraphics
@@ -135,9 +135,6 @@ public sealed partial class GraphicsViewModel : TweakListViewModel
             _ => "Hardware-accelerated GPU scheduling is not supported by this graphics driver.",
         };
     }
-
-    /// <summary>NVIDIA's own number is hidden in the last five digits of the one in Windows: 32.0.16.2147 is 621.47.</summary>
-    internal static string? NvidiaName(string version) => version.Replace(".", "", StringComparison.Ordinal) is { Length: >= 5 } digits && digits.All(char.IsAsciiDigit) ? $"{digits[^5..^2]}.{digits[^2..]}" : null;
 
     /// <summary>Read again each time, because a screen can be plugged in at any moment.</summary>
     public async Task LoadScreensAsync()
