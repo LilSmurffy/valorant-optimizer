@@ -1,6 +1,11 @@
 # Changelog
 
-## After 4.1.0-alpha.1, not released yet
+## 4.1.0-alpha.2 - 2026-12-30
+
+**A preview, for people who want to try it and say what is wrong.** No driver was installed on real hardware yet, and nobody has updated with the button in RemedyOS, because this is
+the first version that has one. If you just want to use RemedyOS, take [4.0.0](https://github.com/LilSmurffy/valorant-optimizer/releases/tag/v4.0.0). [How to go back to it](docs/MIGRATION.md#going-back-to-40)
+
+**You have an older version?** Install this one over it by hand, once more. After that, RemedyOS can update itself. Your saved originals and preferences stay.
 
 New
 
@@ -25,6 +30,18 @@ Changed
 - Less memory after many page changes: about 300 MB at most instead of 415 on the PC it was measured on, and it levels off after a few rounds.
   RemedyOS now uses the newer memory manager of Windows. [Measured](docs/BENCHMARKS.md#remedyos-itself)
 - While a screen reader reads the window, memory goes up less than before, but it still does. What is left happens in Windows and its window library, below RemedyOS. Starting RemedyOS again frees it
+
+Tested for real on virtual PCs of GitHub: updates of RemedyOS with the real installer, going back, and a new version that does not start. The search for drivers was tried with the real servers of
+NVIDIA and Intel. [All results](docs/TEST-RESULTS.md)
+
+Known problems
+
+- No driver was installed on real hardware yet, and none was taken back. Both were tested with invented devices. Save your work before you try it, and let RemedyOS make the restore point
+- **Install files** was only tried in the sandbox. Whether an installer really stays without a window is up to its maker
+- Updates of the installed version were tried on Windows Server 2025 only, not on Windows 10 or 11
+- The cleanup has rules for six releases of Windows. [It was really tried on one of them](docs/WINDOWS-COMPATIBILITY.md)
+- No beginner has tried the new pages yet. [The script for that](docs/USABILITY-TEST.md)
+- Not signed, as before. SmartScreen may warn, and Windows does not let RemedyOS start where Smart App Control is on
 
 ## 4.1.0-alpha.1 - 2026-12-28
 

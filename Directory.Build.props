@@ -2,7 +2,7 @@
   <PropertyGroup>
     <VersionPrefix>4.1.0</VersionPrefix>
     <!-- Everything that is not a release says so in its version -->
-    <VersionSuffix Condition="'$(ReleaseBuild)' != 'true'">dev</VersionSuffix>
+    <VersionSuffix Condition="'$(ReleaseBuild)' != 'true'">alpha.2</VersionSuffix>
     <Product>RemedyOs</Product>
     <Company>LilSmurffy</Company>
     <Authors>LilSmurffy</Authors>

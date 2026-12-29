@@ -154,7 +154,7 @@ Publishing always needs the owner.
    install and start RemedyOS once.
 4. Publish the draft by hand.
 5. Afterwards, set `VersionSuffix` to `dev`, so that no later build looks like the published one, and add the new tag to the older versions in
-   `tests/vm/Test-Upgrade.ps1`. For the next preview, the suffix becomes `alpha.2`.
+   `tests/vm/Test-Upgrade.ps1`. The next preview counts on from the last one, such as `alpha.3` after `alpha.2`.
 
 Going back: delete a draft, or mark a published release as a pre-release, so that it is no longer the latest one. Never
 change the files of a published version. Release a new one instead.
