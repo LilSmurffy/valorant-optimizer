@@ -58,9 +58,11 @@ function Test-AppByWindows([string]$Family) {
     $name = $Family -replace '_[^_]+$'
     if ($Family -in $ruled) { return $false }
     $last = Get-WinEvent -FilterHashtable @{ LogName = 'Microsoft-Windows-AppXDeploymentServer/Operational'; Id = 607; StartTime = $started } -ErrorAction SilentlyContinue | Where-Object { "$($_.Properties[1].Value)" -like "${name}_*" } | Select-Object -First 1
-    if ($last -and "$($last.Properties[3].Value)" -match '^svchost\.exe,(InstallService|wuauserv|AppReadiness)$') { $script:ByWindows[$Family] = "installed by $($last.Properties[3].Value) at $($last.TimeCreated.ToString('HH:mm:ss'))"; $true } else { $false }
+    if ($last -and "$($last.Properties[3].Value)" -match '^svchost\.exe,(InstallService|wuauserv|AppReadiness)$') { $script:ByWindows[$Family] = "installed by $($last.Properties[3].Value) at $($last.TimeCreated.ToString('HH:mm:ss'))"; return $true }
+    $log = @(Get-WinEvent -FilterHashtable @{ LogName = 'Microsoft-Windows-AppXDeploymentServer/Operational'; StartTime = $started } -ErrorAction SilentlyContinue | Where-Object { "$($_.Message)" -like "*${name}_*" } | Sort-Object TimeCreated | Select-Object -First 8 | ForEach-Object { "$($_.TimeCreated.ToString('HH:mm:ss')) $($_.Id) $(@($_.Properties | ForEach-Object Value) -join ' | ')" }); Write-Host "        Windows' log about $Family`: $(if ($log) { $log -join '; ' } else { 'nothing' })"
+    $false
 }
-function Compare-Everything($Before, $Now) { @(@($Before.Keys) + @($Now.Keys) | Sort-Object -Unique | Where-Object { $Before[$_] -ne $Now[$_] -and -not ($_ -like 'app *' -and -not $Before[$_] -and (Test-AppByWindows $_.Substring(4))) -and -not ($_ -like 'service *' -and (Test-ByWindows $_.Substring(8))) -and -not ($_ -like 'task *' -and (Test-TaskByWindows $_.Substring(5))) }) }
+function Compare-Everything($Before, $Now) { @(@($Before.Keys) + @($Now.Keys) | Sort-Object -Unique | Where-Object { $Before[$_] -ne $Now[$_] -and -not ($_ -match '^(app|framework) ' -and -not $Before[$_] -and (Test-AppByWindows ($_ -replace '^\w+ '))) -and -not ($_ -like 'service *' -and (Test-ByWindows $_.Substring(8))) -and -not ($_ -like 'task *' -and (Test-TaskByWindows $_.Substring(5))) }) }
 function Show([string[]]$Keys, $Before, $Now) { ($Keys | Select-Object -First 12 | ForEach-Object { "$_ was '$($Before[$_])' and is '$($Now[$_])'" }) -join '; ' }
 function Get-Plan([string[]]$Options) { Invoke-Cli $Cli (@('cleanup') + $Options) }
 # The names in this list that Windows uses for what a line of the plan changes
