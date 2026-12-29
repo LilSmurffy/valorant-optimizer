@@ -1186,7 +1186,10 @@ try {
     }
     Step 'The menu, a switch and a dialog work with the mouse' {
         Press-Mouse 'NavSettings'; [void](Wait-For { Find-Id 'Sounds' } 'the settings'); Start-Sleep 1; Press-Mouse 'Sounds' -Knob; [void](Wait-For { -not (Get-Setting 'Sounds') } 'no sounds')
-        Open-Goals; Next-Step 'Choose what to keep'; Next-Step '*'; [void](Wait-For { Find-Id 'PlanHeading' } 'the review'); Start-Sleep 1; Press-Mouse 'MainStep'; [void](Wait-For { Find-Id 'Dialog' } 'the question'); Start-Sleep 1
+        Open-Goals; Next-Step 'Choose what to keep'; Next-Step '*'; [void](Wait-For { Find-Id 'PlanHeading' } 'the review'); Start-Sleep 1; Press-Mouse 'MainStep'
+        # Without reviewed rules the review is empty, and its button leads back
+        if ($isServer) { [void](Wait-For { Find-Id 'PresetBalanced' } 'the goals again'); Assert-Untouched; return }
+        [void](Wait-For { Find-Id 'Dialog' } 'the question'); Start-Sleep 1
         Press-Mouse 'CloseButton'; [void](Wait-For { -not (Find-Id 'Dialog') } 'Cancel to close it'); Assert-Untouched
     }
     }
