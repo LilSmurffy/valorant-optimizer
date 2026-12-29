@@ -86,12 +86,14 @@ if ($Older) {
         $before = Get-Now; $ErrorActionPreference = 'Continue'; & $cli worker update --file $Msi --sha256 ('0' * 64) 2>&1 | Out-Null; $code = $LASTEXITCODE; $ErrorActionPreference = 'Stop'
         Assert ($code -ne 0) 'It was accepted.'; Assert ((Get-Now).Product -eq $before.Product) 'Something was installed.'
     }
-    Step 'Update by RemedyOS: a version that another program registered for this account alone is not installed' {
-        # Windows writes the code of a product in another order there: the first three groups backwards, and then each pair
-        $code = [guid]::NewGuid(); $n = $code.ToString('N').ToUpper(); $key = 'HKCU:\Software\Microsoft\Installer\Products\' + -join ((7..0) + (11..8) + (15..12) + (16..31 | ForEach-Object { $_ -bxor 1 }) | ForEach-Object { $n[$_] })
-        $before = Get-Now; $file = New-Variant 'twice.msi' -Code $code; [void](New-Item $key -Force); Set-ItemProperty $key ProductName 'Somebody else'
-        try { $result = Invoke-Update $file } finally { Remove-Item $key -Recurse }
-        Assert ($result.Outcome -eq 2 -and $result.Text -match 'your account alone') "It says: $($result.Outcome) $($result.Text)"; Assert ((Get-Now).Product -eq $before.Product) 'Something was installed.'
+    Step 'Update by RemedyOS: nothing is installed when another program registered the new or the installed version for this account alone' {
+        $before = Get-Now; $new = [guid]::NewGuid(); $file = New-Variant 'twice.msi' -Code $new
+        foreach ($code in $new, [guid]$before.Product) {
+            # Windows writes the code of a product in another order there: the first three groups backwards, and then each pair
+            $n = $code.ToString('N').ToUpper(); $key = 'HKCU:\Software\Microsoft\Installer\Products\' + -join ((7..0) + (11..8) + (15..12) + (16..31 | ForEach-Object { $_ -bxor 1 }) | ForEach-Object { $n[$_] })
+            [void](New-Item $key -Force); Set-ItemProperty $key ProductName 'Somebody else'; try { $result = Invoke-Update $file } finally { Remove-Item $key -Recurse }
+            Assert ($result.Outcome -eq 2 -and $result.Text -match 'your account alone') "It says: $($result.Outcome) $($result.Text)"; Assert ((Get-Now).Product -eq $before.Product) 'Something was installed.'
+        }
     }
     Step "Update by RemedyOS: it goes back to $($Older[-1]), and the originals stay" {
         $old = (Get-Item (Join-Path $env:RUNNER_TEMP "$($Older[-1])\*.msi")).FullName; $result = Invoke-Update $old @('--back')

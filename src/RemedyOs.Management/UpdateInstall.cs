@@ -201,13 +201,15 @@ public static class UpdateInstall
         private const int OneAccount = 2, WholePc = 4;   // MSIINSTALLCONTEXT_USERUNMANAGED and _MACHINE
         private const int IgnoreThisPc = 1;   // MSIOPENPACKAGEFLAGS_IGNOREMACHINESTATE
 
-        public (string Code, string? Package)? Find()
+        // Every program can register something for this account alone, also under this code. What Windows keeps of it would then run with administrator rights
+        public (string Code, string? Package)? Find() => Versions().Where(v => Read(v, "State") == IsInstalled).Select(v => ((string, string?)?)(v, Read(v, "LocalPackage"))).FirstOrDefault();
+
+        /// <summary>The codes of all versions that Windows knows, for the whole PC or for this account alone.</summary>
+        private static List<string> Versions()
         {
-            // Every program can register something for this account alone, also under this code. What Windows keeps of it would then run with administrator rights
-            var code = new StringBuilder(39);
-            for (var i = 0; MsiEnumRelatedProductsW(UpgradeCode, 0, i, code) == 0; i++)
-                if (Read(code.ToString(), "State") == IsInstalled) return (code.ToString(), Read(code.ToString(), "LocalPackage"));
-            return null;
+            var (all, code) = (new List<string>(), new StringBuilder(39));
+            while (MsiEnumRelatedProductsW(UpgradeCode, 0, all.Count, code) == 0) all.Add(code.ToString());
+            return all;
         }
 
         /// <summary>About a program that is installed for the whole PC. Null for all others.</summary>
@@ -230,8 +232,8 @@ public static class UpdateInstall
             var product = arguments is ["/x", var code] ? code : CodeOf(arguments[1]);
             for (var left = 24; ; left--)
             {
-                // Windows would prefer what is registered for this account alone, so this is asked before each try
-                if (product is null || IsForOneAccount(product)) return IsUnknown;
+                // Windows would prefer what is registered for this account alone, so this is asked before each try. For the other versions too, because an installer removes them
+                if (product is null || Versions().Append(product).Any(IsForOneAccount)) return IsUnknown;
                 var start = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "msiexec.exe")) { UseShellExecute = false, CreateNoWindow = true };
                 foreach (var argument in arguments.Concat(["/qn", "/norestart"])) start.ArgumentList.Add(argument);
                 using var process = Process.Start(start)!;
