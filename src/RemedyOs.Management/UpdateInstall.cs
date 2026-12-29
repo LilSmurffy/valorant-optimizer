@@ -65,7 +65,7 @@ public static class UpdateInstall
 {
     public const string FolderPrefix = "RemedyOs-update-", PackageName = "update.msi", ResultValue = "Update";
     private const string Helper = "remedyos-cli";
-    private const int NeedsRestart = 3010, IsBusy = 1618;
+    private const int NeedsRestart = 3010, IsBusy = 1618, IsUnknown = 1605;
 
     public static string InstalledFolder { get; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), ProductInfo.Name);
 
@@ -188,6 +188,7 @@ public static class UpdateInstall
         1602 => "The installation was cancelled.",
         1603 => "Windows Installer could not finish and put everything back.",
         IsBusy => "Another program is being installed. Try again when it is done.",
+        IsUnknown => "This version is not registered for the whole PC, or also for your account alone.",
         1625 or 1643 or 1644 => "A policy on this PC does not allow it.",
         1633 or 1654 => "This version is not made for this Windows.",
         _ => "Windows Installer could not install it.",
@@ -197,32 +198,40 @@ public static class UpdateInstall
     {
         private const string UpgradeCode = "{BB31A28E-55F4-47FB-AAEC-6D313C3A4BC1}";   // the same as in Package.wxs
         private const string IsInstalled = "5";   // INSTALLSTATE_DEFAULT
-        private const int IsUnknown = 1605;   // ERROR_UNKNOWN_PRODUCT
         private const int OneAccount = 2, WholePc = 4;   // MSIINSTALLCONTEXT_USERUNMANAGED and _MACHINE
+        private const int IgnoreThisPc = 1;   // MSIOPENPACKAGEFLAGS_IGNOREMACHINESTATE
 
         public (string Code, string? Package)? Find()
         {
             // Every program can register something for this account alone, also under this code. What Windows keeps of it would then run with administrator rights
             var code = new StringBuilder(39);
             for (var i = 0; MsiEnumRelatedProductsW(UpgradeCode, 0, i, code) == 0; i++)
-                if (Read(code.ToString(), WholePc, "State") == IsInstalled) return (code.ToString(), Read(code.ToString(), WholePc, "LocalPackage"));
+                if (Read(code.ToString(), "State") == IsInstalled) return (code.ToString(), Read(code.ToString(), "LocalPackage"));
             return null;
         }
 
-        /// <summary>Null when the program is not installed in this way.</summary>
-        private static string? Read(string product, int how, string what)
+        /// <summary>About a program that is installed for the whole PC. Null for all others.</summary>
+        private static string? Read(string product, string what)
         {
             var text = new StringBuilder(1024);
             var length = text.Capacity;
-            return MsiGetProductInfoExW(product, null, how, what, text, ref length) == 0 && length > 0 ? text.ToString() : null;
+            return MsiGetProductInfoExW(product, null, WholePc, what, text, ref length) == 0 && length > 0 ? text.ToString() : null;
+        }
+
+        /// <summary>Every answer but a clear "unknown" counts as yes.</summary>
+        private static bool IsForOneAccount(string product)
+        {
+            var length = 0;
+            return MsiGetProductInfoExW(product, null, OneAccount, "State", null, ref length) != IsUnknown;
         }
 
         public int Run(params string[] arguments)
         {
+            var product = arguments is ["/x", var code] ? code : CodeOf(arguments[1]);
             for (var left = 24; ; left--)
             {
-                // Windows would remove what is registered for this account alone first, so this is asked before each try
-                if (arguments is ["/x", var product] && Read(product, OneAccount, "State") is not null) return IsUnknown;
+                // Windows would prefer what is registered for this account alone, so this is asked before each try
+                if (product is null || IsForOneAccount(product)) return IsUnknown;
                 var start = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "msiexec.exe")) { UseShellExecute = false, CreateNoWindow = true };
                 foreach (var argument in arguments.Concat(["/qn", "/norestart"])) start.ArgumentList.Add(argument);
                 using var process = Process.Start(start)!;
@@ -233,10 +242,23 @@ public static class UpdateInstall
             }
         }
 
+        /// <summary>The code of the version in an installer. Only reads the file.</summary>
+        private static string? CodeOf(string package)
+        {
+            if (MsiOpenPackageExW(package, IgnoreThisPc, out var open) != 0) return null;
+            var code = new StringBuilder(39);
+            var length = code.Capacity;
+            try { return MsiGetProductPropertyW(open, "ProductCode", code, ref length) == 0 && length > 0 ? code.ToString() : null; }
+            finally { _ = MsiCloseHandle(open); }
+        }
+
         public bool Works() => UpdateInstall.Works(InstalledFolder);
 
         [DllImport("msi.dll", CharSet = CharSet.Unicode)] private static extern int MsiEnumRelatedProductsW(string upgradeCode, int reserved, int index, StringBuilder product);
-        [DllImport("msi.dll", CharSet = CharSet.Unicode)] private static extern int MsiGetProductInfoExW(string product, string? user, int context, string property, StringBuilder value, ref int length);
+        [DllImport("msi.dll", CharSet = CharSet.Unicode)] private static extern int MsiGetProductInfoExW(string product, string? user, int context, string property, StringBuilder? value, ref int length);
+        [DllImport("msi.dll", CharSet = CharSet.Unicode)] private static extern int MsiOpenPackageExW(string package, int options, out uint product);
+        [DllImport("msi.dll", CharSet = CharSet.Unicode)] private static extern int MsiGetProductPropertyW(uint product, string property, StringBuilder value, ref int length);
+        [DllImport("msi.dll")] private static extern int MsiCloseHandle(uint handle);
     }
 
     // ---------- The portable version ----------

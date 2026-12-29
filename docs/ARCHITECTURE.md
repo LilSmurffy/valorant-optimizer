@@ -126,8 +126,8 @@ program could replace RemedyOS as a whole and wait until you say "Yes" to Window
 that. Use the installer if you want to close this gap: only administrators can write to `Program Files`.
 
 Windows Installer also looks at what is registered for your account alone, and every program you start can change that.
-Before RemedyOS removes one of its versions it asks whether there is such an entry, and then stops. An entry that is made
-in the moment after the question would not be noticed.
+Before RemedyOS installs or removes one of its versions it asks whether there is such an entry, and then stops. An entry
+that is made in the moment after the question would not be noticed.
 
 RemedyOS does not use TrustedInstaller, does not take ownership of anything, and does not change permissions.
 

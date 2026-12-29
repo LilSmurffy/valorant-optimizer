@@ -5,8 +5,10 @@
   The copy. It is changed.
 .PARAMETER Broken
   Installs one file that the programs need under a wrong name, so that they do not start.
+.PARAMETER Code
+  The code of the new product.
 #>
-param([Parameter(Mandatory)][string]$Msi, [switch]$Broken)
+param([Parameter(Mandatory)][string]$Msi, [switch]$Broken, [guid]$Code = [guid]::NewGuid())
 $ErrorActionPreference = 'Stop'
 $installer = New-Object -ComObject WindowsInstaller.Installer
 function Invoke-Member($Object, [string]$Name, [string]$How, $Arguments) { $Object.GetType().InvokeMember($Name, $How, $null, $Object, $Arguments) }
@@ -17,7 +19,7 @@ try {
         if ($Query -like 'SELECT*') { while ($row = Invoke-Member $view 'Fetch' 'InvokeMethod' $null) { , @(1, 2 | ForEach-Object { Invoke-Member $row 'StringData' 'GetProperty' @([int]$_) }) } }
         [void](Invoke-Member $view 'Close' 'InvokeMethod' $null); [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($view)
     }
-    Invoke-Query "UPDATE ``Property`` SET ``Value`` = '$([guid]::NewGuid().ToString('B').ToUpper())' WHERE ``Property`` = 'ProductCode'"
+    Invoke-Query "UPDATE ``Property`` SET ``Value`` = '$($Code.ToString('B').ToUpper())' WHERE ``Property`` = 'ProductCode'"
     if ($Broken) {
         $file = @(Invoke-Query 'SELECT `File`, `FileName` FROM `File`' | Where-Object { $_[1] -match '(^|\|)remedyos-cli\.dll$' }); if ($file.Count -ne 1) { throw 'The file to leave out was not found.' }
         Invoke-Query "UPDATE ``File`` SET ``FileName`` = 'missing.dll' WHERE ``File`` = '$($file[0][0])'"
