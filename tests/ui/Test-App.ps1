@@ -1170,15 +1170,20 @@ try {
     }
     # As input of a mouse, in parts of the screen. SetCursorPos only puts the pointer somewhere, and the window did not react to that
     function Move-Mouse([double]$X, [double]$Y) {
-        foreach ($n in 2, 1, 0) { [Mouse]::mouse_event(0x8001, [Math]::Ceiling(([int]$X + $n) * 65536 / [Mouse]::GetSystemMetrics(0)), [Math]::Ceiling([int]$Y * 65536 / [Mouse]::GetSystemMetrics(1)), 0, 0); Start-Sleep -Milliseconds 60 }; Start-Sleep -Milliseconds 700
-        $there = $script:Ae::FromPoint([Windows.Point]::new([int]$X, [int]$Y)).Current; Assert ($there.ProcessId -eq $script:App.Id) "The pointer is on '$($there.Name)' of $((Get-Process -Id $there.ProcessId -ErrorAction SilentlyContinue).ProcessName), which lies above the window."
+        foreach ($try in 1..5) {
+            foreach ($n in 2, 1, 0) { [Mouse]::mouse_event(0x8001, [Math]::Ceiling(([int]$X + $n) * 65536 / [Mouse]::GetSystemMetrics(0)), [Math]::Ceiling([int]$Y * 65536 / [Mouse]::GetSystemMetrics(1)), 0, 0); Start-Sleep -Milliseconds 60 }; Start-Sleep -Milliseconds 700
+            $there = $script:Ae::FromPoint([Windows.Point]::new([int]$X, [int]$Y)).Current; if ($there.ProcessId -eq $script:App.Id) { return }
+            # The PCs of GitHub sometimes open a window of their own above it, such as one of wsl.exe
+            $other = "'$($there.Name)' of $((Get-Process -Id $there.ProcessId -ErrorAction SilentlyContinue).ProcessName)"; "        In front of the window: $other" | Out-Host; [void]$shell.AppActivate($script:App.Id); Start-Sleep -Milliseconds 700
+        }
+        throw "The pointer is on $other, which stays above the window."
     }
     # The knob of a switch is at the bottom left, below its text
     function Press-Mouse([string]$Id, [switch]$Knob) { $r = (Get-Id $Id).Current.BoundingRectangle; if ($Knob) { Move-Mouse ($r.X + 20) ($r.Bottom - 16) } else { Move-Mouse ($r.X + $r.Width / 2) ($r.Y + $r.Height / 2) }; [Mouse]::mouse_event(2, 0, 0, 0, 0); Start-Sleep -Milliseconds 60; [Mouse]::mouse_event(4, 0, 0, 0, 0) }
     Step 'A button lifts under the mouse, gives way when it is pressed, and works although its page goes away with the click' {
         [void](Wait-For { Set-Front } 'the window in front')
         Open-Page 'Settings'; Switch-Element (Get-Sure { Find-Id 'Sounds' } 'the switch for sounds'); [void](Wait-For { Get-Setting 'Sounds' } 'sounds')
-        Open-Page 'Dashboard'; $card = (Get-Sure { Find-Id 'OpenAppCenter' } 'the card').Current.BoundingRectangle; Move-Mouse ($card.X - 12) ($card.Y - 9); $rest = Get-Dots $card
+        Open-Page 'Dashboard'; $card = (Get-Sure { Find-Id 'OpenAppCenter' } 'the card').Current.BoundingRectangle; Move-Mouse ($card.X + $card.Width / 2) ($card.Y + $card.Height / 2); Move-Mouse ($card.X - 12) ($card.Y - 9); $rest = Get-Dots $card
         Move-Mouse ($card.X + $card.Width / 2) ($card.Y + $card.Height / 2); $lifted = Get-Dots $card; $edge = Get-Dots $card -Left; Shot 'Mouse-Over'; Assert ($lifted -ne $rest) 'It does not lift.'
         Move-Mouse ($card.X - 12) ($card.Y - 9); Assert ((Get-Dots $card) -eq $rest) 'It does not come back.'
         Move-Mouse ($card.X + $card.Width / 2) ($card.Y + $card.Height / 2); [Mouse]::mouse_event(2, 0, 0, 0, 0); Start-Sleep -Milliseconds 500; $pressed = Get-Dots $card -Left; Shot 'Mouse-Down'; [Mouse]::mouse_event(4, 0, 0, 0, 0)
