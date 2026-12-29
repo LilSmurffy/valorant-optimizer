@@ -15,7 +15,7 @@ public sealed record StepRow(int Number, string Title, bool IsNow, bool IsDone, 
     public string Label => $"Step {Number} of 4, {Title}{(IsNow ? ", you are here" : IsDone ? ", done" : "")}";
     public bool IsOnlyShown => !CanOpen;
     public double Strength => IsNow || IsDone ? 1 : 0.7;
-    public Windows.UI.Text.FontWeight Weight => IsNow ? Microsoft.UI.Text.FontWeights.SemiBold : Microsoft.UI.Text.FontWeights.Normal;
+    public Windows.UI.Text.FontWeight Weight => IsNow ? Microsoft.UI.Text.FontWeights.Bold : Microsoft.UI.Text.FontWeights.Normal;
 }
 
 /// <summary>A preset as a goal to choose. The numbers are from this PC.</summary>

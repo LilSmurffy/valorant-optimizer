@@ -1,6 +1,7 @@
 <#
 .SYNOPSIS
   Updates a real installation of an older version, with a setting changed by that version, and checks that the original still comes back.
+  Then RemedyOS updates itself: to a new version, to one that does not start, and back to an older one.
 .DESCRIPTION
   Downloads the older versions from the releases of the project and compares their checksums. Only on the throwaway PCs of GitHub.
 .PARAMETER Msi
@@ -50,6 +51,48 @@ foreach ($tag in $Older) {
         $product = @(Get-InstalledEntry)[0].PSChildName; Invoke-Msi '/x', $product; Assert (-not (Test-Path $target)) 'The folder is still there.'; Assert-Changed
         Assert ((Read-Value 'HKLM\SOFTWARE\RemedyOs' 'State') -ne 'not set' -and (Read-Value 'HKCU\Software\RemedyOs' 'State') -ne 'not set') 'The saved originals are gone.'
         Invoke-Msi '/i', "`"$Msi`""; [void](Invoke-Cli $cli @('restore', '--all', '--yes')); Assert-Originals
+        Invoke-Msi '/x', @(Get-InstalledEntry)[0].PSChildName
+    }
+}
+
+# Updates that RemedyOS installs by itself: the helper of the installed version gets the file, as from the button in Settings
+if ($Older) {
+    # The same installer as another product, so that Windows sees a new version. The broken one lacks a file that the programs need
+    function New-Variant([string]$Name, [switch]$Broken) {
+        $file = Join-Path $env:RUNNER_TEMP $Name; Copy-Item $Msi $file; & (Join-Path $PSScriptRoot 'Edit-Msi.ps1') -Msi $file -Broken:$Broken; $file
+    }
+    function Invoke-Update([string]$File, [string[]]$More = @()) {
+        if (Test-Path 'HKLM:\SOFTWARE\RemedyOs') { Remove-ItemProperty 'HKLM:\SOFTWARE\RemedyOs' Update -ErrorAction SilentlyContinue }
+        & $cli worker update --file $File --sha256 (Get-FileHash $File).Hash @More; Assert ($LASTEXITCODE -eq 0) "The helper ended with $LASTEXITCODE."
+        for ($i = 0; $i -lt 240 -and ($said = Read-Value 'HKLM\SOFTWARE\RemedyOs' 'Update') -eq 'not set'; $i++) { Start-Sleep 1 }
+        Assert ($said -ne 'not set') 'The update did not come to its end.'
+        # It opens the window again. Nobody needs it here, and it would hold the files
+        for ($i = 0; $i -lt 30 -and -not (Get-Process RemedyOs -ErrorAction SilentlyContinue); $i++) { Start-Sleep 1 }; Assert ($i -lt 30) 'RemedyOS was not opened again.'
+        Get-Process RemedyOs | Stop-Process -Force -PassThru | Wait-Process; "$said".Substring(8) | ConvertFrom-Json
+    }
+    function Get-Now { $entry = @(Get-InstalledEntry); Assert ($entry.Count -eq 1) "There are $($entry.Count) entries."; [pscustomobject]@{ Product = $entry[0].PSChildName; Version = (Get-Item (Join-Path $target 'RemedyOs.exe')).VersionInfo.ProductVersion } }
+
+    Step 'Update by RemedyOS: a new version is installed' {
+        Clear-Records; Set-Originals; Invoke-Msi '/i', "`"$Msi`""; & $cli apply --id "$($machine.Id),$($own.Id)" --yes | Out-Null; Assert-Changed
+        $before = Get-Now; $result = Invoke-Update (New-Variant 'new.msi'); $now = Get-Now
+        Assert ($result.Outcome -eq 0) "It says: $($result.Outcome) $($result.Text)"; Assert ($now.Product -ne $before.Product) 'It is still the product from before.'
+    }
+    Step 'Update by RemedyOS: a version that does not start is replaced by the one from before' {
+        $before = Get-Now; $result = Invoke-Update (New-Variant 'broken.msi' -Broken); $now = Get-Now
+        Assert ($result.Outcome -eq 2 -and $result.Text -match 'did not start.*put back') "It says: $($result.Outcome) $($result.Text)"
+        Assert ($now.Product -eq $before.Product) 'It is not the product from before.'; & $cli --version | Out-Null; Assert ($LASTEXITCODE -eq 0) 'The version from before does not start.'
+    }
+    Step 'Update by RemedyOS: a file that was changed after the approval is refused' {
+        $before = Get-Now; $ErrorActionPreference = 'Continue'; & $cli worker update --file $Msi --sha256 ('0' * 64) 2>&1 | Out-Null; $code = $LASTEXITCODE; $ErrorActionPreference = 'Stop'
+        Assert ($code -ne 0) 'It was accepted.'; Assert ((Get-Now).Product -eq $before.Product) 'Something was installed.'
+    }
+    Step "Update by RemedyOS: it goes back to $($Older[-1]), and the originals stay" {
+        $old = (Get-Item (Join-Path $env:RUNNER_TEMP "$($Older[-1])\*.msi")).FullName; $result = Invoke-Update $old @('--back')
+        Assert ($result.Outcome -eq 0) "It says: $($result.Outcome) $($result.Text)"; $is = (Get-Now).Version; Assert ("v$is" -eq $Older[-1]) "It is $is."
+        Assert-Changed; [void](Invoke-Cli $cli @('restore', '--all', '--yes')); Assert-Originals
+    }
+    Step 'Update by RemedyOS: nothing is left in the folder of Windows for temporary files' {
+        Invoke-Msi '/i', "`"$Msi`""; & $cli worker update-tidy; $left = @(Get-ChildItem (Join-Path $env:windir 'Temp') -Filter 'RemedyOs-update-*'); Assert (-not $left) "Left: $($left.Name -join ', ')"
         Invoke-Msi '/x', @(Get-InstalledEntry)[0].PSChildName
     }
 }

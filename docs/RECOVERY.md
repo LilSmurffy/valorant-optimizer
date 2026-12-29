@@ -67,19 +67,22 @@ next start, Home says "Your last changes were interrupted":
 
 On the command line, `.\remedyos-cli.exe cleanup` says the same, and `restore --all` puts back what was changed.
 
-## After a new graphics driver
+## After a new driver
 
-RemedyOS installs a driver only through Windows Update, and only one that you approved by itself. It has **no button that brings the old one back**, because Windows
-does that, and only while it still has the old driver:
-
-1. The screen stays black for a moment while a driver is installed. Wait a few minutes, and restart once.
-2. On the page **Drivers**, the result names the driver from before and the one in use now. Press **Open Device Manager**, or run `devmgmt.msc`.
-3. Open **Display adapters**, right-click the graphics chip, then **Properties > Driver > Roll Back Driver**
+1. The screen may stay black for a moment while a graphics driver is installed. Wait a few minutes, and restart once.
+2. On the page **Drivers**, the last run names the driver from before and the one in use now. Press **Go back to the old driver**. Windows does that, and only while it still has the old one.
+3. The same by hand: **Open Device Manager** there, or run `devmgmt.msc`. Right-click the device, then **Properties > Driver > Roll Back Driver**
    ([Microsoft's description](https://support.microsoft.com/en-us/windows/experience/open-device-manager)).
-4. Is the button gray? Then Windows kept no older driver. Get the version that RemedyOS names from the maker of your PC, or from the maker of the chip.
+4. "Windows has no driver from before", or the button is gray? Then get the version that RemedyOS names from the maker of your PC, or from the maker of the device.
 5. No picture at all: start in Safe Mode as [described below](#windows-starts-but-not-properly) and go back there. Safe Mode uses the basic driver of Windows.
 
-A restore point can bring an earlier driver back too, but Windows does not promise it.
+RemedyOS makes a restore point before it installs drivers, unless you untick that. It can bring an earlier driver back too, but Windows does not promise it.
+
+## A new version of RemedyOS makes trouble
+
+Open **Settings > Updates** and press **Go back**. If RemedyOS does not start at all, download the version from before from the
+[list of releases](https://github.com/LilSmurffy/valorant-optimizer/releases). For the installed version, remove the newer one first in Windows Settings: Windows Installer never puts an older version
+over a newer one. Saved originals and preferences stay on the PC in both cases.
 
 ## "Saved originals are damaged"
 

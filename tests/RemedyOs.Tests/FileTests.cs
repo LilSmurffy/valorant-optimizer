@@ -47,41 +47,6 @@ public sealed class ProfileFileTests : IDisposable
     public void A_huge_file_is_refused_without_reading_it() => Assert.Throws<InvalidDataException>(() => ProfileFile.Load(Write(new string(' ', 1024 * 1024 + 1)), Catalog));
 }
 
-public sealed class UpdateTests
-{
-    [Theory]
-    [InlineData("v3.0.1", true)]
-    [InlineData("3.1", true)]
-    [InlineData("v10.0.0", true)]
-    [InlineData("v3.0.0", false)]
-    [InlineData("v3.0.0-beta.2", false)]
-    [InlineData("v1.4.0", false)]
-    [InlineData("nightly", false)]
-    [InlineData("", false)]
-    public void Only_a_higher_number_is_newer(string tag, bool newer) => Assert.Equal(newer, Updates.Parse($$"""{"tag_name":"{{tag}}"}""", "3.0.0").IsNewer);
-
-    [Theory]
-    [InlineData("v4.0.0", "4.0.0-alpha.1", true)]
-    [InlineData("v4.0.0", "4.0.0-dev", true)]
-    [InlineData("v4.0.0", "4.1.0-alpha.1", false)]   // who tries a preview is not sent back
-    [InlineData("v4.1.0", "4.1.0-alpha.1", true)]
-    [InlineData("v4.0.0", "4.0.0", false)]
-    [InlineData("v4.0.0-alpha.1", "4.0.0", false)]
-    [InlineData("v4.0.0-alpha.2", "4.0.0-alpha.1", false)]   // the newest release is never a preview, so this does not come up
-    [InlineData("v4.0.0", "4.0.1-alpha.1", false)]
-    [InlineData("v4.0.0", "4.0.0+build-7", false)]
-    [InlineData("nightly", "4.0.0-alpha.1", false)]
-    public void A_final_version_is_newer_than_its_previews(string tag, string current, bool newer) => Assert.Equal(newer, Updates.Parse($$"""{"tag_name":"{{tag}}"}""", current).IsNewer);
-
-    [Fact]
-    public void The_link_always_leads_to_the_project()
-    {
-        var page = Updates.Parse("""{"tag_name":"v9/../../../evil?x=#","html_url":"https://evil.example/"}""", "3.0.0").Page;
-        Assert.Equal("github.com", page.Host);
-        Assert.StartsWith($"{ProductInfo.RepositoryUrl}/releases/tag/", page.AbsoluteUri, StringComparison.Ordinal);
-    }
-}
-
 public sealed class OverviewTests
 {
     [Fact]

@@ -244,7 +244,7 @@ Read on 28 December 2026, under the same rules as above. Nothing was run and not
 | Which Windows? | Win11Debloat has a lowest and a highest build for some features, Sophia one script for each release | Six releases in one list, with exceptions for revision and edition. On any other Windows the scan only reads |
 | Are there scripts from the internet? | CrapFixer loads its rules from GitHub each time it runs. The quick start of Win11Debloat is a line that downloads and runs it | Rules are part of the program, have a version, and are tested. No script is run at all |
 | Telemetry | Win11Debloat switches off eight tasks, privacy.sexy also blocks addresses in the hosts file and switches services off | Documented settings only, for Windows, Edge, Visual Studio Code and others. Two scheduled tasks that report usage, each with its reason. No hosts file, no firewall rules |
-| Which driver fits? | TinyNvidiaUpdateChecker asks two websites of others which chip it is, and builds the address of the download at NVIDIA itself | The hardware IDs of Windows, and Windows Update as the only source of an installation. Everything else opens the official page |
+| Which driver fits? | TinyNvidiaUpdateChecker asks two websites of others which chip it is, and builds the address of the download at NVIDIA itself | The hardware IDs of Windows, and Windows Update as the only source of an installation. Since the version after 4.1.0-alpha.1 also NVIDIA and Intel, [see below](#fourth-review-for-the-version-after-410-alpha1) |
 | A smaller driver | TinyNvidiaUpdateChecker unpacks the package and leaves parts out | The parts are explained, with what is lost without them. The package stays whole, because a changed one is no longer what its maker tested |
 | Driver settings | NVIDIA Profile Inspector writes profiles of the driver, also ones that NVIDIA does not document | The five driver profiles use documented settings of Windows, and name what to choose in the program of the maker |
 
@@ -278,6 +278,16 @@ file that should undo it.
 
 RemedyOS keeps the parts of Xbox and Game Bar as long as *Game Pass and Xbox* or *Recording and streaming* is ticked, never redirects a link, and has a check on the page PC health:
 when the link exists and the app behind it does not, it names this state and offers to install Game Bar again. A unit test covers the state from the issue.
+
+## Fourth review, for the version after 4.1.0-alpha.1
+
+29 December 2026. This time the descriptions of the makers counted, and no source of another project was read for it.
+
+| Idea from | Taken up | Left out |
+|---|---|---|
+| NVCleanstall, a program without public source | Choosing between only the driver, a minimal set and everything, before the installation. RemedyOS passes the names of the parts to NVIDIA's own installer, [as NVIDIA describes it](https://docs.nvidia.com/datacenter/tesla/driver-installation-guide/windows.html) | Unpacking the package and changing it. It then no longer carries the signature that says it comes from NVIDIA |
+| KDE Plasma and GNOME | A page that floats next to the menu, lists in round boxes, calm colors with one accent | Their code, pictures, icons and names |
+| The sounds of the Xbox | That a menu answers with a short, soft tone | Every recording. The tones are calculated from sine waves, with a melody of their own |
 
 ## What the research changed in RemedyOS
 

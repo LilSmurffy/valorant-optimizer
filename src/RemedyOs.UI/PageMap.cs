@@ -50,7 +50,7 @@ public static class PageMap
         new("Games", "Games", "\uE7FC", typeof(GamesPage), Gaming, "Play a game", "Set up gaming", "Gaming profile", "Game sessions") { OldTitle = "Gaming Center" },
         new("Benchmark", "Benchmarks", "\uE9D2", typeof(BenchmarkPage), Gaming, "Compare before and after", "Snapshots of measurements", "Recordings of game frames", "Analysis of a recording", "Game statistics", "VALORANT FPS") { OldTitle = "Benchmark Lab" },
 
-        new("Drivers", "Graphics drivers", "\uF211", typeof(DriversPage), Drivers, "Update NVIDIA", "Update AMD Radeon", "Update Intel graphics", "GPU driver", "Lean driver", "NVIDIA App and overlay"),
+        new("Drivers", "Drivers", "\uF211", typeof(DriversPage), Drivers, "Update all drivers", "Wi-Fi driver", "Bluetooth driver", "Sound driver", "Chipset driver", "Roll back a driver", "Update NVIDIA", "Update AMD Radeon", "Update Intel graphics", "GPU driver", "Lean driver", "NVIDIA App and overlay"),
         new("Graphics", "Displays & tuning", "\uE7F4", typeof(GraphicsPage), Drivers, "Screens and refresh rate", "GPU", "HDR and scale", "Undervolting", "Shader cache") { OldTitle = "Displays & Graphics" },
 
         new("History", "Recent changes", "\uE81C", typeof(HistoryPage), Undo, "What RemedyOS changed", "Undo and redo") { OldTitle = "Change History" },

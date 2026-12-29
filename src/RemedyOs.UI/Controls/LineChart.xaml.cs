@@ -30,18 +30,18 @@ public sealed record ChartData(string Title, IReadOnlyList<ChartSeries> Series, 
 /// <summary>Up to two lines over the same time, with a scale. The pointer or the arrow keys show the exact values.</summary>
 public sealed partial class LineChart : UserControl
 {
-    private const double Left = 56, Bottom = 20, Top = 6;
+    private const double Bottom = 20, Top = 6;
     private static readonly string[] Colors = ["PulseBrush", "SecondBrush"];
     public static readonly DependencyProperty DataProperty = DependencyProperty.Register(nameof(Data), typeof(ChartData), typeof(LineChart), new PropertyMetadata(null, (d, _) => ((LineChart)d).Reset()));
     public ChartData? Data { get => (ChartData?)GetValue(DataProperty); set => SetValue(DataProperty, value); }
     private int? _at;
-    private double _top = 1;
+    private double _top = 1, _left = 56;
 
     public LineChart() { InitializeComponent(); ActualThemeChanged += (_, _) => Draw(); }
 
-    private double PlotWidth => Math.Max(1, Area.ActualWidth - Left - 4);
+    private double PlotWidth => Math.Max(1, Area.ActualWidth - _left - 4);
     private double PlotHeight => Math.Max(1, Area.ActualHeight - Bottom - Top);
-    private double XOf(int index) => Left + index * PlotWidth / Math.Max(1, Data!.Length - 1);
+    private double XOf(int index) => _left + index * PlotWidth / Math.Max(1, Data!.Length - 1);
     private double YOf(double value) => Top + PlotHeight * (1 - Math.Clamp(value / _top, 0, 1));
 
     private void Reset() { _at = null; Draw(); }
@@ -50,25 +50,27 @@ public sealed partial class LineChart : UserControl
     {
         Plot.Children.Clear(); Legend.Children.Clear();
         ShowAt(null);
-        if (Data is not { Length: > 0 } data || Area.ActualWidth <= Left || Area.ActualHeight <= Bottom) return;
+        if (Data is not { Length: > 0 } data || Area.ActualWidth <= _left || Area.ActualHeight <= Bottom) return;
         AutomationProperties.SetName(this, data.Describe());
         var highest = data.Maximum ?? data.Series.SelectMany(s => s.Values).OfType<double>().DefaultIfEmpty(1).Max();
         var step = NiceStep(highest / 3);
         _top = data.Maximum ?? Math.Max(step, Math.Ceiling(highest / step) * step);
 
         var (grid, words) = (Look.Brush(this, "CardBorderBrush"), Look.Brush(this, "TextFillColorSecondaryBrush"));
-        for (var value = 0.0; value <= _top * 1.001; value += step)
+        var scale = new List<(double Value, TextBlock Label)>();
+        for (var value = 0.0; value <= _top * 1.001; value += step) scale.Add((value, Words(data.Format(value))));
+        foreach (var (_, label) in scale) label.Measure(new(200, 20));
+        _left = Math.Max(56, scale.Max(s => s.Label.DesiredSize.Width) + 8);
+        foreach (var (value, label) in scale)
         {
             var y = YOf(value);
-            Plot.Children.Add(new Line { X1 = Left, X2 = Left + PlotWidth, Y1 = y, Y2 = y, Stroke = grid, StrokeThickness = 1 });
-            var label = Words(data.Format(value));
-            label.Measure(new(Left, 20));
-            Place(label, Math.Max(0, Left - 8 - label.DesiredSize.Width), Math.Clamp(y - 8, 0, Area.ActualHeight - 16));
+            Plot.Children.Add(new Line { X1 = _left, X2 = _left + PlotWidth, Y1 = y, Y2 = y, Stroke = grid, StrokeThickness = 1 });
+            Place(label, _left - 8 - label.DesiredSize.Width, Math.Clamp(y - 8, 0, Area.ActualHeight - 16));
         }
-        Place(Words(data.Start), Left, Area.ActualHeight - 16);
+        Place(Words(data.Start), _left, Area.ActualHeight - 16);
         var end = Words(data.End);
         end.Measure(new(400, 20));
-        Place(end, Left + PlotWidth - end.DesiredSize.Width, Area.ActualHeight - 16);
+        Place(end, _left + PlotWidth - end.DesiredSize.Width, Area.ActualHeight - 16);
 
         foreach (var (series, slot) in data.Series.Take(Colors.Length).Select((s, i) => (s, i)))
         {
@@ -146,7 +148,7 @@ public sealed partial class LineChart : UserControl
     private void OnPointerMoved(object sender, PointerRoutedEventArgs e)
     {
         if (Data is not { Length: > 0 } data) return;
-        var index = (int)Math.Round((e.GetCurrentPoint(Area).Position.X - Left) / PlotWidth * (data.Length - 1));
+        var index = (int)Math.Round((e.GetCurrentPoint(Area).Position.X - _left) / PlotWidth * (data.Length - 1));
         if (Math.Clamp(index, 0, data.Length - 1) is var at && at != _at) ShowAt(at);
     }
 

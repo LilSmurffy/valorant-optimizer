@@ -29,16 +29,16 @@
       </Button>
     </TitleBar>
 
-    <Border x:Name="SandboxBar" Grid.Row="1" Margin="12,0,12,6" Padding="12,6" CornerRadius="6" Background="{ThemeResource PulseFillBrush}">
+    <Border x:Name="SandboxBar" Grid.Row="1" Margin="12,0,10,8" Padding="14,7" CornerRadius="{StaticResource CardCornerRadius}" Background="{ThemeResource PulseFillBrush}">
       <Grid ColumnSpacing="10">
         <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition /></Grid.ColumnDefinitions>
-        <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE9A1;" FontSize="14" Foreground="{ThemeResource PulseBrush}" /><TextBlock Text="Sandbox" FontWeight="SemiBold" /></StackPanel>
+        <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE9A1;" FontSize="14" Foreground="{ThemeResource PulseBrush}" /><TextBlock Text="Sandbox" FontWeight="Bold" /></StackPanel>
         <TextBlock Grid.Column="1" Text="Changes happen in memory only. Nothing is written to Windows, and everything is forgotten when you close RemedyOS." TextWrapping="Wrap" />
       </Grid>
     </Border>
 
-    <NavigationView x:Name="Navigation" Grid.Row="2" IsBackButtonVisible="Collapsed" IsPaneToggleButtonVisible="False" IsSettingsVisible="False"
-                    OpenPaneLength="256" SelectionChanged="OnNavigate" ItemInvoked="OnInvoked" PaneOpened="OnPaneMoved" PaneClosed="OnPaneMoved" IsTitleBarAutoPaddingEnabled="False">
+    <NavigationView x:Name="Navigation" Grid.Row="2" Margin="8,0,0,0" IsBackButtonVisible="Collapsed" IsPaneToggleButtonVisible="False" IsSettingsVisible="False"
+                    OpenPaneLength="260" SelectionChanged="OnNavigate" ItemInvoked="OnInvoked" PaneOpened="OnPaneMoved" PaneClosed="OnPaneMoved" IsTitleBarAutoPaddingEnabled="False">
       <Grid>
         <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
         <Grid x:Name="Header" Padding="20,8,24,0" ColumnSpacing="16" MinHeight="48">
@@ -50,11 +50,11 @@
           <ToggleSwitch x:Name="AdvancedView" Grid.Column="1" MinWidth="0" OnContent="Advanced view" OffContent="Advanced view" VerticalAlignment="Center" Toggled="OnAdvancedView"
                         AutomationProperties.Name="Advanced view" AutomationProperties.AutomationId="AdvancedView" ToolTipService.ToolTip="Shows exact values, names and fine controls. Your selections stay as they are." />
         </Grid>
-        <Frame x:Name="Pages" Grid.Row="1" CacheSize="0" />
+        <Frame x:Name="Pages" Grid.Row="1" CacheSize="0" FontFamily="{ThemeResource ContentControlThemeFontFamily}" FontSize="{ThemeResource ControlContentThemeFontSize}" />
       </Grid>
     </NavigationView>
 
-    <c:ToastHost x:Name="Toasts" Grid.RowSpan="3" />
+    <c:ToastHost x:Name="Toasts" Grid.RowSpan="3" FontFamily="{ThemeResource ContentControlThemeFontFamily}" FontSize="{ThemeResource ControlContentThemeFontSize}" />
     <c:CommandPalette x:Name="Palette" Grid.RowSpan="3" />
   </Grid>
 </Window>

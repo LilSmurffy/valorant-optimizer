@@ -10,7 +10,9 @@ files, preferences and all commands of 4.0 stay as they are. 4.1 adds files next
 What is different:
 
 - The pages have new places, as the next table shows. Your start page and the names you know from 4.0 still work, also in Ctrl+K.
-- 4.0 never installed drivers. 4.1 can let Windows Update install **one graphics driver that you approved by itself**. Nothing else in RemedyOS leads there.
+- 4.0 never installed drivers. 4.1 can install drivers from Windows Update, NVIDIA and Intel, **after you approved the list**. Nothing else in RemedyOS leads there.
+- After 4.1.0-alpha.1, RemedyOS looks for a new version of itself at each start and loads it. In 4.0 you had to switch the look on, and nothing was ever loaded. It is still only installed when you say
+  so. The switch **Automatic updates** in Settings is a new one, so it is on even if you had left the old one off.
 - Removing apps, services and startup entries one by one works as before. The cleanup is an extra page that makes one list of all of them.
 
 ### Going back to 4.0
@@ -43,7 +45,7 @@ No page was taken away. The same table is in the app, on the page Help.
 | Gaming Center, Library and sessions | Games | Gaming |
 | Gaming Center, Recordings, Analysis and Statistics | Benchmarks, with tabs of the same names | Gaming |
 | Benchmark Lab | Benchmarks | Gaming |
-| | **Graphics drivers** (new) | Drivers |
+| | **Drivers** (new) | Drivers |
 | Displays & Graphics | Displays & tuning | Drivers |
 | Change History | Recent changes | History & undo |
 | Backup & Recovery | Restore & backups | History & undo |

@@ -6,7 +6,7 @@ using RemedyOs.UI.ViewModels;
 
 namespace RemedyOs.UI.Pages;
 
-/// <summary>Graphics drivers, their optional parts, and settings around them. Installing a driver is a review of its own and never part of anything else.</summary>
+/// <summary>Drivers, the optional parts of graphics drivers, and settings around them. Installing drivers is a review of its own and never part of anything else.</summary>
 public sealed partial class DriversPage : Page
 {
     public DriversViewModel Model { get; } = App.Get<DriversViewModel>();
@@ -21,7 +21,7 @@ public sealed partial class DriversPage : Page
     }
     protected override void OnNavigatedFrom(NavigationEventArgs e) { App.Window.Activated -= OnWindow; Bindings.StopTracking(); }
 
-    /// <summary>Back from a page or an installer of a maker: only a look at the devices says whether anything changed.</summary>
+    /// <summary>Back from Windows Settings or the page of a PC maker: only a look at the devices says whether anything changed.</summary>
     private void OnWindow(object sender, WindowActivatedEventArgs e)
     {
         if (e.WindowActivationState == WindowActivationState.Deactivated || !_wasAway) return;
@@ -48,24 +48,44 @@ public sealed partial class DriversPage : Page
     private void OnSource(object sender, RoutedEventArgs e)
     {
         var row = (SourceRow)((Button)sender).Tag;
-        if (row.Offer is { } offer) { Ui.Run(() => InstallAsync(offer)); return; }
+        if (row.Offer is { } offer) { Ui.Run(() => InstallAsync([offer])); return; }
         if (row.Link is not { } link) return;
         Model.Visit(link);
         Open(link);
     }
 
-    private async Task InstallAsync(OfferVerdict verdict)
+    private void OnDevice(object sender, RoutedEventArgs e) => Ui.Run(() => InstallAsync([(OfferVerdict)((Button)sender).Tag]));
+    private void OnUpdateAll(object sender, RoutedEventArgs e) => Ui.Run(() => InstallAsync(Model.Best));
+    private void OnStop(object sender, RoutedEventArgs e) => Model.Stop();
+
+    /// <summary>One review for everything that is installed together. License terms have to be read first, each on its own.</summary>
+    private async Task InstallAsync(IReadOnlyList<OfferVerdict> verdicts)
     {
-        var offer = verdict.Offer;
-        if (offer.License is { } terms && !await Ui.ConfirmAsync(this, "License terms of this driver", terms, "I accept these terms")) return;
-        var point = new RestorePointChoice();
-        var lines = verdict.Affected.Select(a => new ReviewLine(a.Name, $"Now: {a.Provider} {(a.MakersVersion ?? a.Version)} ({a.Inf})", $"New: {offer.Provider} {DriversViewModel.VersionText(a, offer)}"))
-            .Append(new("Where it comes from", "Windows Update downloads, checks and installs it.", $"{offer.Title}{(offer.Date is { } date ? $", from {date:d}" : "")}{(offer.Bytes is { } bytes ? $", up to {bytes / 1048576.0:N0} MB" : "")}"))
-            .Append(new("What to expect", offer.NeedsRestart switch { true => "It needs a restart. Windows does not restart by itself.", false => "It says that it needs no restart.", _ => "It may need a restart. Windows does not restart by itself." }, "The screen can go dark for some seconds.", "For a laptop, the version of its maker may be tested better with cooling and brightness."))
-            .Append(new("If something goes wrong", "RemedyOS writes down the driver you have now. Device Manager can go back to it only if Windows still has it. There is no undo with one click."));
-        if (!await Ui.ApproveAsync(this, "Install this graphics driver?", lines, verdict.Affected.Count == 1 ? "Only this chip gets a new driver." : $"{verdict.Affected.Count} chips get a new driver.", "Install the driver", [("SavedWork", "I saved my work and closed my programs")], null, point)) return;
-        await Model.InstallAsync(verdict, offer.License is not null, point.IsWanted);
+        foreach (var offer in verdicts.Select(v => v.Offer).Where(o => o.License is not null))
+            if (!await Ui.ConfirmAsync(this, $"License terms of {offer.Title}", offer.License!, "I accept these terms")) return;
+        static IEnumerable<string> Lines(OfferVerdict v) => v.Affected.Count > 3 ? [$"{v.Affected[0].Name} and {v.Affected.Count - 1} more"] : v.Affected.Select(a => a.Name);
+        var lines = verdicts.Select(v => new ReviewLine(string.Join(", ", Lines(v)),
+        [
+            $"Now: {(v.Affected[0] is { Version.Length: > 0 } a ? $"{a.Provider} {(v.Offer.Package?.Kind == PackageKind.NvidiaGraphics ? a.MakersVersion : a.Version)}" : "no driver")}   New: {v.Offer.Provider} {DriversViewModel.VersionText(v.Affected[0], v.Offer)}{(v.Offer.Date is { } date ? $", from {date:d}" : "")}",
+            $"From {(v.Offer.Package is { } p ? $"{DriverPackages.MakerOf(p.Kind)}, with its signature checked" : "Windows Update")}{(v.Offer.Bytes is { } bytes ? $", up to {bytes / 1048576.0:N0} MB" : "")}",
+            .. v.Offer.Package is { } q && Model.PartsText(q.Kind) is { Length: > 0 } parts ? [$"Installs: {parts}"] : Array.Empty<string>(),
+            .. v.Offer.NeedsRestart == true ? ["It needs a restart."] : Array.Empty<string>(),
+        ])).Append(new("What to expect", "The screen can go dark for some seconds, and the network can be gone for a moment. Windows does not restart by itself."))
+            .Append(new("If something goes wrong", "RemedyOS writes down the drivers you have now. Windows keeps the old one of each device if it worked, and \"Go back to the old driver\" puts it in use again."));
+        var point = RestorePointChoice.For(isMachineWide: true, isRisky: true);
+        var terms = verdicts.Any(v => v.Offer.Package is not null) ? $" The license terms of {string.Join(" and ", verdicts.Where(v => v.Offer.Package is not null).Select(v => DriverPackages.MakerOf(v.Offer.Package!.Kind)).Distinct())} apply to the packages." : "";
+        if (!await Ui.ApproveAsync(this, verdicts.Count == 1 ? "Install this driver?" : $"Install {verdicts.Count} drivers?", lines, $"Windows asks for administrator rights once.{terms}", verdicts.Count == 1 ? "Install the driver" : "Install the drivers", [("SavedWork", "I saved my work and closed my programs")], null, point)) return;
+        await Model.InstallAsync([.. verdicts.Select(v => new DriverChoice(v, v.Offer.License is not null, Model.Parts))], point?.IsWanted == true);
     }
+
+    private void OnGoBack(object sender, RoutedEventArgs e) => Ui.Run(async () =>
+    {
+        var run = ((DriverRunRow)((Button)sender).Tag).Run;
+        var now = Model.NowOf(run);
+        var lines = now.Select(a => new ReviewLine(a.Name, $"Now: {a.Version}   Back to: {run.Before.First(b => b.DeviceId == a.Id).Version}"));
+        if (await Ui.ApproveAsync(this, "Go back to the old driver?", lines, "Windows puts the driver in use that it kept from before, if it still has one, and removes the new one if no other device uses it. The screen can go dark for some seconds. Windows may ask for administrator rights.", "Go back", [("SavedWork", "I saved my work and closed my programs")], now.Count == 0 ? "These devices already use the driver from before, or they are not connected." : null))
+            await Model.GoBackAsync(run, now);
+    });
 
     private void OnReview(object sender, RoutedEventArgs e) => Ui.Run(async () =>
     {

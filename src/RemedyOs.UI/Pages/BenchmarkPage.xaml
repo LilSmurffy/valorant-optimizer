@@ -9,7 +9,7 @@
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:ResultRow">
                 <Grid ColumnSpacing="12" Margin="0,2"><Grid.ColumnDefinitions><ColumnDefinition Width="2*" /><ColumnDefinition Width="1.4*" /><ColumnDefinition Width="2*" /></Grid.ColumnDefinitions>
-                  <TextBlock Text="{x:Bind Name}" TextWrapping="Wrap" /><TextBlock Grid.Column="1" Text="{x:Bind Value}" TextWrapping="Wrap" FontWeight="SemiBold" /><TextBlock Grid.Column="2" Text="{x:Bind Compared}" Style="{StaticResource Secondary}" VerticalAlignment="Center" />
+                  <TextBlock Text="{x:Bind Name}" TextWrapping="Wrap" /><TextBlock Grid.Column="1" Text="{x:Bind Value}" TextWrapping="Wrap" FontWeight="Bold" /><TextBlock Grid.Column="2" Text="{x:Bind Compared}" Style="{StaticResource Secondary}" VerticalAlignment="Center" />
                 </Grid>
               </DataTemplate>
             </ItemsControl.ItemTemplate>
@@ -19,7 +19,7 @@
     </DataTemplate>
     <DataTemplate x:Key="Change" x:DataType="vm:ChangeRow">
       <Grid ColumnSpacing="16" Padding="0,6" ToolTipService.ToolTip="{x:Bind Rounds}">
-        <Grid.ColumnDefinitions><ColumnDefinition Width="1.3*" /><ColumnDefinition Width="1.3*" /><ColumnDefinition Width="2*" /><ColumnDefinition Width="190" /></Grid.ColumnDefinitions>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="1.2*" /><ColumnDefinition Width="1.7*" /><ColumnDefinition Width="1.5*" /><ColumnDefinition Width="224" /></Grid.ColumnDefinitions>
         <StackPanel VerticalAlignment="Center"><TextBlock Text="{x:Bind Name}" TextWrapping="Wrap" /><TextBlock Text="{x:Bind Test}" Style="{StaticResource Secondary}" /></StackPanel>
         <TextBlock Grid.Column="1" Text="{x:Bind Values}" TextWrapping="Wrap" VerticalAlignment="Center" />
         <c:ChangeBar Grid.Column="2" Row="{x:Bind}" VerticalAlignment="Center" />

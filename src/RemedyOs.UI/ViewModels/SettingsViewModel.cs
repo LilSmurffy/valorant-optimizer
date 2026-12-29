@@ -65,6 +65,12 @@ public sealed partial class SettingsViewModel(AppSettings settings, SettingsStor
         set { if (value == settings.ReduceMotion) return; settings.ReduceMotion = value; Save(); }
     }
 
+    public bool Sounds
+    {
+        get => settings.Sounds;
+        set { if (value == settings.Sounds) return; settings.Sounds = value; Save(); }
+    }
+
     public double RefreshSeconds
     {
         get => settings.RefreshSeconds;
@@ -90,34 +96,10 @@ public sealed partial class SettingsViewModel(AppSettings settings, SettingsStor
         set { if (value is null || value.Id == settings.StartPage) return; settings.StartPage = value.Id; Save(); }
     }
 
-    public bool CheckUpdatesAtStart
+    public bool AutomaticUpdates
     {
-        get => settings.CheckUpdatesAtStart;
-        set { if (value == settings.CheckUpdatesAtStart) return; settings.CheckUpdatesAtStart = value; Save(); }
-    }
-
-    // ---------- Updates ----------
-
-    [ObservableProperty] public partial string UpdateText { get; private set; } = "Not checked.";
-    [ObservableProperty] public partial Uri? UpdatePage { get; private set; }
-    [ObservableProperty] public partial bool HasUpdate { get; private set; }
-
-    /// <param name="quiet">At start: says something only when there is a newer version.</param>
-    public async Task CheckUpdatesAsync(bool quiet)
-    {
-        UpdateText = "Asking GitHub…";
-        try
-        {
-            var release = await Updates.CheckAsync();
-            (HasUpdate, UpdatePage) = (release is { IsNewer: true }, release?.Page);
-            UpdateText = release is null ? "The project has not published a release yet." : HasUpdate ? $"Version {release.Version} is available. RemedyOS does not install it by itself: get it from the release page." : $"You have the newest version. The latest release is {release.Version}.";
-            if (HasUpdate && quiet) state.Notify(NoticeKind.Info, $"RemedyOS {release!.Version} is available", "See the Settings page.");
-        }
-        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException or KeyNotFoundException)
-        {
-            UpdateText = "GitHub could not be reached. Try again later.";
-            log.Write($"Update check: {e.Message}");
-        }
+        get => settings.AutomaticUpdates;
+        set { if (value == settings.AutomaticUpdates) return; settings.AutomaticUpdates = value; Save(); }
     }
 
     private void Save() { store.Save(settings); OnPropertyChanged(string.Empty); }

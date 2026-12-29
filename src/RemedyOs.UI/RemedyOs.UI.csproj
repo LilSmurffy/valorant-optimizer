@@ -20,6 +20,9 @@
   <ItemGroup>
     <Content Include="..\..\assets\RemedyOs.ico" Link="Assets\RemedyOs.ico" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\assets\RemedyOs-256.png" Link="Assets\RemedyOs-256.png" CopyToOutputDirectory="PreserveNewest" />
+    <!-- With dots in its name, Windows takes parts of it for a language or a scale. Its license has to stay next to it -->
+    <Content Include="..\..\assets\fonts\cmu.typewriter-text-regular.ttf" Link="Assets\Fonts\cmu-typewriter-text-regular.ttf" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\assets\fonts\OFL.txt" Link="Assets\Fonts\OFL.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" />

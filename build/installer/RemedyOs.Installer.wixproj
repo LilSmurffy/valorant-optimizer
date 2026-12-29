@@ -6,8 +6,9 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <DebugType>none</DebugType>
     <!-- ICE61: a newer alpha has the same three numbers as the one before, and must still replace it.
-         ICE03: eight language files of WinUI have language codes that Windows Installer does not know. It ignores them -->
-    <SuppressIces>ICE61;ICE03</SuppressIces>
+         ICE03: eight language files of WinUI have language codes that Windows Installer does not know. It ignores them.
+         ICE60: a font has a version but no language, and Windows does not get this one as a font. A repair copies it once more, nothing else -->
+    <SuppressIces>ICE61;ICE03;ICE60</SuppressIces>
   </PropertyGroup>
   <ItemGroup><PackageReference Include="WixToolset.UI.wixext" /></ItemGroup>
 </Project>

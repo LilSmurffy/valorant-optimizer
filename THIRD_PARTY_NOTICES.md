@@ -10,6 +10,7 @@ texts are in the `licenses` folder of each release.
 | Windows App SDK (WinUI 3, Base, Foundation, InteractiveExperiences) | 2.7.2 | Microsoft Software License Terms. Its files may be distributed with an application |
 | Windows Package Manager interface (Microsoft.WindowsPackageManager.ComInterop) | 1.29.380 | MIT |
 | Simple Icons: outlines of app logos in the App Center | 16.42.0 | CC0 1.0. The logos themselves belong to their owners |
+| CMU Typewriter Text, a font of the family Computer Modern Unicode by Andrey V. Panov, after the fonts of Donald E. Knuth and others. Unchanged, apart from the name of its file | 0.7.0 | SIL Open Font License 1.1, also next to the font in `Assets\Fonts` |
 | WebView2 SDK (comes with WinUI 3, RemedyOS does not use it) | 1.0.3719.77 | Microsoft, BSD style |
 
 Used for building and testing only, not part of a release: xunit.v3 (Apache-2.0), Windows SDK Build Tools (Microsoft).

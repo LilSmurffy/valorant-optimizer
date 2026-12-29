@@ -52,12 +52,19 @@ public sealed partial class ToastHost : UserControl
 
         var toast = new Border
         {
-            Child = grid, Padding = new Thickness(16, 12, 8, 12), CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(1), MinWidth = 320,
+            Child = grid, Padding = new Thickness(16, 12, 8, 12), CornerRadius = new CornerRadius(14), BorderThickness = new Thickness(1), MinWidth = 320,
             Background = Look.Brush(this, "FlyoutBrush"), BorderBrush = Look.Brush(this, "CardBorderBrush"), Shadow = new Microsoft.UI.Xaml.Media.ThemeShadow(), Translation = new(0, 0, 32), RequestedTheme = ActualTheme,
         };
         var timer = DispatcherQueue.CreateTimer();
         void Remove() { timer.Stop(); _timers.Remove(timer); if (Look.IsClosed) return; if (_stack.Children.Contains(toast)) Look.Leave(toast, () => _stack.Children.Remove(toast)); }
         close.Click += (_, _) => Remove();
+        if (notice is { Button: { } label, Press: { } press })
+        {
+            var button = new Button { Content = label, Margin = new Thickness(0, 8, 0, 0) };
+            AutomationProperties.SetAutomationId(button, "NoticeButton");
+            button.Click += (_, _) => { Remove(); press(); };
+            text.Children.Add(button);
+        }
         if (notice.Kind != NoticeKind.Error)
         {
             // Long enough to read it, and it waits while the pointer is on it

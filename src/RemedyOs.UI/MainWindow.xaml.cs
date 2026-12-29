@@ -35,6 +35,7 @@ public sealed partial class MainWindow : Window
         SandboxBar.Visibility = App.Get<RemedyOsSystem>().IsSandbox ? Visibility.Visible : Visibility.Collapsed;
         ApplyTheme(_settings.Theme);
         FillMenu();
+        Look.Watch(Root);
         Root.Loaded += (_, _) =>
         {
             FitToScreen();
@@ -93,7 +94,7 @@ public sealed partial class MainWindow : Window
         GoTo(PageMap.Find(_settings.StartPage) is not null && (_settings.StartPage != PageMap.Registry || _settings.AdvancedMode) ? _settings.StartPage : PageMap.Start);
         _ = _state.LoadAsync();
         Ui.Run(App.Get<DriversViewModel>().StartAsync);
-        if (_settings.CheckUpdatesAtStart) Ui.Run(() => App.Get<SettingsViewModel>().CheckUpdatesAsync(quiet: true));
+        Ui.Run(App.Get<UpdateViewModel>().StartAsync);
     }
 
     /// <summary>
@@ -142,6 +143,7 @@ public sealed partial class MainWindow : Window
             });
             return;
         }
+        if (App.Get<AppCenterViewModel>().IsInstallingFiles) { e.Cancel = true; _state.Notify(NoticeKind.Info, "A file is still being installed", "Close RemedyOS when that is done."); return; }
         var games = App.Get<GamesViewModel>();
         games.StopMeasuring();
         if (!games.IsSessionRunning) return;
@@ -231,6 +233,8 @@ public sealed partial class MainWindow : Window
     private bool _isMoving;
 
     public void GoTo(string page) => Show(page, 0, remember: true);
+    /// <summary>The new version is at the end of a long page, where nobody would look for it.</summary>
+    public void ShowUpdate() { GoTo("Settings"); (Pages.Content as SettingsPage)?.ShowUpdate(); }
 
     /// <summary>Opens Tweak Explorer with only this tweak, unfolded.</summary>
     public void GoToTweak(string id)
@@ -266,7 +270,8 @@ public sealed partial class MainWindow : Window
         var isSamePlace = before is not null && before.Place == page.Place && page.Place is not (PageMap.Advanced or PageMap.Bottom);
         var tabs = PageMap.In(page.Place);
         var side = isSamePlace ? Math.Sign(tabs.ToList().IndexOf(page) - tabs.ToList().IndexOf(before!)) : 0;
-        Look.Enter(Pages.Content as UIElement, x: 18 * side, y: isSamePlace ? 0 : 10);
+        Look.Enter(Pages.Content as UIElement, x: 32 * side, y: isSamePlace ? 0 : 20);
+        if (!isSamePlace && before is not null) Look.Pop(_items[id].Icon);
         if (offset > 0) ScrollBack(id, offset);
     }
 
@@ -343,7 +348,13 @@ public sealed partial class MainWindow : Window
         App.Get<SettingsStore>().Save(_settings);
     }
 
-    private void ShowNotice(Notice? notice) { if (Look.IsClosed) return; if (notice is null) Toasts.Clear(); else Toasts.Show(notice); }
+    private void ShowNotice(Notice? notice)
+    {
+        if (Look.IsClosed) return;
+        if (notice is null) { Toasts.Clear(); return; }
+        Toasts.Show(notice);
+        if (notice.Kind != NoticeKind.Info) Sounds.Play(notice.Kind == NoticeKind.Success ? Sound.Done : Sound.Problem);
+    }
 
     // ---------- Command palette ----------
 

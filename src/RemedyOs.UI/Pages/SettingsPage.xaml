@@ -22,25 +22,37 @@
               </GridView.ItemTemplate>
             </GridView>
           </StackPanel>
-          <ToggleSwitch Header="Less movement: no page and message animations" IsOn="{x:Bind Model.ReduceMotion, Mode=TwoWay}" OnContent="On" OffContent="Off" AutomationProperties.AutomationId="ReduceMotion" />
+          <ToggleSwitch Header="Less movement: no animations of pages, buttons and messages" IsOn="{x:Bind Model.ReduceMotion, Mode=TwoWay}" OnContent="On" OffContent="Off" AutomationProperties.AutomationId="ReduceMotion" />
+          <ToggleSwitch Header="Sounds for clicks and finished work. &quot;System sounds&quot; in the volume mixer of Windows makes them louder or quieter" IsOn="{x:Bind Model.Sounds, Mode=TwoWay}" OnContent="On" OffContent="Off" AutomationProperties.AutomationId="Sounds" />
           <NumberBox Header="Seconds between live readings (1 to 30)" Value="{x:Bind Model.RefreshSeconds, Mode=TwoWay}" Minimum="1" Maximum="30" SpinButtonPlacementMode="Inline" HorizontalAlignment="Left" MinWidth="220" AutomationProperties.AutomationId="Refresh" />
           <ComboBox Header="Page to open at the start" ItemsSource="{x:Bind Model.StartPages}" SelectedItem="{x:Bind Model.StartPage, Mode=TwoWay}" DisplayMemberPath="Title" MinWidth="220" AutomationProperties.AutomationId="StartPage" />
           <ComboBox Header="Look for suggestions when RemedyOS starts. It only looks, and changes nothing" SelectedIndex="{x:Bind Model.ScanAtStartIndex, Mode=TwoWay}" MinWidth="220" AutomationProperties.AutomationId="ScanAtStart">
             <ComboBoxItem Content="Never" /><ComboBoxItem Content="After Windows was updated" /><ComboBoxItem Content="Every time" />
           </ComboBox>
-          <ToggleSwitch Header="Ask Windows Update for graphics drivers once a week. It only tells you, and installs nothing" IsOn="{x:Bind Model.CheckDriversWeekly, Mode=TwoWay}" OnContent="On" OffContent="Off" AutomationProperties.AutomationId="CheckDriversWeekly" />
+          <ToggleSwitch Header="Look for new drivers once a week, with Windows Update and the makers. It only tells you, and installs nothing" IsOn="{x:Bind Model.CheckDriversWeekly, Mode=TwoWay}" OnContent="On" OffContent="Off" AutomationProperties.AutomationId="CheckDriversWeekly" />
           <ToggleSwitch Header="Advanced view: exact values, fine controls and the registry page" IsOn="{x:Bind Model.AdvancedMode, Mode=TwoWay}" OnContent="On" OffContent="Off" AutomationProperties.AutomationId="Advanced" />
           <ToggleSwitch Header="Keep a local log" IsOn="{x:Bind Model.LoggingEnabled, Mode=TwoWay}" OnContent="On" OffContent="Off" AutomationProperties.AutomationId="Logging" />
           <Button Content="Open the log folder" Click="OnOpenLogs" AutomationProperties.AutomationId="OpenLogs" />
         </StackPanel>
       </Border>
-      <TextBlock Text="Updates" Style="{StaticResource SectionTitle}" />
+      <TextBlock x:Name="UpdatesTitle" Text="Updates" Style="{StaticResource SectionTitle}" />
       <Border Style="{StaticResource Card}">
         <StackPanel Spacing="8">
-          <TextBlock Text="{x:Bind Model.UpdateText, Mode=OneWay}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="UpdateText" />
-          <HyperlinkButton Content="Open the release page" NavigateUri="{x:Bind Model.UpdatePage, Mode=OneWay}" Visibility="{x:Bind Model.HasUpdate, Mode=OneWay}" Padding="0,4" />
-          <Button Content="Check now" Click="OnCheckUpdates" AutomationProperties.Name="Check for updates now" AutomationProperties.AutomationId="CheckUpdates" />
-          <ToggleSwitch Header="Also check when RemedyOS starts" IsOn="{x:Bind Model.CheckUpdatesAtStart, Mode=TwoWay}" OnContent="On" OffContent="Off" AutomationProperties.AutomationId="CheckAtStart" />
+          <TextBlock Text="{x:Bind Update.Text, Mode=OneWay}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="UpdateText" />
+          <StackPanel Orientation="Horizontal" Spacing="12" Visibility="{x:Bind Update.IsLoading, Mode=OneWay}">
+            <ProgressBar Value="{x:Bind Update.Progress, Mode=OneWay}" Maximum="1" Width="320" VerticalAlignment="Center" AutomationProperties.Name="Progress of the download" AutomationProperties.AutomationId="UpdateProgress" />
+            <Button Content="Stop" Click="OnStopUpdate" AutomationProperties.Name="Stop the download" AutomationProperties.AutomationId="StopUpdate" />
+          </StackPanel>
+          <Expander Header="{x:Bind Update.NotesTitle, Mode=OneWay}" Visibility="{x:Bind Update.HasNews, Mode=OneWay}" IsExpanded="True" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" AutomationProperties.AutomationId="UpdateNotes">
+            <ScrollViewer MaxHeight="320"><TextBlock Text="{x:Bind Update.Notes, Mode=OneWay}" TextWrapping="Wrap" IsTextSelectionEnabled="True" Style="{StaticResource Secondary}" Margin="0,0,16,0" /></ScrollViewer>
+          </Expander>
+          <HyperlinkButton Content="Open the page of this version" NavigateUri="{x:Bind Update.Page, Mode=OneWay}" Visibility="{x:Bind Update.NeedsPage, Mode=OneWay}" Padding="0,4" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="{x:Bind Update.UpdateTitle, Mode=OneWay}" Click="OnUpdate" Style="{StaticResource AccentButtonStyle}" Visibility="{x:Bind Update.CanUpdate, Mode=OneWay}" AutomationProperties.AutomationId="UpdateNow" />
+            <Button Content="Check now" Click="OnCheckUpdates" IsEnabled="{x:Bind Update.CanCheck, Mode=OneWay}" AutomationProperties.Name="Check for updates now" AutomationProperties.AutomationId="CheckUpdates" />
+            <Button Content="{x:Bind Update.BackTitle, Mode=OneWay}" Click="OnGoBack" Visibility="{x:Bind Update.CanGoBack, Mode=OneWay}" AutomationProperties.AutomationId="UpdateBack" />
+          </StackPanel>
+          <ToggleSwitch Header="Automatic updates: look for a new version at each start and load it. It is only installed when you say so" IsOn="{x:Bind Model.AutomaticUpdates, Mode=TwoWay}" OnContent="On" OffContent="Off" AutomationProperties.AutomationId="AutomaticUpdates" />
         </StackPanel>
       </Border>
     </StackPanel></Grid>

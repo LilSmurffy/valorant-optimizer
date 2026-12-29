@@ -10,7 +10,6 @@
             <Border Grid.Column="2" Style="{StaticResource Tag}" Visibility="{x:Bind HasTag}"><TextBlock Text="{x:Bind Tag}" Style="{StaticResource CaptionTextBlockStyle}" /></Border>
           </Grid>
           <c:FactList Facts="{x:Bind Facts}" />
-          <Button Content="{x:Bind PageLabel}" Tag="{x:Bind}" Click="OnDriver" Visibility="{x:Bind HasPage}" />
         </StackPanel>
       </Border>
     </DataTemplate>
@@ -30,8 +29,8 @@
         <ItemsControl ItemsSource="{x:Bind Model.Screens, Mode=OneWay}" ItemTemplate="{StaticResource HardwareCard}" IsTabStop="False" AutomationProperties.AutomationId="Screens" />
         <Button Content="Windows display settings" Click="OnDisplay" AutomationProperties.AutomationId="OpenDisplay" />
         <TextBlock Text="Graphics chips and drivers" Style="{StaticResource SectionTitle}" />
-        <TextBlock Text="Updates, optional parts and profiles for your graphics chips have a page of their own." Style="{StaticResource Secondary}" />
-        <Button Content="Open graphics drivers" Click="OnDrivers" AutomationProperties.AutomationId="OpenDrivers" />
+        <TextBlock Text="Updates, optional parts and profiles have a page of their own." Style="{StaticResource Secondary}" />
+        <Button Content="Open drivers" Click="OnDrivers" AutomationProperties.AutomationId="OpenDrivers" />
         <ItemsControl ItemsSource="{x:Bind Model.Cards, Mode=OneWay}" ItemTemplate="{StaticResource HardwareCard}" IsTabStop="False" AutomationProperties.AutomationId="Chips" />
         <c:AdviceList Advice="{x:Bind Model.Advice, Mode=OneWay}" />
 

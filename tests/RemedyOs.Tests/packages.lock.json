@@ -137,23 +137,23 @@
       "remedyos-cli": {
         "type": "Project",
         "dependencies": {
-          "RemedyOs.Benchmark": "[4.0.0-alpha.1, )",
-          "RemedyOs.Core": "[4.0.0-alpha.1, )",
-          "RemedyOs.Diagnostics": "[4.0.0-alpha.1, )",
-          "RemedyOs.Gaming": "[4.0.0-alpha.1, )",
-          "RemedyOs.Hardware": "[4.0.0-alpha.1, )",
-          "RemedyOs.Management": "[4.0.0-alpha.1, )",
-          "RemedyOs.Optimization": "[4.0.0-alpha.1, )",
-          "RemedyOs.Packages": "[4.0.0-alpha.1, )",
-          "RemedyOs.Recovery": "[4.0.0-alpha.1, )",
-          "RemedyOs.Security": "[4.0.0-alpha.1, )",
+          "RemedyOs.Benchmark": "[4.1.0-dev, )",
+          "RemedyOs.Core": "[4.1.0-dev, )",
+          "RemedyOs.Diagnostics": "[4.1.0-dev, )",
+          "RemedyOs.Gaming": "[4.1.0-dev, )",
+          "RemedyOs.Hardware": "[4.1.0-dev, )",
+          "RemedyOs.Management": "[4.1.0-dev, )",
+          "RemedyOs.Optimization": "[4.1.0-dev, )",
+          "RemedyOs.Packages": "[4.1.0-dev, )",
+          "RemedyOs.Recovery": "[4.1.0-dev, )",
+          "RemedyOs.Security": "[4.1.0-dev, )",
           "System.CommandLine": "[2.0.16, )"
         }
       },
       "remedyos.benchmark": {
         "type": "Project",
         "dependencies": {
-          "RemedyOs.Core": "[4.0.0-alpha.1, )"
+          "RemedyOs.Core": "[4.1.0-dev, )"
         }
       },
       "remedyos.core": {
@@ -162,68 +162,69 @@
       "remedyos.diagnostics": {
         "type": "Project",
         "dependencies": {
-          "RemedyOs.Benchmark": "[4.0.0-alpha.1, )",
-          "RemedyOs.Core": "[4.0.0-alpha.1, )",
-          "RemedyOs.Hardware": "[4.0.0-alpha.1, )",
-          "RemedyOs.Management": "[4.0.0-alpha.1, )",
-          "RemedyOs.Optimization": "[4.0.0-alpha.1, )",
-          "RemedyOs.Recovery": "[4.0.0-alpha.1, )",
-          "RemedyOs.Security": "[4.0.0-alpha.1, )",
+          "RemedyOs.Benchmark": "[4.1.0-dev, )",
+          "RemedyOs.Core": "[4.1.0-dev, )",
+          "RemedyOs.Hardware": "[4.1.0-dev, )",
+          "RemedyOs.Management": "[4.1.0-dev, )",
+          "RemedyOs.Optimization": "[4.1.0-dev, )",
+          "RemedyOs.Recovery": "[4.1.0-dev, )",
+          "RemedyOs.Security": "[4.1.0-dev, )",
           "System.Management": "[10.0.16, )"
         }
       },
       "remedyos.gaming": {
         "type": "Project",
         "dependencies": {
-          "RemedyOs.Core": "[4.0.0-alpha.1, )"
+          "RemedyOs.Core": "[4.1.0-dev, )"
         }
       },
       "remedyos.hardware": {
         "type": "Project",
         "dependencies": {
-          "RemedyOs.Core": "[4.0.0-alpha.1, )",
+          "RemedyOs.Core": "[4.1.0-dev, )",
           "System.Management": "[10.0.16, )"
         }
       },
       "remedyos.management": {
         "type": "Project",
         "dependencies": {
-          "RemedyOs.Core": "[4.0.0-alpha.1, )",
-          "RemedyOs.Hardware": "[4.0.0-alpha.1, )",
-          "RemedyOs.Recovery": "[4.0.0-alpha.1, )",
-          "RemedyOs.Security": "[4.0.0-alpha.1, )",
+          "RemedyOs.Core": "[4.1.0-dev, )",
+          "RemedyOs.Hardware": "[4.1.0-dev, )",
+          "RemedyOs.Recovery": "[4.1.0-dev, )",
+          "RemedyOs.Security": "[4.1.0-dev, )",
           "System.Management": "[10.0.16, )"
         }
       },
       "remedyos.optimization": {
         "type": "Project",
         "dependencies": {
-          "RemedyOs.Benchmark": "[4.0.0-alpha.1, )",
-          "RemedyOs.Core": "[4.0.0-alpha.1, )",
-          "RemedyOs.Gaming": "[4.0.0-alpha.1, )",
-          "RemedyOs.Hardware": "[4.0.0-alpha.1, )",
-          "RemedyOs.Management": "[4.0.0-alpha.1, )",
-          "RemedyOs.Recovery": "[4.0.0-alpha.1, )",
-          "RemedyOs.Security": "[4.0.0-alpha.1, )"
+          "RemedyOs.Benchmark": "[4.1.0-dev, )",
+          "RemedyOs.Core": "[4.1.0-dev, )",
+          "RemedyOs.Gaming": "[4.1.0-dev, )",
+          "RemedyOs.Hardware": "[4.1.0-dev, )",
+          "RemedyOs.Management": "[4.1.0-dev, )",
+          "RemedyOs.Recovery": "[4.1.0-dev, )",
+          "RemedyOs.Security": "[4.1.0-dev, )"
         }
       },
       "remedyos.packages": {
         "type": "Project",
         "dependencies": {
           "Microsoft.WindowsPackageManager.ComInterop": "[1.29.380, )",
-          "RemedyOs.Core": "[4.0.0-alpha.1, )"
+          "RemedyOs.Core": "[4.1.0-dev, )",
+          "RemedyOs.Security": "[4.1.0-dev, )"
         }
       },
       "remedyos.recovery": {
         "type": "Project",
         "dependencies": {
-          "RemedyOs.Core": "[4.0.0-alpha.1, )"
+          "RemedyOs.Core": "[4.1.0-dev, )"
         }
       },
       "remedyos.security": {
         "type": "Project",
         "dependencies": {
-          "RemedyOs.Core": "[4.0.0-alpha.1, )",
+          "RemedyOs.Core": "[4.1.0-dev, )",
           "System.Management": "[10.0.16, )"
         }
       },
