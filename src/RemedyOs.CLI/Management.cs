@@ -95,7 +95,7 @@ public static partial class Program
         worker.Add(Command("items", "", (p, s) => Task.FromResult(Report(p, ItemRequest.Load(p.GetValue(request)!.FullName, p.GetValue(hash)!).Run(s.Manage.Items))), request, hash));
         var pipe = new Option<string>("--channel") { Required = true };
         worker.Add(Command("batch", "", async (p, s) => { await ChangeCoordinator.RunBatchHelperAsync(s, BatchRequest.Load(p.GetValue(request)!.FullName, p.GetValue(hash)!), p.GetValue(pipe)!); return Ok; }, request, hash, pipe));
-        worker.Add(Command("driver", "", async (p, s) => { await ChangeCoordinator.RunDriverHelperAsync(s, DriverRequest.Load(p.GetValue(request)!.FullName, p.GetValue(hash)!), p.GetValue(pipe)!); return Ok; }, request, hash, pipe));
+        worker.Add(Command("driver", "", async (p, s) => { await ChangeCoordinator.RunDriverHelperAsync(s, DriverJob.Load(p.GetValue(request)!.FullName, p.GetValue(hash)!), p.GetValue(pipe)!); return Ok; }, request, hash, pipe));
         worker.Add(Command("restore-point", "", (p, s) => Task.FromResult(Report(p, [s.CreateRestorePoint()]))));
 
         var startOver = new Option<bool>("--start-over");
@@ -121,6 +121,15 @@ public static partial class Program
             await ChangeCoordinator.RunSessionHelperAsync(s, new(p.GetValue(game)!, p.GetValue(game)!, "", null, null), p.GetValue(process)!, p.GetValue(stop), Split(p.GetValue(ids)), new GameWatch());
             return Ok;
         }, game, process, stop, ids));
+
+        // Updates of RemedyOS itself. The first is started by the window, and the others by a copy of this program that the first one or the window made
+        var package = new Option<FileInfo>("--file") { Required = true };
+        var isBack = new Option<bool>("--back");
+        worker.Add(Command("update", "", async (p, _) => { await UpdateInstall.PrepareAsync(p.GetValue(package)!.FullName, p.GetValue(hash)!, p.GetValue(isBack)); return Ok; }, package, hash, isBack));
+        worker.Add(Command("update-run", "", async (p, _) => { await UpdateInstall.RunAsync(p.GetValue(isBack)); return Ok; }, isBack));
+        worker.Add(Command("update-tidy", "", async (_, _) => { await Task.Delay(3000); UpdateInstall.TidyUp(); return Ok; }));
+        var (to, notes, start) = (new Option<DirectoryInfo>("--to") { Required = true }, new Option<DirectoryInfo>("--notes") { Required = true }, new Option<bool>("--start"));
+        worker.Add(Command("update-folder", "", async (p, _) => { await UpdateInstall.RunPortableAsync(p.GetValue(package)!.FullName, p.GetValue(hash)!, p.GetValue(to)!.FullName, p.GetValue(notes)!.FullName, p.GetValue(start)); return Ok; }, package, hash, to, notes, start));
 
         var seconds = new Option<int>("--seconds") { Required = true };
         var channel = new Option<string>("--channel") { Required = true };

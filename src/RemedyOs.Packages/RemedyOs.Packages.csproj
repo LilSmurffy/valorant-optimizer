@@ -6,6 +6,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\RemedyOs.Core\RemedyOs.Core.csproj" />
+    <ProjectReference Include="..\RemedyOs.Security\RemedyOs.Security.csproj" />
     <!-- Only the interface to Windows Package Manager. Its native library is for programs that are packages themselves -->
     <PackageReference Include="Microsoft.WindowsPackageManager.ComInterop" ExcludeAssets="build;buildTransitive;native;runtimes" GeneratePathProperty="true" />
     <!-- A program that is not a package itself finds the description of the interface only next to its own file -->

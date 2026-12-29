@@ -9,8 +9,26 @@
     },
     {
       "Id": "PCI\\VEN_8086&DEV_A7A8&SUBSYS_00011458&REV_04\\3&1&0&10", "Name": "Intel(R) UHD Graphics", "Kind": "Integrated", "State": "Working", "Problem": 0,
-      "HardwareIds": ["PCI\\VEN_8086&DEV_A7A8&SUBSYS_00011458&REV_04", "PCI\\VEN_8086&DEV_A7A8&SUBSYS_00011458"],
+      "HardwareIds": ["PCI\\VEN_8086&DEV_A7A8&SUBSYS_00011458&REV_04", "PCI\\VEN_8086&DEV_A7A8&SUBSYS_00011458", "PCI\\VEN_8086&DEV_A7A8"],
       "Provider": "Intel Corporation", "Inf": "oem3.inf", "Version": "32.0.101.5972", "Date": "2026-03-02T00:00:00", "Signer": "Microsoft Windows Hardware Compatibility Publisher", "Screens": ["Built-in screen"]
+    }
+  ],
+  "Others": [
+    {
+      "Id": "PCI\\VEN_8086&DEV_51F0&SUBSYS_00948086&REV_01\\3&1&0&A3", "Name": "Intel(R) Wi-Fi 6E AX211 160MHz", "Kind": "Other", "Class": "Net", "State": "Working", "Problem": 0,
+      "HardwareIds": ["PCI\\VEN_8086&DEV_51F0&SUBSYS_00948086&REV_01", "PCI\\VEN_8086&DEV_51F0&SUBSYS_00948086"], "Provider": "Intel", "Inf": "oem21.inf", "Version": "23.60.1.2", "Date": "2026-02-01T00:00:00"
+    },
+    {
+      "Id": "PCI\\VEN_10EC&DEV_8168&SUBSYS_00011458&REV_15\\01", "Name": "Realtek PCIe GbE Family Controller", "Kind": "Other", "Class": "Net", "State": "Working", "Problem": 0,
+      "HardwareIds": ["PCI\\VEN_10EC&DEV_8168&SUBSYS_00011458"], "Provider": "Realtek", "Inf": "oem22.inf", "Version": "10.60.1.1", "Date": "2025-08-01T00:00:00"
+    },
+    {
+      "Id": "HDAUDIO\\FUNC_01&VEN_10EC&DEV_0256&SUBSYS_14580001\\4&1", "Name": "Realtek(R) Audio", "Kind": "Other", "Class": "MEDIA", "State": "Working", "Problem": 0,
+      "HardwareIds": ["HDAUDIO\\FUNC_01&VEN_10EC&DEV_0256&SUBSYS_14580001"], "Provider": "Realtek Semiconductor Corp.", "Inf": "oem23.inf", "Version": "6.0.9692.1", "Date": "2026-04-01T00:00:00"
+    },
+    {
+      "Id": "PCI\\VEN_8086&DEV_51EF&SUBSYS_00011458&REV_01\\3&1&0&A2", "Name": "PCI Device", "Kind": "Other", "Class": "", "State": "Problem", "Problem": 28,
+      "HardwareIds": ["PCI\\VEN_8086&DEV_51EF&SUBSYS_00011458"], "Provider": "", "Inf": "", "Version": ""
     }
   ],
   "Offers": [
@@ -21,6 +39,24 @@
     {
       "Key": { "UpdateId": "6f0f5d4f-0c1d-4b43-9a1d-3a2f3a0c2222", "Revision": 1 }, "Title": "Intel Corporation - Display - 32.0.101.7095", "Provider": "Intel Corporation", "Class": "Display",
       "HardwareIds": ["PCI\\VEN_8086&DEV_A7A8"], "Date": "2026-11-24T00:00:00"
+    },
+    {
+      "Key": { "UpdateId": "6f0f5d4f-0c1d-4b43-9a1d-3a2f3a0c3333", "Revision": 1 }, "Title": "Realtek - Net - 10.72.524.2024", "Provider": "Realtek", "Class": "Net",
+      "HardwareIds": ["PCI\\VEN_10EC&DEV_8168&SUBSYS_00011458"], "Date": "2026-05-24T00:00:00", "Bytes": 1048576
+    },
+    {
+      "Key": { "UpdateId": "6f0f5d4f-0c1d-4b43-9a1d-3a2f3a0c4444", "Revision": 1 }, "Title": "GIGABYTE - Firmware - 1.2.3.4", "Provider": "GIGABYTE", "Class": "Firmware",
+      "HardwareIds": ["PCI\\VEN_8086&DEV_51EF&SUBSYS_00011458"]
+    }
+  ],
+  "Packages": [
+    {
+      "Key": { "UpdateId": "00000000-0000-0000-0000-000000000000", "Revision": 0 }, "Title": "NVIDIA graphics driver 621.47", "Provider": "NVIDIA", "Class": "Display",
+      "HardwareIds": ["PCI\\VEN_10DE&DEV_28A0&SUBSYS_00011458&REV_A1"], "Date": "2026-11-28T00:00:00", "Bytes": 1035605192, "Package": { "Kind": "NvidiaGraphics", "Version": "621.47" }
+    },
+    {
+      "Key": { "UpdateId": "00000000-0000-0000-0000-000000000000", "Revision": 2 }, "Title": "Intel Wi-Fi driver 24.90.0.3", "Provider": "Intel", "Class": "Net",
+      "HardwareIds": ["PCI\\VEN_8086&DEV_51F0&SUBSYS_00948086&REV_01"], "Date": "2026-10-20T00:00:00", "Bytes": 41943040, "Package": { "Kind": "IntelWireless", "Version": "24.90.0.3" }
     }
   ]
 }

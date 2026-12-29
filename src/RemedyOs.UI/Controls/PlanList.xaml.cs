@@ -14,7 +14,7 @@ public sealed partial class PlanList : UserControl
     public PlanList() => InitializeComponent();
 
     /// <summary>Inside something that scrolls sideways, a row could be endlessly wide, and each would then choose its own columns.</summary>
-    private void OnTableSize(object sender, SizeChangedEventArgs e) => ((FrameworkElement)((ScrollViewer)sender).Content).Width = Math.Max(900, e.NewSize.Width);
+    private void OnTableSize(object sender, SizeChangedEventArgs e) => ((FrameworkElement)((ScrollViewer)sender).Content).Width = Math.Max(860, e.NewSize.Width);
     private void OnKeep(object sender, RoutedEventArgs e) => ((PlanRow)((Button)sender).Tag).Choice = Choice.Keep;
     private void OnDetails(object sender, RoutedEventArgs e) { var row = (PlanRow)((HyperlinkButton)sender).Tag; row.IsOpen = !row.IsOpen; }
     private void OnPick(object sender, RoutedEventArgs e) => App.Get<CleanupViewModel>().Picked = (PlanRow)((HyperlinkButton)sender).Tag;

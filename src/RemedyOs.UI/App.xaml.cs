@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml;
 using RemedyOs.Benchmark;
 using RemedyOs.Core;
 using RemedyOs.Hardware;
+using RemedyOs.Management;
 using RemedyOs.Optimization;
 using RemedyOs.Optimization.Cleanup;
 using RemedyOs.Packages;
@@ -39,6 +40,7 @@ public partial class App : Application
             .AddSingleton<ISoundDevices>(sandbox ? new PretendSound(new SoundDevices()) : new SoundDevices()).AddSingleton<SoundViewModel>().AddSingleton<DevicesViewModel>().AddSingleton<FirmwareViewModel>().AddSingleton<ToolsViewModel>()
             .AddSingleton<ListModels>().AddSingleton<StorageViewModel>().AddSingleton<TweakModels>().AddSingleton<ProfileManagerViewModel>().AddSingleton<NetworkViewModel>().AddSingleton<RegistryViewModel>()
             .AddSingleton<BenchmarkViewModel>().AddSingleton<SnapshotsViewModel>().AddSingleton<DiagnosticsViewModel>().AddSingleton<RecoveryViewModel>().AddSingleton<ChangeHistoryViewModel>().AddSingleton<SettingsViewModel>()
+            .AddSingleton(new UpdateNotes(folder)).AddSingleton(_ => Download.NewClient(sandbox && PretendReleases.IsThere(folder) ? new PretendReleases(folder) : null)).AddSingleton<UpdateViewModel>()
             .BuildServiceProvider();
 
         UnhandledException += (_, e) =>

@@ -42,8 +42,10 @@ public sealed class AppSettings
     public int LookVersion { get; set; }
     /// <summary>No movement in the window, even when Windows allows it.</summary>
     public bool ReduceMotion { get; set; }
+    /// <summary>Short sounds for clicks and finished work.</summary>
+    public bool Sounds { get; set; } = true;
     public StartScan ScanAtStart { get; set; }
-    /// <summary>Asks Windows Update once a week for graphics drivers. It only tells.</summary>
+    /// <summary>Asks Windows Update and the makers once a week for drivers. It only tells.</summary>
     public bool CheckDriversWeekly { get; set; }
     public bool IsMenuOpen { get; set; } = true;
     /// <summary>Advanced tools are unfolded in the menu.</summary>
@@ -53,8 +55,8 @@ public sealed class AppSettings
     /// <summary>The advanced view: exact values, names and fine controls, and the registry page. It never changes a selection or anything in Windows.</summary>
     public bool AdvancedMode { get; set; }
     public string StartPage { get; set; } = "Dashboard";
-    /// <summary>Off by default: RemedyOs goes online only when asked to.</summary>
-    public bool CheckUpdatesAtStart { get; set; }
+    /// <summary>Asks GitHub for a new version at each start and loads it. It is only installed when the user says so.</summary>
+    public bool AutomaticUpdates { get; set; } = true;
     public List<AddedGame> Games { get; set; } = [];
     /// <summary>Which tweaks a game session uses, by game id. A game that is not listed uses what suits this PC.</summary>
     public Dictionary<string, string[]> GameProfiles { get; set; } = [];

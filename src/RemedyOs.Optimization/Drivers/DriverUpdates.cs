@@ -4,7 +4,7 @@ using Microsoft.Win32;
 
 namespace RemedyOs.Optimization.Drivers;
 
-public enum DriverStage { Checking, Downloading, Installing, Verifying }
+public enum DriverStage { Checking, Downloading, Installing, Verifying, Loading, SavingPoint, GoingBack }
 
 /// <param name="Code">The number Windows Update gave, for the details.</param>
 public sealed record InstallAnswer(bool IsDone, bool NeedsRestart, bool IsStopped, string Text, int Code);

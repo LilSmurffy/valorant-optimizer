@@ -12,7 +12,7 @@ Last updated: 28 December 2026, after the preview 4.1.0-alpha.1 was published. T
    the owner's name. The release workflow is ready for it: [how to switch it on](docs/BUILDING.md#switching-signing-on)
 2. Three people who never saw the app: [the script](docs/USABILITY-TEST.md) is ready, and nobody has done it yet
 3. The cleanup on real Windows 10 22H2 and Windows 11 22H2, 23H2, 24H2 and 26H2: [the list to go through](docs/WINDOWS-COMPATIBILITY.md#try-it-on-another-windows)
-4. One real graphics driver through the page Drivers, on a spare PC, for NVIDIA, AMD and Intel each
+4. One real driver through the page Drivers, and back again, on a spare PC: NVIDIA, AMD and Intel graphics, and Intel Wi-Fi
 5. Measure a real game, and compare with another tool
 6. Other hardware: AMD, Intel Arc, desktop PCs, Windows 10, a physical ARM64 PC
 7. Try the remaining changes for real, on a throwaway PC: corrections of the detector, boot options, making and deleting power plans,
@@ -39,13 +39,18 @@ Last updated: 28 December 2026, after the preview 4.1.0-alpha.1 was published. T
 - [~] Six releases of Windows have rules. [Which of them were really tried](docs/WINDOWS-COMPATIBILITY.md)
 - [ ] Removing apps for other accounts or for new accounts. They are shown only
 
-**Graphics drivers**
-- [x] Every chip with its driver, the official sources, optional parts, and five goals
-- [~] Installing one approved driver through Windows Update: tested with invented offers only, never with a real graphics card
+**Drivers**
+- [x] Every device with its driver, one list to approve, minimal, driver only or everything, optional parts, and five goals
+- [~] Loading and installing from Windows Update, NVIDIA and Intel, and going back: the search and the signatures were tried with the real servers, the installation with invented devices only
+- [ ] AMD's own package. AMD describes no way to install it without a window and with a choice of parts, so AMD comes through Windows Update
+
+**Updates of RemedyOS**
+- [x] Looks, loads, checks, shows what is new, installs, and puts the old version back when the new one does not start
 
 **App Center**
 - [x] 289 apps in 19 categories, compared with Windows Package Manager on x64 and ARM64 before each release and every week
 - [x] Install, update and remove several, with a review, a result for each, and Try again. Search in the whole source, the Microsoft Store after a yes
+- [x] Installer files of your own, several at once and without their windows: MSI, MSIX, and EXE made with Inno Setup, NSIS or WiX
 - [x] Collections, lists to take along, extensions for browsers, links for what the source does not have
 - [~] On a new Windows account, the first app that another program installs only for you can take two minutes to show up
 

@@ -52,7 +52,7 @@
             <ItemsRepeater.Layout><UniformGridLayout MinItemWidth="260" MinRowSpacing="12" MinColumnSpacing="12" ItemsStretch="Fill" /></ItemsRepeater.Layout>
             <ItemsRepeater.ItemTemplate>
               <DataTemplate x:DataType="vm:ComparedPart">
-                <Border Style="{StaticResource Card}"><StackPanel Spacing="4"><TextBlock Text="{x:Bind Title}" FontWeight="SemiBold" TextWrapping="Wrap" /><TextBlock Text="{x:Bind Text}" TextWrapping="Wrap" Style="{StaticResource Secondary}" /></StackPanel></Border>
+                <Border Style="{StaticResource Card}"><StackPanel Spacing="4"><TextBlock Text="{x:Bind Title}" FontWeight="Bold" TextWrapping="Wrap" /><TextBlock Text="{x:Bind Text}" TextWrapping="Wrap" Style="{StaticResource Secondary}" /></StackPanel></Border>
               </DataTemplate>
             </ItemsRepeater.ItemTemplate>
           </ItemsRepeater>

@@ -8,7 +8,7 @@ using RemedyOs.Security;
 
 namespace RemedyOs.Tests;
 
-/// <summary>Made-up chips and offers. Nothing here asks Windows Update or touches a driver.</summary>
+/// <summary>Made-up devices and offers. Nothing here asks Windows Update or a maker, or touches a driver.</summary>
 internal static class Chips
 {
     public const string Nv = @"PCI\VEN_10DE&DEV_28A0&SUBSYS_52341458", IntelSub = @"PCI\VEN_8086&DEV_A7A8&SUBSYS_52341458", AmdSub = @"PCI\VEN_1002&DEV_744C&SUBSYS_0E3B1002";
@@ -20,12 +20,17 @@ internal static class Chips
 
     public static DriverOffer Offer(string provider, string version, params string[] ids) => new(new(new Guid("6f0f5d4f-0c1d-4b43-9a1d-3a2f3a0c1111"), 1), $"{provider} - Display - {version}", provider, "Display", ids.Length > 0 ? ids : [Nv]);
     public static readonly DriverOffer NvidiaOffer = Offer("NVIDIA", "32.0.16.2147");
+    /// <summary>The same driver from NVIDIA itself, which gives it another number.</summary>
+    public static readonly DriverOffer NvidiaPackage = DriverPackages.Offer(PackageKind.NvidiaGraphics, "621.47", [Nv]);
+    public static DisplayAdapter Device(string hardware, string @class, string provider, string version, string name = "Test device", int problem = 0) =>
+        new($@"{hardware}\3&1&0&A3", name, AdapterKind.Other, DisplayAdapters.StateOf(problem), problem) { Class = @class, HardwareIds = [hardware], Provider = provider, Inf = version.Length > 0 ? "oem21.inf" : "", Version = version };
+    public static DisplayAdapter Wifi => Device(@"PCI\VEN_8086&DEV_51F0&SUBSYS_00948086", "Net", "Intel", "23.60.1.2", "Intel(R) Wi-Fi 6E AX211 160MHz");
     public static DriverConditions Pc(WindowsRelease? release = null, bool laptop = false) => new() { Windows = WindowsRelease.Identify(CleanupPc.Os(release ?? WindowsRelease.All[^1])), IsLaptop = laptop };
 
     public static OfferVerdict Judge(DriverOffer offer, DriverConditions? pc = null, params DisplayAdapter[] adapters) => DriverJudge.Judge(offer, [offer], adapters.Length > 0 ? adapters : [Nvidia()], pc ?? Pc());
     public static PretendDrivers Provider(DriverOutcome ending = DriverOutcome.Verified, SourceStatus status = SourceStatus.Offer, params DisplayAdapter[] adapters) =>
         new() { Model = "GIGABYTE G6 KF", IsLaptop = true, Adapters = adapters.Length > 0 ? adapters : [Nvidia(), Intel], Offers = [NvidiaOffer], Ending = ending, Status = status };
-    public static DriverResult Install(PretendDrivers provider, DriverApproval approval, DriverConditions? pc = null, bool stopped = false) => DriverInstaller.Run(approval, provider, () => provider.Adapters, () => pc ?? Pc(laptop: true), _ => { }, new(stopped));
+    public static DriverResult Install(PretendDrivers provider, DriverApproval approval, DriverConditions? pc = null, bool stopped = false) => DriverInstaller.Run(approval, provider, provider, () => [.. provider.Adapters, .. provider.Others], () => pc ?? Pc(laptop: true), _ => { }, new(stopped));
 }
 
 public sealed class DriverAdapterTests
@@ -62,6 +67,14 @@ public sealed class DriverAdapterTests
 
     [Theory] [InlineData(@"\\?\PCI#VEN_10DE&DEV_28A0#4&1&0&0008#{1ca05180-a699-450a-9a0c-de4fbe3ddd89}", @"PCI\VEN_10DE&DEV_28A0\4&1&0&0008")] [InlineData("", null)] [InlineData("nothing", null)]
     public void A_path_leads_to_the_device(string path, string? id) => Assert.Equal(id, Screens.InstanceId(path));
+
+    [Fact]
+    public void The_other_devices_of_this_pc_are_not_the_graphics_chips()
+    {
+        var (chips, others) = (DisplayAdapters.Read(), DisplayAdapters.ReadOthers());
+        Assert.NotEmpty(others);
+        Assert.All(others, d => { Assert.Equal(AdapterKind.Other, d.Kind); Assert.NotEqual("", d.Name); Assert.DoesNotContain(chips, c => c.Id == d.Id); Assert.NotEqual("Firmware", d.Class); });
+    }
 
     [Fact]
     public void This_pc_can_be_read()
@@ -114,7 +127,7 @@ public sealed class DriverOfferTests
         Assert.NotEqual(DriverApproval.FingerprintOf(verdict), DriverApproval.FingerprintOf(Chips.Judge(Chips.NvidiaOffer)));
     }
 
-    public static TheoryData<string> Unclear => ["class", "managed", "unknown windows", "basic", "virtual", "unknown maker", "disabled", "two offers", "bundle", "questions", "no version", "other maker", "arm"];
+    public static TheoryData<string> Unclear => ["class", "managed", "unknown windows", "virtual", "unknown maker", "disabled", "two offers", "bundle", "questions", "no version", "other maker", "arm", "driver of windows", "strange number"];
 
     [Theory] [MemberData(nameof(Unclear))]
     public void Whatever_is_not_clear_goes_the_official_way(string what)
@@ -126,7 +139,6 @@ public sealed class DriverOfferTests
             case "class": offer = offer with { Class = "MEDIA" }; break;
             case "managed": pc = pc with { IsManaged = true }; break;
             case "unknown windows": pc = pc with { Windows = WindowsRelease.Identify(new("Windows 11", 28000, 1, "x64")) }; break;
-            case "basic": chip = chip with { Kind = AdapterKind.Basic, Provider = "Microsoft" }; break;
             case "virtual": chip = chip with { Kind = AdapterKind.Virtual }; break;
             case "unknown maker": chip = Chips.Chip(@"PCI\VEN_1A03&DEV_2000&SUBSYS_00000001", "ASPEED", "1.0.0.0"); offer = Chips.Offer("ASPEED", "2.0.0.0", chip.HardwareIds[1]); break;
             case "disabled": chip = chip with { State = AdapterState.Disabled, Problem = 22 }; break;
@@ -135,6 +147,8 @@ public sealed class DriverOfferTests
             case "questions": offer = offer with { AsksQuestions = true }; break;
             case "no version": offer = offer with { Title = "NVIDIA driver update for GeForce" }; break;
             case "other maker": offer = offer with { Provider = "Microsoft" }; break;
+            case "driver of windows": chip = Chips.Wifi with { Provider = "Microsoft" }; offer = Chips.Offer("Intel", "99.0.0.1", chip.HardwareIds[0]) with { Class = "Net" }; break;
+            case "strange number": chip = chip with { Version = "unknown" }; break;
             case "arm": chip = chip with { Id = @"ACPI\QCOM0C36\0", HardwareIds = [@"ACPI\VEN_QCOM&DEV_0C36"], Provider = "Qualcomm" }; offer = Chips.Offer("Qualcomm", "32.0.99.9", @"ACPI\VEN_QCOM&DEV_0C36"); break;
         }
         var verdict = DriverJudge.Judge(offer, [offer, .. more], [chip], pc);
@@ -144,6 +158,54 @@ public sealed class DriverOfferTests
 
     [Theory] [InlineData("32.0.15.6094", "This version is already installed.")] [InlineData("31.0.15.9999", "It is older than the installed 32.0.15.6094.")]
     public void Nothing_goes_back_to_an_older_version(string offered, string why) => Assert.Equal((OfferFit.No, why), Chips.Judge(Chips.Offer("NVIDIA", offered)) is var v ? (v.Fit, v.Reason) : default);
+
+    [Theory]
+    [InlineData("firmware", OfferFit.No)] [InlineData("addition", OfferFit.No)] [InlineData("other maker's package", OfferFit.No)] [InlineData("newer one", OfferFit.No)]
+    [InlineData("newest", OfferFit.Ready)] [InlineData("no driver", OfferFit.Ready)] [InlineData("same maker, other spelling", OfferFit.Ready)] [InlineData("package", OfferFit.Ready)] [InlineData("sound of a laptop", OfferFit.Guided)] [InlineData("two makers", OfferFit.Guided)]
+    public void Every_other_device_is_judged_by_the_same_rules(string what, OfferFit fit)
+    {
+        var device = Chips.Wifi;
+        var offer = Chips.Offer("Intel", "24.90.0.3", device.HardwareIds[0]) with { Class = "Net" };
+        DriverOffer Other(string provider, string version) => Chips.Offer(provider, version, device.HardwareIds[0]) with { Class = "Net", Key = new(Guid.NewGuid(), 1) };
+        IReadOnlyList<DriverOffer> more = [];
+        switch (what)
+        {
+            case "firmware": offer = offer with { Class = "Firmware" }; break;
+            case "addition": offer = offer with { Class = "Extension" }; break;
+            case "other maker's package": offer = DriverPackages.Offer(PackageKind.NvidiaGraphics, "621.47", device.HardwareIds); break;
+            case "newer one": more = [Other("Intel", "24.99.0.1")]; break;
+            case "newest": more = [Other("Intel", "24.10.0.1")]; break;
+            case "no driver": device = Chips.Device(@"PCI\VEN_8086&DEV_51F0&SUBSYS_00948086", "", "", "", problem: DisplayAdapters.NoDriver); break;
+            case "same maker, other spelling": device = Chips.Device(@"HDAUDIO\FUNC_01&VEN_10EC&DEV_0256&SUBSYS_1558A650", "MEDIA", "Realtek Semiconductor Corp.", "6.0.9000.1"); offer = Chips.Offer("Realtek", "6.0.9692.1", device.HardwareIds[0]) with { Class = "Sound" }; break;
+            case "package": offer = DriverPackages.Offer(PackageKind.IntelWireless, "24.90.0.3", device.HardwareIds); more = [Other("Intel", "24.99.0.1")]; break;   // Windows Update and the maker are not rivals
+            case "sound of a laptop": device = Chips.Device(@"HDAUDIO\FUNC_01&VEN_10EC&DEV_0256", "MEDIA", "Realtek", "6.0.9000.1"); offer = Chips.Offer("Realtek", "6.0.9692.1", device.HardwareIds[0]) with { Class = "Sound" }; break;
+            case "two makers": more = [Other("Killer", "35.0.0.1")]; break;
+        }
+        var verdict = DriverJudge.Judge(offer, [offer, .. more], [device], Chips.Pc(laptop: true));
+        Assert.True(fit == verdict.Fit, $"{verdict.Fit}: {verdict.Reason}");
+    }
+
+    [Theory] [InlineData("609.94", OfferFit.No)] [InlineData("560.94", OfferFit.No)] [InlineData("621.47", OfferFit.Ready)]
+    public void The_number_of_nvidia_is_compared_with_the_number_of_nvidia(string version, OfferFit fit) =>
+        Assert.Equal(fit, Chips.Judge(DriverPackages.Offer(PackageKind.NvidiaGraphics, version, [Chips.Nv]), null, Chips.Nvidia() with { Version = "32.0.16.0994" }).Fit);
+
+    [Fact]
+    public void A_chip_with_only_the_picture_of_windows_gets_the_driver_of_its_maker_and_no_other()
+    {
+        var chip = Chips.Nvidia() with { Kind = AdapterKind.Basic, Provider = "Microsoft", Version = "10.0.26100.1" };
+        Assert.Equal((OfferFit.Ready, OfferFit.Guided), (Chips.Judge(Chips.NvidiaOffer, null, chip).Fit, Chips.Judge(Chips.NvidiaOffer with { Provider = "Somebody" }, null, chip).Fit));
+    }
+
+    [Fact]
+    public void Update_all_takes_one_driver_for_each_device()
+    {
+        DisplayAdapter[] devices = [Chips.Nvidia(), Chips.Intel, Chips.Wifi];
+        DriverOffer[] offers = [Chips.NvidiaOffer, Chips.NvidiaPackage, DriverPackages.Offer(PackageKind.IntelWireless, "24.90.0.3", Chips.Wifi.HardwareIds), Chips.Offer("Microsoft", "10.0.0.1", Chips.IntelSub) with { Key = new(Guid.NewGuid(), 1) }];
+        var verdicts = DriverJudge.Judge(offers, devices, Chips.Pc(laptop: true));
+        // The laptop's own driver comes first there, and the one of the maker on a desktop. What needs a look is never in it
+        Assert.Equal([Chips.NvidiaOffer.Title, "Intel Wi-Fi driver 24.90.0.3"], DriverJudge.Best(verdicts, isLaptop: true).Select(v => v.Offer.Title));
+        Assert.Equal(["NVIDIA graphics driver 621.47", "Intel Wi-Fi driver 24.90.0.3"], DriverJudge.Best(verdicts, isLaptop: false).Select(v => v.Offer.Title));
+    }
 
     [Fact]
     public void Something_in_the_way_has_to_go_first()
@@ -256,15 +318,27 @@ public sealed class DriverInstallTests
         var folder = Directory.CreateTempSubdirectory("remedyos-driver").FullName;
         try
         {
-            var approval = DriverApproval.For(Chips.Judge(Chips.NvidiaOffer), true);
-            var (file, hash) = DriverRequest.Save(approval, folder);
-            Assert.Equal(approval, DriverRequest.Load(file, hash));
-            Assert.Throws<InvalidDataException>(() => DriverRequest.Load(file, ApprovedFile.Hash([1])));
+            PackageApproval package = new(PackageKind.NvidiaGraphics, "621.47", PackageParts.Minimal, [Chips.Nv], @"C:\x\621.47.exe", new('A', 64));
+            DriverJob job = new([DriverApproval.For(Chips.Judge(Chips.NvidiaOffer), true), DriverApproval.For(Chips.Judge(Chips.NvidiaPackage), false, package)], [new("id", "name", "2", "1")], true);
+            var (file, hash) = job.Save(folder);
+            var loaded = DriverJob.Load(file, hash);
+            Assert.Equal((job.Install[0], job.Back[0], true, package.Sha256, package.Parts), (loaded.Install[0], loaded.Back[0], loaded.RestorePoint, loaded.Install[1].Package!.Sha256, loaded.Install[1].Package!.Parts));
+            Assert.Throws<InvalidDataException>(() => DriverJob.Load(file, ApprovedFile.Hash([1])));
+            // Neither an update with a file, nor a file without a hash or a device
+            foreach (var bad in new[] { job.Install[0] with { Package = package }, job.Install[1] with { Package = package with { Sha256 = "" } }, job.Install[1] with { Package = package with { HardwareIds = [] } }, job.Install[1] with { Package = package with { Kind = (PackageKind)9 } } })
+            {
+                var (other, hash2) = (job with { Install = [bad] }).Save(folder);
+                Assert.Throws<InvalidDataException>(() => DriverJob.Load(other, hash2));
+            }
         }
         finally { Directory.Delete(folder, recursive: true); }
         static byte[] Bytes(string text) => System.Text.Encoding.UTF8.GetBytes(text);
-        foreach (var bad in new[] { "{}", "null", "[]", """{"UpdateId":"6f0f5d4f-0c1d-4b43-9a1d-3a2f3a0c1111","Revision":1,"Fingerprint":"x","AcceptsLicense":true}""", $$"""{"UpdateId":"6f0f5d4f-0c1d-4b43-9a1d-3a2f3a0c1111","Revision":1,"Fingerprint":"{{new string('0', 64)}}","AcceptsLicense":true,"Path":"C:\\setup.exe"}""", $$"""{"UpdateId":"x' or '1'='1","Revision":1,"Fingerprint":"{{new string('0', 64)}}","AcceptsLicense":true}""" })
-            Assert.ThrowsAny<Exception>(() => DriverRequest.Parse(Bytes(bad)));
+        string One(string id, string fingerprint, string more = "") => $$"""{"UpdateId":"{{id}}","Revision":1,"Fingerprint":"{{fingerprint}}","AcceptsLicense":true{{more}}}""";
+        var (id, whole) = ("6f0f5d4f-0c1d-4b43-9a1d-3a2f3a0c1111", new string('0', 64));
+        string Job(params string[] install) => $$"""{"Install":[{{string.Join(",", install)}}],"Back":[],"RestorePoint":false}""";
+        Assert.Single(DriverJob.Parse(Bytes(Job(One(id, whole)))).Install);
+        foreach (var bad in new[] { "{}", "null", "[]", Job(), Job(One(id, "x")), Job(One(id, whole, ",\"Path\":\"C:\\\\setup.exe\"")), Job(One("x' or '1'='1", whole)), Job(One(Guid.Empty.ToString(), whole)), Job([.. Enumerable.Repeat(One(id, whole), 101)]) })
+            Assert.ThrowsAny<Exception>(() => DriverJob.Parse(Bytes(bad)));
     }
 
     [Fact]
@@ -280,14 +354,25 @@ public sealed class DriverInstallTests
             var changes = new ChangeCoordinator(system, "");
             var stages = new List<DriverStage>();
             var pc = World.Laptop with { Hardware = World.Laptop.Hardware with { Os = CleanupPc.Os(WindowsRelease.All[^1]) } };
-            var verdict = Verdict(provider);
-            var result = await changes.InstallDriverAsync(verdict, false, store, pc, stages.Add, TestContext.Current.CancellationToken);
-            Assert.Equal(DriverOutcome.Verified, result.Outcome);
-            Assert.Equal([DriverStage.Checking, DriverStage.Downloading, DriverStage.Installing, DriverStage.Verifying], stages);
-            var run = Assert.Single(store.Load().Runs);
-            Assert.Equal(("32.0.15.6094", "oem8.inf", DriverOutcome.Verified), (run.Before[0].Version, run.Before[0].Inf, run.Result.Outcome));
-            Assert.Contains(system.Engine.LoadState(SettingScope.Machine).History, h => h.Action == ChangeCoordinator.ActionDriver && h.Success);
-            await Assert.ThrowsAsync<InvalidOperationException>(() => changes.InstallDriverAsync(verdict with { Fit = OfferFit.Guided }, false, store, pc, null, TestContext.Current.CancellationToken));
+            provider.Others = [Chips.Wifi];
+            provider.Packages = [DriverPackages.Offer(PackageKind.IntelWireless, "24.90.0.3", Chips.Wifi.HardwareIds)];
+            var verdicts = DriverJudge.Judge([.. provider.Offers, .. provider.Packages], system.Drivers.ReadAll(), Chips.Pc(laptop: true));
+            DriverChoice[] choices = [.. verdicts.Select(v => new DriverChoice(v, false, PackageParts.Minimal))];
+            var results = await changes.InstallDriversAsync(choices, false, store, pc, p => { if (p.Part is null) stages.Add(p.Stage); }, TestContext.Current.CancellationToken);
+            Assert.Equal([DriverOutcome.Verified, DriverOutcome.Verified], results.Select(r => r.Outcome));
+            // Windows Update first, and then the package, which was loaded before
+            Assert.Equal([DriverStage.Checking, DriverStage.Downloading, DriverStage.Installing, DriverStage.Verifying, DriverStage.Checking, DriverStage.Installing, DriverStage.Verifying], stages);
+            var runs = store.Load().Runs;
+            Assert.Equal((2, 1), (runs.Count, runs.Select(r => r.Batch).Distinct().Count()));
+            Assert.Equal(("32.0.15.6094", "oem8.inf", DriverOutcome.Verified), (runs[0].Before[0].Version, runs[0].Before[0].Inf, runs[0].Result.Outcome));
+            Assert.Equal(("Intel", "23.60.1.2", "24.90.0.3"), (runs[1].Source, runs[1].Before[0].Version, provider.Others[0].Version));
+            Assert.Equal(2, system.Engine.LoadState(SettingScope.Machine).History.Count(h => h.Action == ChangeCoordinator.ActionDriver && h.Success));
+
+            // And back again, once
+            var back = await changes.ReturnDriversAsync(runs[1], provider.Others, store, pc, null);
+            Assert.Equal((DriverOutcome.Verified, "23.60.1.2", 3), (back.Outcome, provider.Others[0].Version, store.Load().Runs.Count));
+            Assert.Equal(DriverOutcome.Failed, (await changes.ReturnDriversAsync(runs[1], provider.Others, store, pc, null)).Outcome);   // Windows keeps only one
+            await Assert.ThrowsAsync<InvalidOperationException>(() => changes.InstallDriversAsync([choices[0] with { Verdict = choices[0].Verdict with { Fit = OfferFit.Guided } }], false, store, pc, null, TestContext.Current.CancellationToken));
         }
         finally { Directory.Delete(folder, recursive: true); }
     }
@@ -376,13 +461,11 @@ public sealed class DriverChoiceTests
 
     [Theory]
     [InlineData("GIGABYTE G6 KF", true, "https://www.gigabyte.com/my/Laptop/G6--2024/support")] [InlineData("ASUS ROG Strix", true, "https://www.asus.com/support/")] [InlineData("Nobody 5", true, null)] [InlineData("GIGABYTE B760", false, null)]
-    public void The_maker_of_a_laptop_comes_first(string model, bool laptop, string? first)
+    public void Only_the_maker_of_a_laptop_is_a_second_opinion(string model, bool laptop, string? first)
     {
-        var routes = DriverRoutes.For(Chips.Nvidia(), model, laptop);
-        Assert.Equal(first ?? "https://www.nvidia.com/en-us/drivers/", routes[0].Url);
-        Assert.Contains(routes, r => r.Source == "NVIDIA");
-        Assert.All(routes, r => Assert.StartsWith("https://", r.Url, StringComparison.Ordinal));
+        Assert.Equal(first, DriverRoutes.For(Chips.Nvidia(), model, laptop)?.Url);
+        Assert.Null(DriverRoutes.For(Chips.Nvidia() with { Kind = AdapterKind.External }, model, laptop));   // a card in a box of its own has nothing to do with the laptop
     }
 
-    [Fact] public void A_virtual_or_unplugged_card_has_no_parts_to_choose() { var pc = Situation(); Assert.Empty(DriverComponents.For(Chips.Nvidia() with { Kind = AdapterKind.Virtual }, pc)); Assert.Empty(DriverRoutes.For(Chips.Nvidia() with { Kind = AdapterKind.Virtual }, "x", false)); }
+    [Fact] public void A_virtual_or_unplugged_card_has_no_parts_to_choose() { var pc = Situation(); Assert.Empty(DriverComponents.For(Chips.Nvidia() with { Kind = AdapterKind.Virtual }, pc)); Assert.Null(DriverRoutes.For(Chips.Nvidia() with { Kind = AdapterKind.Virtual }, "ASUS ROG Strix", true)); }
 }

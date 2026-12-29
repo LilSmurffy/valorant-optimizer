@@ -23,7 +23,7 @@
             <DataTemplate x:DataType="vm:RunRow">
               <Grid ColumnSpacing="8" AutomationProperties.Name="{x:Bind Label}">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="1.6*" /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition Width="1.2*" /><ColumnDefinition Width="1.2*" /><ColumnDefinition Width="1.6*" /></Grid.ColumnDefinitions>
-                <TextBlock Text="{x:Bind When}" TextWrapping="Wrap" /><TextBlock Grid.Column="1" Text="{x:Bind Length}" /><TextBlock Grid.Column="2" Text="{x:Bind Average}" FontWeight="SemiBold" /><TextBlock Grid.Column="3" Text="{x:Bind Low}" />
+                <TextBlock Text="{x:Bind When}" TextWrapping="Wrap" /><TextBlock Grid.Column="1" Text="{x:Bind Length}" /><TextBlock Grid.Column="2" Text="{x:Bind Average}" FontWeight="Bold" /><TextBlock Grid.Column="3" Text="{x:Bind Low}" />
                 <TextBlock Grid.Column="4" Text="{x:Bind Hitches}" /><TextBlock Grid.Column="5" Text="{x:Bind Gpu}" /><TextBlock Grid.Column="6" Text="{x:Bind Plan}" TextWrapping="Wrap" />
               </Grid>
             </DataTemplate>
@@ -65,8 +65,8 @@
                   <DataTemplate x:DataType="vm:PairRow">
                     <Grid ColumnSpacing="8" Margin="0,3" AutomationProperties.Name="{x:Bind Label}">
                       <Grid.ColumnDefinitions><ColumnDefinition Width="2*" /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition Width="1.6*" /></Grid.ColumnDefinitions>
-                      <TextBlock Text="{x:Bind Name}" TextWrapping="Wrap" /><TextBlock Grid.Column="1" Text="{x:Bind Before}" /><TextBlock Grid.Column="2" Text="{x:Bind After}" FontWeight="SemiBold" />
-                      <TextBlock Grid.Column="3" TextWrapping="Wrap"><Run Text="{x:Bind Difference}" Foreground="{x:Bind local:Ui.HealthBrush(State)}" FontWeight="SemiBold" /><Run Text="  " /><Run Text="{x:Bind Meaning}" /></TextBlock>
+                      <TextBlock Text="{x:Bind Name}" TextWrapping="Wrap" /><TextBlock Grid.Column="1" Text="{x:Bind Before}" /><TextBlock Grid.Column="2" Text="{x:Bind After}" FontWeight="Bold" />
+                      <TextBlock Grid.Column="3" TextWrapping="Wrap"><Run Text="{x:Bind Difference}" Foreground="{x:Bind local:Ui.HealthBrush(State)}" FontWeight="Bold" /><Run Text="  " /><Run Text="{x:Bind Meaning}" /></TextBlock>
                     </Grid>
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
@@ -114,7 +114,7 @@
                 <Grid.ColumnDefinitions><ColumnDefinition Width="1.5*" /><ColumnDefinition /><ColumnDefinition Width="1.15*" /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /></Grid.ColumnDefinitions>
                 <TextBlock Text="{x:Bind Started}" TextWrapping="Wrap" />
                 <TextBlock Grid.Column="1" Text="{x:Bind Rounds}" />
-                <TextBlock Grid.Column="2" Text="{x:Bind Average}" FontWeight="SemiBold" />
+                <TextBlock Grid.Column="2" Text="{x:Bind Average}" FontWeight="Bold" />
                 <TextBlock Grid.Column="3" Text="{x:Bind Slowest}" />
                 <TextBlock Grid.Column="4" Text="{x:Bind Fastest}" />
                 <TextBlock Grid.Column="5" Text="{x:Bind Over240}" />

@@ -8,7 +8,7 @@ namespace RemedyOs.Tests;
 
 public sealed class AccentTests
 {
-    private static readonly Rgb DarkPage = Rgb.Parse("#101114"), DarkCard = Rgb.Parse("#1A1B20"), LightPage = Rgb.Parse("#F6F7F9");
+    private static readonly Rgb DarkPage = Rgb.Parse("#1A1C21"), DarkCard = Rgb.Parse("#22252B"), LightPage = Rgb.Parse("#F6F7F9");
 
     public static TheoryData<string> Names => [.. Accents.Presets.Keys];
 
@@ -74,6 +74,48 @@ public sealed class AccentTests
             Assert.Equal("Teal", store.Load().Accent);
         }
         finally { Directory.Delete(folder, true); }
+    }
+
+    [Fact]
+    public void Every_sound_is_short_soft_and_ends_without_a_click()
+    {
+        foreach (var wave in new[] { Tones.Press(), Tones.Select(), Tones.Done(), Tones.Problem() })
+        {
+            Assert.Equal(("RIFF", "WAVE", "data", wave.Length - 44), (System.Text.Encoding.ASCII.GetString(wave, 0, 4), System.Text.Encoding.ASCII.GetString(wave, 8, 4), System.Text.Encoding.ASCII.GetString(wave, 36, 4), BitConverter.ToInt32(wave, 40)));
+            var samples = Enumerable.Range(0, (wave.Length - 44) / 2).Select(i => BitConverter.ToInt16(wave, 44 + i * 2) / 32768.0).ToList();
+            Assert.InRange(wave.Length, 4_000, 100_000);   // what PlaySound is meant for
+            Assert.InRange(samples.Max(Math.Abs), 0.05, 0.4);
+            Assert.True(Math.Abs(samples[0]) < 0.001 && Math.Abs(samples[^1]) < 0.001);
+            Assert.True(samples.Zip(samples.Skip(1)).Max(p => Math.Abs(p.First - p.Second)) < 0.1, "It jumps, which would be heard as a crack.");
+        }
+    }
+
+    [Fact]
+    public void Sounds_are_on_until_the_user_turns_them_off_and_stay_off()
+    {
+        var folder = Directory.CreateTempSubdirectory("RemedyOs-look-").FullName;
+        try
+        {
+            var store = new SettingsStore(folder);
+            var settings = store.Load();
+            Assert.True(settings.Sounds);
+            settings.Sounds = false;
+            store.Save(settings);
+            Assert.False(store.Load().Sounds);
+        }
+        finally { Directory.Delete(folder, true); }
+    }
+
+    /// <summary>Its license asks for its text next to the font, and the name in the file is the one that the window asks for.</summary>
+    [Fact]
+    public void The_font_is_there_with_its_license()
+    {
+        var folder = Path.Combine(Repository.Root, @"assets\fonts");
+        Assert.Contains("SIL OPEN FONT LICENSE Version 1.1", File.ReadAllText(Path.Combine(folder, "OFL.txt")), StringComparison.Ordinal);
+        const string Family = "CMU Typewriter Text";
+        Assert.True(File.ReadAllBytes(Path.Combine(folder, "cmu.typewriter-text-regular.ttf")).AsSpan().IndexOf(System.Text.Encoding.BigEndianUnicode.GetBytes(Family)) > 0);
+        var app = File.ReadAllText(Path.Combine(Repository.Root, @"src\RemedyOs.UI\App.xaml"));
+        Assert.Equal(3, app.Split($"ms-appx:///Assets/Fonts/cmu-typewriter-text-regular.ttf#{Family}, ").Length - 1);   // dark, light and high contrast
     }
 
     /// <summary>The icon, the picture for documents and the moving logo in the window are drawn in three places.</summary>

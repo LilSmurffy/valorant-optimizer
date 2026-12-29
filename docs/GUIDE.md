@@ -13,7 +13,7 @@ There are two versions with the same files.
 | Good for | Most people | Trying it, or a USB stick |
 | Where it goes | `Program Files`, which only administrators can change | Any folder you choose |
 | Start | From the Start menu | `RemedyOs.exe` in the folder |
-| Update | Run the newer installer. It replaces the old version | Close RemedyOS and extract the newer ZIP into an empty folder |
+| Update | In RemedyOS, under Settings. Or run the newer installer | In RemedyOS, under Settings. Or extract the newer ZIP into an empty folder |
 | Remove | Windows Settings > Apps > Installed apps | Delete the folder |
 
 The installer is the safer choice. The portable folder can be changed by every program you run, and one of its files
@@ -37,6 +37,18 @@ still go back. These are left behind:
 - `HKLM\SOFTWARE\RemedyOs` and `HKCU\Software\RemedyOs`: the saved originals. Keep them as long as anything is changed
 - `%LOCALAPPDATA%\LilSmurffy\RemedyOs`: preferences, benchmark results and the log. You can delete it
 - `Documents\RemedyOs`: files you exported
+
+### Updates
+
+RemedyOS looks for a new version at each start, loads it, and says so. **Nothing is installed before you press Update** under **Settings > Updates**, where you also read what is new.
+
+1. The file comes from the release page of this project on GitHub. RemedyOS compares its SHA-256 with the one that GitHub names, and deletes the file if they differ.
+2. RemedyOS closes, a small helper exchanges the files, and RemedyOS opens again. The installed version needs administrator rights for that, the portable one does not.
+3. If the new version cannot be installed or does not start, the one from before is put back, and RemedyOS tells you why.
+4. **Go back** in the same place brings an earlier version, as long as GitHub still has it. Preferences, saved originals and history stay in both directions.
+
+You only hear of previews if you use one. **Automatic updates** switches the look at the start off, and **Check now** still works. Versions up to 4.1.0-alpha.1 cannot do any of this
+and need the new installer or ZIP once.
 
 Administrators can install without questions with `msiexec /i RemedyOs-<version>-win-x64-setup.msi /qn`.
 
@@ -172,8 +184,8 @@ setting can be put back alone. "Hidden settings" shows what Windows itself does 
 #### App Center
 
 Finds, installs, updates and removes apps with **Windows Package Manager**, the package manager that Microsoft delivers with Windows as "App
-Installer". RemedyOS only tells it which package you chose. It never downloads an installer itself, passes no options to it, and never skips
-the check of its hash.
+Installer". RemedyOS only tells it which package you chose. It passes no options to it, and never skips the check of its hash. The installers run without
+their windows, one after the other, together with what they need, and the page shows how far each one is.
 
 ![App Center with apps to choose from](images/app-center.png)
 
@@ -196,6 +208,18 @@ the check of its hash.
 
 "Stop after this one" lets a running installer finish, because half an installation is worse than none. If RemedyOS is closed while something
 runs, it asks first.
+
+**Install files** is for installers that you already have. Choose one or several, and RemedyOS shows who signed each one before anything starts:
+
+| Kind | How it runs |
+| --- | --- |
+| `.msi` | Windows Installer without a window. It asks for administrator rights only when the package is for everybody on this PC |
+| `.msix`, `.appx` and their bundles | Windows installs them itself, only for you, and only with a valid signature |
+| `.exe` made with Inno Setup, NSIS or WiX | With the options that the makers of these three describe for it |
+| Any other `.exe` | Left out. RemedyOS does not guess options, because the wrong one could start something else. Start it yourself if you trust it |
+
+They use their standard choices, and never restart the PC. If a file changes between your yes and its turn, it is not started. RemedyOS did not choose these files and cannot say whether
+they are safe.
 
 **The Microsoft Store** is off until you agree to its terms, because it learns the region of your PC. **Compare versions online** happens when
 you press Check now, or each time you open the page if you choose that.
@@ -236,25 +260,38 @@ a real game does. How it works: [BENCHMARKS.md](BENCHMARKS.md). The snapshots in
 
 ### Drivers
 
-#### Graphics drivers
+#### Drivers
 
-Which driver each graphics chip uses, and where a new one officially comes from: Windows Update, the maker of the PC, and the maker of the chip.
+Newer drivers for graphics, Wi-Fi, Bluetooth, sound, network and chipset, loaded and installed here.
 
-![Graphics chips and their official sources](images/drivers.png)
+![Drivers](images/drivers.png)
 
-1. **Check for driver updates** asks Windows Update, and nobody else. Windows sends Microsoft the hardware IDs for that, as in every search for updates.
-2. When Windows Update has a driver that fits exactly, **Review this driver** shows old and new version, which chips get it, the download size, the licence terms
-   and whether a restart is needed. You approve exactly this one driver, and Windows Update installs it.
-3. For everything else, RemedyOS opens the official page, and you run the installer of the maker yourself.
+1. **Check for driver updates** asks Windows Update, and NVIDIA or Intel when you have a device of theirs.
+2. **Update drivers** shows the list: the version now and the new one, where it comes from, how large it is, and whether Windows has to restart. Untick what you do not want. You can also
+   review a single driver at its device.
+3. RemedyOS makes a restore point if you leave that ticked. If Windows cannot make one, nothing is installed.
+4. Then it loads, checks and installs one after the other. The page shows how far it is. You can stop while something is loading, but not in the middle of an installation.
+5. Afterwards RemedyOS asks the device itself which driver it uses and whether it works. When Windows has to restart first, it looks again after that.
 
-- **For a laptop, the page of its maker comes first.** Its drivers know the hotkeys, the display switching and the cooling of that model.
+| Device | Where the driver comes from | What you can choose |
+| --- | --- | --- |
+| NVIDIA GeForce | NVIDIA: the newest Game Ready driver for exactly this card. Also Windows Update | **Driver only**, **Minimal** (with sound through HDMI and PhysX, each can be left out) or **Everything** (also the NVIDIA App) |
+| Intel graphics in the processor | Intel, or Windows Update | **Driver only** and **Minimal** leave out Intel's app |
+| Intel Wi-Fi cards | Intel, or Windows Update | |
+| AMD, Intel Arc cards and Qualcomm graphics | Windows Update | |
+| Bluetooth, sound, network, chipset and others | Windows Update | |
+
+- **For a laptop, the driver of its maker comes first.** It knows the hotkeys, the display switching and the cooling of that model. RemedyOS prefers what Windows Update offers for exactly
+  your model, and links the support page of the maker as a second opinion.
+- **Why AMD only through Windows Update?** AMD describes no way to install its package without its window and with a choice of parts, and its website turns programs away. Windows Update has
+  AMD's drivers too, often some weeks later.
 - **RemedyOS never calls a driver up to date,** because no single source knows everything. If everything works, you can leave it.
 - No cleanup, profile or preset ever contains a driver. RemedyOS installs none while a game runs, on battery, or when a restart is pending.
-- **Something is wrong afterwards?** [How to go back to the driver from before](RECOVERY.md#after-a-new-graphics-driver).
+- **Something is wrong afterwards?** Press **Go back to the old driver**. [More ways back](RECOVERY.md#after-a-new-driver).
 - **Components** lists the optional parts of a driver package, such as an overlay or HDMI sound, and what is lost without them. **Optimize** has five
-  goals, for example low delay or a quiet laptop. Both lead to a review or to the right page. Neither touches the driver.
+  goals, for example low delay or a quiet laptop. Neither touches the driver.
 
-Not every step could be tried on real graphics cards: [what was tested](TEST-RESULTS.md).
+This could not be tried on real devices yet: [what was tested](TEST-RESULTS.md#not-tested).
 
 #### Displays & tuning
 
@@ -291,9 +328,13 @@ holds the saved originals, snapshots, recovery files, restore points, and remove
 
 ### Settings, Help
 
-Theme, accent color, less movement, refresh time, start page, advanced view, log and the update check. These checks are all off until you switch them on:
-for a new version of RemedyOS at the start, for suggestions at the start, and once a week for graphics drivers. None of them changes or downloads anything,
-and nothing runs while RemedyOS is closed.
+Theme, accent color, less movement, sounds, refresh time, start page, advanced view, log and [updates](#updates).
+
+- **Less movement** turns off every animation. RemedyOS also stands still when the animation effects of Windows are off.
+- **Sounds** play when you press a button, choose something, or when work is done. They are part of the system sounds, so "System sounds" in the volume mixer of Windows makes them quieter.
+- Automatic updates are on. The checks for suggestions at the start and for drivers once a week are off until you switch them on, and only tell you.
+
+Nothing of this runs while RemedyOS is closed.
 
 ## What goes online
 
@@ -303,10 +344,12 @@ RemedyOS works without the internet. These are all the times it uses it:
 | --- | --- | --- |
 | You search, compare, install or update in the App Center | Windows Package Manager asks Microsoft's source, and downloads from the address the maker of the app gave | Your address, like for every download, and what you look for or install. RemedyOS names itself as the program that asks |
 | You switched on the Microsoft Store there | The Microsoft Store | The region of the PC too |
-| You press Check now in Settings, or switched on the check at the start | GitHub | Your address. The answer is only a version number |
+| RemedyOS starts, unless you switched automatic updates off, or you press Check now | GitHub, for the list of versions and the file of a new one | Your address, like for every download |
 | You test the connection or compare DNS servers | The address and the DNS servers you see on the page | Your address and the test name that was looked up |
 | You press Check for driver updates, or switched on the weekly check | Windows Update, which is a part of Windows | The hardware IDs of your devices, as in every search for updates. RemedyOS adds nothing |
-| You approve one driver | Windows Update downloads exactly that one | The same as for updates |
+| The same, and you have a GeForce card | NVIDIA | Your address, which GeForce card you have, and whether it is Windows 10 or 11 |
+| The same, and you have graphics or Wi-Fi of Intel | Intel, for its public list of drivers | Your address. RemedyOS looks for your devices in that list itself |
+| You approve drivers | Windows Update, NVIDIA or Intel, for exactly these. Windows also asks the company behind a signature whether it is still valid | The same as for every download |
 | You repair the store of system files | Windows asks Windows Update for good copies | The same as for updates |
 | You click a link | Your browser opens it | |
 
@@ -322,7 +365,7 @@ installer version with `cd "$env:ProgramFiles\RemedyOs"`.
 | `status` | What Windows is set to, and advice. Changes nothing |
 | `cleanup --preset Balanced` | Shows what a cleanup would change. `--without Teams,Vpn` says what you do not use, `--include` and `--keep` decide about single rules, `--export list.html` saves the list |
 | `cleanup --preset Balanced --apply` | Makes the changes, after asking. For scripts, `--approve <code>` agrees to exactly the list with this code. It fails when anything changed meanwhile |
-| `drivers --check` | The graphics chips, their drivers, and what Windows Update offers. Installs nothing |
+| `drivers --check` | The devices, their drivers, and what Windows Update, NVIDIA and Intel offer. Installs nothing |
 | `plan --profile Gaming` | Shows what a profile would change |
 | `apply --profile Gaming` | Changes it, after asking |
 | `restore --all` | Puts every original back |

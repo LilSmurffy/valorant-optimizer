@@ -2,6 +2,26 @@
 
 ## After 4.1.0-alpha.1, not released yet
 
+New
+
+- **RemedyOS updates itself.** At each start it asks GitHub for a new version, loads it and checks it. Under Settings you see what is new and how far the download is, and one button
+  installs it. If the new version cannot be installed or does not start, the one from before comes back. You can also go back later. Switch it off with **Automatic updates**
+- **Install files without their windows.** In the App Center, **Install files** takes several EXE, MSI and MSIX files at once, shows who signed them, and installs them one after the
+  other. RemedyOS knows three kinds of EXE installers whose makers describe how that works, and leaves out the rest
+- **Drivers:** one button loads and installs newer drivers, now also for Wi-Fi, Bluetooth, sound, network and chipset. They come from Windows Update, from NVIDIA (GeForce) and from Intel
+  (graphics in the processor and Wi-Fi). For NVIDIA and Intel you choose how much: only the driver, a minimal set, or everything. Before that a restore point, and afterwards a button
+  that goes back to the old driver
+- **A new look,** inspired by the calm desktops of KDE Plasma and GNOME: the page is a sheet of its own next to a clear menu, with round corners in light and dark
+- **Movement like on a spring:** pages, messages and buttons give way and swing back. The graphics chip does the work, and nothing runs while nothing moves. **Less movement** turns it off
+- **Own sounds** for clicks, choices and finished work. RemedyOS calculates them itself. A switch in Settings turns them off
+- **A font of its own,** CMU Typewriter Text. It comes with RemedyOS and is not installed in Windows. If its file is missing, Windows' own fonts step in
+
+Changed
+
+- **More goes online than before:** the check for a new version is on now and also loads it, and the check for drivers asks NVIDIA and Intel too, when you have a device of theirs.
+  [The whole list](docs/GUIDE.md#what-goes-online)
+- The page Graphics drivers is called Drivers. Its buttons to the websites of NVIDIA, AMD and Intel are gone. Drivers for AMD come through Windows Update
+  only: AMD describes no way to install its package with a choice of parts and without its window, and its website turns programs away
 - Less memory after many page changes: about 300 MB at most instead of 415 on the PC it was measured on, and it levels off after a few rounds.
   RemedyOS now uses the newer memory manager of Windows. [Measured](docs/BENCHMARKS.md#remedyos-itself)
 - While a screen reader reads the window, memory goes up less than before, but it still does. What is left happens in Windows and its window library, below RemedyOS. Starting RemedyOS again frees it

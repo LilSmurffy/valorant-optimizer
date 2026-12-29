@@ -40,7 +40,7 @@ public sealed partial class AppPicture : UserControl
         var back = Rgb.Parse(picture is null ? Quiet[(int)(AppName.Aggregate(17u, (sum, c) => sum * 31 + c) % (uint)Quiet.Length)] : $"#{picture.Color}");
         var front = new SolidColorBrush(Look.ToColor(back.ContrastWith(Rgb.White) >= 3 ? Rgb.White : Rgb.Black));
         FrameworkElement sign = picture is null
-            ? new TextBlock { Text = Letters(AppName), FontSize = Math.Round(Size * 0.36), FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Foreground = front, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, IsTextScaleFactorEnabled = false }
+            ? new TextBlock { Text = Letters(AppName), FontSize = Math.Round(Size * 0.36), FontWeight = Microsoft.UI.Text.FontWeights.Bold, Foreground = front, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, IsTextScaleFactorEnabled = false }
             : new Viewbox { Width = Math.Round(Size * 0.56), Height = Math.Round(Size * 0.56), Child = new PathIcon { Width = 24, Height = 24, Foreground = front, Data = (Geometry)XamlBindingHelper.ConvertValue(typeof(Geometry), picture.Path) } };
         Content = new Border { Width = Size, Height = Size, CornerRadius = new CornerRadius(Math.Round(Size * 0.22)), Background = new SolidColorBrush(Look.ToColor(back)), BorderBrush = Look.Brush(this, "CardBorderBrush"), BorderThickness = new Thickness(1), Child = sign };
     }

@@ -13,7 +13,7 @@
   The theme to start with.
 #>
 param(
-    [Parameter(Mandatory)][ValidateSet('EnduranceKeys', 'Pages1', 'Pages2', 'Pages3', 'Basics', 'Home', 'Optimize', 'Benchmark', 'Hardware', 'Sound', 'Displays', 'Devices', 'Tools', 'Network', 'Services', 'Startup', 'Apps', 'AppCenter', 'AppLists', 'AppCollections', 'AppMissing', 'AppClosing', 'Registry', 'Recovery', 'Repair', 'Games', 'Library', 'Covers', 'SessionChoice', 'Measured', 'Files', 'Options', 'FirstPage1', 'FirstPage2', 'FirstPage3', 'Reach1', 'Reach2', 'Reach3', 'Tweaks', 'Detector', 'Lab', 'Diagnostics', 'Profiles', 'Overview', 'Palette', 'RegistrySearch', 'Power', 'PowerCompare', 'Endurance', 'Endurance2', 'Scale', 'Scale2', 'Cleanup', 'CleanupFiles', 'CleanupCut', 'Telemetry', 'Drivers', 'Look', 'Keys', 'AllBenchmarks')][string]$Part,
+    [Parameter(Mandatory)][ValidateSet('EnduranceKeys', 'Pages1', 'Pages2', 'Pages3', 'Basics', 'Home', 'Optimize', 'Benchmark', 'Hardware', 'Sound', 'Displays', 'Devices', 'Tools', 'Network', 'Services', 'Startup', 'Apps', 'AppCenter', 'AppLists', 'AppCollections', 'AppMissing', 'AppClosing', 'Registry', 'Recovery', 'Repair', 'Games', 'Library', 'Covers', 'SessionChoice', 'Measured', 'Files', 'Options', 'FirstPage1', 'FirstPage2', 'FirstPage3', 'Reach1', 'Reach2', 'Reach3', 'Tweaks', 'Detector', 'Lab', 'Diagnostics', 'Profiles', 'Overview', 'Palette', 'RegistrySearch', 'Power', 'PowerCompare', 'Endurance', 'Endurance2', 'Scale', 'Scale2', 'Cleanup', 'CleanupFiles', 'CleanupCut', 'Telemetry', 'Drivers', 'Updates', 'Look', 'Keys', 'Mouse', 'AllBenchmarks')][string]$Part,
     [string]$Exe = (Join-Path $PSScriptRoot '..\..\src\RemedyOs.UI\bin\x64\Release\net10.0-windows10.0.26100.0\win-x64\RemedyOs.exe'),
     [string]$Screenshots,
     [ValidateSet('Dark', 'Light', 'System')][string]$Theme = 'Dark'
@@ -28,7 +28,8 @@ $gameName = "RemedyOsTestGame$PID"; $game = Join-Path $script:Data "$gameName.ex
 Add-Type -OutputAssembly $game -OutputType ConsoleApplication -TypeDefinition 'class Game { static void Main() { System.Threading.Thread.Sleep(5000); } }'
 $files = Join-Path $script:Data 'Measure'; New-Item -ItemType Directory -Force "$files\Big" | Out-Null
 [IO.File]::WriteAllBytes("$files\Big\a.bin", [byte[]]::new(3MB)); [IO.File]::WriteAllBytes("$files\small.bin", [byte[]]::new(1MB))
-@{ Theme = $Theme; AdvancedMode = ($Part -like 'Pages*' -or $Part -like 'Endurance*' -or $Part -like 'Scale*' -or $Part -eq 'Files'); Games = @(@{ Id = 'added-0123456789'; Name = $gameName; Executable = $game }) } | ConvertTo-Json -Depth 4 | Set-Content (Join-Path $script:Data 'settings.json')
+# Without sounds, because somebody may be working or playing on this PC meanwhile
+@{ Theme = $Theme; Sounds = $false; AdvancedMode = ($Part -like 'Pages*' -or $Part -like 'Endurance*' -or $Part -like 'Scale*' -or $Part -eq 'Files'); Games = @(@{ Id = 'added-0123456789'; Name = $gameName; Executable = $game }) } | ConvertTo-Json -Depth 4 | Set-Content (Join-Path $script:Data 'settings.json')
 
 # A PC whose record of originals is damaged, with the copy from before the last change next to it. Only in the memory of the sandbox
 if ($Part -eq 'Repair') {
@@ -58,7 +59,7 @@ if ($Part -eq 'Home') {
 if ($Part -eq 'SessionChoice') { @('Windows Registry Editor Version 5.00', '', '[HKEY_CURRENT_USER\Software\Microsoft\GameBar]', '"AutoGameModeEnabled"=dword:00000000') | Set-Content (Join-Path $script:Data 'sandbox.reg') }
 
 # A PC on which RemedyOS never changed anything, and Windows shows its usual tips. With an interrupted batch, one of two changes was made
-if ($Part -like 'Cleanup*' -or $Part -like 'Reach*' -or $Part -in 'Telemetry', 'Look', 'Keys') {
+if ($Part -like 'Cleanup*' -or $Part -like 'Reach*' -or $Part -in 'Telemetry', 'Look', 'Keys', 'Mouse') {
     $made = [int]($Part -ne 'CleanupCut'); $explorer = 'HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion'
     @('Windows Registry Editor Version 5.00', '', '[HKEY_LOCAL_MACHINE\SOFTWARE\RemedyOs]', '"State"=-', '"State.previous"=-', '', '[HKEY_CURRENT_USER\Software\RemedyOs]', '"State"=-', '"State.previous"=-', '',
         "[$explorer\ContentDeliveryManager]", "`"RotatingLockScreenOverlayEnabled`"=dword:0000000$made", "`"SubscribedContent-338387Enabled`"=dword:0000000$made", '', "[$explorer\Explorer\Advanced]", '"ShowSyncProviderNotifications"=dword:00000001', '',
@@ -67,6 +68,12 @@ if ($Part -like 'Cleanup*' -or $Part -like 'Reach*' -or $Part -in 'Telemetry', '
 if ($Part -eq 'CleanupCut') {
     $cut = foreach ($s in @('no-lock-screen-tips', 'No tips on the lock screen', 'Started'), @('no-explorer-ads', 'No messages from OneDrive in File Explorer', 'Planned')) { @{ Step = @{ Key = "setting.$($s[0])"; Label = $s[1]; Scope = 'User'; Tweak = $s[0] }; State = $s[2]; Result = $null } }
     @{ Schema = 1; Group = 'interrupted'; Started = '2026-12-01T10:00:00+00:00'; Steps = @($cut) } | ConvertTo-Json -Depth 6 | Set-Content (Join-Path $script:Data 'cleanup-journal.json')
+}
+# A made-up release of RemedyOS. The checksum is right, and the file is no program
+if ($Part -eq 'Updates') {
+    $size = 3MB; $assets = foreach ($a in 'x64', 'arm64') { $file = Join-Path $script:Data "RemedyOs-99.0.0-win-$a-portable.zip"; $bytes = [byte[]]::new($size); [Random]::new(5).NextBytes($bytes); [IO.File]::WriteAllBytes($file, $bytes)
+        @{ name = Split-Path $file -Leaf; state = 'uploaded'; size = $size; digest = "sha256:$((Get-FileHash $file).Hash.ToLower())" } }
+    ConvertTo-Json @(@{ tag_name = 'v99.0.0'; body = "**A made-up version** for this test`n- One line"; assets = @($assets) }) -Depth 5 | Set-Content (Join-Path $script:Data 'sandbox-releases.json')
 }
 # Two graphics chips and two offers that are made up. The page says so
 if ($Part -eq 'Drivers') { Copy-Item (Join-Path $PSScriptRoot 'sandbox-drivers.json') $script:Data }
@@ -112,6 +119,12 @@ function Find-Unreachable {
 }
 # The rules of the cleanup are for Windows on personal PCs. On a server, such as some PCs of GitHub, the app has to say so and suggest nothing
 $isServer = (Get-CimInstance Win32_OperatingSystem).ProductType -ne 1; $scanned = if ($isServer) { 'RemedyOS has no suggestions for this Windows' } else { '* suggestion* for this PC' }
+# On a PC where an original is really gone, such as a deleted power plan, RemedyOS has to say so, and everything else still goes back. Returns a note then
+function Restore-All {
+    $gone = @(Get-Texts | Where-Object { $_ -like '* cannot go back' }).Count
+    Open-Dialog (Get-Id 'RestoreAll'); Click-Dialog 'PrimaryButton'; Wait-Text $(if ($gone) { "$gone of * failed" } else { 'Restored * change*' })
+    if ($gone) { "        $gone original(s) of this PC are gone, and RemedyOS said so." }
+}
 function Get-Setting([string]$Name) { (Get-Content (Join-Path $script:Data 'settings.json') -Raw | ConvertFrom-Json).$Name }
 
 Start-Test $Exe $Screenshots
@@ -154,7 +167,7 @@ try {
         $all = Get-Id 'RestoreAll'
         if ($all.Current.IsEnabled) {
             Open-Dialog $all; Click-Dialog 'CloseButton'; Assert (Get-Id 'RestoreAll').Current.IsEnabled 'Cancel restored something.'
-            Open-Dialog (Get-Id 'RestoreAll'); Click-Dialog 'PrimaryButton'; Wait-Text 'Restored * change*'
+            if (Restore-All) { return }
         }
         Wait-Text 'None. RemedyOS has nothing to put back.'
     }
@@ -219,7 +232,7 @@ try {
     Step 'This PC as it was before Valorant Optimizer, so that there is something to change' {
         Open-Page 'Recovery'; Wait-Text 'Saved originals'
         if ($import = Find-Id 'ImportLegacy') { Invoke-Element $import; Wait-Text 'Imported * original value*' }
-        if ((Get-Id 'RestoreAll').Current.IsEnabled) { Open-Dialog (Get-Id 'RestoreAll'); Click-Dialog 'PrimaryButton'; Wait-Text 'Restored * change*' }
+        if ((Get-Id 'RestoreAll').Current.IsEnabled) { Restore-All }
     }
     Step 'Asking for a second dialog while one is open is harmless' {
         Open-Page 'Optimize'; Select-Element (Get-Id 'GoalGaming'); Start-Sleep -Milliseconds 300
@@ -551,13 +564,35 @@ try {
     Step 'This PC as it was before Valorant Optimizer, so that there is something to change' {
         Open-Page 'Recovery'; Wait-Text 'Saved originals'
         if ($import = Find-Id 'ImportLegacy') { Invoke-Element $import; Wait-Text 'Imported * original value*' }
-        if ((Get-Id 'RestoreAll').Current.IsEnabled) { Open-Dialog (Get-Id 'RestoreAll'); Click-Dialog 'PrimaryButton'; Wait-Text 'Restored * change*' }
+        if ((Get-Id 'RestoreAll').Current.IsEnabled) { Restore-All }
     }
     Step 'Settings: check for updates' {
         Open-Page 'Settings'
         # With or without a connection there has to be an answer
         Invoke-Element (Get-Id 'CheckUpdates'); [void](Wait-For { (Get-TextOf 'UpdateText') -match 'has not published|newest version|is available|could not be reached' } 'an answer' 25); Shot 'Settings-Modules'
     }
+    }
+    if ($Part -eq 'Updates') {
+    Step 'A new version is found and loaded at the start, and its notes are shown' {
+        Invoke-Element (Wait-For { Find-Id 'NoticeButton' } 'the notice about the new version' 30); Wait-TextOf 'UpdateText' 'Version 99.0.0 is loaded and checked*'; Wait-Text '*A made-up version for this test*'
+        Assert (Test-Path (Join-Path $script:Data 'Update\RemedyOs-99.0.0-win-*-portable.zip')) 'The file is not there.'; [void](Wait-For { -not (Get-Id 'UpdateNow').Current.IsOffscreen } 'the new version without scrolling' 5); Shot 'Settings-Update'
+    }
+    Step 'An update is reviewed first, and the sandbox does not install it' {
+        Open-Dialog (Get-Id 'UpdateNow'); Wait-Text '*99.0.0, *MB from GitHub'; Shot 'Settings-UpdateReview'; Click-Dialog 'CloseButton'
+        Open-Dialog (Get-Id 'UpdateNow'); Click-Dialog 'PrimaryButton'; Wait-TextOf 'UpdateText' '*In the sandbox it is not installed*'
+    }
+    Step 'A file that is not the announced one is refused' {
+        Get-ChildItem (Join-Path $script:Data 'Update') | Remove-Item
+        Get-ChildItem $script:Data -Filter 'RemedyOs-99.0.0-*' | ForEach-Object { [IO.File]::WriteAllBytes($_.FullName, [byte[]]::new($_.Length)) }
+        Open-Dialog (Get-Id 'UpdateNow'); Click-Dialog 'PrimaryButton'; Wait-TextOf 'UpdateText' '*could not be loaded*checksum is different*'; Assert (-not (Get-ChildItem (Join-Path $script:Data 'Update'))) 'Something of the wrong file is left.'
+    }
+    Step 'Automatic updates can be switched off' {
+        Switch-Element (Get-Id 'AutomaticUpdates'); [void](Wait-For { -not (Get-Setting 'AutomaticUpdates') } 'the switch to be saved')
+        Stop-App; Start-App (Resolve-Path $Exe).Path; [void](Wait-For { Find-Id 'NextStep' } 'Home' 30); Start-Sleep 3; Assert (-not (Find-Id 'NoticeButton')) 'It looked for a new version all the same.'
+        Open-Page 'Settings'; Wait-TextOf 'UpdateText' 'Not checked yet.'
+    }
+    }
+    if ($Part -eq 'Games') {
     Step 'Games: session settings, then a whole session with a program that ends by itself' {
         Open-Page 'Games'; Save-GameProfile; Open-Dialog { Find-Name "* profile: $gameName" 'Button' }; Shot 'Games-Session'; if (Find-Id 'AcceptRisk') { Approve-Risk } else { Click-Dialog 'PrimaryButton' }
         Wait-Text 'The settings are on. Start the game now.*'; Start-Process $game -WindowStyle Hidden; Wait-Text 'The game is running.*'; Shot 'Games'; Wait-Text 'The session ended' 25; Wait-Text 'Your own settings are back.'
@@ -877,12 +912,12 @@ try {
         Invoke-Element (Get-Id 'CompareSnapshot'); Wait-Text 'Nothing changed since the snapshot' 40; Invoke-Element (Get-Id 'CheckBackups'); Wait-TextOf 'CheckText' '*'
     }
     Step 'Settings are kept: RemedyOS starts with the chosen page' {
-        Open-Page 'Settings'; Switch-Element (Get-Id 'CheckAtStart'); [void](Wait-For { Get-Setting 'CheckUpdatesAtStart' } 'the switch to be saved'); Switch-Element (Get-Id 'CheckAtStart'); [void](Wait-For { -not (Get-Setting 'CheckUpdatesAtStart') } 'the switch to be saved')
+        Open-Page 'Settings'
         $page = Get-Id 'StartPage'; Expand-Element $page; Select-Element (Wait-For { Find-InBox 'PC health' } 'PC health'); [void](Wait-For { (Get-Setting 'StartPage') -eq 'Health' } 'the page to be saved')
         Stop-App; Start-App (Resolve-Path $Exe).Path; Wait-TextOf 'HealthSummary' '*Looked at *' 40
     }
     }
-    if ($Part -like 'Cleanup*' -or $Part -like 'Reach*' -or $Part -in 'Telemetry', 'Look', 'Keys') {
+    if ($Part -like 'Cleanup*' -or $Part -like 'Reach*' -or $Part -in 'Telemetry', 'Look', 'Keys', 'Mouse') {
     $tips = 'Plan-setting.no-lock-screen-tips'; $messages = 'Plan-setting.no-explorer-ads'
     function Get-Selected { if ((Get-TextOf 'FooterText') -match '^(\d+) change') { [int]$Matches[1] } else { 0 } }
     function Test-On([string]$Id) { (Wait-For { Find-Id $Id } $Id).GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Current.ToggleState -eq 'On' }
@@ -981,21 +1016,36 @@ try {
     }
     }
     if ($Part -eq 'Drivers') {
-    Step 'The page names every graphics chip and its driver, and says that these are made up' {
-        Open-Page 'Drivers'; [void](Wait-For { Find-Id 'PretendChips' } 'the note about the made-up chips' 40); Wait-Text 'NVIDIA GeForce RTX 4060 Laptop GPU*'; Wait-Text 'Intel(R) UHD Graphics*'; Assert ((Get-TextOf 'CheckText') -eq 'Not asked yet.') 'It asked Windows Update by itself.'; Shot 'Drivers'
+    function Get-Run([string]$Title) { @(Get-Texts | Where-Object { $_ -eq $Title }).Count }
+    Step 'The page names every device and its driver, and says that these are made up' {
+        Open-Page 'Drivers'; [void](Wait-For { Find-Id 'PretendChips' } 'the note about the made-up devices' 40); Wait-Text 'NVIDIA GeForce RTX 4060 Laptop GPU*'; Wait-Text 'Intel(R) UHD Graphics*'; Wait-Text 'Realtek(R) Audio'; Wait-Text 'Windows has no driver for it.*'
+        Assert ((Get-TextOf 'CheckText') -eq 'Not asked yet.') 'It asked by itself.'; Assert (-not (Find-Id 'UpdateAllDrivers')) 'There is something to install before anybody was asked.'; Shot 'Drivers'
     }
     if ($isServer) {
-    Step 'On a Windows without reviewed rules, an offer of Windows Update is only shown' {
-        Invoke-Element (Get-Id 'CheckDrivers'); Wait-TextOf 'CheckText' '*1 graphics driver that needs a look*' 30; Shot 'Drivers-Offer'; Assert (-not (Find-Name 'Review this driver*' 'Button')) 'It could be installed.'
+    Step 'On a Windows without reviewed rules, offers are only shown' {
+        Invoke-Element (Get-Id 'CheckDrivers'); Wait-TextOf 'CheckText' '*need a look of yours*' 30; Shot 'Drivers-Offer'; Assert (-not (Find-Name 'Review this driver*' 'Button')) 'It could be installed.'; Assert (-not (Find-Id 'UpdateAllDrivers')) 'All could be installed.'
     }
     } else {
-    Step 'Windows Update is asked when the user wants it, and nothing is installed without the review' {
-        Invoke-Element (Get-Id 'CheckDrivers'); Wait-TextOf 'CheckText' '*offers 1 graphics driver for this PC*' 30; Shot 'Drivers-Offer'; $offer = { Find-Name 'Review this driver*NVIDIA*' 'Button' }
-        Open-Dialog $offer; if (Find-Name 'License terms of this driver') { Click-Dialog 'CloseButton' }; Start-Sleep -Milliseconds 500; if (Find-Id 'Dialog') { Click-Dialog 'CloseButton' }; Assert (-not ((Find-Id 'RunTitle') -and (Get-TextOf 'RunTitle'))) 'Something was installed although the review was canceled.'
+    Step 'Windows Update and the makers are asked when the user wants it, and nothing is installed without the review' {
+        Invoke-Element (Get-Id 'CheckDrivers'); Wait-TextOf 'CheckText' '*3 drivers can be updated. 1 offer needs a look*' 30; Shot 'Drivers-Offer'; Assert ((Get-Id 'UpdateAllDrivers').Current.Name -eq 'Update all 3 drivers') "The button says $((Get-Id 'UpdateAllDrivers').Current.Name)."
+        Assert (-not ((Get-Texts) -like '*GIGABYTE - Firmware*')) 'Firmware is offered.'; Open-Dialog { Find-Name 'Review this driver, Windows Update, NVIDIA*' 'Button' }; Assert ([bool](Find-Name 'License terms of *')) 'The terms were not shown.'; Click-Dialog 'CloseButton'
+        Start-Sleep -Milliseconds 500; Assert (-not (Find-Id 'Dialog')) 'It goes on without the terms.'; Assert (-not (Find-Id 'RunTitle')) 'Something was installed although the review was canceled.'
     }
-    Step 'The driver is approved with a tick, and the result names the old one' {
-        Open-Dialog { Find-Name 'Review this driver*NVIDIA*' 'Button' }; Click-Dialog 'PrimaryButton'; [void](Wait-For { Find-Id 'SavedWork' } 'the review'); Assert (-not (Get-Id 'PrimaryButton' (Get-Id 'Dialog')).Current.IsEnabled) 'It can be approved without the tick.'; Shot 'Drivers-Review'
-        Switch-Element (Get-Id 'SavedWork'); Click-Dialog 'PrimaryButton'; [void](Wait-For { ($t = Find-Id 'RunTitle') -and $t.Current.Name } 'the result' 40); Shot 'Drivers-Result'; Assert ((Get-TextOf 'DriverBefore') -like 'Before: *32.0.15.6094*') 'It does not name the driver from before.'; Assert (Test-Button 'OpenDeviceManager') 'No way to Device Manager.'
+    Step 'One driver is approved with a tick, and the result names the old one' {
+        Open-Dialog { Find-Name 'Review this driver, Windows Update, NVIDIA*' 'Button' }; Click-Dialog 'PrimaryButton'; [void](Wait-For { Find-Id 'SavedWork' } 'the review'); Assert (-not (Get-Id 'PrimaryButton' (Get-Id 'Dialog')).Current.IsEnabled) 'It can be approved without the tick.'; Shot 'Drivers-Review'
+        Switch-Element (Get-Id 'SavedWork'); Click-Dialog 'PrimaryButton'; [void](Wait-For { ($t = Find-Id 'RunTitle') -and $t.Current.Name } 'the result' 40); Shot 'Drivers-Result'; Assert ((Get-TextOf 'RunTitle') -eq 'The new driver works') "It says: $(Get-TextOf 'RunTitle')"
+        Assert ((Get-TextOf 'DriverBefore') -like 'Before: *32.0.15.6094*') 'It does not name the driver from before.'; Assert (Test-Button 'OpenDeviceManager') 'No way to Device Manager.'
+    }
+    Step 'The parts of a package are chosen here, and stay chosen' {
+        Expand-Element (Get-Id 'DriverParts'); Select-Element (Wait-For { Find-Name 'Only the driver' 'ListItem' } 'the choice'); [void](Wait-For { -not (Find-Id 'PartSound') } 'the ticks to go'); Expand-Element (Get-Id 'DriverParts'); Select-Element (Wait-For { Find-Name 'Minimal*' 'ListItem' } 'the choice')
+        Switch-Element (Wait-For { Find-Id 'PartPhysX' } 'PhysX'); Start-Sleep -Milliseconds 300; Assert ((Get-Content (Join-Path $script:Data 'drivers.json') -Raw | ConvertFrom-Json).Parts -eq 'Driver, Sound') 'The choice was not kept.'
+    }
+    Step 'All others are installed with one review, and the package of a maker shows how far it is' {
+        Invoke-Element (Get-Id 'CheckDrivers'); Wait-TextOf 'CheckText' '*2 drivers can be updated*' 30; Open-Dialog (Get-Id 'UpdateAllDrivers'); [void](Wait-For { Find-Id 'SavedWork' } 'the review'); Assert ([bool](Find-Name 'Install 2 drivers?')) 'It is not a review of two drivers.'; Shot 'Drivers-All'
+        Switch-Element (Get-Id 'SavedWork'); Click-Dialog 'PrimaryButton'; [void](Wait-For { (Get-Run 'The new driver works') -eq 2 } 'both results' 40); Shot 'Drivers-AllDone'; Assert (-not (Find-Id 'UpdateAllDrivers')) 'It offers them again.'
+    }
+    Step 'One of them goes back to the driver from before' {
+        Open-Dialog { Find-Name 'Go back to the old driver, Intel Wi-Fi*' 'Button' }; [void](Wait-For { Find-Id 'SavedWork' } 'the review'); Shot 'Drivers-Back'; Switch-Element (Get-Id 'SavedWork'); Click-Dialog 'PrimaryButton'; Wait-Text 'The driver from before is in use again' 30; Wait-Text '*23.60.1.2*'; Shot 'Drivers-BackDone'
     }
     }
     Step 'The optional parts are listed, and a profile leads to a review of its own' {
@@ -1078,8 +1128,8 @@ try {
         Assert (-not $wrong) ($wrong -join "`n        "); "        $($script:Stops) stops."
     }
     }
-    # With real keys, for which the window has to be in front. So this part is not in the normal run, and only for a PC that nobody uses
-    if ($Part -eq 'Keys') {
+    # With real keys and the mouse, for which the window has to be in front. So these parts are not in the normal run, and only for a PC that nobody uses
+    if ($Part -in 'Keys', 'Mouse') {
     Add-Type -AssemblyName System.Windows.Forms
     function Send([string]$Keys, [int]$Times = 1) { foreach ($n in 1..$Times) { [Windows.Forms.SendKeys]::SendWait($Keys); Start-Sleep -Milliseconds 120 } }
     function Get-Focus { $script:Ae::FocusedElement.Current }
@@ -1092,6 +1142,8 @@ try {
         if ((Get-Focus).ProcessId -ne $script:App.Id) { [void]$shell.AppActivate($script:App.Id); Start-Sleep -Milliseconds 700 }
         (Get-Focus).ProcessId -eq $script:App.Id
     }
+    }
+    if ($Part -eq 'Keys') {
     function Step-To([string]$Id, [string]$Key = '{TAB}', [int]$Most = 80) { foreach ($n in 0..$Most) { if ((Get-Focus).ProcessId -ne $script:App.Id) { [void](Set-Front) }; if ((Get-Focus).AutomationId -like $Id) { return }; Send $Key }; throw "'$Id' was not reached with $Key. The focus is on '$((Get-Focus).Name)' of $((Get-Process -Id (Get-Focus).ProcessId).ProcessName), and the keyboard with $([WindowShot]::FocusName($script:App.MainWindowHandle))." }
     Step 'From Home over the scan to the review with nothing but the keyboard' {
         [void](Wait-For { Set-Front } 'the window in front')
@@ -1104,6 +1156,46 @@ try {
         Step-To 'KeepBluetooth'; $was = Test-On 'KeepBluetooth'; Send ' '; Assert ((Test-On 'KeepBluetooth') -ne $was) 'Space did not change the tick.'; Send ' '; Step-To 'MainStep'; Send ' '; [void](Wait-For { Find-Id 'PlanHeading' } 'the review'); if ($isServer) { Assert-Untouched; return }; Step-To 'Plan-*'; Shot 'Keys-Review'
         Step-To 'MainStep'; Send ' '; [void](Wait-For { Find-Id 'Dialog' } 'the question'); Shot 'Keys-Approve'; Send '{ESC}'; [void](Wait-For { -not (Find-Id 'Dialog') } 'Escape to close it'); Assert ((Get-Focus).AutomationId -eq 'MainStep') "The focus went to '$((Get-Focus).Name)' and not back."
         Send '%{LEFT}'; Start-Sleep 1; Assert-Untouched
+    }
+    }
+    # The same with the real mouse, and with sounds
+    if ($Part -eq 'Mouse') {
+    Add-Type -TypeDefinition 'public static class Mouse { [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern int GetSystemMetrics(int what); [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern void mouse_event(uint what, int x, int y, uint data, System.IntPtr extra); }'
+    # Two rows of dots above the button, where it only is while it is lifted, and four columns at its left edge, which are free while it is pressed
+    function Get-Dots($Place, [switch]$Left) {
+        $size = if ($Left) { [Drawing.Size]::new(4, 9) } else { [Drawing.Size]::new(40, 2) }
+        $from = if ($Left) { [Drawing.Point]::new($Place.X, $Place.Y + $Place.Height / 2) } else { [Drawing.Point]::new($Place.X + $Place.Width / 2, $Place.Y - 2) }
+        $b = [Drawing.Bitmap]::new($size.Width, $size.Height); $g = [Drawing.Graphics]::FromImage($b); $g.CopyFromScreen($from, [Drawing.Point]::Empty, $size)
+        (0..($size.Height - 1) | ForEach-Object { $y = $_; 0..($size.Width - 1) | ForEach-Object { $b.GetPixel($_, $y).Name } }) -join ' '; $g.Dispose(); $b.Dispose()
+    }
+    # As input of a mouse, in parts of the screen. SetCursorPos only puts the pointer somewhere, and the window did not react to that
+    function Move-Mouse([double]$X, [double]$Y) {
+        foreach ($try in 1..5) {
+            foreach ($n in 2, 1, 0) { [Mouse]::mouse_event(0x8001, [Math]::Ceiling(([int]$X + $n) * 65536 / [Mouse]::GetSystemMetrics(0)), [Math]::Ceiling([int]$Y * 65536 / [Mouse]::GetSystemMetrics(1)), 0, 0); Start-Sleep -Milliseconds 60 }; Start-Sleep -Milliseconds 700
+            $there = $script:Ae::FromPoint([Windows.Point]::new([int]$X, [int]$Y)).Current; if ($there.ProcessId -eq $script:App.Id) { return }
+            # The PCs of GitHub sometimes open a window of their own above it, such as one of wsl.exe
+            $other = "'$($there.Name)' of $((Get-Process -Id $there.ProcessId -ErrorAction SilentlyContinue).ProcessName)"; "        In front of the window: $other" | Out-Host; [void]$shell.AppActivate($script:App.Id); Start-Sleep -Milliseconds 700
+        }
+        throw "The pointer is on $other, which stays above the window."
+    }
+    # The knob of a switch is at the bottom left, below its text
+    function Press-Mouse([string]$Id, [switch]$Knob) { $r = (Get-Id $Id).Current.BoundingRectangle; if ($Knob) { Move-Mouse ($r.X + 20) ($r.Bottom - 16) } else { Move-Mouse ($r.X + $r.Width / 2) ($r.Y + $r.Height / 2) }; [Mouse]::mouse_event(2, 0, 0, 0, 0); Start-Sleep -Milliseconds 60; [Mouse]::mouse_event(4, 0, 0, 0, 0) }
+    Step 'A button lifts under the mouse, gives way when it is pressed, and works although its page goes away with the click' {
+        [void](Wait-For { Set-Front } 'the window in front')
+        Open-Page 'Settings'; Switch-Element (Get-Sure { Find-Id 'Sounds' } 'the switch for sounds'); [void](Wait-For { Get-Setting 'Sounds' } 'sounds')
+        Open-Page 'Dashboard'; $card = (Get-Sure { Find-Id 'OpenAppCenter' } 'the card').Current.BoundingRectangle; Move-Mouse ($card.X + $card.Width / 2) ($card.Y + $card.Height / 2); Move-Mouse ($card.X - 12) ($card.Y - 9); $rest = Get-Dots $card
+        Move-Mouse ($card.X + $card.Width / 2) ($card.Y + $card.Height / 2); $lifted = Get-Dots $card; $edge = Get-Dots $card -Left; Shot 'Mouse-Over'; Assert ($lifted -ne $rest) 'It does not lift.'
+        Move-Mouse ($card.X - 12) ($card.Y - 9); Assert ((Get-Dots $card) -eq $rest) 'It does not come back.'
+        Move-Mouse ($card.X + $card.Width / 2) ($card.Y + $card.Height / 2); [Mouse]::mouse_event(2, 0, 0, 0, 0); Start-Sleep -Milliseconds 500; $pressed = Get-Dots $card -Left; Shot 'Mouse-Down'; [Mouse]::mouse_event(4, 0, 0, 0, 0)
+        Assert ($pressed -ne $edge) 'It does not give way.'; [void](Wait-For { Find-Id 'AppSearch' } 'the App Center')
+    }
+    Step 'The menu, a switch and a dialog work with the mouse' {
+        Press-Mouse 'NavSettings'; [void](Wait-For { Find-Id 'Sounds' } 'the settings'); Start-Sleep 1; Press-Mouse 'Sounds' -Knob; [void](Wait-For { -not (Get-Setting 'Sounds') } 'no sounds')
+        Open-Goals; Next-Step 'Choose what to keep'; Next-Step '*'; [void](Wait-For { Find-Id 'PlanHeading' } 'the review'); Start-Sleep 1; Press-Mouse 'MainStep'
+        # Without reviewed rules the review is empty, and its button leads back
+        if ($isServer) { [void](Wait-For { Find-Id 'PresetBalanced' } 'the goals again'); Assert-Untouched; return }
+        [void](Wait-For { Find-Id 'Dialog' } 'the question'); Start-Sleep 1
+        Press-Mouse 'CloseButton'; [void](Wait-For { -not (Find-Id 'Dialog') } 'Cancel to close it'); Assert-Untouched
     }
     }
     # Not part of the normal run, because it puts full load on the processor and the graphics chips
@@ -1164,8 +1256,8 @@ try {
         $screens = @($texts | Where-Object { $_ -eq 'Refresh rate' }).Count; foreach ($what in 'Resolution', 'Scale', 'HDR', 'Color', 'Connected') { Assert (@($texts | Where-Object { $_ -eq $what }).Count -eq $screens) "$what is missing." }
         if ((Get-TextOf 'ScreensText') -notlike 'Windows reports no screen*') { Assert ([bool]($texts -match '^\d+ . \d+$')) 'No resolution.'; Assert ([bool]($texts -match '^\d+([.,]\d+)? Hz')) 'No refresh rate.' }
     }
-    Step 'Every graphics chip has its driver and the page of its maker' {
-        $texts = Get-Texts; foreach ($gpu in Get-CimInstance Win32_VideoController | Where-Object { $_.PNPDeviceID -match '^PCI.VEN_(10DE|1002|8086)' }) { Assert ([bool]($texts -like "$($gpu.DriverVersion)*")) "The driver $($gpu.DriverVersion) is missing."; Assert ([bool](Find-Name 'Drivers from *' 'Button')) 'No page of the maker.' }
+    Step 'Every graphics chip has its driver, and new ones are on their own page' {
+        $texts = Get-Texts; foreach ($gpu in Get-CimInstance Win32_VideoController | Where-Object { $_.PNPDeviceID -match '^PCI.VEN_(10DE|1002|8086)' }) { Assert ([bool]($texts -like "$($gpu.DriverVersion)*")) "The driver $($gpu.DriverVersion) is missing." }; Assert (Test-Button 'OpenDrivers') 'No way to the drivers.'; Assert (-not (Find-Name 'Drivers from *' 'Button')) 'It still sends people to a website.'
         Assert ((Get-TextOf 'GameChipText').Length -gt 30) 'Nothing about the chip for games.'; Move-Page 30; Shot 'Displays-Chips'
     }
     }
@@ -1254,6 +1346,14 @@ try {
     }
     Step 'App Center: the details of an app name its source, and work without a selection' {
         Search-App 'OBS Studio'; Open-Dialog (Wait-For { Find-Name 'Details of OBS Studio' 'Button' } 'the details'); [void](Wait-For { Find-Name '*OBSProject.OBSStudio*' } 'the package'); Shot 'AppCenter-Details'; Click-Dialog 'CloseButton'; Search-App ''
+    }
+    Step 'App Center: installer files are named with their maker, and only a kind that can work without a window is taken' {
+        # Made-up files. The sandbox never starts one
+        $files = foreach ($f in @{ Name = 'known.exe'; Mark = 'Inno Setup Setup Data (6.4.0)' }, @{ Name = 'other.exe'; Mark = 'nothing' }) { $file = Join-Path $script:Data $f.Name; [IO.File]::WriteAllText($file, "MZ$('.' * 200)$($f.Mark)"); $file }
+        Open-Tab 'Browse'; Invoke-Element (Open-Menu 'AppInstallFiles'); Select-File $files[1]; [void](Wait-For { Find-Id 'Dialog' } 'the review'); Wait-Text 'Left out. It does not say how it works without a window*'
+        Assert (-not (Get-Id 'PrimaryButton' (Get-Id 'Dialog')).Current.IsEnabled) 'A file of an unknown kind can be approved.'; Click-Dialog 'CloseButton'
+        Invoke-Element (Open-Menu 'AppInstallFiles'); Select-File $files[0]; [void](Wait-For { Find-Id 'Dialog' } 'the review'); Wait-Text 'It has no signature*'; Shot 'AppCenter-Files'
+        Assert (-not (Get-Id 'PrimaryButton' (Get-Id 'Dialog')).Current.IsEnabled) 'An unsigned file can be approved without the tick.'; Approve-Risk; Wait-TextOf 'AppFileText' 'known.exe: Installed. This is the sandbox*'; Shot 'AppCenter-FilesDone'
     }
     }
     if ($Part -eq 'AppCollections') {

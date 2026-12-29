@@ -241,7 +241,7 @@ public sealed record BackupReport(int Originals, IReadOnlyList<BackupProblem> Pr
 /// </summary>
 public sealed class ChangeCoordinator(RemedyOsSystem system, string helperPath)
 {
-    public const string RestorePoint = "Restore point", ActionImport = "Import", ActionPlan = "Power plan", ActionRepair = "Windows repair", ActionDriver = "Graphics driver";
+    public const string RestorePoint = "Restore point", ActionImport = "Import", ActionPlan = "Power plan", ActionRepair = "Windows repair", ActionDriver = "Driver";
     public const string Declined = "Administrator rights were declined. Nothing machine-wide was changed.";
 
     public bool CanChangeMachine => system.IsSandbox || Elevation.IsAdministrator;
@@ -431,57 +431,102 @@ public sealed class ChangeCoordinator(RemedyOsSystem system, string helperPath)
         send(new(null, result));
     });
 
-    private sealed record DriverMessage(DriverStage? Stage, DriverResult? Result);
+    /// <param name="Index">Which of the approved drivers it is about.</param>
+    private sealed record DriverMessage(int Index, DriverStage? Stage, DriverResult? Result);
 
     /// <summary>
-    /// Lets Windows Update install one graphics driver that the user approved. It is a transaction of its own and never part of a preset or a batch.
-    /// Always in the helper, so that it ends well when this window is closed or loses its picture for a moment.
+    /// Installs the drivers that the user approved, through Windows Update or with the packages of their makers. They are a review of their own and never part of a preset or a batch of settings.
+    /// Loading needs no administrator rights. The rest always happens in the helper, so that it ends well when this window is closed or loses its picture for a moment.
     /// </summary>
-    public async Task<DriverResult> InstallDriverAsync(OfferVerdict verdict, bool acceptsLicense, DriverStore store, SystemContext context, Action<DriverStage>? progress, CancellationToken stop)
+    public async Task<IReadOnlyList<DriverResult>> InstallDriversAsync(IReadOnlyList<DriverChoice> choices, bool restorePoint, DriverStore store, SystemContext context, Action<DriverProgress>? progress, CancellationToken stop)
     {
-        if (verdict.Fit != OfferFit.Ready) throw new InvalidOperationException("Only an offer that is ready can be installed.");
-        if (!system.Drivers.CanInstall) return new(DriverOutcome.Stopped, "Not available in the sandbox: Windows Update would install a real driver. Nothing was started.", false, []);
-        var approval = DriverApproval.For(verdict, acceptsLicense);
-        // What was there before is written down before anything starts
-        var run = new DriverRun(DateTimeOffset.UtcNow, verdict.Offer.Title, verdict.Offer.Version!.ToString(), "Windows Update", [.. verdict.Affected.Select(DriverIdentity.Of)], new(DriverOutcome.Started, "", false, []));
-        store.Note(run);
+        if (choices.Any(c => c.Verdict.Fit != OfferFit.Ready)) throw new InvalidOperationException("Only an offer that is ready can be installed.");
+        if (!system.Drivers.CanInstall) return [.. choices.Select(_ => new DriverResult(DriverOutcome.Stopped, "Not available in the sandbox: a real driver would be installed. Nothing was started.", false, []))];
+        var results = new DriverResult?[choices.Count];
+        var files = new Dictionary<int, PackageApproval>();
+        try
+        {
+            for (var i = 0; i < choices.Count; i++)
+            {
+                if (choices[i].Verdict.Offer is not { Package: { } package } offer) continue;
+                var at = i;
+                progress?.Invoke(new(i, DriverStage.Loading, 0));
+                try
+                {
+                    var (file, hash) = await system.Drivers.Packages.LoadAsync(package, new Direct(part => progress?.Invoke(new(at, DriverStage.Loading, part))), stop);
+                    files[i] = new(package.Kind, package.Version, choices[i].Parts, offer.HardwareIds, file, hash);
+                }
+                catch (Exception e) when (e is HttpRequestException or IOException or InvalidDataException or UnauthorizedAccessException) { results[i] = new(DriverOutcome.Failed, $"It could not be loaded. {e.Message} Nothing was installed.", false, []); }
+            }
+            int[] open = [.. Enumerable.Range(0, choices.Count).Where(i => results[i] is null)];
+            var job = new DriverJob([.. open.Select(i => DriverApproval.For(choices[i].Verdict, choices[i].AcceptsLicense, files.GetValueOrDefault(i)))], [], restorePoint);
+            // What was there before is written down before anything starts
+            var now = DateTimeOffset.UtcNow;
+            DriverRun[] runs = [.. choices.Select((c, i) => new DriverRun(now.AddMilliseconds(-i), c.Verdict.Offer.Title, c.Verdict.Offer.Version!.ToString(), c.Verdict.Offer.Package is { } p ? DriverPackages.MakerOf(p.Kind) : "Windows Update", [.. c.Verdict.Affected.Select(DriverIdentity.Of)], results[i] ?? new(DriverOutcome.Started, "", false, [])) { Batch = now })];
+            foreach (var run in runs) store.Note(run);
+            if (open.Length > 0) await RunDriversAsync(job, context, m => { if (m.Stage is { } stage) progress?.Invoke(new(open[m.Index], stage, null)); results[open[m.Index]] = m.Result ?? results[open[m.Index]]; }, open.Length, i => choices[open[i]].Verdict.Offer.Title, stop);
+            for (var i = 0; i < choices.Count; i++) store.Note(runs[i] with { Result = results[i]! });
+            return [.. results.Select(r => r!)];
+        }
+        catch (OperationCanceledException) when (stop.IsCancellationRequested) { return [.. results.Select(r => r ?? new(DriverOutcome.Stopped, "Stopped while it was loaded. Nothing was installed.", false, []))]; }
+        finally { foreach (var file in files.Values) try { File.Delete(file.File); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* a scanner may still look at it. The next loading writes over it */ } }
+    }
+
+    /// <summary>Lets Windows go back to the drivers that it kept, for the devices of one earlier installation.</summary>
+    /// <param name="now">These devices, as they are now.</param>
+    public async Task<DriverResult> ReturnDriversAsync(DriverRun run, IReadOnlyList<DisplayAdapter> now, DriverStore store, SystemContext context, Action<DriverProgress>? progress)
+    {
+        DriverReturn[] devices = [.. from a in now from b in run.Before where b.DeviceId == a.Id select new DriverReturn(a.Id, a.Name, a.Version, b.Version)];
+        var note = new DriverRun(DateTimeOffset.UtcNow, $"Back to the driver from before ({run.Title})", devices[0].Before, "Windows", [.. now.Select(DriverIdentity.Of)], new(DriverOutcome.Started, "", false, []));
+        store.Note(note);
         DriverResult? result = null;
+        await RunDriversAsync(new([], devices, RestorePoint: false), context, m => { if (m.Stage is { } stage) progress?.Invoke(new(0, stage, null)); result = m.Result ?? result; }, 1, _ => note.Title, CancellationToken.None);
+        store.Note(note with { Result = result! });
+        return result!;
+    }
+
+    /// <summary>In the helper, or in memory in the sandbox. Afterwards every one of the drivers has got an answer.</summary>
+    private async Task RunDriversAsync(DriverJob job, SystemContext context, Action<DriverMessage> received, int count, Func<int, string> titleOf, CancellationToken stop)
+    {
+        var answered = new HashSet<int>();
+        void Take(DriverMessage message) { if (message.Result is not null) answered.Add(message.Index); received(message); }
+        // Without an answer the note stays open, and the next look at the devices decides
+        var otherwise = new DriverResult(DriverOutcome.Started, "The administrator helper ended before it could say what happened. RemedyOS looks at the drivers again.", false, []);
         if (system.IsSandbox)
         {
             system.BeginGroup();
-            result = await Task.Run(() => DriverInstaller.Run(approval, system.Drivers.Updates, system.Drivers.Read, () => system.Drivers.Look(context), s => progress?.Invoke(s), stop), CancellationToken.None);
-            system.LogDriver(verdict.Offer.Title, result);
+            await Task.Run(() => RunDrivers(system, job, context, Take, titleOf, stop), CancellationToken.None);
         }
         else
         {
-            var (file, hash) = DriverRequest.Save(approval, ProductInfo.UserDataFolder);
+            var (file, hash) = job.Save(ProductInfo.UserDataFolder);
             try
             {
-                var isAllowed = await HelperChannel.ListenAsync<DriverMessage>(helperPath, channel => ["worker", "driver", "--request", file, "--sha256", hash, "--channel", channel, "--group", system.BeginGroup()], message =>
-                {
-                    if (message.Stage is { } stage) progress?.Invoke(stage);
-                    result = message.Result ?? result;
-                }, stop);
-                if (!isAllowed) result = new(DriverOutcome.Declined, "Administrator rights were declined. Nothing was started.", false, []);
+                if (!await HelperChannel.ListenAsync<DriverMessage>(helperPath, channel => ["worker", "driver", "--request", file, "--sha256", hash, "--channel", channel, "--group", system.BeginGroup()], Take, stop))
+                    otherwise = new(DriverOutcome.Declined, "Administrator rights were declined. Nothing was started.", false, []);
             }
-            catch (InvalidOperationException e) { result = new(DriverOutcome.Failed, e.Message, false, []); }
+            catch (InvalidOperationException e) { otherwise = new(DriverOutcome.Failed, e.Message, false, []); }
             finally { File.Delete(file); }
         }
-        // Without an answer the note stays open, and the next look at the devices decides
-        result ??= new(DriverOutcome.Started, "The administrator helper ended before it could say what happened. RemedyOS looks at the drivers again.", false, []);
-        store.Note(run with { Result = result });
-        return result;
+        for (var i = 0; i < count; i++) if (!answered.Contains(i)) received(new(i, null, otherwise));
     }
 
-    /// <summary>The helper's side. It gets a number of an update and nothing else, and finds everything out again by itself.</summary>
-    public static Task RunDriverHelperAsync(RemedyOsSystem system, DriverApproval approval, string channel) => HelperChannel.SendAsync<DriverMessage>(channel, async (send, stop) =>
+    private static void RunDrivers(RemedyOsSystem system, DriverJob job, SystemContext context, Action<DriverMessage> send, Func<int, string> titleOf, CancellationToken stop) =>
+        DriverInstaller.Run(job, system.Drivers, () => system.Drivers.Look(context), () => system.CreateRestorePoint() is { Kind: OutcomeKind.Failed } none ? none.Detail : null, (i, stage) => send(new(i, stage, null)),
+            (i, result) => { system.LogDriver(titleOf(i), result); send(new(i, null, result)); }, stop);
+
+    /// <summary>The helper's side. It gets numbers of updates and checksums of files, and finds everything else out again by itself.</summary>
+    public static Task RunDriverHelperAsync(RemedyOsSystem system, DriverJob job, string channel) => HelperChannel.SendAsync<DriverMessage>(channel, async (send, stop) =>
     {
         var context = await system.DetectAsync();
-        DriverResult result;
-        try { result = DriverInstaller.Run(approval, system.Drivers.Updates, system.Drivers.Read, () => system.Drivers.Look(context), s => send(new(s, null)), stop); }
-        catch (Exception e) when (e is System.Runtime.InteropServices.COMException or InvalidOperationException or IOException) { result = new(DriverOutcome.Failed, $"Windows Update could not be used: {e.Message}", false, []); }
-        system.LogDriver($"Update {approval.UpdateId:D}", result);
-        send(new(null, result));
+        var done = 0;
+        string TitleOf(int i) => i >= job.Install.Count ? "Back to the driver from before" : job.Install[i].Package is { } p ? DriverPackages.Offer(p.Kind, p.Version, p.HardwareIds).Title : $"Update {job.Install[i].UpdateId:D}";
+        try { RunDrivers(system, job, context, m => { if (m.Result is not null) done = m.Index + 1; send(m); }, TitleOf, stop); }
+        catch (Exception e) when (e is System.Runtime.InteropServices.COMException or InvalidOperationException or IOException or UnauthorizedAccessException)
+        {
+            // What was running when it broke is failed, and nothing after it was started
+            for (var i = done; i < job.Install.Count + (job.Back.Count > 0 ? 1 : 0); i++) send(new(i, null, new(i == done ? DriverOutcome.Failed : DriverOutcome.Stopped, $"The driver could not be installed: {e.Message}", false, [])));
+        }
     });
 
     private sealed class Direct(Action<double> report) : IProgress<double> { public void Report(double value) => report(value); }

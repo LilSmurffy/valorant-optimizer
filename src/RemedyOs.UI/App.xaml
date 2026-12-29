@@ -11,43 +11,51 @@
           <ResourceDictionary.ThemeDictionaries>
             <!-- Dark. The page is the darkest surface, then the menu, cards, and what the pointer is on -->
             <ResourceDictionary x:Key="Default">
-              <SolidColorBrush x:Key="ChromeBrush" Color="#E6161719" />
-              <SolidColorBrush x:Key="NavigationViewContentBackground" Color="#FF101114" />
-              <SolidColorBrush x:Key="NavigationViewContentGridBorderBrush" Color="#FF2B2D34" />
-              <SolidColorBrush x:Key="CardBrush" Color="#FF1A1B20" />
-              <SolidColorBrush x:Key="CardBorderBrush" Color="#FF2B2D34" />
-              <SolidColorBrush x:Key="HoverBrush" Color="#FF24262C" />
-              <SolidColorBrush x:Key="ExpanderHeaderBackground" Color="#FF1A1B20" />
-              <SolidColorBrush x:Key="ExpanderHeaderBorderBrush" Color="#FF2B2D34" />
-              <SolidColorBrush x:Key="ExpanderContentBackground" Color="#FF1A1B20" />
-              <SolidColorBrush x:Key="ExpanderContentBorderBrush" Color="#FF2B2D34" />
-              <SolidColorBrush x:Key="NavigationViewItemBackgroundPointerOver" Color="#FF24262C" />
-              <SolidColorBrush x:Key="NavigationViewItemBackgroundSelected" Color="#FF24262C" />
-              <SolidColorBrush x:Key="NavigationViewItemBackgroundSelectedPointerOver" Color="#FF24262C" />
-              <SolidColorBrush x:Key="NavigationViewItemBackgroundPressed" Color="#FF1E2025" />
-              <SolidColorBrush x:Key="ListViewItemBackgroundPointerOver" Color="#FF24262C" />
-              <SolidColorBrush x:Key="ListViewItemBackgroundSelected" Color="#FF24262C" />
-              <SolidColorBrush x:Key="ListViewItemBackgroundSelectedPointerOver" Color="#FF24262C" />
-              <SolidColorBrush x:Key="ListViewItemBackgroundPressed" Color="#FF1E2025" />
-              <SolidColorBrush x:Key="ButtonBackground" Color="#FF24262C" />
-              <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#FF2E3038" />
-              <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#FF1E2025" />
-              <SolidColorBrush x:Key="ButtonBorderBrush" Color="#FF2B2D34" />
-              <SolidColorBrush x:Key="ContentDialogBackground" Color="#FF1A1B20" />
-              <SolidColorBrush x:Key="ContentDialogTopOverlay" Color="#FF1A1B20" />
-              <SolidColorBrush x:Key="ContentDialogSeparatorBorderBrush" Color="#FF2B2D34" />
-              <SolidColorBrush x:Key="FlyoutBrush" Color="#FF1F2127" />
+              <!-- The rest is for characters that the font does not have, and for a PC where its file is gone -->
+              <FontFamily x:Key="ContentControlThemeFontFamily">ms-appx:///Assets/Fonts/cmu-typewriter-text-regular.ttf#CMU Typewriter Text, Cascadia Mono, Consolas, Segoe UI</FontFamily>
+              <x:Double x:Key="ControlContentThemeFontSize">15</x:Double>
+              <SolidColorBrush x:Key="ChromeBrush" Color="#E6121317" />
+              <SolidColorBrush x:Key="NavigationViewContentBackground" Color="#FF1A1C21" />
+              <SolidColorBrush x:Key="NavigationViewContentGridBorderBrush" Color="#FF31353D" />
+              <SolidColorBrush x:Key="CardBrush" Color="#FF22252B" />
+              <SolidColorBrush x:Key="CardBorderBrush" Color="#FF31353D" />
+              <SolidColorBrush x:Key="HoverBrush" Color="#FF2C3037" />
+              <SolidColorBrush x:Key="ExpanderHeaderBackground" Color="#FF22252B" />
+              <SolidColorBrush x:Key="ExpanderHeaderBorderBrush" Color="#FF31353D" />
+              <SolidColorBrush x:Key="ExpanderContentBackground" Color="#FF22252B" />
+              <SolidColorBrush x:Key="ExpanderContentBorderBrush" Color="#FF31353D" />
+              <SolidColorBrush x:Key="NavigationViewItemBackgroundPointerOver" Color="#FF2C3037" />
+              <SolidColorBrush x:Key="NavigationViewItemBackgroundSelected" Color="{ThemeResource SystemAccentColorLight2}" Opacity="0.18" />
+              <SolidColorBrush x:Key="NavigationViewItemBackgroundSelectedPointerOver" Color="{ThemeResource SystemAccentColorLight2}" Opacity="0.18" />
+              <SolidColorBrush x:Key="NavigationViewItemBackgroundPressed" Color="#FF272A31" />
+              <SolidColorBrush x:Key="ListViewItemBackgroundPointerOver" Color="#FF2C3037" />
+              <SolidColorBrush x:Key="ListViewItemBackgroundSelected" Color="#FF2C3037" />
+              <SolidColorBrush x:Key="ListViewItemBackgroundSelectedPointerOver" Color="#FF2C3037" />
+              <SolidColorBrush x:Key="ListViewItemBackgroundPressed" Color="#FF272A31" />
+              <SolidColorBrush x:Key="ButtonBackground" Color="#FF2C3037" />
+              <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#FF383D46" />
+              <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#FF272A31" />
+              <SolidColorBrush x:Key="ButtonBorderBrush" Color="#FF31353D" />
+              <SolidColorBrush x:Key="ContentDialogBackground" Color="#FF22252B" />
+              <SolidColorBrush x:Key="ContentDialogTopOverlay" Color="#FF22252B" />
+              <SolidColorBrush x:Key="ContentDialogSeparatorBorderBrush" Color="#FF31353D" />
+              <SolidColorBrush x:Key="FlyoutBrush" Color="#FF22252B" />
               <SolidColorBrush x:Key="TextFillColorPrimaryBrush" Color="#FFF3F4F7" />
-              <SolidColorBrush x:Key="TextFillColorSecondaryBrush" Color="#FF9EA3AE" />
-              <SolidColorBrush x:Key="FaintBrush" Color="#FF474B55" />
+              <SolidColorBrush x:Key="TextFillColorSecondaryBrush" Color="#FFA9AFBB" />
+              <SolidColorBrush x:Key="FaintBrush" Color="#FF565C68" />
               <SolidColorBrush x:Key="SystemFillColorSuccessBrush" Color="#FF36D399" />
               <SolidColorBrush x:Key="SystemFillColorCautionBrush" Color="#FFF5B942" />
               <SolidColorBrush x:Key="SystemFillColorCriticalBrush" Color="#FFF87171" />
               <SolidColorBrush x:Key="PulseBrush" Color="{ThemeResource SystemAccentColorLight2}" />
               <SolidColorBrush x:Key="PulseFillBrush" Color="{ThemeResource SystemAccentColorLight2}" Opacity="0.14" />
               <SolidColorBrush x:Key="SecondBrush" Color="#FF7C8CFF" />
+              <SolidColorBrush x:Key="SelectorBarItemBackgroundPointerOver" Color="#FF2C3037" />
+              <SolidColorBrush x:Key="SelectorBarItemBackgroundPressed" Color="#FF2C3037" />
             </ResourceDictionary>
             <ResourceDictionary x:Key="Light">
+              <!-- The rest is for characters that the font does not have, and for a PC where its file is gone -->
+              <FontFamily x:Key="ContentControlThemeFontFamily">ms-appx:///Assets/Fonts/cmu-typewriter-text-regular.ttf#CMU Typewriter Text, Cascadia Mono, Consolas, Segoe UI</FontFamily>
+              <x:Double x:Key="ControlContentThemeFontSize">15</x:Double>
               <SolidColorBrush x:Key="ChromeBrush" Color="#E6ECEDF1" />
               <SolidColorBrush x:Key="NavigationViewContentBackground" Color="#FFF6F7F9" />
               <SolidColorBrush x:Key="NavigationViewContentGridBorderBrush" Color="#FFDDDFE6" />
@@ -59,8 +67,8 @@
               <SolidColorBrush x:Key="ExpanderContentBackground" Color="#FFFFFFFF" />
               <SolidColorBrush x:Key="ExpanderContentBorderBrush" Color="#FFDDDFE6" />
               <SolidColorBrush x:Key="NavigationViewItemBackgroundPointerOver" Color="#FFE3E5EB" />
-              <SolidColorBrush x:Key="NavigationViewItemBackgroundSelected" Color="#FFDADDE6" />
-              <SolidColorBrush x:Key="NavigationViewItemBackgroundSelectedPointerOver" Color="#FFDADDE6" />
+              <SolidColorBrush x:Key="NavigationViewItemBackgroundSelected" Color="{ThemeResource SystemAccentColorDark1}" Opacity="0.18" />
+              <SolidColorBrush x:Key="NavigationViewItemBackgroundSelectedPointerOver" Color="{ThemeResource SystemAccentColorDark1}" Opacity="0.18" />
               <SolidColorBrush x:Key="NavigationViewItemBackgroundPressed" Color="#FFD3D6E0" />
               <SolidColorBrush x:Key="ListViewItemBackgroundPointerOver" Color="#FFEEEFF4" />
               <SolidColorBrush x:Key="ListViewItemBackgroundSelected" Color="#FFEEEFF4" />
@@ -83,8 +91,13 @@
               <SolidColorBrush x:Key="PulseBrush" Color="{ThemeResource SystemAccentColorDark1}" />
               <SolidColorBrush x:Key="PulseFillBrush" Color="{ThemeResource SystemAccentColorDark1}" Opacity="0.12" />
               <SolidColorBrush x:Key="SecondBrush" Color="#FF4B5BE0" />
+              <SolidColorBrush x:Key="SelectorBarItemBackgroundPointerOver" Color="#FFEEEFF4" />
+              <SolidColorBrush x:Key="SelectorBarItemBackgroundPressed" Color="#FFEEEFF4" />
             </ResourceDictionary>
             <ResourceDictionary x:Key="HighContrast">
+              <!-- The rest is for characters that the font does not have, and for a PC where its file is gone -->
+              <FontFamily x:Key="ContentControlThemeFontFamily">ms-appx:///Assets/Fonts/cmu-typewriter-text-regular.ttf#CMU Typewriter Text, Cascadia Mono, Consolas, Segoe UI</FontFamily>
+              <x:Double x:Key="ControlContentThemeFontSize">15</x:Double>
               <SolidColorBrush x:Key="ChromeBrush" Color="{ThemeResource SystemColorWindowColor}" />
               <SolidColorBrush x:Key="CardBrush" Color="{ThemeResource SystemColorWindowColor}" />
               <SolidColorBrush x:Key="CardBorderBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
@@ -108,23 +121,61 @@
       <Color x:Key="SystemAccentColorDark2">#4A5499</Color>
       <Color x:Key="SystemAccentColorDark3">#363E70</Color>
 
-      <CornerRadius x:Key="ControlCornerRadius">6</CornerRadius>
-      <CornerRadius x:Key="OverlayCornerRadius">10</CornerRadius>
-      <x:Double x:Key="NavigationViewItemOnLeftMinHeight">32</x:Double>
-      <Thickness x:Key="NavigationViewItemMargin">6,1,6,1</Thickness>
+      <!-- Round and calm, like the desktops of GNOME and KDE: the page is a sheet of its own that floats next to the menu -->
+      <CornerRadius x:Key="ControlCornerRadius">10</CornerRadius>
+      <CornerRadius x:Key="OverlayCornerRadius">16</CornerRadius>
+      <CornerRadius x:Key="CardCornerRadius">14</CornerRadius>
+      <x:Double x:Key="NavigationViewItemOnLeftMinHeight">36</x:Double>
+      <!-- The menu has its room on the left from the window. Room at each entry would cut the icons when the menu is folded -->
+      <Thickness x:Key="NavigationViewItemMargin">0</Thickness>
+      <CornerRadius x:Key="ListViewItemCornerRadius">10</CornerRadius>
+      <CornerRadius x:Key="GridViewItemCornerRadius">10</CornerRadius>
+      <CornerRadius x:Key="NavigationViewContentGridCornerRadius">16</CornerRadius>
+      <Thickness x:Key="NavigationViewContentGridBorderThickness">1</Thickness>
+      <Thickness x:Key="NavigationViewContentMargin">4,0,10,10</Thickness>
+
+      <!-- WinUI's own text styles name its font, so they are made again. This font looks smaller than others at the same size, so each is a little larger -->
+      <Style TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{ThemeResource ContentControlThemeFontFamily}" />
+        <Setter Property="FontSize" Value="15" />
+      </Style>
+      <Style x:Key="BaseTextBlockStyle" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{ThemeResource ContentControlThemeFontFamily}" />
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="LineStackingStrategy" Value="MaxHeight" />
+      </Style>
+      <Style x:Key="TitleTextBlockStyle" TargetType="TextBlock" BasedOn="{StaticResource BaseTextBlockStyle}"><Setter Property="FontSize" Value="30" /></Style>
+      <Style x:Key="SubtitleTextBlockStyle" TargetType="TextBlock" BasedOn="{StaticResource BaseTextBlockStyle}"><Setter Property="FontSize" Value="21" /></Style>
+      <Style x:Key="BodyStrongTextBlockStyle" TargetType="TextBlock" BasedOn="{StaticResource BaseTextBlockStyle}" />
+      <Style x:Key="BodyTextBlockStyle" TargetType="TextBlock" BasedOn="{StaticResource BaseTextBlockStyle}"><Setter Property="FontWeight" Value="Normal" /></Style>
+      <Style x:Key="CaptionTextBlockStyle" TargetType="TextBlock" BasedOn="{StaticResource BodyTextBlockStyle}"><Setter Property="FontSize" Value="13" /></Style>
+
+      <!-- WinUI's plain buttons keep their own corners. And the letters of this font stand a little high in their line -->
+      <Style x:Key="PlainButton" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+        <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" />
+        <Setter Property="Padding" Value="12,6,12,5" />
+      </Style>
+      <Style TargetType="Button" BasedOn="{StaticResource PlainButton}" />
+      <Style TargetType="ToggleButton" BasedOn="{StaticResource DefaultToggleButtonStyle}"><Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" /></Style>
+
+      <!-- With the corners of the other controls, a small box would be a circle and look like a choice of one -->
+      <Style TargetType="CheckBox" BasedOn="{StaticResource DefaultCheckBoxStyle}"><Setter Property="CornerRadius" Value="6" /></Style>
 
       <Style x:Key="Card" TargetType="Border">
         <Setter Property="Background" Value="{ThemeResource CardBrush}" />
         <Setter Property="BorderBrush" Value="{ThemeResource CardBorderBrush}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="CornerRadius" Value="{StaticResource CardCornerRadius}" />
         <Setter Property="Padding" Value="16" />
       </Style>
       <!-- A card that opens something -->
       <Style x:Key="CardButton" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
         <Setter Property="Background" Value="{ThemeResource CardBrush}" />
         <Setter Property="BorderBrush" Value="{ThemeResource CardBorderBrush}" />
-        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="CornerRadius" Value="{StaticResource CardCornerRadius}" />
         <Setter Property="Padding" Value="16,14" />
         <Setter Property="HorizontalAlignment" Value="Stretch" />
         <Setter Property="VerticalAlignment" Value="Stretch" />
@@ -147,7 +198,7 @@
       </Style>
       <Style x:Key="Secondary" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
         <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
-        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontSize" Value="14" />
         <Setter Property="TextWrapping" Value="Wrap" />
       </Style>
       <!-- A small label on a colored background, such as a risk or a level -->
@@ -155,8 +206,8 @@
         <Setter Property="Background" Value="{ThemeResource HoverBrush}" />
         <Setter Property="BorderBrush" Value="{ThemeResource CardBorderBrush}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="4" />
-        <Setter Property="Padding" Value="6,1,6,2" />
+        <Setter Property="CornerRadius" Value="9" />
+        <Setter Property="Padding" Value="8,1,8,2" />
         <Setter Property="VerticalAlignment" Value="Center" />
       </Style>
       <Style x:Key="PageScroll" TargetType="ScrollViewer">

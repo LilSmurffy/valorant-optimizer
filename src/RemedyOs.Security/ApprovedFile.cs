@@ -38,12 +38,7 @@ public static class ApprovedFile
     /// </summary>
     public static async Task<T> WithCopyAsync<T>(byte[] bytes, string extension, Func<string, Task<T>> use)
     {
-        var rules = new DirectorySecurity();
-        rules.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
-        foreach (var who in new[] { WellKnownSidType.BuiltinAdministratorsSid, WellKnownSidType.LocalSystemSid })
-            rules.AddAccessRule(new(new SecurityIdentifier(who, null), FileSystemRights.FullControl, InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit, PropagationFlags.None, AccessControlType.Allow));
-        var folder = new DirectoryInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Temp", $"RemedyOs-{Guid.NewGuid():N}"));
-        folder.Create(rules);
+        var folder = CreateProtectedFolder();
         try
         {
             var copy = Path.Combine(folder.FullName, "file" + extension);
@@ -51,5 +46,33 @@ public static class ApprovedFile
             return await use(copy);
         }
         finally { folder.Delete(recursive: true); }
+    }
+
+    /// <summary>The same for a file that is too large for the memory. It is checked while it is copied, and what is used later is the copy.</summary>
+    public static async Task CopyAsync(string file, string sha256, string copy, CancellationToken cancel = default)
+    {
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        await using (var from = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 20, useAsync: true))
+        await using (var to = new FileStream(copy, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1 << 20, useAsync: true))
+        {
+            var buffer = new byte[1 << 20];
+            for (int read; (read = await from.ReadAsync(buffer, cancel)) > 0;) { hash.AppendData(buffer, 0, read); await to.WriteAsync(buffer.AsMemory(0, read), cancel); }
+        }
+        if (Convert.ToHexString(hash.GetHashAndReset()).Equals(sha256, StringComparison.OrdinalIgnoreCase)) return;
+        File.Delete(copy);
+        throw new InvalidDataException("The file was changed after you approved it. Nothing was done.");
+    }
+
+    /// <summary>A new folder that only administrators can open, in Windows\Temp when there is no other wish. Without this, a program without rights could put a library next to an installer that runs with rights.</summary>
+    public static DirectoryInfo CreateProtectedFolder(string? path = null)
+    {
+        var rules = new DirectorySecurity();
+        rules.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
+        rules.SetOwner(new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null));   // an owner can always change the rules
+        foreach (var who in new[] { WellKnownSidType.BuiltinAdministratorsSid, WellKnownSidType.LocalSystemSid })
+            rules.AddAccessRule(new(new SecurityIdentifier(who, null), FileSystemRights.FullControl, InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit, PropagationFlags.None, AccessControlType.Allow));
+        var folder = new DirectoryInfo(path ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Temp", $"RemedyOs-{Guid.NewGuid():N}"));
+        folder.Create(rules);
+        return folder;
     }
 }

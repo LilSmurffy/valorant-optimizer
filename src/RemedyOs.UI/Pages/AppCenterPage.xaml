@@ -2,8 +2,8 @@
   <Page.Resources>
     <!-- One app as a tile -->
     <DataTemplate x:Key="Tile" x:DataType="vm:AppRow">
-      <Grid Background="{ThemeResource CardBrush}" CornerRadius="10">
-        <Grid Padding="12,10,8,8" ColumnSpacing="10" RowSpacing="6" BorderBrush="{ThemeResource CardBorderBrush}" BorderThickness="1" CornerRadius="10">
+      <Grid Background="{ThemeResource CardBrush}" CornerRadius="{StaticResource CardCornerRadius}">
+        <Grid Padding="12,10,8,8" ColumnSpacing="10" RowSpacing="6" BorderBrush="{ThemeResource CardBorderBrush}" BorderThickness="1" CornerRadius="{StaticResource CardCornerRadius}">
           <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
           <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
           <c:AppPicture AppName="{x:Bind Name}" Icon="{x:Bind Icon}" Size="40" />
@@ -23,7 +23,7 @@
             <Button Grid.Column="2" Style="{StaticResource QuietButton}" Tag="{x:Bind}" Click="OnDetails" AutomationProperties.Name="{x:Bind DetailsName}"><FontIcon Glyph="&#xE946;" FontSize="13" /></Button>
           </Grid>
         </Grid>
-        <Border BorderBrush="{ThemeResource PulseBrush}" BorderThickness="2" CornerRadius="10" IsHitTestVisible="False" Visibility="{x:Bind IsSelected, Mode=OneWay}" />
+        <Border BorderBrush="{ThemeResource PulseBrush}" BorderThickness="2" CornerRadius="{StaticResource CardCornerRadius}" IsHitTestVisible="False" Visibility="{x:Bind IsSelected, Mode=OneWay}" />
       </Grid>
     </DataTemplate>
     <!-- One app as a line -->
@@ -62,7 +62,7 @@
       </Grid>
     </DataTemplate>
     <DataTemplate x:Key="Collection" x:DataType="vm:CollectionCard">
-      <Grid Background="{ThemeResource CardBrush}" BorderBrush="{ThemeResource CardBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="16,14" RowSpacing="8">
+      <Grid Background="{ThemeResource CardBrush}" BorderBrush="{ThemeResource CardBorderBrush}" BorderThickness="1" CornerRadius="{StaticResource CardCornerRadius}" Padding="16,14" RowSpacing="8">
         <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
         <Grid ColumnSpacing="8">
           <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
@@ -102,7 +102,7 @@
       </Grid>
     </DataTemplate>
     <DataTemplate x:Key="Extension" x:DataType="vm:ExtensionCard">
-      <Grid Background="{ThemeResource CardBrush}" BorderBrush="{ThemeResource CardBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="14,10" ColumnSpacing="12" Margin="0,0,8,6">
+      <Grid Background="{ThemeResource CardBrush}" BorderBrush="{ThemeResource CardBorderBrush}" BorderThickness="1" CornerRadius="{StaticResource CardCornerRadius}" Padding="14,10" ColumnSpacing="12" Margin="0,0,8,6">
         <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
         <c:AppPicture AppName="{x:Bind Name}" Size="28" />
         <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Text="{x:Bind Name}" /><TextBlock Style="{StaticResource Secondary}"><Run Text="{x:Bind Publisher}" /><Run Text=" · " /><Run Text="{x:Bind Purpose}" /></TextBlock></StackPanel>
@@ -133,6 +133,7 @@
             <FontIcon Glyph="&#xE712;" FontSize="14" />
             <Button.Flyout>
               <MenuFlyout Placement="BottomEdgeAlignedRight">
+                <MenuFlyoutItem Text="Install files…" Click="OnInstallFiles" AutomationProperties.AutomationId="AppInstallFiles" ToolTipService.ToolTip="Installers you already have: EXE, MSI and MSIX"><MenuFlyoutItem.Icon><FontIcon Glyph="&#xE896;" /></MenuFlyoutItem.Icon></MenuFlyoutItem>
                 <MenuFlyoutItem Text="Import a list…" Click="OnImport" AutomationProperties.AutomationId="AppImport"><MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8B5;" /></MenuFlyoutItem.Icon></MenuFlyoutItem>
                 <MenuFlyoutItem Text="Export the installed apps" Click="OnExportInstalled" AutomationProperties.AutomationId="AppExportInstalled"><MenuFlyoutItem.Icon><FontIcon Glyph="&#xEDE1;" /></MenuFlyoutItem.Icon></MenuFlyoutItem>
                 <MenuFlyoutItem Text="Open the export folder" Click="OnFolder"><MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8B7;" /></MenuFlyoutItem.Icon></MenuFlyoutItem>
@@ -176,8 +177,8 @@
           <Grid x:Name="Tools" ColumnSpacing="8">
             <Grid.ColumnDefinitions><ColumnDefinition MinWidth="140" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
             <TextBox x:Name="SearchBox" PlaceholderText="Search apps by name, publisher or purpose" TextChanged="OnSearch" KeyDown="OnSearchKey" AutomationProperties.Name="Search apps" AutomationProperties.AutomationId="AppSearch" />
-            <ComboBox Grid.Column="1" x:Name="CategoryBox" Width="176" ItemsSource="{x:Bind Model.Categories}" SelectedIndex="{x:Bind Model.CategoryIndex, Mode=TwoWay}" AutomationProperties.Name="Category" AutomationProperties.AutomationId="AppCategory" />
-            <ComboBox Grid.Column="2" x:Name="ConditionBox" Width="156" ItemsSource="{x:Bind Model.Conditions}" SelectedIndex="{x:Bind Model.ConditionIndex, Mode=TwoWay}" AutomationProperties.Name="Installed or not" AutomationProperties.AutomationId="AppCondition" />
+            <ComboBox Grid.Column="1" x:Name="CategoryBox" Width="236" ItemsSource="{x:Bind Model.Categories}" SelectedIndex="{x:Bind Model.CategoryIndex, Mode=TwoWay}" AutomationProperties.Name="Category" AutomationProperties.AutomationId="AppCategory" />
+            <ComboBox Grid.Column="2" x:Name="ConditionBox" Width="188" ItemsSource="{x:Bind Model.Conditions}" SelectedIndex="{x:Bind Model.ConditionIndex, Mode=TwoWay}" AutomationProperties.Name="Installed or not" AutomationProperties.AutomationId="AppCondition" />
             <Button Grid.Column="3" x:Name="MoreFilters" AutomationProperties.Name="More filters" ToolTipService.ToolTip="More filters" AutomationProperties.AutomationId="AppFilters">
               <FontIcon Glyph="&#xE71C;" FontSize="14" />
               <Button.Flyout><Flyout Placement="BottomEdgeAlignedRight"><StackPanel Spacing="12" MinWidth="240">
@@ -207,14 +208,21 @@
           <GridView x:Name="CollectionGrid" ItemTemplate="{StaticResource Collection}" ItemContainerStyle="{StaticResource TileItem}" SelectionMode="None" ItemsSource="{x:Bind Model.Collections, Mode=OneWay}" SizeChanged="OnCollectionsSize" Margin="0,4,-8,0" AutomationProperties.Name="Collections" AutomationProperties.AutomationId="AppCollections" />
           <ListView x:Name="LinkList" ItemTemplate="{StaticResource Link}" ItemContainerStyle="{StaticResource Row}" SelectionMode="None" ItemsSource="{x:Bind Model.ShownLinks, Mode=OneWay}" AutomationProperties.Name="Official links" AutomationProperties.AutomationId="AppLinks" />
           <Grid x:Name="QueuePanel" RowSpacing="8">
-            <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+            <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+            <Border Grid.Row="1" x:Name="FilePanel" Style="{StaticResource Card}">
+              <StackPanel Spacing="8">
+                <TextBlock Text="Installer files" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                <TextBlock Text="{x:Bind Model.FileText, Mode=OneWay}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="AppFileText" />
+                <ProgressBar IsIndeterminate="{x:Bind Model.IsInstallingFiles, Mode=OneWay}" Visibility="{x:Bind Model.IsInstallingFiles, Mode=OneWay}" AutomationProperties.Name="Installing files" />
+              </StackPanel>
+            </Border>
             <StackPanel Orientation="Horizontal" Spacing="8">
               <Button Content="{x:Bind Model.RetryText, Mode=OneWay}" IsEnabled="{x:Bind Model.CanRetry, Mode=OneWay}" Click="OnRetry" AutomationProperties.AutomationId="AppRetry" />
               <Button Content="Stop after this one" IsEnabled="{x:Bind Model.CanStop, Mode=OneWay}" Click="OnStop" AutomationProperties.AutomationId="AppStop" />
               <Button Content="Clear finished" IsEnabled="{x:Bind Model.CanClear, Mode=OneWay}" Click="OnClearFinished" AutomationProperties.AutomationId="AppClearFinished" />
               <TextBlock Text="{x:Bind Model.QueueText, Mode=OneWay}" Style="{StaticResource Secondary}" VerticalAlignment="Center" AutomationProperties.AutomationId="AppQueueText" />
             </StackPanel>
-            <ListView Grid.Row="1" x:Name="JobList" ItemTemplate="{StaticResource Job}" ItemContainerStyle="{StaticResource Row}" SelectionMode="None" ItemsSource="{x:Bind Model.Jobs}" AutomationProperties.Name="Queue" AutomationProperties.AutomationId="AppJobs" />
+            <ListView Grid.Row="2" x:Name="JobList" ItemTemplate="{StaticResource Job}" ItemContainerStyle="{StaticResource Row}" SelectionMode="None" ItemsSource="{x:Bind Model.Jobs}" AutomationProperties.Name="Queue" AutomationProperties.AutomationId="AppJobs" />
           </Grid>
           <TextBlock x:Name="Empty" Text="{x:Bind Model.EmptyText, Mode=OneWay}" Style="{StaticResource Secondary}" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" MaxWidth="420" />
         </Grid>

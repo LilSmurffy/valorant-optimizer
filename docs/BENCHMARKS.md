@@ -79,6 +79,18 @@ Windows 11 26H2, on an invisible desktop, while the PC was hardly used otherwise
 **Not the same Home:** the one of 4.0 showed live readings, and was complete with the first of them. The new one says what needs a look, and the
 live readings are on PC details. That is why it needs less, and not because the readings got cheaper.
 
+**The new look, updates and drivers cost next to nothing.** 29 December 2026, the coming version and the published preview 4.1.0-alpha.1 in turns, two rounds, on the same laptop. A game was
+running beside them, so compare the columns with each other and not with the table above:
+
+| | New look | 4.1.0-alpha.1 |
+| --- | --- | --- |
+| Window is there, middle of 5 starts | 1.3 and 1.4 s | 1.3 and 1.2 s |
+| Home is complete, middle of 5 starts | 1.9 and 2.0 s | 1.8 and 1.8 s |
+| Processor, Home open | 0.01 % | 0.00 to 0.01 % |
+| Memory of its own, as in Task Manager | 66 and 67 MB | 69 and 68 MB |
+
+What the graphics chip needs while something moves was not measured. Movements end after less than two seconds, except for a pulse while RemedyOS is working.
+
 **Memory while pages are changed.** It rises for a while and then levels off, so what matters is how high. After the preview 4.1.0-alpha.1, RemedyOS changed to the
 [segment heap](https://learn.microsoft.com/windows/win32/sbscs/application-manifests), the newer memory manager of Windows. Private memory on this laptop, before and after that change, both at the same time:
 

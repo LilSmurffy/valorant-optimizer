@@ -49,7 +49,7 @@ public sealed partial class AppCenterPage : Page
     {
         if (e.PropertyName == nameof(Model.View)) ShowTab();
         else if (e.PropertyName is nameof(Model.Rows)) ShowRows();
-        else if (e.PropertyName is nameof(Model.ShownPrograms) or nameof(Model.ShownLinks) or nameof(Model.EmptyText) or nameof(Model.IsLooking)) ShowEmpty();
+        else if (e.PropertyName is nameof(Model.ShownPrograms) or nameof(Model.ShownLinks) or nameof(Model.EmptyText) or nameof(Model.IsLooking) or nameof(Model.FileText)) ShowEmpty();
     }
 
     // ---------- Views ----------
@@ -111,7 +111,8 @@ public sealed partial class AppCenterPage : Page
 
     private void ShowEmpty()
     {
-        var count = Model.Tab switch { AppTab.Installed => Model.ShownPrograms.Count, AppTab.Collections => 1, AppTab.Links => Model.ShownLinks.Count, AppTab.Queue => Model.Jobs.Count, _ => Model.Rows.Count };
+        FilePanel.Visibility = Model.FileText.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        var count = Model.Tab switch { AppTab.Installed => Model.ShownPrograms.Count, AppTab.Collections => 1, AppTab.Links => Model.ShownLinks.Count, AppTab.Queue => Model.Jobs.Count + Model.FileText.Length, _ => Model.Rows.Count };
         Empty.Visibility = count == 0 && !Model.IsLooking ? Visibility.Visible : Visibility.Collapsed;
     }
 
@@ -278,6 +279,24 @@ public sealed partial class AppCenterPage : Page
         Go(AppTab.Queue);
         await Model.RunAsync([.. ready.Where(chosen.Contains)]);
     }
+
+    // ---------- Files ----------
+
+    private void OnInstallFiles(object sender, RoutedEventArgs e) => Ui.Run(async () =>
+    {
+        if (Model.IsInstallingFiles || Model.Queue.IsRunning) { Model.State.Notify(NoticeKind.Info, "Something is being installed", "Windows installs one thing at a time. Wait until that is done."); return; }
+        var paths = await Ui.PickFilesAsync(FileInstaller.Types);
+        if (paths.Count == 0) return;
+        var files = await Task.Run(() => paths.Select(FileInstaller.Inspect).ToList());
+        var (ready, left) = (files.Where(f => f.Problem is null).ToList(), files.Where(f => f.Problem is not null).ToList());
+        var unsigned = ready.Where(f => !f.Signature.IsValid).ToList();
+        var lines = ready.Select(f => new ReviewLine(f.Name, f.Signature.IsValid ? $"Signed by {f.Signature.Publisher}" : f.Signature.Problem!, $"{f.KindText}{(f.NeedsAdministrator ? ", needs administrator rights" : "")}"))
+            .Concat(left.Select(f => new ReviewLine(f.Name, $"Left out. {f.Problem}")));
+        if (!await Ui.ApproveAsync(this, $"Install {ready.Count} file{(ready.Count == 1 ? "" : "s")}?", lines, "They run one after the other, without windows and questions of their own, and with their standard choices. RemedyOS did not choose these files and cannot say whether they are safe. It never restarts your PC.",
+            "Install", unsigned.Count > 0 ? [("AcceptRisk", $"I trust these files, although Windows cannot say who made them: {string.Join(", ", unsigned.Select(f => f.Name))}.")] : [], ready.Count == 0 ? "None of these files can be installed without a window." : null)) return;
+        Go(AppTab.Queue);
+        await Model.InstallFilesAsync(ready);
+    });
 
     // ---------- Queue ----------
 

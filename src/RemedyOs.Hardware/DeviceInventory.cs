@@ -43,7 +43,7 @@ public static class DeviceInventory
     private static IReadOnlyList<string> Ids(string enumerator) => Ids(enumerator, ByEnumerator | OnlyPresent);
 
     /// <summary>The identities of all present devices of one kind. They stay the same when Windows names or orders the devices differently.</summary>
-    internal static IReadOnlyList<string> Ids(string filter, uint flags)
+    internal static IReadOnlyList<string> Ids(string? filter, uint flags)
     {
         const uint tooSmall = 0x1A;
         for (var i = 0; i < 3; i++)

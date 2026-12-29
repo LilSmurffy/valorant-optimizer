@@ -1,10 +1,15 @@
 using System.Numerics;
 using Microsoft.UI.Composition;
+using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Hosting;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using RemedyOs.Core;
 using Windows.UI.ViewManagement;
+using VirtualKey = Windows.System.VirtualKey;
 
 namespace RemedyOs.UI;
 
@@ -12,7 +17,7 @@ namespace RemedyOs.UI;
 internal static class Look
 {
     private static readonly UISettings Windows = new();
-    private static readonly TimeSpan Short = TimeSpan.FromMilliseconds(140), Normal = TimeSpan.FromMilliseconds(180);
+    private static readonly TimeSpan Short = TimeSpan.FromMilliseconds(140);
 
     /// <summary>Off when the user switched animations off, here or in Windows.</summary>
     public static bool IsMotionOn => !App.Get<AppSettings>().ReduceMotion && Windows.AnimationsEnabled;
@@ -68,19 +73,83 @@ internal static class Look
 
     // ---------- Movement ----------
 
-    /// <summary>A short fade with a few pixels of movement, for a page or a panel that appears.</summary>
-    public static void Enter(UIElement? element, float x = 0, float y = 10)
+    private const string Scale = "Scale", Translation = "Translation";
+
+    /// <summary>Moves like something on a spring: a little too far, and back. The graphics chip does it, so the window has no work with it, and nothing runs once it has come to rest.</summary>
+    /// <param name="from">Null when it goes on from where it is now.</param>
+    private static void Spring(UIElement element, string what, Vector3 to, Vector3? from = null, float damping = 0.5f)
+    {
+        if (IsClosed) return;
+        if (what == Translation) ElementCompositionPreview.SetIsTranslationEnabled(element, true);
+        var visual = ElementCompositionPreview.GetElementVisual(element);
+        if (what == Scale) visual.CenterPoint = new(element.ActualSize / 2, 0);
+        var spring = visual.Compositor.CreateSpringVector3Animation();
+        (spring.FinalValue, spring.InitialValue, spring.DampingRatio, spring.Period) = (to, from, damping, TimeSpan.FromMilliseconds(55));
+        visual.StartAnimation(what, spring);
+    }
+
+    /// <summary>A short fade, and a spring that brings a page or a panel to its place.</summary>
+    public static void Enter(UIElement? element, float x = 0, float y = 16)
     {
         if (element is null || !IsMotionOn) return;
-        ElementCompositionPreview.SetIsTranslationEnabled(element, true);
+        Spring(element, Translation, Vector3.Zero, new(x, y, 0), damping: 0.62f);
         var visual = ElementCompositionPreview.GetElementVisual(element);
-        var ease = visual.Compositor.CreateCubicBezierEasingFunction(new(0.1f, 0.9f), new(0.2f, 1f));
         var fade = visual.Compositor.CreateScalarKeyFrameAnimation();
-        fade.InsertKeyFrame(0, 0); fade.InsertKeyFrame(1, 1, ease); fade.Duration = Short;
-        var move = visual.Compositor.CreateVector3KeyFrameAnimation();
-        move.InsertKeyFrame(0, new(x, y, 0)); move.InsertKeyFrame(1, Vector3.Zero, ease); move.Duration = Normal;
+        fade.InsertKeyFrame(0, 0); fade.InsertKeyFrame(1, 1); fade.Duration = Short;
         visual.StartAnimation("Opacity", fade);
-        visual.StartAnimation("Translation", move);
+    }
+
+    /// <summary>Makes a small thing jump once, such as the icon of the page that was opened.</summary>
+    public static void Pop(UIElement? element) { if (element is not null && IsMotionOn) Spring(element, Scale, Vector3.One, new(0.6f, 0.6f, 1), damping: 0.4f); }
+
+    /// <summary>
+    /// Everything that can be clicked gives way under the pointer, springs back and makes a sound. One watcher for a whole window or dialog, so that no button needs handlers of its own.
+    /// </summary>
+    public static void Watch(UIElement root)
+    {
+        UIElement? over = null, down = null;
+        object? last = null;
+
+        // Checkboxes, headers of folded parts and the arrows of scroll bars stay where they are
+        static bool CanLift(UIElement? e) => e is Button;
+        void Over(UIElement? now)
+        {
+            if (ReferenceEquals(now, over)) return;
+            if (CanLift(over)) Spring(over!, Translation, Vector3.Zero);
+            over = now;
+            if (CanLift(over) && IsMotionOn) Spring(over!, Translation, new(0, -2, 0));
+        }
+        void Up() { if (down is { } e and not ToggleSwitch) Spring(e, Scale, Vector3.One, damping: 0.35f); down = null; }
+        void Play(object? source) { if (Clickable(source, root) is { } target) Sounds.Play(SoundOf(target)); }
+
+        void On(RoutedEvent what, Action<PointerRoutedEventArgs> work) => root.AddHandler(what, new PointerEventHandler((_, e) => work(e)), handledEventsToo: true);
+        On(UIElement.PointerMovedEvent, e => { if (!ReferenceEquals(e.OriginalSource, last)) Over(Clickable(last = e.OriginalSource, root)); });
+        On(UIElement.PointerExitedEvent, _ => { last = null; Over(null); });
+        // The sound comes with the press, not with the click: after a click the button may be gone together with its page
+        On(UIElement.PointerPressedEvent, e =>
+        {
+            if (!e.GetCurrentPoint(root).Properties.IsLeftButtonPressed || Clickable(e.OriginalSource, root) is not { } target) return;
+            // A finger may only want to scroll
+            if (e.Pointer.PointerDeviceType != PointerDeviceType.Touch) Play(e.OriginalSource);
+            down = target;
+            // A wide card gives way as many pixels as a small button
+            if (IsMotionOn && target is not ToggleSwitch && target.ActualSize.X > 0) Spring(target, Scale, new(1 - Math.Min(0.06f, 9 / target.ActualSize.X)), damping: 0.8f);
+        });
+        On(UIElement.PointerReleasedEvent, _ => Up());
+        On(UIElement.PointerCaptureLostEvent, _ => Up());
+        On(UIElement.PointerCanceledEvent, _ => Up());
+        root.AddHandler(UIElement.TappedEvent, new TappedEventHandler((_, e) => { if (e.PointerDeviceType == PointerDeviceType.Touch) Play(e.OriginalSource); }), handledEventsToo: true);
+        root.PreviewKeyDown += (_, e) => { if (e.Key is VirtualKey.Space or VirtualKey.Enter && !e.KeyStatus.WasKeyDown && e.OriginalSource is Control and not TextBox) Play(e.OriginalSource); };
+    }
+
+    private static Sound SoundOf(UIElement target) => target is ButtonBase and not ToggleButton ? Sound.Press : Sound.Select;
+
+    /// <summary>The button, switch, tab or entry of a list that this is a part of. Null for everything else.</summary>
+    private static UIElement? Clickable(object? source, UIElement root)
+    {
+        for (var e = source as DependencyObject; e is not null && !ReferenceEquals(e, root); e = VisualTreeHelper.GetParent(e))
+            if (e is ButtonBase and not RepeatButton or ToggleSwitch or ComboBox or SelectorItem or SelectorBarItem or NavigationViewItemPresenter) return (UIElement)e;
+        return null;
     }
 
     /// <summary>Lets an element fade out, then calls back. Without movement it calls back at once.</summary>

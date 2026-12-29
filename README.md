@@ -12,7 +12,8 @@ and puts it back when you want.
 
 > **This page describes 4.1, which is a preview.** The download above is 4.0.0, the newest final version, and [this is its page](https://github.com/LilSmurffy/valorant-optimizer/tree/v4.0.0).
 > Previews are in the [list of all releases](https://github.com/LilSmurffy/valorant-optimizer/releases), marked "Pre-release". The cleanup of 4.1 was really tried on
-> [one release of Windows](docs/WINDOWS-COMPATIBILITY.md) only, and no graphics driver was installed on real hardware yet.
+> [one release of Windows](docs/WINDOWS-COMPATIBILITY.md) only, and no driver was installed on real hardware yet. Updates inside RemedyOS,
+> drivers from NVIDIA and Intel, installer files of your own, and the new look came after the last preview, and are in no release yet.
 
 ![Home after a scan](docs/images/home.png)
 
@@ -26,8 +27,8 @@ and puts it back when you want.
 | The review, before anything happens | A game, with or without its own profile |
 | --- | --- |
 | ![The review of a cleanup](docs/images/cleanup-review.png) | ![Games](docs/images/games.png) |
-| **Graphics drivers and where they officially come from** | **Every change can be found and undone** |
-| ![Graphics drivers](docs/images/drivers.png) | ![Restore and backups](docs/images/recovery.png) |
+| **Drivers, updated here** | **Every change can be found and undone** |
+| ![Drivers](docs/images/drivers.png) | ![Restore and backups](docs/images/recovery.png) |
 
 The pictures show the sandbox mode, which changes nothing in Windows. Graphics chips, offers and the game are invented for the tests.
 
@@ -42,7 +43,8 @@ The pictures show the sandbox mode, which changes nothing in Windows. Graphics c
 
 **Apps**
 - **App Center:** [289 apps](docs/GUIDE.md#app-center) in 19 categories. Install, update or remove several in one go. Everything goes through **Windows Package Manager** by
-  Microsoft, which checks each file. RemedyOS downloads no installers itself, and cannot switch that check off.
+  Microsoft, which checks each file. RemedyOS cannot switch that check off.
+- **Your own files:** install several EXE, MSI and MSIX files in one go, without their windows. You see who signed each one first.
 - **Installed apps:** remove what you do not use. RemedyOS protects what Windows, security and other apps need.
 
 **Gaming**
@@ -50,8 +52,9 @@ The pictures show the sandbox mode, which changes nothing in Windows. Graphics c
 - Measures real frame times, and says honestly whether a change did anything.
 
 **Drivers**
-- Shows which driver each graphics chip uses and where a new one officially comes from. Windows Update can install one that fits exactly, after you approved that one. For everything else,
-  RemedyOS opens the page of the maker.
+- Finds newer drivers for graphics, Wi-Fi, Bluetooth, sound, network and chipset, and installs them with one button. They come from Windows Update, NVIDIA and Intel, and nowhere else.
+- Only the driver, a minimal set, or everything: you decide what a package of NVIDIA or Intel brings along.
+- Makes a restore point first, looks afterwards whether the device really works, and can go back to the old driver.
 
 **History & undo**
 - Original values are saved before the first change and are never overwritten. Restore one thing or all. The [recovery guide](docs/RECOVERY.md) also covers a PC that no longer starts.
@@ -67,10 +70,10 @@ Press **Ctrl+K** anywhere and type what you want to do. The names of earlier ver
   Boot, TPM, Memory Integrity, driver signatures or anti-cheat programs. The code enforces this: it refuses to write to those registry
   areas, even if a tweak asked for it.
 - It does not read or change a game's memory, change a game's files, overclock, or change voltages.
-- It never installs a graphics driver by itself or as a part of something else. You approve exactly one, and Windows Update installs it.
+- It never installs a driver by itself or as a part of something else. You see the list and approve it first.
 - It does not delete parts of Windows by force, take ownership of files, block addresses, or run scripts from the internet.
 - It has no account, ads, tracking or background service. It works offline, except for what needs the internet: the App Center when you
-  search, install or look for updates, the check for graphics drivers, connection tests that you start, and the check for a new version. [All of it in one table](docs/GUIDE.md#what-goes-online)
+  search, install or look for updates, the check for drivers, connection tests that you start, and the updates of RemedyOS itself. [All of it in one table](docs/GUIDE.md#what-goes-online)
 
 ## Install
 
@@ -128,7 +131,7 @@ Everything works, but changes happen in memory only, and the App Center installs
 | Windows Server 2025 and 2022, x64 | Tweaks tested with real changes, on 2025 also apps, repair and updates, on virtual PCs of GitHub. The cleanup is not for servers |
 | Windows 10 version 2004 or newer, x64 | Should work, not tested. The cleanup has rules for 22H2 only |
 
-The cleanup is written for six releases of Windows and was really tried on one: [one row for each](docs/WINDOWS-COMPATIBILITY.md). Installing a graphics driver
+The cleanup is written for six releases of Windows and was really tried on one: [one row for each](docs/WINDOWS-COMPATIBILITY.md). Installing a driver
 was only tried with invented offers. Not tried: AMD Ryzen processors, AMD graphics, Intel Arc, and desktop PCs. [Everything that was and was not tested](docs/TEST-RESULTS.md)
 
 ## Do the tweaks make games faster?

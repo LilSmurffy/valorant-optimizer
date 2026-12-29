@@ -55,6 +55,10 @@ internal static class Ui
         {
             (dialog.XamlRoot, dialog.RequestedTheme, dialog.CloseButtonText, dialog.DefaultButton) = (page.XamlRoot, page.ActualTheme, "Cancel", mainFirst ? ContentDialogButton.Primary : ContentDialogButton.Close);
             AutomationProperties.SetAutomationId(dialog, "Dialog");
+            // A dialog is not inside a page, so it cannot take over the font from there
+            (dialog.FontFamily, dialog.FontSize) = ((FontFamily)Application.Current.Resources["ContentControlThemeFontFamily"], (double)Application.Current.Resources["ControlContentThemeFontSize"]);
+            dialog.PrimaryButtonStyle = dialog.SecondaryButtonStyle = dialog.CloseButtonStyle = (Style)Application.Current.Resources["PlainButton"];
+            Look.Watch(dialog);
             return await dialog.ShowAsync() == ContentDialogResult.Primary;
         }
         finally { _dialogIsOpen = false; }
@@ -296,5 +300,13 @@ internal static class Ui
         var picker = new Microsoft.Windows.Storage.Pickers.FileOpenPicker(App.Window.AppWindow.Id);
         foreach (var type in types) picker.FileTypeFilter.Add(type);
         return (await picker.PickSingleFileAsync())?.Path;
+    }
+
+    /// <summary>Empty when the user cancelled.</summary>
+    public static async Task<IReadOnlyList<string>> PickFilesAsync(params string[] types)
+    {
+        var picker = new Microsoft.Windows.Storage.Pickers.FileOpenPicker(App.Window.AppWindow.Id);
+        foreach (var type in types) picker.FileTypeFilter.Add(type);
+        return [.. (await picker.PickMultipleFilesAsync()).Select(f => f.Path)];
     }
 }

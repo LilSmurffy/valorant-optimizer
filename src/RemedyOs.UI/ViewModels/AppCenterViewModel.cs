@@ -430,6 +430,34 @@ public sealed partial class AppCenterViewModel : ObservableObject
         finally { IsReviewing = false; }
     }
 
+    /// <summary>What became of installer files, one line each.</summary>
+    [ObservableProperty] public partial string FileText { get; private set; } = "";
+    [ObservableProperty] public partial bool IsInstallingFiles { get; private set; }
+
+    /// <summary>Installs approved files one after the other, because Windows allows only one installer at a time.</summary>
+    public async Task InstallFilesAsync(IReadOnlyList<InstallerFile> files)
+    {
+        if (IsInstallingFiles || Queue.IsRunning || files.Count == 0) return;
+        IsInstallingFiles = true;
+        var lines = new List<string>();
+        var failed = 0;
+        try
+        {
+            foreach (var file in files)
+            {
+                void Show(string now) => FileText = string.Join("\n", [.. lines, $"{file.Name}: {now}"]);
+                Show("installing…");
+                var result = IsSimulated ? new(JobEnd.Done, "Installed. This is the sandbox, so nothing was started.") : await Task.Run(() => FileInstaller.RunAsync(file, new Progress<double>(p => { if (lines.Count < files.Count) Show($"installing, {p:0} %"); }), CancellationToken.None));
+                _log.Write($"App Center: file {file.Kind}: {result.End}. {result.Message} {result.Code}");
+                if (!result.IsFine) failed++;
+                lines.Add($"{file.Name}: {result.Message}{(result.Code is null ? "" : $" ({result.Code})")}");
+                FileText = string.Join("\n", lines);
+            }
+        }
+        finally { IsInstallingFiles = false; }
+        State.Notify(failed > 0 ? NoticeKind.Warning : NoticeKind.Success, failed > 0 ? $"{failed} of {files.Count} did not work" : $"{files.Count} file{(files.Count == 1 ? " is" : "s are")} installed", "The Queue view says what each installer reported.");
+    }
+
     /// <summary>Called only with what the user approved in the review.</summary>
     public async Task RunAsync(IReadOnlyList<ReviewItem> approved)
     {

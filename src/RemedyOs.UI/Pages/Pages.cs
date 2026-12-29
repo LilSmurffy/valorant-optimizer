@@ -16,7 +16,7 @@ public sealed partial class HomePage : Page
     public IReadOnlyList<Shortcut> Shortcuts { get; } =
     [
         new("Cleanup", "Clean up Windows", "Startup, suggestions, optional apps", "\uEA99"), new("Games", "Set up gaming", "Your games and their profiles", "\uE7FC"),
-        new("AppCenter", "Install apps", "Several at once, with WinGet", "\uE719"), new("Drivers", "Check graphics drivers", "Your version, and where it comes from", "\uF211"),
+        new("AppCenter", "Install apps", "Several at once, with WinGet", "\uE719"), new("Drivers", "Update drivers", "Graphics, Wi-Fi, sound and chipset", "\uF211"),
     ];
     public HomePage() => InitializeComponent();
     protected override void OnNavigatedTo(NavigationEventArgs e) => Model.Show();
@@ -150,7 +150,24 @@ public sealed partial class SettingsPage : Page
     public SettingsPage() => InitializeComponent();
     protected override void OnNavigatedFrom(NavigationEventArgs e) => Bindings.StopTracking();
     private void OnOpenLogs(object sender, RoutedEventArgs e) => Ui.Run(() => { Model.OpenLogs(); return Task.CompletedTask; });
-    private void OnCheckUpdates(object sender, RoutedEventArgs e) => Ui.Run(() => Model.CheckUpdatesAsync(quiet: false));
+    public UpdateViewModel Update { get; } = App.Get<UpdateViewModel>();
+    public void ShowUpdate()
+    {
+        void Scroll() => UpdatesTitle.StartBringIntoView(new() { VerticalAlignmentRatio = 0 });
+        if (IsLoaded) Scroll(); else Loaded += (_, _) => Scroll();
+    }
+    private void OnCheckUpdates(object sender, RoutedEventArgs e) => Ui.Run(() => Update.CheckAsync(isQuiet: false));
+    private void OnStopUpdate(object sender, RoutedEventArgs e) => Update.Stop();
+    private void OnUpdate(object sender, RoutedEventArgs e) => Exchange(isBack: false);
+    private void OnGoBack(object sender, RoutedEventArgs e) => Exchange(isBack: true);
+
+    private void Exchange(bool isBack) => Ui.Run(async () =>
+    {
+        // Closing in the middle of something would cut it off
+        var problem = App.Get<AppState>().IsBusy || App.Get<Packages.PackageQueue>().IsRunning || App.Get<AppCenterViewModel>().IsInstallingFiles || App.Get<GamesViewModel>().IsSessionRunning ? "RemedyOS is still working on something else. Wait until that is done." : null;
+        if (!await Ui.ReviewAsync(this, isBack ? $"{Update.BackTitle}?" : $"{Update.UpdateTitle}?", [new("RemedyOS", Update.Describe(isBack))], UpdateViewModel.Consequences, isBack ? "Go back" : "Update", problem: problem)) return;
+        if (await Update.InstallAsync(isBack)) App.Window.Close();
+    });
 }
 
 public sealed partial class AboutPage : Page

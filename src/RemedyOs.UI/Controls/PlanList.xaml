@@ -38,8 +38,8 @@
         <HyperlinkButton Grid.Column="2" Tag="{x:Bind}" Click="OnPick" Padding="0" VerticalAlignment="Center" AutomationProperties.Name="{x:Bind DetailsName, Mode=OneWay}">
           <StackPanel><TextBlock Text="{x:Bind Name, Mode=OneWay}" TextWrapping="Wrap" /><TextBlock Text="{x:Bind Note, Mode=OneWay}" Visibility="{x:Bind HasNote, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource PulseBrush}" TextWrapping="Wrap" /></StackPanel>
         </HyperlinkButton>
-        <TextBlock Grid.Column="3" Text="{x:Bind Now, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-        <TextBlock Grid.Column="4" Text="{x:Bind Then, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+        <TextBlock Grid.Column="3" Text="{x:Bind Now, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="Wrap" MaxLines="6" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+        <TextBlock Grid.Column="4" Text="{x:Bind Then, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="Wrap" MaxLines="6" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
         <TextBlock Grid.Column="5" Text="{x:Bind WhoText, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="Wrap" VerticalAlignment="Center" />
         <TextBlock Grid.Column="6" Text="{x:Bind RiskText}" Style="{StaticResource CaptionTextBlockStyle}" VerticalAlignment="Center" />
         <TextBlock Grid.Column="7" Text="{x:Bind Reason, Mode=OneWay}" Style="{StaticResource Secondary}" MaxLines="3" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
@@ -60,7 +60,7 @@
           <Grid Margin="0,-12,0,-8">
             <ItemsControl x:Name="Cards" x:Load="{x:Bind ShowsCards, Mode=OneWay}" ItemsSource="{x:Bind Rows}" ItemTemplate="{StaticResource CardTemplate}" IsTabStop="False" />
             <ScrollViewer x:Name="Table" x:Load="{x:Bind ShowsTable, Mode=OneWay}" HorizontalScrollMode="Auto" HorizontalScrollBarVisibility="Auto" VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled" IsTabStop="False" SizeChanged="OnTableSize">
-              <StackPanel Width="900">
+              <StackPanel Width="860">
                 <Grid ColumnSpacing="10" Padding="0,8,0,4">
                   <Grid.ColumnDefinitions><ColumnDefinition Width="32" /><ColumnDefinition Width="84" /><ColumnDefinition Width="3*" /><ColumnDefinition Width="2*" /><ColumnDefinition Width="2*" /><ColumnDefinition Width="92" /><ColumnDefinition Width="64" /><ColumnDefinition Width="3*" /><ColumnDefinition Width="110" /></Grid.ColumnDefinitions>
                   <TextBlock Grid.Column="1" Text="Category" Style="{StaticResource Secondary}" /><TextBlock Grid.Column="2" Text="Item" Style="{StaticResource Secondary}" /><TextBlock Grid.Column="3" Text="Now" Style="{StaticResource Secondary}" /><TextBlock Grid.Column="4" Text="Then" Style="{StaticResource Secondary}" />

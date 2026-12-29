@@ -11,7 +11,7 @@
         <Button Click="OnUp" AutomationProperties.Name="Up one key" ToolTipService.ToolTip="Up one key" AutomationProperties.AutomationId="RegUp"><FontIcon Glyph="&#xE74A;" FontSize="14" /></Button>
         <TextBox Grid.Column="1" x:Name="PathBox" Text="{x:Bind Model.PathText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" KeyDown="OnPathKey" AutomationProperties.Name="Key" AutomationProperties.AutomationId="RegPath" />
         <Button Grid.Column="2" Content="Go" Click="OnGo" AutomationProperties.AutomationId="RegGo" />
-        <DropDownButton Grid.Column="3" Content="Bookmarks" AutomationProperties.AutomationId="RegBookmarks"><DropDownButton.Flyout><MenuFlyout Opening="OnBookmarks" /></DropDownButton.Flyout></DropDownButton>
+        <DropDownButton Grid.Column="3" Content="Bookmarks" CornerRadius="{StaticResource ControlCornerRadius}" AutomationProperties.AutomationId="RegBookmarks"><DropDownButton.Flyout><MenuFlyout Opening="OnBookmarks" /></DropDownButton.Flyout></DropDownButton>
       </Grid>
       <CommandBar Grid.Row="2" DefaultLabelPosition="Right" HorizontalAlignment="Left" Background="Transparent">
         <AppBarButton Label="Undo" Icon="Undo" Click="OnUndo" IsEnabled="{x:Bind Model.CanUndo, Mode=OneWay}" AutomationProperties.AutomationId="RegUndo" />

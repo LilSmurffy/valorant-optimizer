@@ -14,8 +14,8 @@ dotnet build RemedyOs.slnx -c Release
 
 | Command | What it does | Time |
 | --- | --- | --- |
-| `dotnet test --project tests/RemedyOs.Tests -c Release` | Engine, recovery, rules, detection, import. Uses made-up PCs and in-memory settings | 10 s |
-| `.\tests\ui\Run-Tests.ps1` | Uses every page of the real app, in the sandbox. Runs on invisible desktops, so you can keep using the PC. `-Tests Apps,Games` runs only some parts, `-AtOnce 3` as many at the same time, `-Share 1/3` the first third for several PCs that share the work | 16 min |
+| `dotnet test --project tests/RemedyOs.Tests -c Release` | Engine, recovery, rules, detection, import. Uses made-up PCs and in-memory settings | 20 s |
+| `.\tests\ui\Run-Tests.ps1` | Uses every page of the real app, in the sandbox. Runs on invisible desktops, so you can keep using the PC. `-Tests Apps,Games` runs only some parts, `-AtOnce 3` as many at the same time, `-Share 1/3` the first third for several PCs that share the work, `-Theme Light` everything in the light colors | 19 min |
 | `.\build\Test-Signatures.ps1 -Path <folder>` | Files of other companies still carry the signature of their maker, and which ones have none | 10 s |
 | `remedyos-cli.exe apps validate` | Compares every app in the list with Windows Package Manager. Goes online, installs nothing | 1 min |
 | `.\tests\ui\Run-Tests.ps1 -Tests AllBenchmarks` | Presses "Run all tests" on the page Benchmarks. Puts full load on the processor and the graphics chips, so not while a game runs | 2 min |
@@ -28,7 +28,7 @@ None of these changes a Windows setting. The interface tests read every setting 
 make sure of that. On a Windows Server they expect that the cleanup offers nothing. `-Tests Rehearsal` goes through the presses of `Test-Real.ps1`, `-Tests Look` checks that
 nothing sticks out of the window, and the parts `Pages1` to `Pages3` that everything has a name and can be reached with the keyboard. They keep their files in a folder of their own through the variable `REMEDYOS_SANDBOX_FOLDER`, which
 only the sandbox looks at. If that folder has a file `sandbox.reg`, the sandbox starts with these registry values, in memory.
-That is how damaged backups are tried out. A file `sandbox-drivers.json` does the same with graphics chips and offers of Windows Update, and `cleanup-journal.json` with a
+That is how damaged backups are tried out. A file `sandbox-drivers.json` does the same with devices and offers of drivers, `sandbox-releases.json` with new versions of RemedyOS, and `cleanup-journal.json` with a
 cleanup that was cut off. The one trace a test leaves: Windows remembers the last folder used in a file
 window.
 
@@ -49,8 +49,8 @@ that saved originals, preferences and startup entries are as before. GitHub does
 afterwards. Add `-Newer <file>` with an installer of a higher version to test an update too.
 
 The scripts in `tests/vm` go further. They apply every tweak that fits, clean Windows up and compare thousands of states before and after, end RemedyOS in the middle of
-a change, install, update and remove apps, repair Windows, update from published older versions, and switch Smart App Control on. `Test-Look.ps1` changes the scale, text size,
-contrast and animations of Windows, and uses the app with real keys. **They refuse to run anywhere but on the
+a change, install, update and remove apps, repair Windows, update from published older versions, let RemedyOS update itself, also to a version that does not start, and switch Smart App Control on. `Test-Look.ps1` changes the scale, text size,
+contrast and animations of Windows, and uses the app with real keys and a real mouse. **They refuse to run anywhere but on the
 throwaway PCs of GitHub,** where the workflow *Real changes on throwaway PCs* starts them.
 
 If PowerShell refuses to run a script, start it with `powershell -ExecutionPolicy Bypass -File <script>`.
@@ -128,8 +128,8 @@ How they work together is in [ARCHITECTURE.md](ARCHITECTURE.md).
 | `RemedyOs.Hardware` | Detection and live readings |
 | `RemedyOs.Gaming` | Game detection, Valorant logs |
 | `RemedyOs.Recovery` | Saved originals, history, import and export |
-| `RemedyOs.Management` | Services, tasks, startup, features, apps, network, storage, page file, snapshots, restore points, Windows' own tools and repairs |
-| `RemedyOs.Packages` | App Center: `apps.json`, Windows Package Manager, the queue, lists of apps |
+| `RemedyOs.Management` | Services, tasks, startup, features, apps, network, storage, page file, snapshots, restore points, Windows' own tools and repairs, downloads, updates of RemedyOS |
+| `RemedyOs.Packages` | App Center: `apps.json`, Windows Package Manager, the queue, lists of apps, installer files |
 | `RemedyOs.Optimization` | `catalog.json`, rules, the engine, profiles, game sessions. `Cleanup` with `cleanup.json`, planner, batch and journal. `Drivers` with the search, the judge and the transaction |
 | `RemedyOs.Diagnostics` | Health, recommendations, Bad Tweak Detector, snapshots of measurements, crashes |
 | `RemedyOs.Benchmark` | Synthetic tests, frame times, comparisons |

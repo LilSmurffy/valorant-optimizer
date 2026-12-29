@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Looks at RemedyOS with other display scales, larger text, high contrast and without animations, and uses it with real keys.
+  Looks at RemedyOS with other display scales, larger text, high contrast and without animations, and uses it with real keys and the mouse.
 .DESCRIPTION
   Changes the display settings of Windows, and needs the window in front, so only on the throwaway PCs of GitHub. RemedyOS runs in the sandbox.
 .PARAMETER Exe
@@ -52,4 +52,5 @@ Set-ItemProperty $text TextScaleFactor 150 -Type DWord; Invoke-Look 'Text 150'; 
 "`nWithout animations: $([Looks]::Animations($false))"; Invoke-Look 'Without animations'; [void][Looks]::Animations($true)
 "`nHigh contrast: $([Looks]::Contrast($true))"; Start-Sleep 3; Invoke-Look 'High contrast'; [void][Looks]::Contrast($false); Start-Sleep 3
 Invoke-Look 'Keys' 'Keys'
+Invoke-Look 'Mouse' 'Mouse'
 Complete-Test

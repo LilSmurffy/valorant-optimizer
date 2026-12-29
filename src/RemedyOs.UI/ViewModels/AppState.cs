@@ -8,7 +8,8 @@ namespace RemedyOs.UI.ViewModels;
 
 public enum NoticeKind { Info, Success, Warning, Error }
 
-public sealed record Notice(NoticeKind Kind, string Title, string Message);
+/// <param name="Button">What the notice offers to do, together with <paramref name="Press"/>.</param>
+public sealed record Notice(NoticeKind Kind, string Title, string Message, string? Button = null, Action? Press = null);
 
 /// <summary>What all pages share: the detected PC and what Windows is really set to.</summary>
 public sealed partial class AppState(RemedyOsSystem system, ChangeCoordinator changes, AppSettings settings, FileLog log) : ObservableObject
@@ -29,7 +30,8 @@ public sealed partial class AppState(RemedyOsSystem system, ChangeCoordinator ch
     /// <summary>Where files for the user go. The sandbox has its own place, because what it writes is not real.</summary>
     public string ExportFolder { get; } = system.IsSandbox ? Path.Combine(SettingsStore.FolderFor(true), "Files") : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), ProductInfo.Name);
 
-    public void Notify(NoticeKind kind, string title, string message) => Noticed?.Invoke(new(kind, title, message));
+    public void Notify(NoticeKind kind, string title, string message) => Notify(new(kind, title, message));
+    public void Notify(Notice notice) => Noticed?.Invoke(notice);
 
     private readonly TaskCompletionSource _ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
     /// <summary>Ends when this PC was read for the first time.</summary>

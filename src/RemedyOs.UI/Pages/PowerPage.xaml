@@ -26,7 +26,7 @@
           <ComboBox ItemsSource="{x:Bind Model.Choices, Mode=OneWay}" SelectedItem="{x:Bind Model.Plan, Mode=TwoWay}" MinWidth="240" MaxWidth="320" AutomationProperties.Name="Power plan" AutomationProperties.AutomationId="PowerPlanChoice" />
           <Button Content="Use this plan" Click="OnUse" IsEnabled="{x:Bind Model.CanUse, Mode=OneWay}" AutomationProperties.AutomationId="PowerUse" />
           <Button Content="Make a copy" Click="OnCopy" AutomationProperties.AutomationId="PowerCopy" />
-          <DropDownButton Content="More" AutomationProperties.AutomationId="PowerMore">
+          <DropDownButton Content="More" CornerRadius="{StaticResource ControlCornerRadius}" AutomationProperties.AutomationId="PowerMore">
             <DropDownButton.Flyout>
               <MenuFlyout Placement="BottomEdgeAlignedLeft">
                 <MenuFlyoutItem Text="Rename" Click="OnRename" IsEnabled="{x:Bind Model.CanRename, Mode=OneWay}" AutomationProperties.AutomationId="PowerRename" />

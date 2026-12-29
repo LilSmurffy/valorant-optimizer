@@ -3,15 +3,18 @@ using RemedyOs.Core;
 
 namespace RemedyOs.Hardware;
 
-public enum AdapterKind { Unknown, Integrated, Discrete, External, Virtual, Basic }
+/// <summary>"Other" is any device that is not graphics.</summary>
+public enum AdapterKind { Unknown, Integrated, Discrete, External, Virtual, Basic, Other }
 
 public enum AdapterState { Working, Disabled, NeedsRestart, Problem }
 
-/// <summary>One graphics chip, by the identity that Device Manager uses. Two cards with the same name are two adapters.</summary>
+/// <summary>One graphics chip, or another device with a driver, by the identity that Device Manager uses. Two cards with the same name are two adapters.</summary>
 /// <param name="Id">The instance id of the device. It stays the same over restarts and driver updates.</param>
 /// <param name="Problem">The problem code of Device Manager. 0 when there is none.</param>
 public sealed record DisplayAdapter(string Id, string Name, AdapterKind Kind, AdapterState State, int Problem)
 {
+    /// <summary>The device class of Windows, such as Display, MEDIA, Net or System.</summary>
+    public string Class { get; init; } = "Display";
     /// <summary>From the most exact to the most general, as the device reports them.</summary>
     public IReadOnlyList<string> HardwareIds { get; init; } = [];
     public string Provider { get; init; } = "";
@@ -54,6 +57,8 @@ public static class DisplayAdapters
     private static readonly Guid Status = new("4340a6c5-93fa-4706-972c-7b648008a5a7"), Driver = new("a8b865dd-2e3d-4094-ad97-e593a70c75d6");
     private const uint OnlyPresent = 0x100;
     private const int Off = 22, Restart = 14;
+    /// <summary>What Device Manager says about a device without a driver.</summary>
+    public const int NoDriver = 28;
 
     public static IReadOnlyList<DisplayAdapter> Read()
     {
@@ -75,6 +80,25 @@ public static class DisplayAdapters
             });
         }
         return [.. list.OrderBy(a => a.IsReal ? 0 : 1).ThenBy(a => a.Kind == AdapterKind.Integrated).ThenBy(a => a.Id, StringComparer.OrdinalIgnoreCase)];
+    }
+
+    /// <summary>Everything else that is connected and can have a driver of its own. Firmware is not a driver, and is never listed.</summary>
+    public static IReadOnlyList<DisplayAdapter> ReadOthers()
+    {
+        string[] without = ["", "Display", "Firmware", "SoftwareDevice", "SoftwareComponent", "Extension", "Volume", "VolumeSnapshot", "WPD", "AudioEndpoint", "PrintQueue", "Computer", "Processor", "LegacyDriver"];
+        var list = new List<DisplayAdapter>();
+        foreach (var id in DeviceInventory.Ids(null, OnlyPresent))
+        {
+            if (DeviceInventory.Locate(id) is not { } device || DeviceInventory.Texts(device, DeviceInventory.Basic, 3) is not { Count: > 0 } hardware) continue;
+            var problem = (int)(DeviceInventory.Number(device, Status, 3) ?? 0);
+            // A device without a driver has no class either, and is the one that needs a look most
+            if (DeviceInventory.Text(device, DeviceInventory.Basic, 9) is var kind && without.Contains(kind ?? "", StringComparer.OrdinalIgnoreCase) && problem != NoDriver) continue;
+            list.Add(new(id, DeviceInventory.Text(device, DeviceInventory.Basic, 14) ?? DeviceInventory.Text(device, DeviceInventory.Basic, 2) ?? "Unknown device", AdapterKind.Other, StateOf(problem), problem)
+            {
+                Class = kind ?? "", HardwareIds = hardware, Provider = DeviceInventory.Text(device, Driver, 9) ?? "", Inf = DeviceInventory.Text(device, Driver, 5) ?? "", Version = DeviceInventory.Text(device, Driver, 3) ?? "", Date = DeviceInventory.Date(device, Driver, 2),
+            });
+        }
+        return [.. list.OrderBy(a => a.Class, StringComparer.OrdinalIgnoreCase).ThenBy(a => a.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(a => a.Id, StringComparer.OrdinalIgnoreCase)];
     }
 
     internal static AdapterState StateOf(int problem) => problem switch { 0 => AdapterState.Working, Off => AdapterState.Disabled, Restart => AdapterState.NeedsRestart, _ => AdapterState.Problem };

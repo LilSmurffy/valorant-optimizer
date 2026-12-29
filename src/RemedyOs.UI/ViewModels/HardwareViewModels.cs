@@ -90,10 +90,6 @@ public sealed partial class ProcessorViewModel : ObservableObject
 public sealed record HardwareCard(string Title, string Glyph, string Tag, IReadOnlyList<Fact> Facts)
 {
     public bool HasTag => Tag.Length > 0;
-    /// <summary>Where its maker offers drivers.</summary>
-    public OfficialPage? Page { get; init; }
-    public bool HasPage => Page is not null;
-    public string PageLabel => $"Drivers from {Page?.Name}";
 }
 
 /// <summary>Graphics cards, screens and the graphics settings of Windows.</summary>
@@ -123,7 +119,7 @@ public sealed partial class GraphicsViewModel : TweakListViewModel
         [
             new("Driver", $"{g.DriverVersion}{(g.Vendor == Vendor.Nvidia && DisplayAdapter.NvidiaVersion(g.DriverVersion) is { } name ? $" (NVIDIA calls it {name})" : "")}{(g.DriverDate is { } d ? $" from {d:d}" : "")}"),
             new("Memory", g.IsIntegrated == true ? "Uses the memory of the PC" : g.MemoryBytes is { } bytes ? $"{bytes / 1073741824.0:0.#} GB of its own" : "Windows does not say"),
-        ]) { Page = OfficialPages.ForGraphics(g.Vendor) })];
+        ]))];
         GameText = pc.HasHybridGraphics
             ? "This PC has two graphics chips, and Windows chooses one for each program. Most games get the fast one by themselves. If one runs much slower than expected, look here: the settings below say so for each game that was found, and Windows can do it for any other program. The slow chip saves battery, so leave normal programs alone."
             : pc.Gpus.Count == 1 ? "This PC has one graphics chip, so every game uses it. There is nothing to choose for single games." : "Windows chooses the graphics chip for each program. You can choose one for a single game in its graphics settings.";

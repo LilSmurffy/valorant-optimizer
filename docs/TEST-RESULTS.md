@@ -1,6 +1,37 @@
 # Test results
 
-What was really run for 4.1.0-alpha.1, and what was not. All on 28 December 2026. [The results of 4.0.0](#version-400) are further down.
+What was really run, and what was not. Unless another date is named, for 4.1.0-alpha.1 on 28 December 2026. [The results of 4.0.0](#version-400) are further down.
+
+## After 4.1.0-alpha.1: updates, drivers, installer files and the new look
+
+29 December 2026, on the laptop below and in the sandbox. **Nothing was installed, updated or removed on it, and no driver was changed.** Real updates, the mouse and the display scales were tested on
+[virtual PCs of GitHub](https://github.com/LilSmurffy/valorant-optimizer/actions/runs/52565606933) that are thrown away afterwards.
+
+| What | How it was tested | Not tested |
+| --- | --- | --- |
+| **Updates, portable version** | Real program folders of 4.1.0-alpha.1 and a newer build, exchanged by the real helper: forward, back, with a damaged new version, with a file that another program holds, and with a wrong checksum. Compared file by file afterwards. Each time either the new version was complete or the old one was back, and a file of the user stayed | The step from the button to the helper, because no published version has it yet |
+| **Updates, installed version** | Unit tests with a made-up Windows Installer, and [the real one](../tests/vm/Test-Upgrade.ps1) on Windows Server 2025. A new version was installed. One that does not start was replaced by the one from before. Going back to 4.1.0-alpha.1 kept the originals. A file changed after the approval was refused, and so was a version that another program had registered for the account alone. Nothing was left over | The step from the button to the helper. Windows 11, and ARM64 |
+| **Search for a new version** | The real list on GitHub, and made-up ones | |
+| **Installer files** | Kinds recognized in made-up files and in real programs of Windows, a file that changes after the approval, the page in the sandbox | A real installation without a window |
+| **Search for drivers** | The real servers of NVIDIA and Intel, with the RTX 4060, the Intel graphics and the Intel Wi-Fi card of the laptop. It found exactly the versions that are installed | Other chips. Windows Update, which a policy forbids to offer drivers on this laptop |
+| **Loading a driver** | The real package of Intel for the Wi-Fi card, 66 MB: loaded, its signature checked, and refused after one byte was changed. It was not started | The packages for graphics, which are up to 1 GB |
+| **Installing drivers, and going back** | Unit tests and the sandbox with invented devices: several at once, stopped, refused, waiting for a restart, and back | **Every real installation, and the real way back.** The laptop is used every day, and the virtual PCs have no such devices |
+| **Look and font** | All pages in dark, the main ones in light, 1366×768, and the room that 200 % scale leaves. Contrast is calculated. On three virtual PCs with a real scale of 100, 125, 150 and 175 %, larger text, high contrast and without animations | A real scale of 200 % |
+| **Movement and sounds** | That they can be switched off, and that the sounds are short, soft and end without a click. With the input of a mouse on three virtual PCs: a button lifts, gives way and works, and so do the menu and a switch. A dialog on Windows 11 only | Nobody has listened to the sounds yet |
+
+| Test | Result |
+| --- | --- |
+| Unit tests | 1,473 tests, all passed |
+| Window tests on the laptop | 299 steps in 60 parts, all passed, 21 minutes. A few widths and one jump on a page were corrected after that. The 11 parts that touch those pages ran again and passed, two of them in light as well, and the guided way in light |
+| All checks of the pull request on the virtual PCs, Windows 11 ARM64 and Windows Server 2025 and 2022 | 32 checks, all passed. Among them the window tests on all three, and 28 steps with real installations and updates |
+| Without the file of the font | Another font of Windows steps in, and the guided way from Home to the review passed |
+| Installers for x64 and ARM64, read and unpacked, not installed | Passed: every file is the same as in the portable version |
+
+What these tests and the pictures found, corrected since: the installer could not be built with the font in it, "See what is new" opened the settings at the top and not at the new version,
+the advanced list cut off values, and text ran into the lines of a chart.
+
+A look at the code for security found gaps that a harmful program on the same PC could have used: when old folders of an update are deleted, when a version is installed or removed, and
+when a loaded driver package is exchanged on the disk. They are closed, but for [one short moment](ARCHITECTURE.md#administrator-rights).
 
 ## How far each thing was tested
 
@@ -109,8 +140,10 @@ without such an entry in the log counts as a fault.
   Windows, was compared before a restart only. The same goes for a cleanup that a power cut interrupts: RemedyOS was ended, not the PC
 - An update of Windows between two scans, for real. Unit tests change the version of a made-up Windows
 - 22 of the 34 app rules and 15 of the 16 startup rules on a PC that has the program: the virtual PC has none of them. Unit tests cover each rule
-- Installing a graphics driver, on any PC. Windows Update answered on GitHub's PCs that a policy turned it off, so not even a real offer was seen there. Going back to the driver
-  before is left to the Device Manager of Windows, and was not tried
+- **Installing a driver, on any PC, and going back to the one before.** That goes for Windows Update and for the packages of NVIDIA and Intel. Windows Update answered on GitHub's
+  PCs that a policy turned it off, so not even a real offer was seen there
+- Updating from a published version by the button, because the first version that can do it is not published yet
+- An installer file that installs something, and app installers of all kinds that stay silent. Whether one shows a window anyway is up to its maker
 - Real AMD, Intel Arc and Qualcomm graphics, and PCs with more than one maker other than the laptop
 - People who see RemedyOS for the first time
 - A real scale of 200 %

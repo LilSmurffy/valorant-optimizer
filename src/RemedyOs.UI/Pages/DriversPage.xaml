@@ -5,48 +5,77 @@
       <Grid Padding="32,20,32,32">
       <StackPanel Spacing="12" MaxWidth="{StaticResource PageMaxWidth}">
         <StackPanel Spacing="4">
-          <TextBlock Text="Graphics drivers" Style="{StaticResource PageTitle}" />
-          <TextBlock Text="See which driver each graphics chip uses and where a new one officially comes from. A driver is only installed when you review and approve exactly that one." TextWrapping="Wrap" />
+          <TextBlock Text="Drivers" Style="{StaticResource PageTitle}" />
+          <TextBlock Text="Finds newer drivers for graphics, Wi-Fi, Bluetooth, sound, network and chipset, and installs them here. They come from Windows Update, NVIDIA and Intel, and nothing is installed before you have approved it." TextWrapping="Wrap" />
         </StackPanel>
-        <InfoBar IsOpen="{x:Bind Model.IsPretend}" Visibility="{x:Bind Model.IsPretend}" IsClosable="False" Severity="Informational" Message="These graphics chips and offers are made up for the sandbox. They say nothing about this PC." AutomationProperties.AutomationId="PretendChips" />
+        <InfoBar IsOpen="{x:Bind Model.IsPretend}" Visibility="{x:Bind Model.IsPretend}" IsClosable="False" Severity="Informational" Message="These devices and offers are made up for the sandbox. They say nothing about this PC." AutomationProperties.AutomationId="PretendChips" />
         <SelectorBar x:Name="Views" SelectionChanged="OnView" Margin="-12,0,0,0" AutomationProperties.Name="View" AutomationProperties.AutomationId="DriverViews">
-          <SelectorBarItem Text="Drivers" IsSelected="True" AutomationProperties.AutomationId="ViewDrivers" />
+          <SelectorBarItem Text="Updates" IsSelected="True" AutomationProperties.AutomationId="ViewDrivers" />
           <SelectorBarItem Text="Components" AutomationProperties.AutomationId="ViewComponents" />
           <SelectorBarItem Text="Optimize" AutomationProperties.AutomationId="ViewOptimize" />
         </SelectorBar>
-        <ProgressBar IsIndeterminate="True" Visibility="{x:Bind Reading(Model.IsReady), Mode=OneWay}" AutomationProperties.Name="Reading the graphics chips" />
+        <ProgressBar IsIndeterminate="True" Visibility="{x:Bind Reading(Model.IsReady), Mode=OneWay}" AutomationProperties.Name="Reading the devices" />
 
         <!-- Which driver is there, and who offers another one -->
         <StackPanel x:Name="DriversView" Spacing="12">
-          <Border Style="{StaticResource Card}" Visibility="{x:Bind Model.HasRun, Mode=OneWay}" AutomationProperties.AutomationId="DriverRun">
-            <Grid ColumnSpacing="12">
-              <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition /></Grid.ColumnDefinitions>
-              <FontIcon Glyph="{x:Bind Model.RunGlyph, Mode=OneWay}" FontSize="18" VerticalAlignment="Top" Margin="0,2,0,0" />
-              <StackPanel Grid.Column="1" Spacing="6">
-                <TextBlock Text="{x:Bind Model.RunTitle, Mode=OneWay}" Style="{StaticResource BodyStrongTextBlockStyle}" TextWrapping="Wrap" AutomationProperties.AutomationId="RunTitle" AutomationProperties.LiveSetting="Polite" />
-                <TextBlock Text="{x:Bind Model.RunText, Mode=OneWay}" TextWrapping="Wrap" AutomationProperties.AutomationId="DriverRunText" />
-                <StackPanel Spacing="6" Visibility="{x:Bind Model.CanGoBack, Mode=OneWay}">
-                  <TextBlock Text="{x:Bind Model.RunBefore, Mode=OneWay}" Style="{StaticResource Secondary}" IsTextSelectionEnabled="True" AutomationProperties.AutomationId="DriverBefore" />
-                  <Button Content="Open Device Manager" Tag="devmgmt.msc" Click="OnOpen" AutomationProperties.AutomationId="OpenDeviceManager" />
-                </StackPanel>
-              </StackPanel>
-            </Grid>
+          <Border Style="{StaticResource Card}" Visibility="{x:Bind Model.HasRuns, Mode=OneWay}" AutomationProperties.AutomationId="DriverRun">
+            <StackPanel Spacing="8">
+            <ItemsControl ItemsSource="{x:Bind Model.Runs, Mode=OneWay}" IsTabStop="False">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:DriverRunRow">
+                  <Grid ColumnSpacing="12" Padding="0,6">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition /></Grid.ColumnDefinitions>
+                    <FontIcon Glyph="{x:Bind Glyph}" FontSize="18" VerticalAlignment="Top" Margin="0,2,0,0" />
+                    <StackPanel Grid.Column="1" Spacing="6">
+                      <TextBlock Text="{x:Bind Title}" Style="{StaticResource BodyStrongTextBlockStyle}" TextWrapping="Wrap" AutomationProperties.AutomationId="RunTitle" AutomationProperties.LiveSetting="Polite" />
+                      <TextBlock Text="{x:Bind Text}" TextWrapping="Wrap" AutomationProperties.AutomationId="DriverRunText" />
+                      <StackPanel Spacing="6" Visibility="{x:Bind CanGoBack}">
+                        <TextBlock Text="{x:Bind Before}" Style="{StaticResource Secondary}" IsTextSelectionEnabled="True" AutomationProperties.AutomationId="DriverBefore" />
+                        <Button Content="Go back to the old driver" Tag="{x:Bind}" Click="OnGoBack" AutomationProperties.Name="{x:Bind ActionLabel}" />
+                      </StackPanel>
+                    </StackPanel>
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Button Content="Open Device Manager" Tag="devmgmt.msc" Click="OnOpen" AutomationProperties.AutomationId="OpenDeviceManager" />
+            </StackPanel>
           </Border>
 
           <Border Style="{StaticResource Card}">
-            <Grid ColumnSpacing="16">
-              <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-              <StackPanel Spacing="4">
-                <TextBlock Text="{x:Bind Model.CheckText, Mode=OneWay}" TextWrapping="Wrap" AutomationProperties.AutomationId="CheckText" AutomationProperties.LiveSetting="Polite" />
-                <TextBlock Text="Windows sends Microsoft the hardware IDs of your devices for this, as in every search for updates. RemedyOS adds nothing, and asks nobody else." Style="{StaticResource Secondary}" />
-                <ProgressBar IsIndeterminate="True" Visibility="{x:Bind Model.IsChecking, Mode=OneWay}" AutomationProperties.Name="Asking Windows Update" />
-                <StackPanel Spacing="4" Visibility="{x:Bind Model.IsInstalling, Mode=OneWay}">
+            <StackPanel Spacing="12">
+              <Grid ColumnSpacing="16">
+                <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                <StackPanel Spacing="4">
+                  <TextBlock Text="{x:Bind Model.CheckText, Mode=OneWay}" TextWrapping="Wrap" AutomationProperties.AutomationId="CheckText" AutomationProperties.LiveSetting="Polite" />
+                  <TextBlock Text="Windows sends Microsoft the hardware IDs of your devices for this, as in every search for updates. NVIDIA learns which GeForce card and which Windows you have, and Intel only that somebody reads its list." Style="{StaticResource Secondary}" />
+                  <ProgressBar IsIndeterminate="True" Visibility="{x:Bind Model.IsChecking, Mode=OneWay}" AutomationProperties.Name="Asking for newer drivers" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Spacing="8" VerticalAlignment="Center">
+                  <Button Content="{x:Bind Model.UpdateText, Mode=OneWay}" Style="{StaticResource AccentButtonStyle}" HorizontalAlignment="Stretch" Visibility="{x:Bind Model.HasBest, Mode=OneWay}" IsEnabled="{x:Bind Model.CanUpdate, Mode=OneWay}" Click="OnUpdateAll" AutomationProperties.AutomationId="UpdateAllDrivers" />
+                  <Button Content="Check for driver updates" HorizontalAlignment="Stretch" IsEnabled="{x:Bind Model.CanCheck, Mode=OneWay}" Click="OnCheck" AutomationProperties.AutomationId="CheckDrivers" />
+                </StackPanel>
+              </Grid>
+              <Grid ColumnSpacing="12" Visibility="{x:Bind Model.IsInstalling, Mode=OneWay}">
+                <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                <StackPanel Spacing="4">
                   <TextBlock Text="{x:Bind Model.StageText, Mode=OneWay}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" AutomationProperties.AutomationId="DriverStage" />
-                  <ProgressBar IsIndeterminate="True" AutomationProperties.Name="Installing the driver" />
+                  <ProgressBar IsIndeterminate="{x:Bind Model.IsUnknown, Mode=OneWay}" Value="{x:Bind Model.Shown, Mode=OneWay}" AutomationProperties.Name="Installing the drivers" AutomationProperties.AutomationId="DriverProgress" />
+                </StackPanel>
+                <Button Grid.Column="1" Content="Stop loading" Visibility="{x:Bind Model.CanStop, Mode=OneWay}" Click="OnStop" VerticalAlignment="Center" AutomationProperties.AutomationId="StopDrivers" />
+              </Grid>
+              <StackPanel Spacing="4" Visibility="{x:Bind Model.HasPackages, Mode=OneWay}">
+                <ComboBox Header="From packages of NVIDIA and Intel" SelectedIndex="{x:Bind Model.PartsChoice, Mode=TwoWay}" MinWidth="300" AutomationProperties.AutomationId="DriverParts">
+                  <x:String>Minimal: the driver and what games need</x:String>
+                  <x:String>Only the driver</x:String>
+                  <x:String>Everything, also the apps of the maker</x:String>
+                </ComboBox>
+                <StackPanel Orientation="Horizontal" Spacing="16" Visibility="{x:Bind Model.IsMinimal, Mode=OneWay}">
+                  <CheckBox Content="Sound through HDMI and DisplayPort" IsChecked="{x:Bind Model.WithSound, Mode=TwoWay}" AutomationProperties.AutomationId="PartSound" />
+                  <CheckBox Content="PhysX for older games" IsChecked="{x:Bind Model.WithPhysX, Mode=TwoWay}" AutomationProperties.AutomationId="PartPhysX" />
                 </StackPanel>
               </StackPanel>
-              <Button Grid.Column="1" Content="Check for driver updates" Style="{StaticResource AccentButtonStyle}" VerticalAlignment="Center" IsEnabled="{x:Bind Model.CanCheck, Mode=OneWay}" Click="OnCheck" AutomationProperties.AutomationId="CheckDrivers" />
-            </Grid>
+            </StackPanel>
           </Border>
 
           <TextBlock Text="Windows lists no graphics chip." Visibility="{x:Bind Model.HasNoAdapters, Mode=OneWay}" AutomationProperties.AutomationId="NoAdapters" />
@@ -82,6 +111,27 @@
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
+          <StackPanel Spacing="8" Visibility="{x:Bind Model.HasDevices, Mode=OneWay}">
+            <TextBlock Text="Other devices" Style="{StaticResource SectionTitle}" />
+            <Border Style="{StaticResource Card}" Padding="16,4">
+              <ItemsControl ItemsSource="{x:Bind Model.Devices, Mode=OneWay}" IsTabStop="False" AutomationProperties.AutomationId="Devices">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:DriverDeviceRow">
+                    <Grid ColumnSpacing="12" Padding="0,8">
+                      <Grid.ColumnDefinitions><ColumnDefinition Width="110" /><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                      <Border Style="{StaticResource Tag}" HorizontalAlignment="Left" VerticalAlignment="Top"><TextBlock Text="{x:Bind Kind}" Style="{StaticResource CaptionTextBlockStyle}" /></Border>
+                      <StackPanel Grid.Column="1">
+                        <TextBlock Text="{x:Bind Name}" TextWrapping="Wrap" />
+                        <TextBlock Text="{x:Bind Driver}" Style="{StaticResource Secondary}" />
+                        <TextBlock Text="{x:Bind State}" Style="{StaticResource Secondary}" Visibility="{x:Bind HasState}" />
+                      </StackPanel>
+                      <Button Grid.Column="2" Content="Review this driver" Tag="{x:Bind Offer}" Visibility="{x:Bind HasOffer}" Click="OnDevice" VerticalAlignment="Center" AutomationProperties.Name="{x:Bind ActionLabel}" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </Border>
+          </StackPanel>
           <TextBlock Text="RemedyOS never calls a driver up to date, because no single source knows everything. A newer driver is not always the better one: if everything works, you can leave it." Style="{StaticResource Secondary}" />
         </StackPanel>
 
