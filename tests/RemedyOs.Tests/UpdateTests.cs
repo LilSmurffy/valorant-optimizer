@@ -209,6 +209,14 @@ public sealed class UpdateTests : IDisposable
     [Fact] public void When_the_newer_version_cannot_be_removed_it_stays() => Assert.Equal((UpdateOutcome.KeptOld, "2", "/x 2"), Exchange("1", isBack: true, refuse: s => s == "/x 2" ? 1602 : 0));
 
     [Fact]
+    public void Nothing_is_broken_when_the_installer_was_not_even_started()
+    {
+        File.WriteAllText(At(UpdateInstall.PackageName), "3");
+        Assert.Equal(UpdateOutcome.KeptOld, UpdateInstall.Exchange(new PretendSetup(null, null, [], _ => 1605), _folder, false).Outcome);
+        Assert.Equal((UpdateOutcome.KeptOld, "2", "/x 2"), Exchange("1", isBack: true, refuse: _ => 1605));
+    }
+
+    [Fact]
     public void A_restart_is_mentioned()
     {
         File.WriteAllText(At(UpdateInstall.PackageName), "3");

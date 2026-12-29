@@ -173,6 +173,8 @@ public static class UpdateInstall
         }
         var code = setup.Run("/i", Path.Combine(folder, PackageName));
         if (IsFine(code) && setup.Works()) return Say(code == NeedsRestart ? UpdateOutcome.NeedsRestart : UpdateOutcome.Done, "");
+        // Refused before anything was done
+        if (code == IsUnknown && !(isBack && old is not null)) return Say(UpdateOutcome.KeptOld, Explain(code));
         var why = IsFine(code) ? "The new version was installed but did not start." : Explain(code);
         var now = setup.Find();
         if (now is { } same && same.Code == old?.Code && setup.Works()) return Say(UpdateOutcome.KeptOld, why);
@@ -188,7 +190,7 @@ public static class UpdateInstall
         1602 => "The installation was cancelled.",
         1603 => "Windows Installer could not finish and put everything back.",
         IsBusy => "Another program is being installed. Try again when it is done.",
-        IsUnknown => "This version is not registered for the whole PC, or also for your account alone.",
+        IsUnknown => "Windows does not clearly say that RemedyOS is registered for the whole PC and not for your account alone.",
         1625 or 1643 or 1644 => "A policy on this PC does not allow it.",
         1633 or 1654 => "This version is not made for this Windows.",
         _ => "Windows Installer could not install it.",
@@ -198,18 +200,19 @@ public static class UpdateInstall
     {
         private const string UpgradeCode = "{BB31A28E-55F4-47FB-AAEC-6D313C3A4BC1}";   // the same as in Package.wxs
         private const string IsInstalled = "5";   // INSTALLSTATE_DEFAULT
+        private const int NoMore = 259;   // ERROR_NO_MORE_ITEMS
         private const int OneAccount = 2, WholePc = 4;   // MSIINSTALLCONTEXT_USERUNMANAGED and _MACHINE
         private const int IgnoreThisPc = 1;   // MSIOPENPACKAGEFLAGS_IGNOREMACHINESTATE
 
         // Every program can register something for this account alone, also under this code. What Windows keeps of it would then run with administrator rights
-        public (string Code, string? Package)? Find() => Versions().Where(v => Read(v, "State") == IsInstalled).Select(v => ((string, string?)?)(v, Read(v, "LocalPackage"))).FirstOrDefault();
+        public (string Code, string? Package)? Find() => Versions()?.Where(v => Read(v, "State") == IsInstalled).Select(v => ((string, string?)?)(v, Read(v, "LocalPackage"))).FirstOrDefault();
 
-        /// <summary>The codes of all versions that Windows knows, for the whole PC or for this account alone.</summary>
-        private static List<string> Versions()
+        /// <summary>The codes of all versions that Windows knows, for the whole PC or for this account alone. Null when it cannot read them all: a damaged entry of this account must not hide the others.</summary>
+        private static List<string>? Versions()
         {
-            var (all, code) = (new List<string>(), new StringBuilder(39));
-            while (MsiEnumRelatedProductsW(UpgradeCode, 0, all.Count, code) == 0) all.Add(code.ToString());
-            return all;
+            var (all, code, answer) = (new List<string>(), new StringBuilder(39), 0);
+            while ((answer = MsiEnumRelatedProductsW(UpgradeCode, 0, all.Count, code)) == 0) all.Add(code.ToString());
+            return answer == NoMore ? all : null;
         }
 
         /// <summary>About a program that is installed for the whole PC. Null for all others.</summary>
@@ -233,7 +236,7 @@ public static class UpdateInstall
             for (var left = 24; ; left--)
             {
                 // Windows would prefer what is registered for this account alone, so this is asked before each try. For the other versions too, because an installer removes them
-                if (product is null || Versions().Append(product).Any(IsForOneAccount)) return IsUnknown;
+                if (product is null || Versions() is not { } versions || versions.Append(product).Any(IsForOneAccount)) return IsUnknown;
                 var start = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "msiexec.exe")) { UseShellExecute = false, CreateNoWindow = true };
                 foreach (var argument in arguments.Concat(["/qn", "/norestart"])) start.ArgumentList.Add(argument);
                 using var process = Process.Start(start)!;
