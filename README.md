@@ -13,7 +13,7 @@ and puts it back when you want.
 > **This page describes 4.1, which is a preview.** The download above is 4.0.0, the newest final version, and [this is its page](https://github.com/LilSmurffy/valorant-optimizer/tree/v4.0.0).
 > Previews are in the [list of all releases](https://github.com/LilSmurffy/valorant-optimizer/releases), marked "Pre-release". The cleanup of 4.1 was really tried on
 > [one release of Windows](docs/WINDOWS-COMPATIBILITY.md) only, and no driver was installed on real hardware yet. Updates inside RemedyOS,
-> drivers from NVIDIA and Intel, installer files of your own, and the new look came after the last preview, and are in no release yet.
+> drivers from NVIDIA and Intel, installer files of your own, and the new look are new in 4.1.0-alpha.2.
 
 ![Home after a scan](docs/images/home.png)
 

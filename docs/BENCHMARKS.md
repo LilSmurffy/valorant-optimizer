@@ -79,7 +79,7 @@ Windows 11 26H2, on an invisible desktop, while the PC was hardly used otherwise
 **Not the same Home:** the one of 4.0 showed live readings, and was complete with the first of them. The new one says what needs a look, and the
 live readings are on PC details. That is why it needs less, and not because the readings got cheaper.
 
-**The new look, updates and drivers cost next to nothing.** 29 December 2026, the coming version and the published preview 4.1.0-alpha.1 in turns, two rounds, on the same laptop. A game was
+**The new look, updates and drivers cost next to nothing.** 29 December 2026, a build of what became 4.1.0-alpha.2 and the published preview 4.1.0-alpha.1 in turns, two rounds, on the same laptop. A game was
 running beside them, so compare the columns with each other and not with the table above:
 
 | | New look | 4.1.0-alpha.1 |

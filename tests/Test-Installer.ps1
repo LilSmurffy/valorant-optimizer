@@ -142,7 +142,8 @@ try {
             Invoke-Installer '/x', "$(@(Get-Entry)[0].PSChildName)"
             Assert (-not (Test-Path $target)) 'The folder is still there.'
             Assert (-not (Test-Path $shortcut) -and -not @(Get-Entry).Count) 'The shortcut or the entry is still there.'
-            Assert ((Get-Untouched) -eq $before) 'Something else changed.'
+            $different = Compare-Object ($before -split "`n") ((Get-Untouched) -split "`n") | ForEach-Object { "$($_.SideIndicator) $($_.InputObject)" }
+            Assert (-not $different) "Something else changed: $($different -join '; ')"
         }
         if ($marker) { Remove-Item 'HKLM:\SOFTWARE\RemedyOs' -Recurse }
     }

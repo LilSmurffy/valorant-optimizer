@@ -4,7 +4,7 @@ What RemedyOS can do, what is missing, and what comes next. Update this file wit
 
 `[x]` works and was tested · `[~]` partly · `[ ]` not built. The app has no buttons for things that are not built.
 
-Last updated: 28 December 2026, after the preview 4.1.0-alpha.1 was published. The newest final version is 4.0.0. Every release needs the owner's approval.
+Last updated: 30 December 2026, for the preview 4.1.0-alpha.2. The newest final version is 4.0.0. Every release needs the owner's approval.
 
 ## Next, in this order
 

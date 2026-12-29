@@ -1,8 +1,8 @@
 # Test results
 
-What was really run, and what was not. Unless another date is named, for 4.1.0-alpha.1 on 28 December 2026. [The results of 4.0.0](#version-400) are further down.
+What was really run, and what was not. The first part is about what is new in 4.1.0-alpha.2. Everything after it is about 4.1.0-alpha.1 on 28 December 2026, unless it says something else. [The results of 4.0.0](#version-400) are further down.
 
-## After 4.1.0-alpha.1: updates, drivers, installer files and the new look
+## Version 4.1.0-alpha.2: updates, drivers, installer files and the new look
 
 29 December 2026, on the laptop below and in the sandbox. **Nothing was installed, updated or removed on it, and no driver was changed.** Real updates, the mouse and the display scales were tested on
 [virtual PCs of GitHub](https://github.com/LilSmurffy/valorant-optimizer/actions/runs/52565606933) that are thrown away afterwards.
