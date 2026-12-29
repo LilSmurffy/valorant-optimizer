@@ -224,16 +224,6 @@ public sealed class UpdateTests : IDisposable
     }
 
     [Fact]
-    public void Only_folders_from_the_own_list_are_deleted()
-    {
-        string Make(string name) { Directory.CreateDirectory(At(name, "runner")); File.WriteAllText(At(name, "runner", "a.txt"), ""); return name; }
-        var (mine, busy, foreign, other) = (Make($"RemedyOs-update-{Guid.NewGuid():N}"), Make($"RemedyOs-update-{Guid.NewGuid():N}"), Make($"RemedyOs-update-{Guid.NewGuid():N}"), Make("other"));
-        using (File.Open(At(busy, "runner", "a.txt"), FileMode.Open, FileAccess.Read, FileShare.None))
-            Assert.Equal([busy], UpdateInstall.Delete([mine, busy, other, @"RemedyOs-update-..\other", $"RemedyOs-update-{Guid.NewGuid():N}"], _folder));
-        Assert.Equal([busy, foreign, other], Directory.GetDirectories(_folder).Select(f => Path.GetFileName(f)).OrderBy(f => f == busy ? 0 : f == foreign ? 1 : 2));
-    }
-
-    [Fact]
     public void Only_the_result_of_this_update_counts()
     {
         var notes = new UpdateNotes(_folder);

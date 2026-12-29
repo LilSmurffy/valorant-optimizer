@@ -63,7 +63,7 @@ public interface ISetup
 /// </summary>
 public static class UpdateInstall
 {
-    public const string FolderPrefix = "RemedyOs-update-", PackageName = "update.msi", ResultValue = "Update", FoldersValue = "UpdateFolders";
+    public const string FolderPrefix = "RemedyOs-update-", PackageName = "update.msi", ResultValue = "Update";
     private const string Helper = "remedyos-cli";
     private const int NeedsRestart = 3010, IsBusy = 1618;
 
@@ -122,9 +122,7 @@ public static class UpdateInstall
     public static async Task PrepareAsync(string installer, string sha256, bool isBack)
     {
         TidyUp();
-        var folder = ApprovedFile.CreateProtectedFolder(FolderPrefix);
-        // Only now, because nobody may know the name before the folder is there
-        using (var key = Registry.LocalMachine.CreateSubKey($@"SOFTWARE\{ProductInfo.Name}")) key.SetValue(FoldersValue, (string[])[.. key.GetValue(FoldersValue) as string[] ?? [], folder.Name]);
+        var folder = ApprovedFile.CreateProtectedFolder(Path.Combine(ProgramFiles, $"{FolderPrefix}{Guid.NewGuid():N}"));
         try
         {
             await ApprovedFile.CopyAsync(installer, sha256, Path.Combine(folder.FullName, PackageName));
@@ -148,25 +146,18 @@ public static class UpdateInstall
         if (File.Exists(Path.Combine(InstalledFolder, $"{Helper}.exe"))) Start(Path.Combine(InstalledFolder, $"{Helper}.exe"), "worker", "update-tidy");
     }
 
-    /// <summary>Deletes what earlier updates left in Windows\Temp, as far as nothing runs from there.</summary>
+    // Not Windows\Temp: every program may create folders there, and one with a link in it could lead a deletion with administrator rights somewhere else
+    private static readonly string ProgramFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+
+    /// <summary>Deletes what earlier updates left, as far as nothing runs from there.</summary>
     public static void TidyUp()
     {
-        using var key = Registry.LocalMachine.OpenSubKey($@"SOFTWARE\{ProductInfo.Name}", writable: true);
-        if (key?.GetValue(FoldersValue) is not string[] names) return;
-        var left = Delete(names, Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Temp"));
-        if (left.Length > 0) key.SetValue(FoldersValue, left); else key.DeleteValue(FoldersValue, throwOnMissingValue: false);
+        foreach (var folder in Directory.EnumerateDirectories(ProgramFiles, FolderPrefix + "*"))
+        {
+            if (!Guid.TryParseExact(Path.GetFileName(folder)[FolderPrefix.Length..], "N", out _)) continue;
+            try { Directory.Delete(folder, recursive: true); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* still in use: next time */ }
+        }
     }
-
-    /// <summary>
-    /// Every program may create folders in Windows\Temp, and one with a link in it could lead a deletion with administrator rights somewhere else.
-    /// So only folders from the own list are deleted: only administrators can write there, and only they can exchange these folders.
-    /// </summary>
-    /// <returns>Those that are still in use.</returns>
-    internal static string[] Delete(IEnumerable<string> names, string from) => [.. names.Where(name =>
-    {
-        if (!name.StartsWith(FolderPrefix, StringComparison.Ordinal) || !Guid.TryParseExact(name[FolderPrefix.Length..], "N", out _) || !Directory.Exists(Path.Combine(from, name))) return false;
-        try { Directory.Delete(Path.Combine(from, name), recursive: true); return false; } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return true; }
-    })];
 
     public static UpdateResult Exchange(ISetup setup, string folder, bool isBack)
     {
@@ -206,14 +197,15 @@ public static class UpdateInstall
     {
         private const string UpgradeCode = "{BB31A28E-55F4-47FB-AAEC-6D313C3A4BC1}";   // the same as in Package.wxs
         private const string IsInstalled = "5";   // INSTALLSTATE_DEFAULT
+        private const int IsUnknown = 1605;   // ERROR_UNKNOWN_PRODUCT
         private const int OneAccount = 2, WholePc = 4;   // MSIINSTALLCONTEXT_USERUNMANAGED and _MACHINE
 
         public (string Code, string? Package)? Find()
         {
-            // Every program can register something for this account alone, also under these codes. What Windows keeps of it would then run with administrator rights, and "/x" would take it first
+            // Every program can register something for this account alone, also under this code. What Windows keeps of it would then run with administrator rights
             var code = new StringBuilder(39);
             for (var i = 0; MsiEnumRelatedProductsW(UpgradeCode, 0, i, code) == 0; i++)
-                if (Read(code.ToString(), WholePc, "State") == IsInstalled && Read(code.ToString(), OneAccount, "State") is null) return (code.ToString(), Read(code.ToString(), WholePc, "LocalPackage"));
+                if (Read(code.ToString(), WholePc, "State") == IsInstalled) return (code.ToString(), Read(code.ToString(), WholePc, "LocalPackage"));
             return null;
         }
 
@@ -229,6 +221,8 @@ public static class UpdateInstall
         {
             for (var left = 24; ; left--)
             {
+                // Windows would remove what is registered for this account alone first, so this is asked before each try
+                if (arguments is ["/x", var product] && Read(product, OneAccount, "State") is not null) return IsUnknown;
                 var start = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "msiexec.exe")) { UseShellExecute = false, CreateNoWindow = true };
                 foreach (var argument in arguments.Concat(["/qn", "/norestart"])) start.ArgumentList.Add(argument);
                 using var process = Process.Start(start)!;

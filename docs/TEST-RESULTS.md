@@ -20,7 +20,7 @@ What was really run, and what was not. Unless another date is named, for 4.1.0-a
 
 | Test | Result |
 | --- | --- |
-| Unit tests | 1,473 tests, all passed |
+| Unit tests | 1,472 tests, all passed |
 | Window tests on the laptop | 299 steps in 60 parts, all passed, 21 minutes. A few widths and one jump on a page were corrected after that. The 11 parts that touch those pages ran again and passed, two of them in light as well, and the guided way in light |
 | Without the file of the font | Another font of Windows steps in, and the guided way from Home to the review passed |
 | Installers for x64 and ARM64, read and unpacked, not installed | Passed: every file is the same as in the portable version |

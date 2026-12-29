@@ -63,15 +63,15 @@ public static class ApprovedFile
         throw new InvalidDataException("The file was changed after you approved it. Nothing was done.");
     }
 
-    /// <summary>A new folder in Windows\Temp that only administrators can open. Without this, a program without rights could put a library next to an installer that runs with rights.</summary>
-    public static DirectoryInfo CreateProtectedFolder(string prefix = "RemedyOs-")
+    /// <summary>A new folder that only administrators can open, in Windows\Temp when there is no other wish. Without this, a program without rights could put a library next to an installer that runs with rights.</summary>
+    public static DirectoryInfo CreateProtectedFolder(string? path = null)
     {
         var rules = new DirectorySecurity();
         rules.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
         rules.SetOwner(new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null));   // an owner can always change the rules
         foreach (var who in new[] { WellKnownSidType.BuiltinAdministratorsSid, WellKnownSidType.LocalSystemSid })
             rules.AddAccessRule(new(new SecurityIdentifier(who, null), FileSystemRights.FullControl, InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit, PropagationFlags.None, AccessControlType.Allow));
-        var folder = new DirectoryInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Temp", $"{prefix}{Guid.NewGuid():N}"));
+        var folder = new DirectoryInfo(path ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Temp", $"RemedyOs-{Guid.NewGuid():N}"));
         folder.Create(rules);
         return folder;
     }
