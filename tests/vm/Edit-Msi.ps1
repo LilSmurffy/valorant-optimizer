@@ -24,7 +24,7 @@ try {
     }
     # Every installer has a code of its own. With the old one, Windows would take the file it already knows
     $summary = Invoke-Member $database 'SummaryInformation' 'GetProperty' @(1)
-    Invoke-Member $summary 'Property' 'SetProperty' @(9, [guid]::NewGuid().ToString('B').ToUpper()); [void](Invoke-Member $summary 'Persist' 'InvokeMethod' $null)
+    [void](Invoke-Member $summary 'Property' 'SetProperty' @(9, [guid]::NewGuid().ToString('B').ToUpper())); [void](Invoke-Member $summary 'Persist' 'InvokeMethod' $null)
     [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($summary)
     [void](Invoke-Member $database 'Commit' 'InvokeMethod' $null)
 }

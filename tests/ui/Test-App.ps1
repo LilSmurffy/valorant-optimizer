@@ -1128,8 +1128,8 @@ try {
         Assert (-not $wrong) ($wrong -join "`n        "); "        $($script:Stops) stops."
     }
     }
-    # With real keys, for which the window has to be in front. So this part is not in the normal run, and only for a PC that nobody uses
-    if ($Part -eq 'Keys') {
+    # With real keys and the mouse, for which the window has to be in front. So these parts are not in the normal run, and only for a PC that nobody uses
+    if ($Part -in 'Keys', 'Mouse') {
     Add-Type -AssemblyName System.Windows.Forms
     function Send([string]$Keys, [int]$Times = 1) { foreach ($n in 1..$Times) { [Windows.Forms.SendKeys]::SendWait($Keys); Start-Sleep -Milliseconds 120 } }
     function Get-Focus { $script:Ae::FocusedElement.Current }
@@ -1142,6 +1142,8 @@ try {
         if ((Get-Focus).ProcessId -ne $script:App.Id) { [void]$shell.AppActivate($script:App.Id); Start-Sleep -Milliseconds 700 }
         (Get-Focus).ProcessId -eq $script:App.Id
     }
+    }
+    if ($Part -eq 'Keys') {
     function Step-To([string]$Id, [string]$Key = '{TAB}', [int]$Most = 80) { foreach ($n in 0..$Most) { if ((Get-Focus).ProcessId -ne $script:App.Id) { [void](Set-Front) }; if ((Get-Focus).AutomationId -like $Id) { return }; Send $Key }; throw "'$Id' was not reached with $Key. The focus is on '$((Get-Focus).Name)' of $((Get-Process -Id (Get-Focus).ProcessId).ProcessName), and the keyboard with $([WindowShot]::FocusName($script:App.MainWindowHandle))." }
     Step 'From Home over the scan to the review with nothing but the keyboard' {
         [void](Wait-For { Set-Front } 'the window in front')
@@ -1158,7 +1160,7 @@ try {
     }
     # The same with the real mouse, and with sounds
     if ($Part -eq 'Mouse') {
-    Add-Type -TypeDefinition 'public static class Mouse { [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y); [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern void mouse_event(uint what, int x, int y, uint data, System.IntPtr extra); }'
+    Add-Type -TypeDefinition 'public static class Mouse { [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern int GetSystemMetrics(int what); [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern void mouse_event(uint what, int x, int y, uint data, System.IntPtr extra); }'
     # Two rows of dots above the button, where it only is while it is lifted, and four columns at its left edge, which are free while it is pressed
     function Get-Dots($Place, [switch]$Left) {
         $size = if ($Left) { [Drawing.Size]::new(4, 9) } else { [Drawing.Size]::new(40, 2) }
@@ -1166,10 +1168,15 @@ try {
         $b = [Drawing.Bitmap]::new($size.Width, $size.Height); $g = [Drawing.Graphics]::FromImage($b); $g.CopyFromScreen($from, [Drawing.Point]::Empty, $size)
         (0..($size.Height - 1) | ForEach-Object { $y = $_; 0..($size.Width - 1) | ForEach-Object { $b.GetPixel($_, $y).Name } }) -join ' '; $g.Dispose(); $b.Dispose()
     }
-    function Move-Mouse([double]$X, [double]$Y) { foreach ($n in 2, 1, 0) { [void][Mouse]::SetCursorPos([int]$X + $n, [int]$Y); Start-Sleep -Milliseconds 60 }; Start-Sleep -Milliseconds 700 }
-    function Press-Mouse([string]$Id) { $r = (Get-Id $Id).Current.BoundingRectangle; Move-Mouse ($r.X + $r.Width / 2) ($r.Y + $r.Height / 2); [Mouse]::mouse_event(2, 0, 0, 0, 0); Start-Sleep -Milliseconds 60; [Mouse]::mouse_event(4, 0, 0, 0, 0) }
+    # As input of a mouse, in parts of the screen. SetCursorPos only puts the pointer somewhere, and the window did not react to that
+    function Move-Mouse([double]$X, [double]$Y) {
+        foreach ($n in 2, 1, 0) { [Mouse]::mouse_event(0x8001, [Math]::Ceiling(([int]$X + $n) * 65536 / [Mouse]::GetSystemMetrics(0)), [Math]::Ceiling([int]$Y * 65536 / [Mouse]::GetSystemMetrics(1)), 0, 0); Start-Sleep -Milliseconds 60 }; Start-Sleep -Milliseconds 700
+        $there = $script:Ae::FromPoint([Windows.Point]::new([int]$X, [int]$Y)).Current; Assert ($there.ProcessId -eq $script:App.Id) "The pointer is on '$($there.Name)' of $((Get-Process -Id $there.ProcessId -ErrorAction SilentlyContinue).ProcessName), which lies above the window."
+    }
+    # The knob of a switch is at the bottom left, below its text
+    function Press-Mouse([string]$Id, [switch]$Knob) { $r = (Get-Id $Id).Current.BoundingRectangle; if ($Knob) { Move-Mouse ($r.X + 20) ($r.Bottom - 16) } else { Move-Mouse ($r.X + $r.Width / 2) ($r.Y + $r.Height / 2) }; [Mouse]::mouse_event(2, 0, 0, 0, 0); Start-Sleep -Milliseconds 60; [Mouse]::mouse_event(4, 0, 0, 0, 0) }
     Step 'A button lifts under the mouse, gives way when it is pressed, and works although its page goes away with the click' {
-        $shell = New-Object -ComObject WScript.Shell; [void]$shell.AppActivate($script:App.Id)
+        [void](Wait-For { Set-Front } 'the window in front')
         Open-Page 'Settings'; Switch-Element (Get-Sure { Find-Id 'Sounds' } 'the switch for sounds'); [void](Wait-For { Get-Setting 'Sounds' } 'sounds')
         Open-Page 'Dashboard'; $card = (Get-Sure { Find-Id 'OpenAppCenter' } 'the card').Current.BoundingRectangle; Move-Mouse ($card.X - 12) ($card.Y - 9); $rest = Get-Dots $card
         Move-Mouse ($card.X + $card.Width / 2) ($card.Y + $card.Height / 2); $lifted = Get-Dots $card; $edge = Get-Dots $card -Left; Shot 'Mouse-Over'; Assert ($lifted -ne $rest) 'It does not lift.'
@@ -1178,7 +1185,7 @@ try {
         Assert ($pressed -ne $edge) 'It does not give way.'; [void](Wait-For { Find-Id 'AppSearch' } 'the App Center')
     }
     Step 'The menu, a switch and a dialog work with the mouse' {
-        Press-Mouse 'NavSettings'; [void](Wait-For { Find-Id 'Sounds' } 'the settings'); Start-Sleep 1; Press-Mouse 'Sounds'; [void](Wait-For { -not (Get-Setting 'Sounds') } 'no sounds')
+        Press-Mouse 'NavSettings'; [void](Wait-For { Find-Id 'Sounds' } 'the settings'); Start-Sleep 1; Press-Mouse 'Sounds' -Knob; [void](Wait-For { -not (Get-Setting 'Sounds') } 'no sounds')
         Open-Goals; Next-Step 'Choose what to keep'; Next-Step '*'; [void](Wait-For { Find-Id 'PlanHeading' } 'the review'); Start-Sleep 1; Press-Mouse 'MainStep'; [void](Wait-For { Find-Id 'Dialog' } 'the question'); Start-Sleep 1
         Press-Mouse 'CloseButton'; [void](Wait-For { -not (Find-Id 'Dialog') } 'Cancel to close it'); Assert-Untouched
     }
