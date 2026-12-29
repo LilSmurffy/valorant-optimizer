@@ -50,12 +50,13 @@ public static class Download
     }
 
     /// <param name="progress">From 0 to 1.</param>
+    /// <returns>The SHA-256 of what the server sent. Whoever uses the file later compares with it, and so notices when it was exchanged on the disk.</returns>
     /// <exception cref="InvalidDataException">The file is not what was announced. Nothing is left of it.</exception>
-    public static async Task ToFileAsync(HttpClient client, DownloadSource source, string file, IProgress<double>? progress = null, CancellationToken cancel = default)
+    public static async Task<string> ToFileAsync(HttpClient client, DownloadSource source, string file, IProgress<double>? progress = null, CancellationToken cancel = default)
     {
         if (!source.Allows(source.Address)) throw new InvalidDataException($"{source.Address.Host} is not a known place for this file.");
         if (source.Bytes <= 0) throw new InvalidDataException("The size of the file is not known.");
-        if (File.Exists(file) && source.Hash is not null && new FileInfo(file).Length == source.Bytes && await HashAsync(file, source.Hash, cancel) == source.Hash.ToUpperInvariant()) { progress?.Report(1); return; }
+        if (File.Exists(file) && source.Hash is not null && new FileInfo(file).Length == source.Bytes && await KnownAsync(file, source.Hash, cancel) is { } known) { progress?.Report(1); return known; }
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
         if (new DriveInfo(Path.GetPathRoot(Path.GetFullPath(file))!).AvailableFreeSpace is var free && free < source.Bytes + (200L << 20)) throw new IOException($"There is not enough space: {source.Bytes >> 20} MB are needed, and {free >> 20} MB are free.");
         var part = file + ".part";
@@ -68,6 +69,7 @@ public static class Download
             if (!source.Allows(response.RequestMessage?.RequestUri)) throw new InvalidDataException($"The download was passed on to {response.RequestMessage?.RequestUri?.Host}, which is not a known place for this file.");
             if (response.Content.Headers.ContentLength is { } length && length != source.Bytes) throw new InvalidDataException("The file has another size than announced.");
             using var hash = source.Hash is null ? null : IncrementalHash.CreateHash(AlgorithmOf(source.Hash));
+            using var sha256 = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
             await using (var from = await response.Content.ReadAsStreamAsync(silence.Token))
             await using (var to = new FileStream(part, FileMode.Create, FileAccess.Write, FileShare.None, 1 << 16, useAsync: true))
             {
@@ -78,6 +80,7 @@ public static class Download
                     silence.CancelAfter(Patience);
                     if ((done += read) > source.Bytes) throw new InvalidDataException("The file is larger than announced.");
                     hash?.AppendData(buffer, 0, read);
+                    sha256.AppendData(buffer, 0, read);
                     await to.WriteAsync(buffer.AsMemory(0, read), cancel);
                     progress?.Report((double)done / source.Bytes);
                 }
@@ -85,15 +88,19 @@ public static class Download
             }
             if (hash is not null && !Convert.ToHexString(hash.GetHashAndReset()).Equals(source.Hash, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("The file is not the one that was announced: its checksum is different. It was deleted.");
             File.Move(part, file, overwrite: true);
+            return Convert.ToHexString(sha256.GetHashAndReset());
         }
         catch (OperationCanceledException) when (!cancel.IsCancellationRequested) { throw new HttpRequestException("The server did not answer for a minute."); }
         finally { File.Delete(part); }
     }
 
-    private static async Task<string> HashAsync(string file, string like, CancellationToken cancel)
+    /// <summary>The SHA-256 of a file that is there already, or null when it is another one.</summary>
+    private static async Task<string?> KnownAsync(string file, string hash, CancellationToken cancel)
     {
-        await using var stream = File.OpenRead(file);
-        return Convert.ToHexString(await CryptographicOperations.HashDataAsync(AlgorithmOf(like), stream, cancel));
+        await using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read);   // the same bytes both times
+        if (!Convert.ToHexString(await CryptographicOperations.HashDataAsync(AlgorithmOf(hash), stream, cancel)).Equals(hash, StringComparison.OrdinalIgnoreCase)) return null;
+        stream.Position = 0;
+        return Convert.ToHexString(await SHA256.HashDataAsync(stream, cancel));
     }
 
     private static HashAlgorithmName AlgorithmOf(string hash) => hash.Length switch { 64 => HashAlgorithmName.SHA256, 40 => HashAlgorithmName.SHA1, _ => throw new InvalidDataException("Not a known kind of checksum.") };

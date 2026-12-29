@@ -110,7 +110,8 @@ prompt, for this one job.
 | Danger | What stands against it |
 | --- | --- |
 | Somebody hands the helper a command | It takes no commands. It takes tweak ids, which it looks up in its own built-in catalog, or a file with single changes |
-| The file is swapped after you approved it | The helper gets the SHA-256 of the file you approved, and refuses any other |
+| The file is swapped after you approved it | The helper gets the SHA-256 of the file you approved, and refuses any other. For a download it is the one of what the server sent, not of what lies on the disk later |
+| Something of another program is taken for a part of RemedyOS | Folders of earlier updates are only deleted when they are in a list that only administrators can write, and the way back only uses an installer that Windows keeps for the whole PC, not one that somebody registered for their own account |
 | A tweak, profile, recovery file or registry edit touches security | The engine refuses protected areas itself: Defender, firewall, updates, Secure Boot, TPM, Memory Integrity, User Account Control, driver signatures, anti-cheat, Safe Mode, SmartScreen, and keys that can stop or replace programs |
 | A game or its anti-cheat sees RemedyOS as an attack | Other programs are asked only for their name, file, times and size, with a right that gives no access to their memory. Nothing is injected. The one thing that can be set is the efficiency mode of background programs you choose |
 | A library is put next to an installer that runs with administrator rights | Driver packages and updates run from a folder that only administrators can open |

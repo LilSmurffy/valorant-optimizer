@@ -91,8 +91,9 @@ if ($Older) {
         Assert ($result.Outcome -eq 0) "It says: $($result.Outcome) $($result.Text)"; $is = (Get-Now).Version; Assert ("v$is" -eq $Older[-1]) "It is $is."
         Assert-Changed; [void](Invoke-Cli $cli @('restore', '--all', '--yes')); Assert-Originals
     }
-    Step 'Update by RemedyOS: nothing is left in the folder of Windows for temporary files' {
-        Invoke-Msi '/i', "`"$Msi`""; & $cli worker update-tidy; $left = @(Get-ChildItem (Join-Path $env:windir 'Temp') -Filter 'RemedyOs-update-*'); Assert (-not $left) "Left: $($left.Name -join ', ')"
+    Step 'Update by RemedyOS: nothing is left in the folder of Windows for temporary files, and a folder of somebody else stays' {
+        Invoke-Msi '/i', "`"$Msi`""; $foreign = New-Item -ItemType Directory (Join-Path $env:windir "Temp\RemedyOs-update-$([guid]::NewGuid().ToString('N'))"); & $cli worker update-tidy
+        $left = @(Get-ChildItem (Join-Path $env:windir 'Temp') -Filter 'RemedyOs-update-*'); Remove-Item $foreign.FullName -ErrorAction SilentlyContinue; Assert ("$($left.Name)" -eq $foreign.Name) "Left: $($left.Name -join ', '), and somebody else's is $($foreign.Name)."
         Invoke-Msi '/x', @(Get-InstalledEntry)[0].PSChildName
     }
 }

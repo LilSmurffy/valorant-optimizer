@@ -72,10 +72,10 @@ public sealed class UpdateTests : IDisposable
     private static readonly byte[] Content = Encoding.UTF8.GetBytes(new string('x', 300_000));
     private static readonly string Sha256Of = Convert.ToHexString(SHA256.HashData(Content));
     private static readonly string[] Known = ["files.example", "*.mirror.example"];
-    private async Task LoadAsync(byte[] sent, string? hash, string? passedOnTo = null, string address = "https://files.example/a", IProgress<double>? progress = null)
+    private async Task<string> LoadAsync(byte[] sent, string? hash, string? passedOnTo = null, string address = "https://files.example/a", IProgress<double>? progress = null)
     {
         using var client = Download.NewClient(new Server(_ => new(HttpStatusCode.OK) { Content = new StreamContent(new MemoryStream(sent)), RequestMessage = passedOnTo is null ? null : new(HttpMethod.Get, passedOnTo) }));
-        await Download.ToFileAsync(client, new(new(address), Content.Length, Known, hash), At("a.bin"), progress, TestContext.Current.CancellationToken);
+        return await Download.ToFileAsync(client, new(new(address), Content.Length, Known, hash), At("a.bin"), progress, TestContext.Current.CancellationToken);
     }
 
     private sealed class Last : IProgress<double> { public double Value; public void Report(double value) => Value = value; }
@@ -84,11 +84,12 @@ public sealed class UpdateTests : IDisposable
     public async Task A_file_that_is_what_was_announced_arrives()
     {
         var progress = new Last();
-        await LoadAsync(Content, Sha256Of, "https://eu.mirror.example/a", progress: progress);
+        Assert.Equal(Sha256Of, await LoadAsync(Content, Sha256Of, "https://eu.mirror.example/a", progress: progress));
         Assert.Equal(Content, await File.ReadAllBytesAsync(At("a.bin"), TestContext.Current.CancellationToken));
         Assert.Equal(1, progress.Value);
-        await LoadAsync([], Sha256Of);   // it is there already and still right, so nothing is loaded
-        await LoadAsync(Content, Convert.ToHexString(SHA1.HashData(Content)));
+        Assert.Equal(Sha256Of, await LoadAsync([], Sha256Of));   // it is there already and still right, so nothing is loaded
+        Assert.Equal(Sha256Of, await LoadAsync([], Convert.ToHexString(SHA1.HashData(Content))));
+        Assert.Equal(Sha256Of, await LoadAsync(Content, null));
     }
 
     [Fact]
@@ -220,6 +221,16 @@ public sealed class UpdateTests : IDisposable
         public (string Code, string? Package)? Find() => ("2", null);
         public int Run(params string[] arguments) => 3010;
         public bool Works() => true;
+    }
+
+    [Fact]
+    public void Only_folders_from_the_own_list_are_deleted()
+    {
+        string Make(string name) { Directory.CreateDirectory(At(name, "runner")); File.WriteAllText(At(name, "runner", "a.txt"), ""); return name; }
+        var (mine, busy, foreign, other) = (Make($"RemedyOs-update-{Guid.NewGuid():N}"), Make($"RemedyOs-update-{Guid.NewGuid():N}"), Make($"RemedyOs-update-{Guid.NewGuid():N}"), Make("other"));
+        using (File.Open(At(busy, "runner", "a.txt"), FileMode.Open, FileAccess.Read, FileShare.None))
+            Assert.Equal([busy], UpdateInstall.Delete([mine, busy, other, @"RemedyOs-update-..\other", $"RemedyOs-update-{Guid.NewGuid():N}"], _folder));
+        Assert.Equal([busy, foreign, other], Directory.GetDirectories(_folder).Select(f => Path.GetFileName(f)).OrderBy(f => f == busy ? 0 : f == foreign ? 1 : 2));
     }
 
     [Fact]

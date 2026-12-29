@@ -230,15 +230,15 @@ public sealed class MakerPackages(string folder) : IDriverPackages
         var windows = new DriveInfo(Path.GetPathRoot(Environment.SystemDirectory)!);
         if (windows.AvailableFreeSpace < source.Bytes * 5) throw new IOException($"There is not enough space for unpacking it: {source.Bytes * 5 >> 20:N0} MB have to be free on {windows.Name}, and {windows.AvailableFreeSpace >> 20:N0} MB are.");
         var file = Path.Combine(folder, Path.GetFileName(source.Address.LocalPath));
-        await Download.ToFileAsync(Client.Value, source, file, progress, cancel);
+        var sha256 = await Download.ToFileAsync(Client.Value, source, file, progress, cancel);
         var signature = await Task.Run(() => FileSignature.Read(file, online: true), cancel);
         if (signature.Publisher != DriverPackages.PublisherOf(package.Kind))
         {
             File.Delete(file);
             throw new InvalidDataException($"The file is not signed by {DriverPackages.PublisherOf(package.Kind)}. {signature.Problem ?? $"It is from {signature.Publisher}."} It was deleted.");
         }
-        await using var stream = File.OpenRead(file);
-        return (file, Convert.ToHexString(await System.Security.Cryptography.SHA256.HashDataAsync(stream, cancel)));
+        // Not of the file that is there now: another program could have put an older package of the same maker in its place
+        return (file, sha256);
     }
 
     public InstallAnswer Install(PackageApproval approval, Action<DriverStage> stage, CancellationToken stop)
