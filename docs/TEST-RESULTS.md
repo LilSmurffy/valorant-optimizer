@@ -142,7 +142,7 @@ without such an entry in the log counts as a fault.
 - 22 of the 34 app rules and 15 of the 16 startup rules on a PC that has the program: the virtual PC has none of them. Unit tests cover each rule
 - **Installing a driver, on any PC, and going back to the one before.** That goes for Windows Update and for the packages of NVIDIA and Intel. Windows Update answered on GitHub's
   PCs that a policy turned it off, so not even a real offer was seen there
-- Updating from a published version by the button, because the first version that can do it is not published yet
+- Updating from a published version by the button. 4.1.0-alpha.2 is the first that can do it, so there is nothing newer for it yet
 - An installer file that installs something, and app installers of all kinds that stay silent. Whether one shows a window anyway is up to its maker
 - Real AMD, Intel Arc and Qualcomm graphics, and PCs with more than one maker other than the laptop
 - People who see RemedyOS for the first time
